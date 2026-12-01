@@ -35,6 +35,7 @@ Planning
 - Recorded R-027 to R-039 (bank account card logic, appearance and ledger balance).
 - Recorded R-040 to R-047 (Vazirmatn font only, central Typography System, Persian writing rules).
 - Created the Flutter project scaffold (Flutter 3.50.1, Dart 3.14.0) at ~/workspace/goals/locket/app/locket, with Android and Windows platforms, Material Design 3, bilingual setup, and local Vazirmatn fonts. `flutter analyze` passes. No features built yet, and the code is not in GitHub yet.
+- Recorded R-048 and R-049 (initial release through GitHub Actions, version upgrades only on owner approval).
 
 ## In progress
 
@@ -69,6 +70,7 @@ Not runnable yet.
 
 Newest first, one short entry per session.
 
+- 2026-12-01 Muse: Recorded R-048 and R-049 (GitHub Actions release, version upgrades only on owner approval) and D-018.
 - 2026-12-01 Muse: Created the Flutter project scaffold (Flutter 3.50.1), `flutter analyze` passes, no features yet.
 - 2026-12-01 Muse: Owner approved starting to build; creating the Flutter project (first build step).
 - 2026-12-01 Muse: Recorded R-040 to R-047 (Vazirmatn font, Typography System, Persian writing rules) and D-017.

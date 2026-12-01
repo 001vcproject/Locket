@@ -154,6 +154,14 @@ This file records the important technical and design decisions, with the reasons
 - Alternatives considered: Using a system font or a mix of font families (rejected because the owner said Vazirmatn only, with no fallback).
 - Related requirements: R-040, R-041, R-042, R-043, R-044, R-045, R-046, R-047
 
+### D-018: Initial release through GitHub Actions, version upgrades only on owner approval
+- Date: 2026-12-01
+- Status: Active
+- Decision: The project is moved forward at the assistant's judgement, and the initial version is published as a GitHub Release built by GitHub Actions. The version is upgraded only when the owner approves it after a series of changes, and the assistant does not prompt for a version upgrade.
+- Reason: The owner said to move the project forward as the assistant sees fit, and to build the initial version in GitHub Releases through GitHub Actions.
+- Alternatives considered: Building the release locally and uploading it by hand (rejected because the owner asked for GitHub Actions).
+- Related requirements: R-048, R-049
+
 ### D-006: GitHub for version control, on the main branch
 - Date: 2026-12-01
 - Status: Active
