@@ -18,9 +18,7 @@ The owner only. This is a personal app for one user, not a public product.
 
 ## Current status
 
-The live status is in `STATUS.md`. In one line: v0.1.0 is the first version, built by GitHub Actions and published as a GitHub Release.
-
-v0.1.0 is local-first: Dashboard, Accounting (Bank Accounts and Other Assets), Daftarche, and a PIN lock. It does not include SMS reading, Supabase sync, or encryption of Daftarche entries yet. Supabase sync is the next step, and encrypting Daftarche entries is the next step after that.
+The live status is in `STATUS.md`. In one line: the Flutter project scaffold is created, `flutter analyze` passes, and v0.1.0 is being built for a GitHub Release through GitHub Actions. No features are released yet.
 
 ## How to run it
 
