@@ -99,7 +99,7 @@ Last updated: 2026-12-01
 | R-000 | All project documents and code must be in English only. | Verified | 2026-12-01 | Applies to all files |
 | R-007 | Chat with the owner in Persian, but write everything in the project files in English only. | Planned | 2026-12-01 | From the starter kit. |
 | R-008 | Store the project on GitHub, on the main branch. The owner will provide a GitHub token for full access. | In progress | 2026-12-01 | Repository 001vcproject/Locket was created fresh on 2026-12-01, after the old repositories were deleted at the owner's request. The token was provided through the secure vault. |
-| R-009 | Do not write any project code until the owner approves the documentation and the first build step. | Planned | 2026-12-01 | From the starter kit. |
+| R-009 | Do not write any project code until the owner approves the documentation and the first build step. | Planned | 2026-12-01 | From the starter kit. The owner approved starting to build on 2026-12-01, and the first build step (create the Flutter project) is in progress. |
 
 ---
 

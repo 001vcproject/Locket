@@ -37,11 +37,13 @@ Planning
 
 ## In progress
 
-- Waiting for the owner to approve the first build step.
+- Creating the Flutter project (first build step), after the owner's approval on 2026-12-01.
 
 ## Next step (one clear action)
 
 The owner approves the first build step, and tells me the must-have features. Then the first build step is to create the Flutter project.
+
+The owner approved starting to build on 2026-12-01, and the Flutter project is being created now.
 
 ## Known problems and risks
 
@@ -66,6 +68,7 @@ Not runnable yet.
 
 Newest first, one short entry per session.
 
+- 2026-12-01 Muse: Owner approved starting to build; creating the Flutter project (first build step).
 - 2026-12-01 Muse: Recorded R-040 to R-047 (Vazirmatn font, Typography System, Persian writing rules) and D-017.
 - 2026-12-01 Muse: Recorded R-027 to R-039 (bank account card logic) and D-016.
 - 2026-12-01 Muse: Chose Supabase as the sync service (R-026, D-015).
