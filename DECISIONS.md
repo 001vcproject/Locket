@@ -122,6 +122,14 @@ This file records the important technical and design decisions, with the reasons
 - Alternatives considered: "Vault" (rejected by the owner), "Account Manager" (not chosen).
 - Related requirements: R-023
 
+### D-014: PIN and fingerprint lock, offline data with a sync service
+- Date: 2026-12-01
+- Status: Active
+- Decision: The app is locked with both PIN and fingerprint. Data is stored offline on the device, and also through a service so the same data is available on Android and on Windows.
+- Reason: The owner asked for both lock methods, offline data, and the same data on phone and PC.
+- Alternatives considered: PIN only or fingerprint only (rejected because the owner asked for both).
+- Related requirements: R-024, R-025, R-026
+
 ### D-006: GitHub for version control, on the main branch
 - Date: 2026-12-01
 - Status: Active

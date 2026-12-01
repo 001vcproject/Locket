@@ -67,6 +67,9 @@ Last updated: 2026-12-01
 | R-021 | The Dashboard must show general overview items and shortcuts. | Planned | 2026-12-01 | The exact overview items and shortcuts are not defined yet. |
 | R-022 | The Dashboard must have charts. | Planned | 2026-12-01 | Owner's words: every chart that is needed. The exact charts are to be decided during the build. |
 | R-023 | The app must have a "Daftarche" (Notebook) section, separate from Accounting, to manage emails, usernames, passwords, and tokens for different accounts, services, and projects. | Planned | 2026-12-01 | Owner's words: he has 5-6 emails with different passwords and accounts, and different projects with a special token for each service, and managing them is hard. The owner chose the name "Daftarche"; the name "Vault" was rejected. |
+| R-024 | The app must have both PIN lock and fingerprint lock for security. | Planned | 2026-12-01 | Both methods must be available. |
+| R-025 | The app data must be stored offline on the device. | Planned | 2026-12-01 | The app must work without internet. |
+| R-026 | The app data must also be stored through a service, so the same data is available on Android and on Windows. | Planned | 2026-12-01 | The sync service has not been chosen yet. |
 
 ## 5. General rules and constraints
 
@@ -99,3 +102,4 @@ Things the assistant isn't sure about and needs to ask me before recording or bu
 - Which general items and which shortcuts should the Dashboard show? (R-017, R-021)
 - Which charts should the Dashboard show? (R-022)
 - How should the Daftarche section be locked and protected? (R-023)
+- Which service should store and sync the data between Android and Windows? (R-026)

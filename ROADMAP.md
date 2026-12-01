@@ -32,6 +32,8 @@ Goal: Build the first version of the personal accounting app, with the must-have
 - [ ] Show general overview items and shortcuts on the Dashboard (R-021)
 - [ ] Show charts on the Dashboard (R-022)
 - [ ] Build the Daftarche section, to manage emails, usernames, passwords, and tokens (R-023)
+- [ ] Add PIN lock and fingerprint lock (R-024)
+- [ ] Store data offline, and choose a service to sync it between Android and Windows (R-025, R-026)
 
 ### Phase 3: Expansion
 Goal: Add new features, one at a time, without changing what already works.

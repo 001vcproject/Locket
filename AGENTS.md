@@ -82,4 +82,4 @@ Before the session ends, or when I say I'm stopping or switching assistants:
 - How to run: To be filled in after the Flutter project is created. Standard command is `flutter run`, with a device or platform target.
 - How to test: To be filled in after the Flutter project is created. Standard command is `flutter test`.
 - Architecture: Modular, feature-based structure, so new features can be added as separate modules without changing existing features.
-- Data storage: To be decided with the owner before the first feature is built. No storage choice has been made yet.
+- Data storage: Offline on the device, plus a sync service so the same data is available on Android and Windows. The sync service has not been chosen yet.

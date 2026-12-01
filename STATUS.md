@@ -29,6 +29,7 @@ Planning
 - Recorded R-020 and R-021 (Other Assets, Dashboard overview and shortcuts).
 - Recorded R-022 (Dashboard charts).
 - Recorded R-023 (Daftarche section for accounts, passwords, and tokens).
+- Recorded R-024 to R-026 (PIN and fingerprint lock, offline data, sync service for Android and Windows).
 
 ## In progress
 
@@ -61,6 +62,7 @@ Not runnable yet.
 
 Newest first, one short entry per session.
 
+- 2026-12-01 Muse: Recorded R-024 to R-026 (PIN and fingerprint lock, offline data, sync service) and D-014.
 - 2026-12-01 Muse: Recorded R-023 (Daftarche section) and D-013.
 - 2026-12-01 Muse: Recorded R-022 (Dashboard charts).
 - 2026-12-01 Muse: Recorded R-020 and R-021 (Other Assets, Dashboard overview and shortcuts) and D-012.
