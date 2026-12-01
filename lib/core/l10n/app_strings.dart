@@ -7,7 +7,7 @@ class AppStrings {
       'appTitle': 'Locket',
       'dashboard': 'Dashboard',
       'accounting': 'Accounting',
-      'daftarche': 'Daftarche',
+      'daftarche': 'Notebook',
       'totalBalance': 'Total Balance',
       'bankAccounts': 'Bank Accounts',
       'otherAssets': 'Other Assets',
