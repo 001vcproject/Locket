@@ -37,6 +37,7 @@ v0.1.0 released
 - Created the Flutter project scaffold (Flutter 3.50.1, Dart 3.14.0) at ~/workspace/goals/locket/app/locket, with Android and Windows platforms, Material Design 3, bilingual setup, and local Vazirmatn fonts. `flutter analyze` passes. No features built yet, and the code is not in GitHub yet.
 - Recorded R-048 and R-049 (initial release through GitHub Actions, version upgrades only on owner approval).
 - Built v0.1.0: Flutter app with Dashboard, Accounting (Bank Accounts and Other Assets), Daftarche, PIN lock with optional fingerprint, local-first storage, and a GitHub Actions release (Android APK and Windows zip). `flutter analyze` passes and all 12 tests pass. SMS reading, Supabase sync, and Daftarche encryption are not in v0.1.0.
+- The first v0.1.0 release run failed on the Windows build: the local_auth Windows plugin does not compile with MSVC 14.52 (error C2338, STL1011). Fingerprint unlock was removed from v0.1.0, leaving PIN only, and the tag was moved to the fixed commit for a new run.
 
 ## In progress
 
@@ -50,6 +51,7 @@ The owner gives the next series of changes. Then the next version is built only 
 
 | Problem | Impact | Related requirement |
 |---|---|---|
+| Fingerprint unlock is not in v0.1.0 | The local_auth Windows plugin fails to compile with MSVC 14.52 (error C2338, STL1011), so the lock is PIN only for now | R-024 |
 | SMS reading is not in v0.1.0 | Bank accounts can only be created through SMS detection, which is not built yet, so the Bank Accounts page is empty for now | R-013, R-033 |
 | Supabase sync is not in v0.1.0 | Data is local only and is not shared between Android and Windows yet | R-026 |
 | Daftarche entries are not encrypted in v0.1.0 | Passwords and tokens are stored as plain JSON in local storage, masked only in the UI | R-023 |

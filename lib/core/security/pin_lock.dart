@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:local_auth/local_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_strings.dart';
@@ -64,25 +63,10 @@ class PinLock {
   }
 }
 
-/// Optional fingerprint unlock. Any error (unsupported device, no
-/// biometrics enrolled, plugin unavailable) simply returns false and
-/// never blocks the PIN flow.
-class BiometricUnlock {
-  static Future<bool> authenticate() async {
-    try {
-      final auth = LocalAuthentication();
-      final canCheck = await auth.canCheckBiometrics;
-      if (!canCheck) {
-        return false;
-      }
-      return await auth.authenticate(
-        localizedReason: 'Unlock Locket',
-      );
-    } catch (_) {
-      return false;
-    }
-  }
-}
+/// Fingerprint unlock is a next step, not in v0.1.0: the local_auth
+/// Windows plugin fails to compile with MSVC 14.52 (error C2338, STL1011,
+/// deprecated experimental coroutine header), so the dependency was removed.
+/// PIN unlock is the only lock in v0.1.0.
 
 /// Full-screen PIN entry shown before the app shell when a PIN is set.
 class LockScreen extends StatefulWidget {
@@ -124,13 +108,6 @@ class _LockScreenState extends State<LockScreen> {
     }
   }
 
-  Future<void> _tryBiometric() async {
-    final ok = await BiometricUnlock.authenticate();
-    if (ok && mounted) {
-      widget.onUnlocked();
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final locale = widget.locale;
@@ -164,14 +141,6 @@ class _LockScreenState extends State<LockScreen> {
               FilledButton(
                 onPressed: _unlock,
                 child: Text(AppStrings.t('unlock', locale)),
-              ),
-              const SizedBox(height: 8),
-              TextButton.icon(
-                onPressed: _tryBiometric,
-                icon: const Icon(Icons.fingerprint),
-                label: Text(
-                  AppStrings.t('unlockWithFingerprint', locale),
-                ),
               ),
             ],
           ),

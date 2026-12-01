@@ -40,7 +40,8 @@ Goal: Build the first version of the personal accounting app, with the must-have
 - [x] Show general overview items and shortcuts on the Dashboard (R-021)
 - [x] Show charts on the Dashboard (R-022)
 - [x] Build the Daftarche section, to manage emails, usernames, passwords, and tokens (R-023)
-- [x] Add PIN lock and fingerprint lock (R-024)
+- [x] Add PIN lock (R-024)
+- [ ] Add fingerprint lock (R-024)
 - [ ] Store data offline, and sync it between Android and Windows with Supabase (R-025, R-026)
 
 ### Phase 3: Expansion
