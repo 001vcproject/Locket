@@ -18,7 +18,7 @@ The owner only. This is a personal app for one user, not a public product.
 
 ## Current status
 
-The live status is in `STATUS.md`. In one line: v0.2.0 is released, with SMS reading (Android only, not yet tested on a real phone) and the polished UI/UX (R-050).
+The live status is in `STATUS.md`. v0.2.0 is released. A complete UI/UX redesign is now in progress under R-050 and R-052. The third section is displayed as `دفترچه` in Persian and `Notebook` in English.
 
 ## How to run it
 
