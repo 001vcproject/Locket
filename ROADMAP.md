@@ -40,11 +40,23 @@ Goal: Build the first version of the personal accounting app, with the must-have
 - [x] Build the Other Assets sub-section, for cash, US dollar, gold, and cryptocurrency (R-020)
 - [x] Show general overview items and shortcuts on the Dashboard (R-021)
 - [x] Show charts on the Dashboard (R-022)
-- [x] Polish the UI and UX: deep teal seed colour, central design system, redesigned Dashboard, bank cards and pager, bottom-sheet add/edit, PIN keypad, pull-to-refresh, shared empty/error states, fade page transitions (R-050)
-- [x] Build the Daftarche section, to manage emails, usernames, passwords, and tokens (R-023)
+- [ ] Complete the full app-wide UI/UX redesign after the owner rejected the previous polish as insufficient (R-050, R-052; see UI_UX_REDESIGN_BRIEF.md)
+- [x] Build the Notebook section (Persian: دفترچه), to manage emails, usernames, passwords, and tokens (R-023, R-051)
 - [x] Add PIN lock (R-024)
 - [ ] Add fingerprint lock (R-024)
 - [ ] Store data offline, and sync it between Android and Windows with Supabase (R-025, R-026)
+
+### Phase 2.1: Full UI/UX redesign
+Goal: Turn the existing functional screens into a coherent, polished personal-finance app across Android and Windows, Persian and English, and light and dark themes.
+
+- [ ] Audit and redesign the shared app shell and navigation; provide clear page titles and responsive mobile/desktop navigation (R-050, R-052)
+- [ ] Redesign Dashboard, including clear financial scope, responsive layout, shortcuts, and meaningful charts with correct units (R-050, R-052)
+- [ ] Redesign Accounting navigation, Bank Accounts, bank SMS permission/detection states, and account history while preserving approved accounting rules and the swipe pager (R-027 to R-039, R-052)
+- [ ] Redesign Other Assets and its complete add/edit/search/delete flows (R-020, R-052)
+- [ ] Redesign Notebook and its complete add/edit/search/delete flows; display "Notebook" in English and "دفترچه" in Persian (R-023, R-051, R-052)
+- [ ] Redesign PIN lock/setup, forms, dialogs, loading, empty, error, permission, and success states (R-024, R-050, R-052)
+- [ ] Verify responsive layouts, RTL/LTR, accessibility, both themes, both languages, widget tests, Android build, and Windows build (R-005, R-011, R-012, R-052)
+- [ ] Update STATUS.md, REQUIREMENTS.md, DECISIONS.md, and this roadmap with honest test results; do not bump the version or publish a release without owner approval (R-049)
 
 ### Phase 3: Expansion
 Goal: Add new features, one at a time, without changing what already works.
