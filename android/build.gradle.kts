@@ -32,6 +32,20 @@ subprojects {
         }
     }
 }
+subprojects {
+    // Release builds of Android library modules run a "lintVital" analysis
+    // of the plugin's own sources. For the SMS plugin this analysis is both
+    // useless (it lints third-party plugin internals, not the app's code)
+    // and memory-hungry: on CI it died with OutOfMemoryError: Metaspace
+    // (":another_telephony:lintVitalAnalyzeRelease"). Disable the lintVital
+    // tasks of library modules only; the app module keeps its own lint, and
+    // the quality gate stays flutter analyze + flutter test.
+    if (plugins.hasPlugin("com.android.library")) {
+        tasks.matching { it.name.startsWith("lintVital") }.configureEach {
+            enabled = false
+        }
+    }
+}
 
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
