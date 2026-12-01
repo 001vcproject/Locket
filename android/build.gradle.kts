@@ -38,15 +38,13 @@ subprojects {
     // useless (it lints third-party plugin internals, not the app's code)
     // and memory-hungry: on CI it died with OutOfMemoryError: Metaspace
     // (":another_telephony:lintVitalAnalyzeRelease"). Disable the lintVital
-    // tasks of library modules only; the app module keeps its own lint, and
-    // the quality gate stays flutter analyze + flutter test. The check runs
-    // afterEvaluate, because library plugins are applied during the
-    // subproject's own evaluation.
-    afterEvaluate {
-        if (plugins.hasPlugin("com.android.library")) {
-            tasks.matching { it.name.startsWith("lintVital") }.configureEach {
-                enabled = false
-            }
+    // tasks of every module except the app, matching by name because plugin
+    // modules are not yet evaluated when the root configures them (the same
+    // pattern as the JVM-target fix above). The app module keeps its own
+    // lint, and the quality gate stays flutter analyze + flutter test.
+    if (project.name != "app") {
+        tasks.matching { it.name.startsWith("lintVital") }.configureEach {
+            enabled = false
         }
     }
 }
