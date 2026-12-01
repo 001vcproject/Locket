@@ -138,6 +138,14 @@ This file records the important technical and design decisions, with the reasons
 - Alternatives considered: Firebase (offline sync built in, but Google service and access from Iran may be a problem), Appwrite (self-hosted).
 - Related requirements: R-025, R-026
 
+### D-016: Bank account card logic, appearance and ledger balance
+- Date: 2026-12-01
+- Status: Active
+- Decision: Each bank account is a card showing the bank name, grouped card and account numbers, and the balance in full Toman with Persian digits. Numbers are masked by default and the eye icon toggles them. Missing values show a dotted placeholder with "not registered". Several accounts swipe as a right-to-left pager. The card has no deposit, withdrawal, or edit-balance button. The balance is not editable; it is the ledger sum for that account and changes only through a bank SMS and its automatic transaction. Accounts are created only through SMS detection on admin confirmation, with the name and account number taken from the SMS text, a matching ledger account created at the same time, no duplicates, the opening balance from the newest stated balance in the SMS messages, and the bank balance winning through an automatic adjustment document. An IBAN must be exactly "IR" plus 24 digits. Each account has a separate history page read from its ledger documents.
+- Reason: The owner gave this card logic in detail.
+- Alternatives considered: A manual "new account" button and a manually editable balance (rejected because the owner said accounts come only from SMS detection and the balance never changes by hand).
+- Related requirements: R-027, R-028, R-029, R-030, R-031, R-032, R-033, R-034, R-035, R-036, R-037, R-038, R-039
+
 ### D-006: GitHub for version control, on the main branch
 - Date: 2026-12-01
 - Status: Active

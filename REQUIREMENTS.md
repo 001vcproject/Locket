@@ -52,6 +52,11 @@ Last updated: 2026-12-01
 | R-010 | Use Material Design 3 for the design system. | Planned | 2026-12-01 | Owner's choice. Reference: https://m3.material.io/ |
 | R-011 | The app must be bilingual: Persian and English. | Planned | 2026-12-01 | Exception to R-000 for user-facing text in the app only. Project documents and code stay in English only. |
 | R-012 | The app must have a dark theme and a light theme. | Planned | 2026-12-01 | Use Material Design 3 themes. |
+| R-027 | Each bank account must be shown as a card on the Bank Accounts page, showing the bank name as the main title, the grouped card number and account number, and the balance in full Toman with no decimals, thousand separators, and Persian digits. The card must have an eye icon to hide or show the numbers and a gear icon to edit the account details, such as the IBAN. | Planned | 2026-12-01 | Card numbers are grouped in fours with spaces. |
+| R-028 | Bank account numbers must be masked by default, showing only part of the digits, and the eye icon must toggle between the masked and the full number. | Planned | 2026-12-01 | Masking is display only; the real value is stored complete in the database. |
+| R-029 | Any account value that has not been registered, for example the IBAN, must be shown as a dotted placeholder with the text "not registered", not as zero, not as a dash, and not by removing the row. | Planned | 2026-12-01 | |
+| R-030 | When there are several bank accounts, the cards must be shown as a swipe pager side by side, and the pager direction must match the right-to-left page direction. | Planned | 2026-12-01 | |
+| R-031 | A bank account card must have no deposit, withdrawal, or edit-balance button. The card is display only, and account details are edited through the gear icon. | Planned | 2026-12-01 | |
 
 ## 4. Features and behavior
 
@@ -61,7 +66,7 @@ Last updated: 2026-12-01
 | R-013 | The app must have access to the phone's SMS messages and be able to read them. | Planned | 2026-12-01 | Android only. SMS reading is not available on Windows. |
 | R-014 | The app must check each SMS sender. If a bank is detected, it must show that sender to the admin (the owner) in a special section for confirmation. | Planned | 2026-12-01 | Detection is in the app. No sender is monitored before the admin confirms it. |
 | R-015 | After the admin confirms a sender, the app must monitor that sender from that moment onward, and check every new SMS from it. | Planned | 2026-12-01 | Only confirmed senders are monitored. |
-| R-016 | The account balance must be set from the latest SMS from a confirmed sender. | Planned | 2026-12-01 | Owner's words: sometimes no SMS may arrive at all, so the balance stays at the last known value. |
+| R-016 | The account balance must be set from the latest SMS from a confirmed sender. | Planned | 2026-12-01 | Owner's words: sometimes no SMS may arrive at all, so the balance stays at the last known value. Refined by R-032 and R-037: the balance is the ledger sum, the opening balance comes from the newest stated balance in the SMS messages, and the bank balance wins through an automatic adjustment. |
 | R-019 | One sub-section of Accounting must be Bank Accounts, using the SMS logic in R-013 to R-016. | Planned | 2026-12-01 | Bank sender detection, admin confirmation, monitoring, and balance from the latest SMS. |
 | R-020 | One sub-section of Accounting must be Other Assets, where other assets can be registered, for example cash, US dollar, and gold. Cryptocurrency must also be addable. | Planned | 2026-12-01 | Owner's examples: cash, dollar, gold, and crypto. The owner left the sectioning to the assistant for now. |
 | R-021 | The Dashboard must show general overview items and shortcuts. | Planned | 2026-12-01 | The exact overview items and shortcuts are not defined yet. |
@@ -70,6 +75,14 @@ Last updated: 2026-12-01
 | R-024 | The app must have both PIN lock and fingerprint lock for security. | Planned | 2026-12-01 | Both methods must be available. |
 | R-025 | The app data must be stored offline on the device. | Planned | 2026-12-01 | The app must work without internet. |
 | R-026 | The app data must also be stored through a service, so the same data is available on Android and on Windows. | Planned | 2026-12-01 | The chosen service is Supabase. Project "Locket" was created on 2026-12-01 in region eu-central-1. |
+| R-032 | A bank account balance must not be editable anywhere and must never change by hand. The balance shown on the card is calculated from the ledger, the sum of the registered documents of that account, and the only way it changes is a bank SMS and the automatic transaction it creates. There must be no form, button, or API to set the balance directly. | Planned | 2026-12-01 | Refines R-016. |
+| R-033 | A bank account must be created only through SMS detection. There must be no manual "new account" button. When the admin confirms a bank sender, the account is created automatically. | Planned | 2026-12-01 | |
+| R-034 | The account name must come from the bank name identified from the SMS text, and the account number must be filled from the SMS messages of that bank, not entered by hand. The admin is not asked for the account holder name. | Planned | 2026-12-01 | |
+| R-035 | When a bank account is created, a matching account must also be created in the ledger chart of accounts, so every transaction of that account has an accounting document. | Planned | 2026-12-01 | |
+| R-036 | A bank account must not be created twice. If an account already exists for that bank and that account number or clue, confirming again must link to the same account, and no second account is created. One bank can have several accounts, if the account number or clue differs. | Planned | 2026-12-01 | |
+| R-037 | When a bank account is created, its opening balance is the newest stated balance in the SMS messages. Older transactions are never recorded, and newer transactions are added automatically on top of it. If the stated bank balance differs from the ledger, the bank balance wins and the difference is corrected with an automatic adjustment document. The admin never reconciles it by hand. | Planned | 2026-12-01 | Refines R-016. |
+| R-038 | An IBAN must be exactly "IR" followed by 24 digits. An incomplete or badly formatted IBAN must be rejected on edit and must not be saved. | Planned | 2026-12-01 | |
+| R-039 | The history of each bank account must be read from the ledger documents connected to that account, on a separate history page for each account. There is no second source for transactions; what the card and the history show is the output of the same registered documents. | Planned | 2026-12-01 | |
 
 ## 5. General rules and constraints
 
@@ -95,7 +108,6 @@ Things the assistant isn't sure about and needs to ask me before recording or bu
 
 - What are the must-have features of the accounting app? (R-006)
 - Is "Locket" the correct project name, or should it be a different name?
-- For SMS: should a bank SMS also create a transaction, or only update the balance? (R-013 to R-016)
 - For SMS: should the app scan old SMS messages, or only new SMS messages after a sender is confirmed? (R-015)
 - For SMS: how should OTP, ads, and promo messages be handled? (R-013 to R-016)
 - What are the other sub-sections of Accounting, besides Bank Accounts and Other Assets? (R-018, R-019, R-020)

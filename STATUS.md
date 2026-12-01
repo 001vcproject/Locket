@@ -31,6 +31,8 @@ Planning
 - Recorded R-023 (Daftarche section for accounts, passwords, and tokens).
 - Recorded R-024 to R-026 (PIN and fingerprint lock, offline data, sync service for Android and Windows).
 - Chose Supabase as the sync service (R-026, D-015).
+- Created the Supabase project "Locket" in region eu-central-1 (R-026).
+- Recorded R-027 to R-039 (bank account card logic, appearance and ledger balance).
 
 ## In progress
 
@@ -63,6 +65,7 @@ Not runnable yet.
 
 Newest first, one short entry per session.
 
+- 2026-12-01 Muse: Recorded R-027 to R-039 (bank account card logic) and D-016.
 - 2026-12-01 Muse: Chose Supabase as the sync service (R-026, D-015).
 - 2026-12-01 Muse: Recorded R-024 to R-026 (PIN and fingerprint lock, offline data, sync service) and D-014.
 - 2026-12-01 Muse: Recorded R-023 (Daftarche section) and D-013.
