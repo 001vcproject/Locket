@@ -2,18 +2,18 @@
 
 This is a live snapshot of the project. Anyone who reads it, human or AI, should quickly understand what's been done, what's happening now and what comes next. It's the most useful file when I switch from one assistant to another, so it gets updated at the end of every work session. It's written in English only.
 
-Last updated: 2026-12-01
+Last updated: 2026-12-02
 Updated by: Muse
 
 ---
 
 ## In one line
 
-v0.2.0 is released. The full app-wide UI/UX redesign (R-050, R-051, R-052) is implemented and tested: new design system, redesigned shell, Dashboard, Accounting, Bank Accounts, detected senders, Other Assets, Notebook, history and PIN screens. 195 tests pass. No newer version is released; the owner reviews next.
+v0.2.0 is released and the full app-wide UI/UX redesign (R-050, R-051, R-052) is implemented and tested. The owner has now approved a new Notebook model (R-053, R-054): email-only profiles, title/value Credentials, editable presets, secure secret storage, and safe legacy-data migration. Documentation is updated; implementation has not started.
 
 ## Current phase
 
-UI/UX redesign implemented, waiting for the owner's review
+Notebook data-model redesign approved and documented; implementation not started
 
 ## Done
 
@@ -46,12 +46,12 @@ UI/UX redesign implemented, waiting for the owner's review
 
 ## In progress
 
-- Owner review of the implemented UI/UX redesign (R-050, R-051, R-052).
+- Implement the owner-approved Notebook email-profile and Credential model (R-053), secure secret storage, and safe legacy-data migration (R-054) using UI_UX_REDESIGN_BRIEF.md.
 - The version is upgraded only when the owner explicitly approves it.
 
 ## Next step (one clear action)
 
-The owner reviews the redesigned app and says what to adjust; any version bump or release happens only after the owner approves it.
+Implement the approved Notebook model from UI_UX_REDESIGN_BRIEF.md, first inspecting and protecting existing Notebook data; do not bump the version or publish a release.
 
 ## Known problems and risks
 
@@ -63,12 +63,11 @@ The owner reviews the redesigned app and says what to adjust; any version bump o
 | SMS reading has not been tested on a real phone | Inbox reading, live listening, and the background handler are unproven on a real device; the Android native build with the new plugin is also unverified until the next GitHub Actions run | R-013, R-015 |
 | Fingerprint unlock is not in v0.2.0 | The local_auth Windows plugin fails to compile with MSVC 14.52 (error C2338, STL1011), so the lock is PIN only for now | R-024 |
 | Supabase sync is not in v0.2.0 | Data is local only and is not shared between Android and Windows yet | R-026 |
-| Notebook entries are not encrypted in v0.2.0 | Passwords and tokens are stored as plain JSON in local storage; UI masking is not encryption | R-023 |
+| Notebook entries are not encrypted in v0.2.0 | Passwords and tokens are stored as plain JSON in local storage; UI masking is not encryption. R-054 requires secure storage before the new model is used for real secrets | R-023, R-054 |
 | Project name "Locket" is not confirmed yet | The name may need to change | R-001 |
 
 ## Waiting on the owner
 
-- Review the redesigned app (screens: shell, Dashboard, Accounting, Bank Accounts, detected senders, Other Assets, Notebook, history, PIN lock) in both languages and themes and say what to adjust.
 - Confirm the project name "Locket" when convenient.
 - Approve any future version upgrade explicitly; no version prompt or release should be initiated by the assistant.
 
@@ -83,6 +82,7 @@ The owner reviews the redesigned app and says what to adjust; any version bump o
 
 Newest first, one short entry per session.
 
+- 2026-12-02: Owner approved the new Notebook model. Added R-053/R-054 and updated the implementation brief, roadmap, and decision log. Documentation only; no application code or user data changed.
 - 2026-12-01: Implemented the full UI/UX redesign per `UI_UX_REDESIGN_BRIEF.md` (R-050, R-051, R-052, D-024, D-025): design system, responsive shell, all screens, forms and states; `flutter analyze` clean, 195 tests pass (96-render locale x theme x width matrix included), release APK built locally for arm64; Windows not built locally; no version bump, no release.
 - 2026-12-01: Recorded R-051 and R-052, corrected the English section label to `Notebook`, moved R-050 back to In progress, and created `UI_UX_REDESIGN_BRIEF.md` with the full audit and implementation prompt.
 - 2026-12-01 Muse: Fixed the first failed v0.2.0 release run (another_telephony Kotlin JVM target 1.8 vs Java 11, D-022) and moved the tag to the fixed commit for a new run.
