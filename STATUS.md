@@ -25,6 +25,7 @@ Planning
 - Committed the documentation system in one commit, "Add project documentation system".
 - Recorded R-010 (Material Design 3) and D-007.
 - Recorded R-011 to R-016 (bilingual app, dark/light themes, SMS bank detection).
+- Recorded R-017 to R-019 (Dashboard, Accounting, Bank Accounts).
 
 ## In progress
 
@@ -57,6 +58,7 @@ Not runnable yet.
 
 Newest first, one short entry per session.
 
+- 2026-12-01 Muse: Recorded R-017 to R-019 (Dashboard, Accounting, Bank Accounts) and D-011.
 - 2026-12-01 Muse: Recorded R-011 to R-016 (bilingual app, dark/light themes, SMS bank detection) and D-008 to D-010.
 - 2026-12-01 Muse: Recorded R-010 (Material Design 3) and D-007, and updated the documentation.
 - 2026-12-01 Muse: At the owner's request, deleted the old GitHub repositories, created a fresh Locket repository, and committed the documentation system in one commit.

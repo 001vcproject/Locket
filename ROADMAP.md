@@ -26,6 +26,8 @@ Goal: Build the first version of the personal accounting app, with the must-have
 - [ ] Record the must-have features in `REQUIREMENTS.md` (R-006)
 - [ ] Build the first must-have feature, using Material Design 3 components (R-001, R-006, R-010)
 - [ ] Build SMS bank sender detection, admin confirmation, and balance from the latest SMS, Android only (R-013, R-014, R-015, R-016)
+- [ ] Build the Dashboard (Home) section (R-017)
+- [ ] Build the Accounting section, starting with Bank Accounts (R-018, R-019)
 
 ### Phase 3: Expansion
 Goal: Add new features, one at a time, without changing what already works.

@@ -98,6 +98,14 @@ This file records the important technical and design decisions, with the reasons
 - Alternatives considered: The companion/server system from the other project (rejected because this project is different: no separate phone, no server, and no companion app were asked for).
 - Related requirements: R-013, R-014, R-015, R-016
 
+### D-011: Main sections are Dashboard and Accounting
+- Date: 2026-12-01
+- Status: Active
+- Decision: The app has two main sections so far: Dashboard (Home) and Accounting. Accounting is divided into several sub-sections, and one of them is Bank Accounts, using the SMS logic in R-013 to R-016.
+- Reason: The owner defined these as the main sections of the app.
+- Alternatives considered: A single screen with everything (rejected because the owner asked for separate main sections).
+- Related requirements: R-017, R-018, R-019
+
 ### D-006: GitHub for version control, on the main branch
 - Date: 2026-12-01
 - Status: Active
