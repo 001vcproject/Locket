@@ -23,6 +23,7 @@ Planning
 - At the owner's request, deleted all old GitHub repositories (Paradise, Paradise-Android, and the old Locket repository with its Kotlin Android app).
 - Created a fresh private GitHub repository, 001vcproject/Locket, on the main branch.
 - Committed the documentation system in one commit, "Add project documentation system".
+- Recorded R-010 (Material Design 3) and D-007.
 
 ## In progress
 
@@ -55,5 +56,6 @@ Not runnable yet.
 
 Newest first, one short entry per session.
 
+- 2026-12-01 Muse: Recorded R-010 (Material Design 3) and D-007, and updated the documentation.
 - 2026-12-01 Muse: At the owner's request, deleted the old GitHub repositories, created a fresh Locket repository, and committed the documentation system in one commit.
 - 2026-12-01 Muse: Read the starter kit, collected the owner's answers, and prepared the project documentation system.

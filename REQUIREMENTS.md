@@ -47,7 +47,7 @@ Last updated: 2026-12-01
 
 | ID | Requirement | Status | Date | Notes |
 |---|---|---|---|---|
-|  | (No requirements yet) |  |  |  |
+| R-010 | Use Material Design 3 for the design system. | Planned | 2026-12-01 | Owner's choice. Reference: https://m3.material.io/ |
 
 ## 4. Features and behavior
 
@@ -78,5 +78,4 @@ Every change of mind goes here, newest first, like this:
 Things the assistant isn't sure about and needs to ask me before recording or building.
 
 - What are the must-have features of the accounting app? (R-006)
-- What is the GitHub repository name, and when will the token be provided? (R-008)
 - Is "Locket" the correct project name, or should it be a different name?

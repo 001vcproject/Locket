@@ -12,16 +12,17 @@ Last updated: 2026-12-01
 Goal: Set up the project, so the app can be built and run on Android and Windows.
 
 - [ ] Confirm the project name "Locket" with the owner (R-001)
-- [ ] Create the GitHub repository and commit the documentation system in one commit, "Add project documentation system", on the main branch (R-008)
+- [x] Create the GitHub repository and commit the documentation system in one commit, "Add project documentation system", on the main branch (R-008)
 - [ ] Create the Flutter project with Dart, for Android and Windows (R-004, R-005)
 - [ ] Set up the modular project structure in `lib/` (R-003)
+- [ ] Use Material Design 3 for the UI (R-010)
 
 ### Phase 2: Core accounting
 Goal: Build the first version of the personal accounting app, with the must-have features the owner defines.
 
 - [ ] Owner defines the must-have features (R-006)
 - [ ] Record the must-have features in `REQUIREMENTS.md` (R-006)
-- [ ] Build the first must-have feature (R-001, R-006)
+- [ ] Build the first must-have feature, using Material Design 3 components (R-001, R-006, R-010)
 
 ### Phase 3: Expansion
 Goal: Add new features, one at a time, without changing what already works.

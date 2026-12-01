@@ -10,7 +10,7 @@ Locket is a personal financial and digital accounting app. It helps the owner ke
 
 ## Goal
 
-Build a simple, personal accounting app that can grow over time. It should be easy to add new features later, without rebuilding what already works.
+Build a simple, personal accounting app that can grow over time. It should be easy to add new features later, without rebuilding what already works. The UI uses Material Design 3.
 
 ## Who is it for?
 

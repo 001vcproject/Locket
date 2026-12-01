@@ -74,6 +74,7 @@ Before the session ends, or when I say I'm stopping or switching assistants:
 - Programming language: Dart
 - Main tools / frameworks: Flutter
 - Target platforms: Android and Windows
+- Design system: Material Design 3 (https://m3.material.io/)
 - Project structure: Flutter standard layout — `lib/` for Dart source code, `test/` for tests, `android/` and `windows/` for platform code. To be confirmed after the Flutter project is created.
 - How to run: To be filled in after the Flutter project is created. Standard command is `flutter run`, with a device or platform target.
 - How to test: To be filled in after the Flutter project is created. Standard command is `flutter test`.

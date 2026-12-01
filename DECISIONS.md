@@ -66,6 +66,14 @@ This file records the important technical and design decisions, with the reasons
 - Alternatives considered: A single, fixed structure for one set of features (rejected because it would make later changes harder).
 - Related requirements: R-003
 
+### D-007: Use Material Design 3
+- Date: 2026-12-01
+- Status: Active
+- Decision: Use Material Design 3 (https://m3.material.io/) as the design system for all UI.
+- Reason: The owner asked for Material Design 3. It is the standard design system for Flutter, works on Android and Windows, and gives consistent colors, typography, and components.
+- Alternatives considered: A custom design system (rejected because the owner asked for Material Design 3, and a custom system would take longer and be less consistent).
+- Related requirements: R-010
+
 ### D-006: GitHub for version control, on the main branch
 - Date: 2026-12-01
 - Status: Active
