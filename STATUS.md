@@ -9,11 +9,11 @@ Updated by: Muse
 
 ## In one line
 
-Planning phase: requirements are being collected, the documentation system is ready, no code yet.
+v0.1.0 is built: the Flutter app with Dashboard, Accounting, Daftarche, and a PIN lock, published as a GitHub Release built by GitHub Actions.
 
 ## Current phase
 
-Planning
+v0.1.0 released
 
 ## Done
 
@@ -36,40 +36,44 @@ Planning
 - Recorded R-040 to R-047 (Vazirmatn font only, central Typography System, Persian writing rules).
 - Created the Flutter project scaffold (Flutter 3.50.1, Dart 3.14.0) at ~/workspace/goals/locket/app/locket, with Android and Windows platforms, Material Design 3, bilingual setup, and local Vazirmatn fonts. `flutter analyze` passes. No features built yet, and the code is not in GitHub yet.
 - Recorded R-048 and R-049 (initial release through GitHub Actions, version upgrades only on owner approval).
+- Built v0.1.0: Flutter app with Dashboard, Accounting (Bank Accounts and Other Assets), Daftarche, PIN lock with optional fingerprint, local-first storage, and a GitHub Actions release (Android APK and Windows zip). `flutter analyze` passes and all 12 tests pass. SMS reading, Supabase sync, and Daftarche encryption are not in v0.1.0.
 
 ## In progress
 
-- Building the first features on top of the Flutter scaffold.
+- Waiting for the owner's next series of changes. The version is upgraded only when the owner says so.
 
 ## Next step (one clear action)
 
-The owner approves the first build step, and tells me the must-have features. Then the first build step is to create the Flutter project.
-
-The owner approved starting to build on 2026-12-01, and the Flutter project is being created now.
+The owner gives the next series of changes. Then the next version is built only when the owner approves the upgrade.
 
 ## Known problems and risks
 
 | Problem | Impact | Related requirement |
 |---|---|---|
-| Must-have features are not defined yet | The first feature cannot be built until the owner defines them | R-006 |
+| SMS reading is not in v0.1.0 | Bank accounts can only be created through SMS detection, which is not built yet, so the Bank Accounts page is empty for now | R-013, R-033 |
+| Supabase sync is not in v0.1.0 | Data is local only and is not shared between Android and Windows yet | R-026 |
+| Daftarche entries are not encrypted in v0.1.0 | Passwords and tokens are stored as plain JSON in local storage, masked only in the UI | R-023 |
 | Project name "Locket" is not confirmed yet | The name may need to change | R-001 |
 
 ## Waiting on the owner
 
 Questions or approvals I need to give before work can continue.
 
-- Approve the first build step.
 - Confirm the project name "Locket".
-- Tell me the must-have features of the accounting app.
+- Tell me the next series of changes, and approve the next version upgrade when it is time.
 
 ## How to run / test right now
 
-Not runnable yet.
+1. Install Flutter 3.50.1.
+2. Run `flutter pub get` in the project root.
+3. Run `flutter run` with an Android or Windows target.
+4. Run `flutter analyze` and `flutter test` to check the code.
 
 ## Session log
 
 Newest first, one short entry per session.
 
+- 2026-12-01 Muse: Built v0.1.0 and published it as a GitHub Release through GitHub Actions (Android APK and Windows zip).
 - 2026-12-01 Muse: Recorded R-048 and R-049 (GitHub Actions release, version upgrades only on owner approval) and D-018.
 - 2026-12-01 Muse: Created the Flutter project scaffold (Flutter 3.50.1), `flutter analyze` passes, no features yet.
 - 2026-12-01 Muse: Owner approved starting to build; creating the Flutter project (first build step).
