@@ -18,14 +18,16 @@ The owner only. This is a personal app for one user, not a public product.
 
 ## Current status
 
-The live status is in `STATUS.md`. In one line: Planning phase — the documentation system is ready, no code yet.
+The live status is in `STATUS.md`. In one line: v0.1.0 is the first version, built by GitHub Actions and published as a GitHub Release.
+
+v0.1.0 is local-first: Dashboard, Accounting (Bank Accounts and Other Assets), Daftarche, and a PIN lock. It does not include SMS reading, Supabase sync, or encryption of Daftarche entries yet. Supabase sync is the next step, and encrypting Daftarche entries is the next step after that.
 
 ## How to run it
 
-Not runnable yet. The Flutter project has not been created. Fill this in once the project can run.
-
-1. To be added after the Flutter project is created.
-2. To be added after the Flutter project is created.
+1. Install Flutter 3.50.1.
+2. Run `flutter pub get` in the project root.
+3. Run `flutter run` with an Android or Windows target.
+4. Run `flutter analyze` and `flutter test` to check the code.
 
 ## Project structure
 
