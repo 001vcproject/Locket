@@ -33,6 +33,7 @@ Planning
 - Chose Supabase as the sync service (R-026, D-015).
 - Created the Supabase project "Locket" in region eu-central-1 (R-026).
 - Recorded R-027 to R-039 (bank account card logic, appearance and ledger balance).
+- Recorded R-040 to R-047 (Vazirmatn font only, central Typography System, Persian writing rules).
 
 ## In progress
 
@@ -65,6 +66,7 @@ Not runnable yet.
 
 Newest first, one short entry per session.
 
+- 2026-12-01 Muse: Recorded R-040 to R-047 (Vazirmatn font, Typography System, Persian writing rules) and D-017.
 - 2026-12-01 Muse: Recorded R-027 to R-039 (bank account card logic) and D-016.
 - 2026-12-01 Muse: Chose Supabase as the sync service (R-026, D-015).
 - 2026-12-01 Muse: Recorded R-024 to R-026 (PIN and fingerprint lock, offline data, sync service) and D-014.

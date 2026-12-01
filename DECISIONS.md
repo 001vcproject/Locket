@@ -146,6 +146,14 @@ This file records the important technical and design decisions, with the reasons
 - Alternatives considered: A manual "new account" button and a manually editable balance (rejected because the owner said accounts come only from SMS detection and the balance never changes by hand).
 - Related requirements: R-027, R-028, R-029, R-030, R-031, R-032, R-033, R-034, R-035, R-036, R-037, R-038, R-039
 
+### D-017: Vazirmatn only, with a central Typography System and Persian writing rules
+- Date: 2026-12-01
+- Status: Active
+- Decision: The app uses only the Vazirmatn font family, bundled locally, with weights 100 to 900 where supported, a central Typography System, and Vazirmatn as the default font everywhere. Persian, English, Persian and Latin digits, and mixed RTL and LTR text are supported. The persian-writing repository is an auxiliary source for Persian writing quality, and only its relevant and usable rules are used.
+- Reason: The owner gave this font and Persian language standard, with the two repositories as references. The Vazirmatn repository is a Persian and Arabic font under the SIL Open Font License, with TTF files and a variable font. The persian-writing repository is a skill for professional Persian writing and RTL documents, covering half-space, Persian "ی" and "ک", Persian digits, and RTL rules.
+- Alternatives considered: Using a system font or a mix of font families (rejected because the owner said Vazirmatn only, with no fallback).
+- Related requirements: R-040, R-041, R-042, R-043, R-044, R-045, R-046, R-047
+
 ### D-006: GitHub for version control, on the main branch
 - Date: 2026-12-01
 - Status: Active
