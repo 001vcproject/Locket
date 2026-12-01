@@ -2,7 +2,7 @@
 
 This is the plan for the future: what gets built, and in what order. `STATUS.md` looks at the present and `REQUIREMENTS.md` records what I asked for, while this file looks ahead. Every item here should trace back to a requirement. It's written in English only.
 
-Last updated: 2026-12-01
+Last updated: 2026-12-02
 
 ---
 
@@ -58,6 +58,20 @@ Goal: Turn the existing functional screens into a coherent, polished personal-fi
 - [x] Verify responsive layouts, RTL/LTR, accessibility, both themes, both languages, and widget tests (R-005, R-011, R-012, R-052); the Android release APK was built locally (arm64; sandbox-limited) and the Windows build stays verified by GitHub Actions
 - [x] Update STATUS.md, REQUIREMENTS.md, DECISIONS.md, and this roadmap with honest test results; do not bump the version or publish a release without owner approval (R-049)
 - [ ] Owner review of the redesign, then any owner-approved version bump (R-049)
+
+### Phase 2.2: Notebook email profiles and secure Credentials
+Goal: Replace the old generic Notebook list with the owner-approved email-profile model while protecting existing data and secrets.
+
+- [ ] Inspect the current Notebook data model and legacy entries before making changes (R-053, R-054)
+- [ ] Implement email-only profiles with required email, optional email password, and optional profile description (R-053)
+- [ ] Implement child Credentials with title and value only; allow duplicate titles and custom titles (R-053)
+- [ ] Add editable preset catalog with the approved GitHub, Supabase, Vercel, Netlify, OpenRouter, and generic AI-provider presets (R-053)
+- [ ] Ensure catalog edits never mutate already-saved Credential titles or values (R-053)
+- [ ] Implement secure at-rest secret encryption and platform-appropriate key protection for Android and Windows (R-054)
+- [ ] Implement safe legacy-data migration or backup/export; never silently discard existing entries (R-054)
+- [ ] Test profile validation, preset independence, secret masking, encryption boundaries, and migration (R-053, R-054)
+- [ ] Verify Persian/English, RTL/LTR, light/dark, Android, and Windows layouts and flows (R-005, R-011, R-012, R-053)
+- [ ] Update project status and test evidence. Do not bump version or publish a release without owner approval (R-049)
 
 ### Phase 3: Expansion
 Goal: Add new features, one at a time, without changing what already works.
