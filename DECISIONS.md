@@ -178,6 +178,14 @@ This file records the important technical and design decisions, with the reasons
 - Alternatives considered: flutter_sms_inbox (rejected: inbox only, no listening), sms_advanced (not chosen: another_telephony already covers both needs).
 - Related requirements: R-013, R-014, R-015, R-016
 
+### D-021: Deep teal seed colour and central design system for the UI polish
+- Date: 2026-12-01
+- Status: Active
+- Decision: The Material 3 seed colour is deep teal (#006A5D). All colours come from ColorScheme.fromSeed in light and dark themes; spacing (4-point scale), corner radii, elevations and component styles (cards, buttons, inputs, sheets, dialogs, navigation) are defined centrally in AppTheme/AppSpacing/AppTypography, and every screen uses them instead of hard-coded values. Typography has semantic styles: pageTitle, sectionTitle, balanceLarge/balanceMedium, caption and numberText.
+- Reason: The owner said the UI was too simple. Deep teal is calm, money-related, and keeps good contrast in both themes; a central system keeps the look consistent and easy to tune later.
+- Alternatives considered: Deep purple seed (the scaffold default, rejected as generic and already used before the polish), indigo (rejected: colder and less money-related).
+- Related requirements: R-010, R-012, R-043, R-047, R-050
+
 ### D-006: GitHub for version control, on the main branch
 - Date: 2026-12-01
 - Status: Active

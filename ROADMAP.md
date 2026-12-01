@@ -39,6 +39,7 @@ Goal: Build the first version of the personal accounting app, with the must-have
 - [x] Build the Other Assets sub-section, for cash, US dollar, gold, and cryptocurrency (R-020)
 - [x] Show general overview items and shortcuts on the Dashboard (R-021)
 - [x] Show charts on the Dashboard (R-022)
+- [x] Polish the UI and UX: deep teal seed colour, central design system, redesigned Dashboard, bank cards and pager, bottom-sheet add/edit, PIN keypad, pull-to-refresh, shared empty/error states, fade page transitions (R-050)
 - [x] Build the Daftarche section, to manage emails, usernames, passwords, and tokens (R-023)
 - [x] Add PIN lock (R-024)
 - [ ] Add fingerprint lock (R-024)
