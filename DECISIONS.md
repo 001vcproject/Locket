@@ -116,7 +116,7 @@ This file records the important technical and design decisions, with the reasons
 
 ### D-013: Daftarche section for accounts, passwords, and tokens
 - Date: 2026-12-01
-- Status: Active
+- Status: Replaced by D-023
 - Decision: The app has a separate "Daftarche" (Notebook) section, outside Accounting, to manage emails, usernames, passwords, and tokens for different accounts, services, and projects. The name "Vault" was rejected by the owner.
 - Reason: The owner has 5-6 emails with different passwords and accounts, and different projects with a special token for each service, and managing them is hard.
 - Alternatives considered: "Vault" (rejected by the owner), "Account Manager" (not chosen).
@@ -201,3 +201,11 @@ This file records the important technical and design decisions, with the reasons
 - Reason: GitHub keeps the project files safe and shared, and the owner will provide a token for full access.
 - Alternatives considered: No version control (rejected because the files would not be shared or backed up).
 - Related requirements: R-008
+
+### D-023: Localized display name for the third main section
+- Date: 2026-12-01
+- Status: Active
+- Decision: The third main navigation section is displayed as "دفترچه" in Persian and "Notebook" in English. The English transliteration "Daftarche" is not a user-facing label. Existing localization keys, Dart identifiers, folders, and storage keys remain unchanged unless a separate safe migration is approved.
+- Reason: The owner explicitly corrected the English section label and wants the Persian name to remain دفترچه.
+- Alternatives considered: Displaying "Daftarche" in English (rejected by the owner); renaming internal code and storage identifiers (unnecessary for a display-label correction).
+- Related requirements: R-023, R-051
