@@ -29,11 +29,11 @@ Goal: Build the first version of the personal accounting app, with the must-have
 - [ ] Build the first must-have feature, using Material Design 3 components (R-001, R-006, R-010)
 - [x] Publish the initial version as a GitHub Release, built by GitHub Actions (R-048)
 - [ ] Upgrade the version only with the owner's approval, after each series of changes (R-049)
-- [ ] Build SMS bank sender detection, admin confirmation, and balance from the latest SMS, Android only (R-013, R-014, R-015, R-016)
+- [x] Build SMS bank sender detection, admin confirmation, and balance from the latest SMS, Android only (R-013, R-014, R-015, R-016) — built and tested locally; not yet tested on a real phone
 - [x] Build the Bank Accounts cards: masked numbers, eye and gear icons, swipe pager, no edit-balance button (R-027, R-028, R-029, R-030, R-031)
-- [ ] Build bank account creation only through SMS detection, with ledger account, no duplicates, opening balance from the newest SMS balance, and bank-wins adjustment (R-032, R-033, R-034, R-035, R-036, R-037)
+- [x] Build bank account creation only through SMS detection, with ledger account, no duplicates, opening balance from the newest SMS balance, and bank-wins adjustment (R-032, R-033, R-034, R-035, R-036, R-037) — built and tested locally; not yet tested on a real phone
 - [x] Validate IBAN as "IR" plus 24 digits (R-038)
-- [ ] Show each account history from its ledger documents (R-039)
+- [x] Show each account history from its ledger documents (R-039)
 - [x] Build the Dashboard (Home) section (R-017)
 - [x] Build the Accounting section, starting with Bank Accounts (R-018, R-019)
 - [x] Build the Other Assets sub-section, for cash, US dollar, gold, and cryptocurrency (R-020)

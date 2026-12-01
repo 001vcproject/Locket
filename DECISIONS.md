@@ -170,6 +170,14 @@ This file records the important technical and design decisions, with the reasons
 - Alternatives considered: Keeping fingerprint and shipping Android only (rejected because the owner asked for Android and Windows in the release).
 - Related requirements: R-024
 
+### D-020: another_telephony for SMS reading and listening
+- Date: 2026-12-01
+- Status: Active
+- Decision: Use another_telephony 0.4.1 for SMS reading and incoming-SMS listening on Android, with permission_handler 12 for the runtime SMS permission. The background handler only records sender and date into a pending list; the reliable path is the foreground inbox re-scan when the Bank Accounts page opens, which applies SMS received while the app was closed.
+- Reason: another_telephony 0.4.1 is the only candidate that does both inbox reading (getInboxSms) and incoming listening (listenIncomingSms, foreground and background), its SDK range covers Dart 3.14, and it resolved on the first try. flutter_sms_inbox 1.0.5 reads the inbox only and cannot listen for new SMS.
+- Alternatives considered: flutter_sms_inbox (rejected: inbox only, no listening), sms_advanced (not chosen: another_telephony already covers both needs).
+- Related requirements: R-013, R-014, R-015, R-016
+
 ### D-006: GitHub for version control, on the main branch
 - Date: 2026-12-01
 - Status: Active

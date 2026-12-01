@@ -9,11 +9,11 @@ Updated by: Muse
 
 ## In one line
 
-v0.1.0 is built: the Flutter app with Dashboard, Accounting, Daftarche, and a PIN lock, published as a GitHub Release built by GitHub Actions.
+v0.1.0 is released, and SMS reading is now built on top of it (Android only, tested locally, not yet tested on a real phone). No new version is released yet.
 
 ## Current phase
 
-v0.1.0 released
+SMS reading built, awaiting real-device check
 
 ## Done
 
@@ -38,6 +38,7 @@ v0.1.0 released
 - Recorded R-048 and R-049 (initial release through GitHub Actions, version upgrades only on owner approval).
 - Built v0.1.0: Flutter app with Dashboard, Accounting (Bank Accounts and Other Assets), Daftarche, PIN lock only, local-first storage, and a GitHub Actions release (Android APK and Windows zip). `flutter analyze` passes and all 12 tests pass. SMS reading, Supabase sync, and Daftarche encryption are not in v0.1.0.
 - The first v0.1.0 release run failed on the Windows build: the local_auth Windows plugin does not compile with MSVC 14.52 (error C2338, STL1011). Fingerprint unlock was removed from v0.1.0, leaving PIN only, and the tag was moved to the fixed commit for a new run.
+- Built SMS reading on top of v0.1.0: another_telephony 0.4.1 for inbox reading and incoming-SMS listening on Android, permission_handler for the SMS permission, Persian/Arabic digit parsing, balance and transaction parsing, bank detection for 23 Iranian banks, detected-senders screen with Confirm/Ignore, automatic account creation with ledger account and opening balance from the newest stated balance, no duplicates, bank-wins adjustment, OTP/ad filtering, and a per-account history page from ledger documents. `flutter analyze` passes and all 56 tests pass. SMS is not available on Windows. Background listening is best-effort only: the background handler only records sender and date, and the reliable path is the inbox re-scan when the Bank Accounts page opens. No real-device test has been done yet, and no new version was released.
 
 ## In progress
 
@@ -45,14 +46,14 @@ v0.1.0 released
 
 ## Next step (one clear action)
 
-The owner gives the next series of changes. Then the next version is built only when the owner approves the upgrade.
+The owner installs the next version on his phone and checks SMS reading on his real bank SMS messages, or gives the next series of changes.
 
 ## Known problems and risks
 
 | Problem | Impact | Related requirement |
 |---|---|---|
+| SMS reading has not been tested on a real phone | Inbox reading, live listening, and the background handler are unproven on a real device; the Android native build with the new plugin is also unverified until the next GitHub Actions run | R-013, R-015 |
 | Fingerprint unlock is not in v0.1.0 | The local_auth Windows plugin fails to compile with MSVC 14.52 (error C2338, STL1011), so the lock is PIN only for now | R-024 |
-| SMS reading is not in v0.1.0 | Bank accounts can only be created through SMS detection, which is not built yet, so the Bank Accounts page is empty for now | R-013, R-033 |
 | Supabase sync is not in v0.1.0 | Data is local only and is not shared between Android and Windows yet | R-026 |
 | Daftarche entries are not encrypted in v0.1.0 | Passwords and tokens are stored as plain JSON in local storage, masked only in the UI | R-023 |
 | Project name "Locket" is not confirmed yet | The name may need to change | R-001 |
@@ -75,6 +76,7 @@ Questions or approvals I need to give before work can continue.
 
 Newest first, one short entry per session.
 
+- 2026-12-01 Muse: Built SMS reading (another_telephony 0.4.1, bank detection, ledger with bank-wins adjustment, detected-senders screen, history page); `flutter analyze` passes, all 56 tests pass; no release made.
 - 2026-12-01 Muse: Built v0.1.0 and published it as a GitHub Release through GitHub Actions (Android APK and Windows zip).
 - 2026-12-01 Muse: Fixed the first failed Windows release run (removed local_auth, PIN lock only) and republished v0.1.0 successfully.
 - 2026-12-01 Muse: Recorded R-048 and R-049 (GitHub Actions release, version upgrades only on owner approval) and D-018.
