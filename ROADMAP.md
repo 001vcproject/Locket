@@ -28,6 +28,7 @@ Goal: Build the first version of the personal accounting app, with the must-have
 - [ ] Record the must-have features in `REQUIREMENTS.md` (R-006)
 - [ ] Build the first must-have feature, using Material Design 3 components (R-001, R-006, R-010)
 - [x] Publish the initial version as a GitHub Release, built by GitHub Actions (R-048)
+- [x] Publish v0.2.0 as a GitHub Release, built by GitHub Actions (R-048, R-049): SMS reading plus the polished UI/UX, Android and Windows only
 - [ ] Upgrade the version only with the owner's approval, after each series of changes (R-049)
 - [x] Build SMS bank sender detection, admin confirmation, and balance from the latest SMS, Android only (R-013, R-014, R-015, R-016) — built and tested locally; not yet tested on a real phone
 - [x] Build the Bank Accounts cards: masked numbers, eye and gear icons, swipe pager, no edit-balance button (R-027, R-028, R-029, R-030, R-031)

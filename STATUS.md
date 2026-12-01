@@ -9,11 +9,11 @@ Updated by: Muse
 
 ## In one line
 
-v0.1.0 is released, SMS reading is built on top of it (Android only, tested locally, not yet tested on a real phone), and the UI/UX is now polished (R-050). No new version is released yet.
+v0.2.0 is released, with SMS reading (Android only, not yet tested on a real phone) and the polished UI/UX (R-050). No newer version is released yet.
 
 ## Current phase
 
-UI/UX polished, awaiting real-device check and the owner's next series of changes
+v0.2.0 released, awaiting real-device check and the owner's next series of changes
 
 ## Done
 
@@ -39,6 +39,7 @@ UI/UX polished, awaiting real-device check and the owner's next series of change
 - Built v0.1.0: Flutter app with Dashboard, Accounting (Bank Accounts and Other Assets), Daftarche, PIN lock only, local-first storage, and a GitHub Actions release (Android APK and Windows zip). `flutter analyze` passes and all 12 tests pass. SMS reading, Supabase sync, and Daftarche encryption are not in v0.1.0.
 - The first v0.1.0 release run failed on the Windows build: the local_auth Windows plugin does not compile with MSVC 14.52 (error C2338, STL1011). Fingerprint unlock was removed from v0.1.0, leaving PIN only, and the tag was moved to the fixed commit for a new run.
 - Built SMS reading on top of v0.1.0: another_telephony 0.4.1 for inbox reading and incoming-SMS listening on Android, permission_handler for the SMS permission, Persian/Arabic digit parsing, balance and transaction parsing, bank detection for 23 Iranian banks, detected-senders screen with Confirm/Ignore, automatic account creation with ledger account and opening balance from the newest stated balance, no duplicates, bank-wins adjustment, OTP/ad filtering, and a per-account history page from ledger documents. `flutter analyze` passes and all 56 tests pass. SMS is not available on Windows. Background listening is best-effort only: the background handler only records sender and date, and the reliable path is the inbox re-scan when the Bank Accounts page opens. No real-device test has been done yet, and no new version was released.
+- Built v0.2.0: SMS reading (another_telephony, 23 Iranian banks, sender confirmation, ledger balance with bank-wins adjustment) plus the polished UI/UX (deep teal Material Design 3 system, redesigned Dashboard and bank cards, bottom-sheet forms, finished PIN keypad), published as a GitHub Release built by GitHub Actions (Android APK and Windows zip). `flutter analyze` passes and all 85 tests pass. SMS reading has not been tested on a real phone yet, background SMS listening is best-effort only, Daftarche entries are not encrypted, the lock is PIN only, and Supabase sync is not in v0.2.0.
 - Polished the UI/UX (R-050, D-021): deep teal seed colour with central spacing, radii, elevation and typography systems (AppTheme/AppSpacing/AppTypography); redesigned Dashboard with a total-balance header, overview cards, shortcut tiles and a labelled RTL-aware bar chart with an empty state; richer bank account cards (bank avatar, large balance, LTR numbers, IBAN keeps its "IR" prefix when masked, tonal history button) with a clearer pager indicator (active pill dot plus page count); pull-to-refresh and a loading state on the Bank Accounts page, plus a permission-needed notice; Daftarche and Other Assets with search, copy buttons, and add/edit as validated Material 3 bottom sheets; a numeric PIN keypad with PIN dots and a clear wrong-PIN error state; shared empty/error states everywhere; selected navigation icons, state-preserving tabs, and fade page transitions. `flutter analyze` passes and all 85 tests pass. No release made. Also fixed two real bugs found while testing: edit-sheet/dialog controllers were disposed while the pop animation still used them, and the chart used a Persian thousands separator in English.
 
 ## In progress
@@ -47,16 +48,16 @@ UI/UX polished, awaiting real-device check and the owner's next series of change
 
 ## Next step (one clear action)
 
-The owner installs the next version on his phone and checks SMS reading on his real bank SMS messages, or gives the next series of changes.
+The owner installs v0.2.0 on his phone and checks SMS reading on his real bank SMS messages, or gives the next series of changes.
 
 ## Known problems and risks
 
 | Problem | Impact | Related requirement |
 |---|---|---|
 | SMS reading has not been tested on a real phone | Inbox reading, live listening, and the background handler are unproven on a real device; the Android native build with the new plugin is also unverified until the next GitHub Actions run | R-013, R-015 |
-| Fingerprint unlock is not in v0.1.0 | The local_auth Windows plugin fails to compile with MSVC 14.52 (error C2338, STL1011), so the lock is PIN only for now | R-024 |
-| Supabase sync is not in v0.1.0 | Data is local only and is not shared between Android and Windows yet | R-026 |
-| Daftarche entries are not encrypted in v0.1.0 | Passwords and tokens are stored as plain JSON in local storage, masked only in the UI | R-023 |
+| Fingerprint unlock is not in v0.2.0 | The local_auth Windows plugin fails to compile with MSVC 14.52 (error C2338, STL1011), so the lock is PIN only for now | R-024 |
+| Supabase sync is not in v0.2.0 | Data is local only and is not shared between Android and Windows yet | R-026 |
+| Daftarche entries are not encrypted in v0.2.0 | Passwords and tokens are stored as plain JSON in local storage, masked only in the UI | R-023 |
 | Project name "Locket" is not confirmed yet | The name may need to change | R-001 |
 
 ## Waiting on the owner
@@ -77,6 +78,7 @@ Questions or approvals I need to give before work can continue.
 
 Newest first, one short entry per session.
 
+- 2026-12-01 Muse: Built v0.2.0 and published it as a GitHub Release through GitHub Actions (Android APK and Windows zip), with SMS reading and the polished UI/UX; `flutter analyze` passes, all 85 tests pass.
 - 2026-12-01 Muse: Polished the UI/UX (R-050, D-021): deep teal seed, central design system, redesigned Dashboard, bank cards and pager, pull-to-refresh, bottom-sheet add/edit, PIN keypad, shared empty/error states, fade transitions; `flutter analyze` passes, all 85 tests pass; no release made.
 - 2026-12-01 Muse: Built SMS reading (another_telephony 0.4.1, bank detection, ledger with bank-wins adjustment, detected-senders screen, history page); `flutter analyze` passes, all 56 tests pass; no release made.
 - 2026-12-01 Muse: Built v0.1.0 and published it as a GitHub Release through GitHub Actions (Android APK and Windows zip).
