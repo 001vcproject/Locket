@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/utils/format.dart';
 
-/// A bank account stored locally. The list starts empty in v0.1.0;
-/// accounts are only created through SMS detection, which is not in v0.1.0.
+/// A bank account stored locally. Accounts are created only through SMS
+/// detection, never by hand (R-033). [balanceToman] is a cached copy of
+/// the ledger sum for display only: it is never written directly and is
+/// updated only by the ledger functions in ledger_store.dart (R-032).
 class BankAccount {
   BankAccount({
     required this.bankName,
@@ -12,6 +14,11 @@ class BankAccount {
     required this.accountNumber,
     required this.iban,
     required this.balanceToman,
+    this.id = '',
+    this.sender = '',
+    this.accountClue = '',
+    this.ledgerAccountId = '',
+    this.createdAtMillis = 0,
   });
 
   final String bankName;
@@ -19,6 +26,11 @@ class BankAccount {
   final String accountNumber;
   final String iban;
   final int balanceToman;
+  final String id;
+  final String sender;
+  final String accountClue;
+  final String ledgerAccountId;
+  final int createdAtMillis;
 
   factory BankAccount.fromJson(Map<String, dynamic> json) {
     return BankAccount(
@@ -27,6 +39,11 @@ class BankAccount {
       accountNumber: json['accountNumber'] as String? ?? '',
       iban: json['iban'] as String? ?? '',
       balanceToman: (json['balanceToman'] as num?)?.toInt() ?? 0,
+      id: json['id'] as String? ?? '',
+      sender: json['sender'] as String? ?? '',
+      accountClue: json['accountClue'] as String? ?? '',
+      ledgerAccountId: json['ledgerAccountId'] as String? ?? '',
+      createdAtMillis: (json['createdAtMillis'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -37,22 +54,39 @@ class BankAccount {
       'accountNumber': accountNumber,
       'iban': iban,
       'balanceToman': balanceToman,
+      'id': id,
+      'sender': sender,
+      'accountClue': accountClue,
+      'ledgerAccountId': ledgerAccountId,
+      'createdAtMillis': createdAtMillis,
     };
   }
 
+  /// Copies the account with new details. There is deliberately no
+  /// balanceToman parameter: the balance is the ledger sum and can only
+  /// change through the ledger functions, never through an edit.
   BankAccount copyWith({
     String? bankName,
     String? cardNumber,
     String? accountNumber,
     String? iban,
-    int? balanceToman,
+    String? id,
+    String? sender,
+    String? accountClue,
+    String? ledgerAccountId,
+    int? createdAtMillis,
   }) {
     return BankAccount(
       bankName: bankName ?? this.bankName,
       cardNumber: cardNumber ?? this.cardNumber,
       accountNumber: accountNumber ?? this.accountNumber,
       iban: iban ?? this.iban,
-      balanceToman: balanceToman ?? this.balanceToman,
+      balanceToman: balanceToman,
+      id: id ?? this.id,
+      sender: sender ?? this.sender,
+      accountClue: accountClue ?? this.accountClue,
+      ledgerAccountId: ledgerAccountId ?? this.ledgerAccountId,
+      createdAtMillis: createdAtMillis ?? this.createdAtMillis,
     );
   }
 }
@@ -68,11 +102,13 @@ class BankAccountCard extends StatefulWidget {
     required this.account,
     required this.locale,
     required this.onChanged,
+    this.onViewHistory,
   });
 
   final BankAccount account;
   final String locale;
   final ValueChanged<BankAccount> onChanged;
+  final VoidCallback? onViewHistory;
 
   @override
   State<BankAccountCard> createState() => _BankAccountCardState();
@@ -265,6 +301,16 @@ class _BankAccountCardState extends State<BankAccountCard> {
                 ),
               ],
             ),
+            if (widget.onViewHistory != null) ...[
+              const SizedBox(height: 8),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton(
+                  onPressed: widget.onViewHistory,
+                  child: Text(AppStrings.t('viewHistory', locale)),
+                ),
+              ),
+            ],
           ],
         ),
       ),

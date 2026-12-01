@@ -1,0 +1,253 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:locket/features/accounting/ledger_store.dart';
+
+import 'memory_backend.dart';
+
+Future<LedgerStore> _store() async {
+  return LedgerStore(backend: MemoryBackend());
+}
+
+void main() {
+  group('createAccountFromSender', () {
+    test('creates an account with an opening document', () async {
+      final store = await _store();
+      final account = await store.createAccountFromSender(
+        sender: 'Mellat',
+        bankName: 'Mellat',
+        clue: '1234567890',
+        openingBalance: 500000,
+        smsDateMillis: 1000,
+      );
+      expect(account.bankName, 'Mellat');
+      expect(account.balanceToman, 500000);
+      expect(account.ledgerAccountId, 'ledger-${account.id}');
+      expect(account.ledgerAccountId.isNotEmpty, isTrue);
+      final docs = await store.loadDocuments();
+      expect(docs.length, 1);
+      expect(docs.first.kind, 'opening');
+      expect(docs.first.amountToman, 500000);
+      expect(await store.accountBalance(account.id), 500000);
+    });
+
+    test('duplicate linking returns the same account, no second account',
+        () async {
+      final store = await _store();
+      final first = await store.createAccountFromSender(
+        sender: 'Mellat',
+        bankName: 'Mellat',
+        clue: '1234567890',
+        openingBalance: 500000,
+        smsDateMillis: 1000,
+      );
+      final second = await store.createAccountFromSender(
+        sender: 'Mellat',
+        bankName: 'Mellat',
+        clue: '1234567890',
+        openingBalance: 700000,
+        smsDateMillis: 2000,
+      );
+      expect(second.id, first.id);
+      expect((await store.loadAccounts()).length, 1);
+      expect((await store.loadDocuments()).length, 1);
+      expect(await store.accountBalance(first.id), 500000);
+    });
+
+    test('the same bank with a different clue creates a second account',
+        () async {
+      final store = await _store();
+      await store.createAccountFromSender(
+        sender: 'Mellat',
+        bankName: 'Mellat',
+        clue: '1111111111',
+        openingBalance: 100000,
+        smsDateMillis: 1000,
+      );
+      await store.createAccountFromSender(
+        sender: 'Mellat',
+        bankName: 'Mellat',
+        clue: '2222222222',
+        openingBalance: 200000,
+        smsDateMillis: 1000,
+      );
+      expect((await store.loadAccounts()).length, 2);
+    });
+
+    test('findAccountByBankAndClue finds the linked account', () async {
+      final store = await _store();
+      final created = await store.createAccountFromSender(
+        sender: 'Melli',
+        bankName: 'Melli',
+        clue: '9999999999',
+        openingBalance: 1000,
+        smsDateMillis: 1000,
+      );
+      final found = await store.findAccountByBankAndClue(
+        'Melli',
+        '9999999999',
+      );
+      expect(found?.id, created.id);
+      expect(await store.findAccountByBankAndClue('Melli', '0000000000'),
+          isNull);
+    });
+  });
+
+  group('applyBankSms', () {
+    test('transaction then bank-wins adjustment', () async {
+      final store = await _store();
+      final account = await store.createAccountFromSender(
+        sender: 'Mellat',
+        bankName: 'Mellat',
+        clue: '1234567890',
+        openingBalance: 100000,
+        smsDateMillis: 1000,
+      );
+      final updated = await store.applyBankSms(
+        account: account,
+        sender: 'Mellat',
+        body: 'برداشت ۲۰٬۰۰۰ تومان، مانده: ۹۰٬۰۰۰ تومان',
+        smsDateMillis: 2000,
+        parsedAmount: -20000,
+        statedBalance: 90000,
+      );
+      // Ledger sum after the transaction is 80000, the bank states
+      // 90000, so an adjustment of +10000 brings the sum to the bank
+      // balance: the bank wins.
+      expect(updated.balanceToman, 90000);
+      final docs = await store.documentsForAccount(account.id);
+      expect(docs.map((d) => d.kind).toSet(), {
+        'opening',
+        'transaction',
+        'adjustment',
+      });
+      final adjustment = docs.firstWhere((d) => d.kind == 'adjustment');
+      expect(adjustment.amountToman, 10000);
+      expect(await store.accountBalance(account.id), 90000);
+    });
+
+    test('no adjustment when the stated balance matches the ledger sum',
+        () async {
+      final store = await _store();
+      final account = await store.createAccountFromSender(
+        sender: 'Mellat',
+        bankName: 'Mellat',
+        clue: '1234567890',
+        openingBalance: 100000,
+        smsDateMillis: 1000,
+      );
+      final updated = await store.applyBankSms(
+        account: account,
+        sender: 'Mellat',
+        body: 'برداشت ۲۰٬۰۰۰ تومان، مانده: ۸۰٬۰۰۰ تومان',
+        smsDateMillis: 2000,
+        parsedAmount: -20000,
+        statedBalance: 80000,
+      );
+      expect(updated.balanceToman, 80000);
+      final docs = await store.documentsForAccount(account.id);
+      expect(docs.where((d) => d.kind == 'adjustment'), isEmpty);
+    });
+
+    test('a transaction without a stated balance only adds the transaction',
+        () async {
+      final store = await _store();
+      final account = await store.createAccountFromSender(
+        sender: 'Mellat',
+        bankName: 'Mellat',
+        clue: '1234567890',
+        openingBalance: 100000,
+        smsDateMillis: 1000,
+      );
+      final updated = await store.applyBankSms(
+        account: account,
+        sender: 'Mellat',
+        body: 'واریز ۵۰۰۰۰ تومان',
+        smsDateMillis: 2000,
+        parsedAmount: 50000,
+      );
+      expect(updated.balanceToman, 150000);
+    });
+
+    test('the same SMS applied twice is recorded only once', () async {
+      final store = await _store();
+      final account = await store.createAccountFromSender(
+        sender: 'Mellat',
+        bankName: 'Mellat',
+        clue: '1234567890',
+        openingBalance: 100000,
+        smsDateMillis: 1000,
+      );
+      const body = 'برداشت ۲۰٬۰۰۰ تومان، مانده: ۸۰٬۰۰۰ تومان';
+      await store.applyBankSms(
+        account: account,
+        sender: 'Mellat',
+        body: body,
+        smsDateMillis: 2000,
+        parsedAmount: -20000,
+        statedBalance: 80000,
+      );
+      await store.applyBankSms(
+        account: account,
+        sender: 'Mellat',
+        body: body,
+        smsDateMillis: 2000,
+        parsedAmount: -20000,
+        statedBalance: 80000,
+      );
+      final docs = await store.documentsForAccount(account.id);
+      expect(docs.where((d) => d.kind == 'transaction').length, 1);
+      expect(await store.accountBalance(account.id), 80000);
+    });
+
+    test('an OTP message never creates a transaction', () async {
+      final store = await _store();
+      final account = await store.createAccountFromSender(
+        sender: 'Mellat',
+        bankName: 'Mellat',
+        clue: '1234567890',
+        openingBalance: 100000,
+        smsDateMillis: 1000,
+      );
+      final updated = await store.applyBankSms(
+        account: account,
+        sender: 'Mellat',
+        body: 'کد تایید شما: 123456',
+        smsDateMillis: 2000,
+        parsedAmount: -5000,
+      );
+      expect(updated.balanceToman, 100000);
+      final docs = await store.documentsForAccount(account.id);
+      expect(docs.length, 1);
+    });
+
+    test('balance changes only through the ledger, never by direct set',
+        () async {
+      final store = await _store();
+      final account = await store.createAccountFromSender(
+        sender: 'Mellat',
+        bankName: 'Mellat',
+        clue: '1234567890',
+        openingBalance: 100000,
+        smsDateMillis: 1000,
+      );
+      // Editing details through copyWith cannot change the balance:
+      // copyWith has no balance parameter.
+      final edited = account.copyWith(bankName: 'Mellat Bank');
+      expect(edited.balanceToman, 100000);
+      expect(edited.bankName, 'Mellat Bank');
+      // Only applyBankSms moves the balance, and only by the signed
+      // transaction amount.
+      final updated = await store.applyBankSms(
+        account: account,
+        sender: 'Mellat',
+        body: 'واریز ۵۰۰۰ تومان',
+        smsDateMillis: 2000,
+        parsedAmount: 5000,
+      );
+      expect(updated.balanceToman, 105000);
+      expect(LedgerStore.balanceOf(
+        await store.loadDocuments(),
+        account.id,
+      ), 105000);
+    });
+  });
+}

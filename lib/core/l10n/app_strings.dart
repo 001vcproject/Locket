@@ -16,7 +16,7 @@ class AppStrings {
       'charts': 'Charts',
       'noBankAccounts': 'No bank accounts yet.',
       'bankAccountsSmsNote':
-          'Bank accounts are created only through SMS detection. SMS reading is not available in v0.1.0, so no accounts can be added yet.',
+          'Bank accounts are created only through SMS detection. Use "Check SMS" to find bank senders.',
       'add': 'Add',
       'edit': 'Edit',
       'delete': 'Delete',
@@ -64,6 +64,37 @@ class AppStrings {
       'noEntries': 'No entries yet.',
       'unit': 'Unit',
       'toman': 'Toman',
+      'checkSms': 'Check SMS',
+      'detectedSenders': 'Detected senders',
+      'smsPermissionExplanation':
+          'Locket reads your SMS messages to find bank senders. Only senders you confirm are monitored, and only their bank messages change your balances.',
+      'smsNotAvailable':
+          'SMS reading is available on Android only. It is not available on Windows.',
+      'smsPermissionDenied':
+          'SMS permission was denied. Locket cannot read your messages without it.',
+      'openSettings': 'Open settings',
+      'scanInbox': 'Scan inbox',
+      'scanning': 'Scanning inbox…',
+      'confirm': 'Confirm',
+      'ignore': 'Ignore',
+      'noDetectedSenders':
+          'No bank senders were detected in your inbox.',
+      'viewHistory': 'View history',
+      'history': 'History',
+      'opening': 'Opening',
+      'transaction': 'Transaction',
+      'adjustment': 'Adjustment',
+      'statedBalance': 'Stated balance',
+      'accountCreated': 'Bank account created.',
+      'accountLinked': 'Linked to the existing account.',
+      'messages': 'Messages',
+      'date': 'Date',
+      'sender': 'Sender',
+      'allowSmsAccess': 'Allow SMS access',
+      'smsRescanNote':
+          'New SMS from confirmed senders are checked automatically, and messages received while the app was closed are picked up when this page opens.',
+      'noHistory': 'No history yet.',
+      'sampleMessage': 'Sample message',
     },
     'fa': {
       'appTitle': 'لاکت',
@@ -78,7 +109,7 @@ class AppStrings {
       'charts': 'نمودارها',
       'noBankAccounts': 'هنوز حساب بانکی ثبت نشده است.',
       'bankAccountsSmsNote':
-          'حساب‌های بانکی فقط از طریق تشخیص پیامک ساخته می‌شوند. خواندن پیامک در نسخه ۰٫۱٫۰ در دسترس نیست، پس هنوز نمی‌توان حسابی اضافه کرد.',
+          'حساب‌های بانکی فقط از طریق تشخیص پیامک ساخته می‌شوند. برای پیدا کردن فرستنده‌های بانکی، «بررسی پیامک‌ها» را بزنید.',
       'add': 'افزودن',
       'edit': 'ویرایش',
       'delete': 'حذف',
@@ -126,6 +157,36 @@ class AppStrings {
       'noEntries': 'هنوز موردی ثبت نشده است.',
       'unit': 'واحد',
       'toman': 'تومان',
+      'checkSms': 'بررسی پیامک‌ها',
+      'detectedSenders': 'فرستنده‌های شناسایی‌شده',
+      'smsPermissionExplanation':
+          'لاکت پیامک‌های شما را می‌خواند تا فرستنده‌های بانکی را پیدا کند. فقط فرستنده‌هایی که تأیید کنید پیگیری می‌شوند و فقط پیامک‌های بانکی آن‌ها موجودی شما را تغییر می‌دهد.',
+      'smsNotAvailable':
+          'خواندن پیامک فقط در اندروید در دسترس است و در ویندوز در دسترس نیست.',
+      'smsPermissionDenied':
+          'دسترسی به پیامک رد شد. بدون آن لاکت نمی‌تواند پیامک‌های شما را بخواند.',
+      'openSettings': 'باز کردن تنظیمات',
+      'scanInbox': 'اسکن صندوق پیامک',
+      'scanning': 'در حال اسکن صندوق پیامک…',
+      'confirm': 'تأیید',
+      'ignore': 'نادیده گرفتن',
+      'noDetectedSenders': 'در صندوق پیامک شما فرستنده‌ی بانکی شناسایی نشد.',
+      'viewHistory': 'مشاهده سابقه',
+      'history': 'سابقه',
+      'opening': 'افتتاحیه',
+      'transaction': 'تراکنش',
+      'adjustment': 'تعدیل',
+      'statedBalance': 'موجودی اعلام‌شده',
+      'accountCreated': 'حساب بانکی ساخته شد.',
+      'accountLinked': 'به حساب موجود متصل شد.',
+      'messages': 'پیامک‌ها',
+      'date': 'تاریخ',
+      'sender': 'فرستنده',
+      'allowSmsAccess': 'اجازه دسترسی به پیامک',
+      'smsRescanNote':
+          'پیامک‌های جدید فرستنده‌های تأییدشده به‌صورت خودکار بررسی می‌شوند و پیامک‌هایی که هنگام بسته بودن برنامه رسیده‌اند، با باز شدن این صفحه خوانده می‌شوند.',
+      'noHistory': 'هنوز سابقه‌ای ثبت نشده است.',
+      'sampleMessage': 'پیام نمونه',
     },
   };
 

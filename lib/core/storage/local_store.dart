@@ -5,7 +5,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Small JSON store on top of SharedPreferences for local lists and strings.
 /// Every read/write is guarded so a missing platform implementation can
 /// never crash the app; failures fall back to empty defaults.
-class JsonStore {
+/// Backend interface for JSON list/string storage. JsonStore is the real
+/// implementation on top of SharedPreferences; tests inject an in-memory
+/// fake instead, so ledger logic never depends on platform storage.
+abstract class LedgerBackend {
+  Future<List<Map<String, dynamic>>> loadList(String key);
+  Future<void> saveList(String key, List<Map<String, dynamic>> value);
+  Future<String?> loadString(String key);
+  Future<void> saveString(String key, String value);
+  Future<List<String>> loadStringList(String key);
+  Future<void> saveStringList(String key, List<String> value);
+}
+
+class JsonStore implements LedgerBackend {
   Future<SharedPreferences?> _prefs() async {
     try {
       return await SharedPreferences.getInstance();
@@ -14,6 +26,7 @@ class JsonStore {
     }
   }
 
+  @override
   Future<List<Map<String, dynamic>>> loadList(String key) async {
     try {
       final prefs = await _prefs();
@@ -34,6 +47,7 @@ class JsonStore {
     }
   }
 
+  @override
   Future<void> saveList(String key, List<Map<String, dynamic>> value) async {
     try {
       final prefs = await _prefs();
@@ -43,6 +57,28 @@ class JsonStore {
     }
   }
 
+  @override
+  Future<List<String>> loadStringList(String key) async {
+    try {
+      final prefs = await _prefs();
+      return prefs?.getStringList(key) ?? [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  @override
+  Future<void> saveStringList(String key, List<String> value) async {
+    try {
+      final prefs = await _prefs();
+      await prefs?.setStringList(key, value);
+    } catch (_) {
+      // Best effort only.
+    }
+  }
+
+  @override
+  @override
   Future<String?> loadString(String key) async {
     try {
       final prefs = await _prefs();
@@ -52,6 +88,7 @@ class JsonStore {
     }
   }
 
+  @override
   Future<void> saveString(String key, String value) async {
     try {
       final prefs = await _prefs();
