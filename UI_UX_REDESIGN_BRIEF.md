@@ -1,7 +1,7 @@
 # Locket — Full UI/UX Audit and Redesign Brief
 
 **Date:** 2026-12-01  
-**Requirement:** R-050, R-051, R-052  
+**Requirements:** R-050, R-051, R-052, R-053, R-054  
 **Purpose:** This document is the implementation brief for the coding agent. It is not permission to change product rules, accounting logic, security architecture, or release versions.
 
 ---
@@ -176,15 +176,47 @@ Create a refined, premium personal-finance application that feels purpose-built,
 - Keep search and empty/no-results states consistent with the rest of the app.
 - Clearly distinguish a true zero amount from a missing value.
 
-### G. Notebook
+### G. Notebook — approved email-profile and Credential model (R-023, R-053, R-054)
+
+The owner explicitly approved this model on 2026-12-02. Implement this model rather than the previous generic service/username/password/token list.
+
+#### Naming and hierarchy
 
 - Display exactly `Notebook` in English and `دفترچه` in Persian everywhere in the UI: navigation, page title, dashboard shortcut, tooltips, empty states, and accessibility labels.
-- Do not rename internal code identifiers or storage keys unnecessarily.
-- Design a dedicated, calm and organised experience for service/account records.
-- Separate service identity from username/email, password, token, and notes using clear hierarchy.
-- Mask passwords and tokens by default. Provide explicit reveal/hide actions and avoid exposing secrets in previews or accessibility announcements.
-- Keep copy, edit, and delete actions understandable and visually restrained.
-- Keep create/edit forms consistent with other forms.
+- The hierarchy is: Notebook → Email Profiles → Credentials.
+- Every profile represents exactly one email account. Do not introduce non-email profile types.
+- Each profile has one required email address, an optional email password, and an optional profile description.
+- Email addresses should be treated as LTR values in Persian mode. Prevent accidental duplicate profiles for the same normalized email address; show the existing profile instead of silently creating a duplicate.
+
+#### Credentials
+
+- Each profile can contain any number of Credential entries.
+- Each Credential has exactly two fields: title and value. Both are required. Do not add notes, username, URL, service, or other per-Credential fields.
+- Duplicate Credential titles are allowed; a user may store multiple tokens for the same service.
+- When adding a Credential, let the user select a title from the preset catalog or enter a custom title. Save the selected/custom title as a standalone title on that Credential.
+- Preset catalog management must support adding, renaming, and removing presets. Removing or renaming a preset must never modify or delete Credentials already saved with that title.
+- A custom title must always be possible, even if it is not in the preset catalog.
+
+#### Initial preset catalog
+
+Provide these initial title choices, grouped for discoverability:
+
+- GitHub: `GitHub PAT`, `SSH Private Key`.
+- Supabase: `Publishable / Anon Key`, `Secret / Service Role Key`, `Database Password`, `Access Token`, `Project URL`.
+- Vercel: `Access Token`, `Project ID`, `Team ID`.
+- Netlify: `Personal Access Token`, `Site ID`, `Team ID`.
+- OpenRouter: `API Key`.
+- Other AI providers: `AI Provider API Key` as a generic starting preset. The owner can add custom titles for providers such as OpenAI, Gemini, or DeepSeek.
+
+#### Security and existing data
+
+- Treat email passwords and all Credential values as secrets. Mask values by default; reveal only after an explicit user action, with a clear way to hide them again.
+- Protect secrets at rest using an appropriate encryption and key-storage design that works on both Android and Windows. Do not mistake UI masking for encryption.
+- Never put secret values in logs, analytics, debug output, previews, or accessibility announcements.
+- Copy actions must be explicit and must not reveal the secret on screen merely because it was copied.
+- Before changing the old Notebook data model, preserve existing user data. Do not silently delete, reset, or overwrite legacy entries. Design and test a safe migration or backup/export path; if automatic migration is unsafe, ask the owner before proceeding.
+- Keep the interface calm and organised, with responsive profile list/detail views and clear add/edit/delete flows. Confirm destructive deletion and explain what will be deleted.
+- Do not rename internal code identifiers or storage keys unnecessarily; any storage migration must be deliberate, reversible where practical, and documented.
 
 ### H. Account history
 
@@ -318,3 +350,24 @@ Implement the redesign in small, coherent steps. Update or add meaningful widget
 Keep all repository files in English, except required Persian UI strings. Update the project documentation honestly. Do not mark anything Verified. Do not bump the version, tag a release, or publish anything; the owner alone approves version changes.
 
 Do not stop after describing recommendations or producing mockups. Implement the working UI in the existing application. In your final response to the owner, use simple Persian and report the changed screens, key design decisions, tests/builds actually run, remaining limitations, and separate non-UI risks.
+
+
+## 8. Notebook model implementation checklist (R-053, R-054)
+
+The owner approved the new Notebook data model. This is now an implementation task, not an open product-design question.
+
+- [ ] Inspect the current Notebook model, repository, storage format, and all existing user data before editing.
+- [ ] Propose a data model with an EmailProfile (email, optional email password, optional description) and child Credentials (title, value only).
+- [ ] Define how the editable preset catalog is stored separately from saved Credential titles.
+- [ ] Seed the exact initial presets listed in section 4.G.
+- [ ] Implement profile creation, editing, listing, detail view, and deletion; prevent duplicate normalized email profiles.
+- [ ] Implement adding, editing, copying, revealing, hiding, and deleting Credentials. Allow duplicate titles.
+- [ ] Implement preset add/rename/remove and custom title entry. Catalog changes must not mutate saved Credential records.
+- [ ] Design and implement secure at-rest encryption and platform-appropriate key protection for Android and Windows. Explain limitations and dependencies before selecting a library or platform API.
+- [ ] Mask secrets by default and re-mask them on app lock, navigation away, or other appropriate security boundaries.
+- [ ] Provide safe migration or backup/export for legacy Notebook data. Test migration with representative old entries and verify that no data is lost.
+- [ ] Add tests for data-model validation, duplicate emails, duplicate Credential titles, preset independence, masking, encryption/decryption boundaries, and migration.
+- [ ] Verify Persian/English, RTL/LTR, light/dark, compact Android, and desktop Windows layouts.
+- [ ] Update REQUIREMENTS.md, STATUS.md, ROADMAP.md, and DECISIONS.md with actual implementation and test results. Never claim completion before tests pass.
+
+Do not bump the app version, create a release tag, or publish a release as part of this work (R-049).
