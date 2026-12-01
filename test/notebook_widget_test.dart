@@ -313,7 +313,9 @@ void main() {
     );
     await tester.tap(find.byTooltip('Add preset'));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView).last, const Offset(0, -400));
+    // A large drag clamps to the max scroll extent, so the appended
+    // last row is fully visible.
+    await tester.drag(find.byType(ListView).last, const Offset(0, -1000));
     await tester.pumpAndSettle();
     expect(find.text('OpenAI API Key'), findsOneWidget);
 
