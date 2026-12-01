@@ -30,6 +30,7 @@ Goal: Build the first version of the personal accounting app, with the must-have
 - [ ] Build the Accounting section, starting with Bank Accounts (R-018, R-019)
 - [ ] Build the Other Assets sub-section, for cash, US dollar, gold, and cryptocurrency (R-020)
 - [ ] Show general overview items and shortcuts on the Dashboard (R-021)
+- [ ] Show charts on the Dashboard (R-022)
 
 ### Phase 3: Expansion
 Goal: Add new features, one at a time, without changing what already works.

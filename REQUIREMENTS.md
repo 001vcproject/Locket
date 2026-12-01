@@ -65,6 +65,7 @@ Last updated: 2026-12-01
 | R-019 | One sub-section of Accounting must be Bank Accounts, using the SMS logic in R-013 to R-016. | Planned | 2026-12-01 | Bank sender detection, admin confirmation, monitoring, and balance from the latest SMS. |
 | R-020 | One sub-section of Accounting must be Other Assets, where other assets can be registered, for example cash, US dollar, and gold. Cryptocurrency must also be addable. | Planned | 2026-12-01 | Owner's examples: cash, dollar, gold, and crypto. The owner left the sectioning to the assistant for now. |
 | R-021 | The Dashboard must show general overview items and shortcuts. | Planned | 2026-12-01 | The exact overview items and shortcuts are not defined yet. |
+| R-022 | The Dashboard must have charts. | Planned | 2026-12-01 | The exact charts are not defined yet. |
 
 ## 5. General rules and constraints
 
@@ -95,3 +96,4 @@ Things the assistant isn't sure about and needs to ask me before recording or bu
 - For SMS: how should OTP, ads, and promo messages be handled? (R-013 to R-016)
 - What are the other sub-sections of Accounting, besides Bank Accounts and Other Assets? (R-018, R-019, R-020)
 - Which general items and which shortcuts should the Dashboard show? (R-017, R-021)
+- Which charts should the Dashboard show? (R-022)
