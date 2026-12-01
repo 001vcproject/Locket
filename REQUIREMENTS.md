@@ -69,7 +69,7 @@ Last updated: 2026-12-01
 | R-023 | The app must have a "Daftarche" (Notebook) section, separate from Accounting, to manage emails, usernames, passwords, and tokens for different accounts, services, and projects. | Planned | 2026-12-01 | Owner's words: he has 5-6 emails with different passwords and accounts, and different projects with a special token for each service, and managing them is hard. The owner chose the name "Daftarche"; the name "Vault" was rejected. |
 | R-024 | The app must have both PIN lock and fingerprint lock for security. | Planned | 2026-12-01 | Both methods must be available. |
 | R-025 | The app data must be stored offline on the device. | Planned | 2026-12-01 | The app must work without internet. |
-| R-026 | The app data must also be stored through a service, so the same data is available on Android and on Windows. | Planned | 2026-12-01 | The chosen service is Supabase. |
+| R-026 | The app data must also be stored through a service, so the same data is available on Android and on Windows. | Planned | 2026-12-01 | The chosen service is Supabase. Project "Locket" was created on 2026-12-01 in region eu-central-1. |
 
 ## 5. General rules and constraints
 
