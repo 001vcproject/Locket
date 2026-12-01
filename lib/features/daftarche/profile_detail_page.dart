@@ -1,0 +1,764 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/l10n/app_strings.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_typography.dart';
+import '../../core/utils/format.dart';
+import '../../core/widgets/edit_sheet.dart';
+import '../../core/widgets/empty_state.dart';
+import 'daftarche_page.dart';
+import 'notebook_models.dart';
+import 'notebook_store.dart';
+import 'notebook_sheets.dart';
+
+/// The detail page of one email profile (R-053): the email identity,
+/// the optional email password, and the profile's Credentials with
+/// their masked values.
+///
+/// Security behaviour (R-054): email password and Credential values
+/// are masked by default and revealed only by the explicit eye action,
+/// one value at a time. Copying reads the value from the secret vault
+/// into the clipboard without revealing it on screen. Revealed values
+/// are re-masked when the app goes to the background; the app-wide PIN
+/// lock also replaces the whole shell when it locks.
+class ProfileDetailPage extends StatefulWidget {
+  const ProfileDetailPage({
+    super.key,
+    required this.locale,
+    required this.store,
+    required this.profileId,
+  });
+
+  final String locale;
+  final NotebookStore store;
+  final String profileId;
+
+  @override
+  State<ProfileDetailPage> createState() => _ProfileDetailPageState();
+}
+
+class _ProfileDetailPageState extends State<ProfileDetailPage>
+    with WidgetsBindingObserver {
+  EmailProfile? _profile;
+  List<NotebookCredential> _credentials = [];
+  List<CredentialPreset> _presets = [];
+  bool _loading = true;
+
+  /// Row keys whose secret is currently revealed.
+  final Set<String> _revealed = {};
+
+  /// Secret values already read from the vault for revealed rows. An
+  /// empty string means the vault could not be read; the row then
+  /// shows a read failure instead of pretending the value is empty.
+  final Map<String, String> _loadedSecrets = {};
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      _maskAll();
+    }
+  }
+
+  void _maskAll() {
+    if (_revealed.isEmpty && _loadedSecrets.isEmpty) {
+      return;
+    }
+    setState(() {
+      _revealed.clear();
+      _loadedSecrets.clear();
+    });
+  }
+
+  Future<void> _load() async {
+    _revealed.clear();
+    _loadedSecrets.clear();
+    try {
+      List<EmailProfile> profiles;
+      try {
+        profiles = await _store.loadProfiles();
+      } catch (_) {
+        profiles = [];
+      }
+      EmailProfile? profile;
+      for (final candidate in profiles) {
+        if (candidate.id == widget.profileId) {
+          profile = candidate;
+          break;
+        }
+      }
+      final credentials = await _store.credentialsOf(widget.profileId);
+      final presets = await _store.loadPresets();
+      if (mounted) {
+        setState(() {
+          _profile = profile;
+          _credentials = credentials;
+          _presets = presets;
+          _loading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  String get _locale => widget.locale;
+
+  bool _isRevealed(String key) => _revealed.contains(key);
+
+  /// Reveals one secret: reads it from the vault into memory and
+  /// shows it. Hiding clears the value from memory immediately.
+  Future<void> _toggleReveal(String key, Future<String?> Function() read) async {
+    if (_revealed.contains(key)) {
+      setState(() {
+        _revealed.remove(key);
+        _loadedSecrets.remove(key);
+      });
+      return;
+    }
+    final value = await read();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _revealed.add(key);
+      _loadedSecrets[key] = value ?? '';
+    });
+  }
+
+  Future<void> _copySecret({
+    required bool isCredential,
+    required String id,
+    required String copyLabel,
+  }) async {
+    final value = isCredential
+        ? await _store.readCredentialValue(id)
+        : await _store.readProfilePassword(id);
+    if (!mounted) {
+      return;
+    }
+    if (value == null || value.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppStrings.t('valueUnavailable', _locale)),
+        ),
+      );
+      return;
+    }
+    copyNotebookValue(
+      context,
+      value: value,
+      copyLabel: copyLabel,
+      locale: _locale,
+    );
+  }
+
+  Future<void> _openCredentialSheet({NotebookCredential? existing}) async {
+    final profile = _profile;
+    if (profile == null) {
+      return;
+    }
+    final result = await showCredentialSheet(
+      context: context,
+      locale: _locale,
+      existing: existing,
+      presets: _presets,
+      store: _store,
+    );
+    if (result == null) {
+      return;
+    }
+    try {
+      if (existing == null) {
+        await _store.addCredential(
+          profileId: profile.id,
+          title: result.title,
+          value: result.value,
+        );
+      } else {
+        await _store.updateCredential(
+          id: existing.id,
+          title: result.title,
+          value: result.value.isEmpty ? null : result.value,
+        );
+      }
+      await _load();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppStrings.t('secretSaveFailed', _locale)),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _confirmDeleteCredential(NotebookCredential credential) async {
+    final confirmed = await showDeleteConfirm(
+      context: context,
+      locale: _locale,
+      itemName: credential.title,
+    );
+    if (confirmed) {
+      await _store.deleteCredential(credential.id);
+      await _load();
+    }
+  }
+
+  Future<void> _editProfile() async {
+    final profile = _profile;
+    if (profile == null) {
+      return;
+    }
+    final allProfiles = await _store.loadProfiles();
+    if (!mounted) {
+      return;
+    }
+    final result = await showProfileSheet(
+      context: context,
+      locale: _locale,
+      existing: profile,
+      takenEmails: allProfiles
+          .where((p) => p.id != profile.id)
+          .map((p) => p.normalizedEmail)
+          .toSet(),
+    );
+    if (result == null) {
+      return;
+    }
+    try {
+      await _store.updateProfile(
+        id: profile.id,
+        email: result.email,
+        description: result.description,
+        password: result.removePassword
+            ? ''
+            : (result.password.isEmpty ? null : result.password),
+      );
+      await _load();
+    } on DuplicateProfileException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppStrings.t('duplicateEmail', _locale)),
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppStrings.t('secretSaveFailed', _locale)),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _confirmDeleteProfile() async {
+    final profile = _profile;
+    if (profile == null) {
+      return;
+    }
+    final confirmed = await showDeleteConfirm(
+      context: context,
+      locale: _locale,
+      customTitle: AppStrings.t('deleteProfile', _locale),
+      customBody: AppStrings.t('deleteProfileBody', _locale),
+      itemName: profile.email,
+    );
+    if (confirmed == true) {
+      await _store.deleteProfile(profile.id);
+      if (mounted) {
+        Navigator.of(context).pop(true);
+      }
+    }
+  }
+
+  Future<void> _openPresetManager() async {
+    await showPresetManagerSheet(
+      context: context,
+      locale: _locale,
+      store: _store,
+    );
+    final presets = await _store.loadPresets();
+    if (mounted) {
+      setState(() {
+        _presets = presets;
+      });
+    }
+  }
+
+  String _credentialCountLabel(int count) {
+    final number = _locale == 'fa'
+        ? toPersianDigits('$count')
+        : '$count';
+    return '$number ${AppStrings.t('credentialsCount', _locale)}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = _locale;
+    final scheme = Theme.of(context).colorScheme;
+    if (_loading) {
+      return Scaffold(
+        appBar: AppBar(title: Text(AppStrings.t('profile', locale))),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    final profile = _profile;
+    if (profile == null) {
+      return Scaffold(
+        appBar: AppBar(title: Text(AppStrings.t('profile', locale))),
+        body: Center(
+          child: EmptyState(
+            icon: Icons.help_outline,
+            title: AppStrings.t('noResults', locale),
+            actionLabel: AppStrings.t('cancel', locale),
+            onAction: () => Navigator.of(context).pop(),
+          ),
+        ),
+      );
+    }
+    final initial = profile.email.isNotEmpty
+        ? profile.email.characters.first.toUpperCase()
+        : '?';
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(AppStrings.t('profile', locale)),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.edit_outlined),
+            tooltip: AppStrings.t('editProfile', locale),
+            onPressed: _editProfile,
+          ),
+          IconButton(
+            icon: Icon(Icons.delete_outline, color: scheme.error),
+            tooltip: AppStrings.t('deleteProfile', locale),
+            onPressed: _confirmDeleteProfile,
+          ),
+          const SizedBox(width: AppSpacing.sm),
+        ],
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: AppLayout.maxContentWidth,
+          ),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.pagePadding,
+              AppSpacing.pagePadding,
+              AppSpacing.pagePadding,
+              AppSpacing.pagePadding + AppSpacing.xxxl,
+            ),
+            children: [
+              // Identity header.
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.cardPadding),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          color: scheme.tertiaryContainer,
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          initial,
+                          style: AppTypography.titleLarge.copyWith(
+                            color: scheme.onTertiaryContainer,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Directionality(
+                              textDirection: TextDirection.ltr,
+                              child: Text(
+                                profile.email,
+                                style: AppTypography.cardTitle.copyWith(
+                                  color: scheme.onSurface,
+                                ),
+                              ),
+                            ),
+                            if (profile.description.isNotEmpty) ...[
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                profile.description,
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.copy_outlined, size: 20),
+                        tooltip: AppStrings.t('copyEmail', locale),
+                        onPressed: () => copyNotebookValue(
+                          context,
+                          value: profile.email,
+                          copyLabel: AppStrings.t('email', locale),
+                          locale: locale,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.cardGap),
+
+              // Email password (optional secret of the profile).
+              _SecretRow(
+                label: AppStrings.t('emailPassword', locale),
+                exists: profile.hasPassword,
+                revealed: _isRevealed('profile-password'),
+                revealedValue: _loadedSecrets['profile-password'],
+                locale: locale,
+                onToggleReveal: profile.hasPassword
+                    ? () => _toggleReveal(
+                          'profile-password',
+                          () => _store.readProfilePassword(profile.id),
+                        )
+                    : null,
+                onCopy: profile.hasPassword
+                    ? () => _copySecret(
+                          isCredential: false,
+                          id: profile.id,
+                          copyLabel: AppStrings.t('password', locale),
+                        )
+                    : null,
+              ),
+              const SizedBox(height: AppSpacing.sectionGap),
+
+              // Credentials section.
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${AppStrings.t('credentials', locale)}'
+                      ' (${_credentialCountLabel(_credentials.length)})',
+                      style: AppTypography.sectionTitle.copyWith(
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.bookmarks_outlined, size: 22),
+                    tooltip: AppStrings.t('managePresets', locale),
+                    onPressed: _openPresetManager,
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              if (_credentials.isEmpty)
+                EmptyState(
+                  icon: Icons.vpn_key_outlined,
+                  title: AppStrings.t('noProfileCredentials', locale),
+                  actionLabel: AppStrings.t('addCredential', locale),
+                  onAction: () => _openCredentialSheet(),
+                )
+              else
+                for (final credential in _credentials)
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      bottom: AppSpacing.cardGap,
+                    ),
+                    child: _CredentialCard(
+                      credential: credential,
+                      locale: locale,
+                      revealed: _isRevealed(credential.id),
+                      revealedValue: _loadedSecrets[credential.id],
+                      onToggleReveal: () => _toggleReveal(
+                        credential.id,
+                        () => _store.readCredentialValue(credential.id),
+                      ),
+                      onCopy: () => _copySecret(
+                        isCredential: true,
+                        id: credential.id,
+                        copyLabel: AppStrings.t('value', locale),
+                      ),
+                      onEdit: () =>
+                          _openCredentialSheet(existing: credential),
+                      onDelete: () =>
+                          _confirmDeleteCredential(credential),
+                    ),
+                  ),
+            ],
+          ),
+        ),
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openCredentialSheet(),
+        tooltip: AppStrings.t('addCredential', locale),
+        icon: const Icon(Icons.add),
+        label: Text(AppStrings.t('add', locale)),
+      ),
+    );
+  }
+}
+
+/// The masked/unrevealed display used by every secret row: bullets
+/// with a capped length so the mask does not leak the value's length.
+Widget maskedSecretText({required Color color}) {
+  return Directionality(
+    textDirection: TextDirection.ltr,
+    child: Text(
+      '•' * 10,
+      style: AppTypography.numberText.copyWith(color: color),
+    ),
+  );
+}
+
+/// The revealed display: the value in LTR, or a read-failure note when
+/// the vault could not be read.
+Widget revealedSecretText({
+  required BuildContext context,
+  required String? value,
+  required String locale,
+}) {
+  final scheme = Theme.of(context).colorScheme;
+  if (value == null || value.isEmpty) {
+    return Text(
+      AppStrings.t('valueUnavailable', locale),
+      style: AppTypography.bodySmall.copyWith(color: scheme.error),
+    );
+  }
+  return Directionality(
+    textDirection: TextDirection.ltr,
+    child: Text(
+      value,
+      style: AppTypography.numberText.copyWith(color: scheme.onSurface),
+    ),
+  );
+}
+
+/// The optional email password row of a profile: label, masked value
+/// (or "not registered"), reveal action and copy action. A masked row
+/// is announced as a hidden value, never as its content.
+class _SecretRow extends StatelessWidget {
+  const _SecretRow({
+    required this.label,
+    required this.exists,
+    required this.revealed,
+    required this.revealedValue,
+    required this.locale,
+    this.onToggleReveal,
+    this.onCopy,
+  });
+
+  final String label;
+  final bool exists;
+  final bool revealed;
+  final String? revealedValue;
+  final String locale;
+  final VoidCallback? onToggleReveal;
+  final VoidCallback? onCopy;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isHidden = exists && !revealed;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.cardPadding),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: AppTypography.overlineLabel.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Row(
+              children: [
+                Expanded(
+                  child: !exists
+                      ? Text(
+                          '··· ${AppStrings.t('notRegistered', locale)}',
+                          style: AppTypography.bodyMedium.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        )
+                      : isHidden
+                          ? Semantics(
+                              label: AppStrings.t('maskedValue', locale),
+                              excludeSemantics: true,
+                              child:
+                                  maskedSecretText(color: scheme.onSurface),
+                            )
+                          : revealedSecretText(
+                              context: context,
+                              value: revealedValue,
+                              locale: locale,
+                            ),
+                ),
+                if (exists && onToggleReveal != null)
+                  IconButton(
+                    icon: Icon(
+                      revealed
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      size: 22,
+                    ),
+                    tooltip: revealed
+                        ? AppStrings.t('hideValue', locale)
+                        : AppStrings.t('showValue', locale),
+                    onPressed: onToggleReveal,
+                  ),
+                if (exists && onCopy != null)
+                  IconButton(
+                    icon: const Icon(Icons.copy_outlined, size: 20),
+                    tooltip: AppStrings.t('copyValue', locale),
+                    onPressed: onCopy,
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One Credential card: the standalone title, the masked value with
+/// reveal and copy, and the edit and delete actions (R-053, R-054).
+class _CredentialCard extends StatelessWidget {
+  const _CredentialCard({
+    required this.credential,
+    required this.locale,
+    required this.revealed,
+    required this.revealedValue,
+    required this.onToggleReveal,
+    required this.onCopy,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final NotebookCredential credential;
+  final String locale;
+  final bool revealed;
+  final String? revealedValue;
+  final VoidCallback onToggleReveal;
+  final VoidCallback onCopy;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.cardPadding),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.vpn_key_outlined,
+                  size: 18,
+                  color: scheme.primary,
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    credential.title,
+                    style: AppTypography.cardTitle.copyWith(
+                      color: scheme.onSurface,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                IconButton(
+                  icon: Icon(
+                    Icons.edit_outlined,
+                    size: 20,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  tooltip: AppStrings.t('editCredential', locale),
+                  onPressed: onEdit,
+                ),
+                IconButton(
+                  icon: Icon(
+                    Icons.delete_outlined,
+                    size: 20,
+                    color: scheme.error,
+                  ),
+                  tooltip: AppStrings.t('delete', locale),
+                  onPressed: onDelete,
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Row(
+              children: [
+                Expanded(
+                  child: revealed
+                      ? revealedSecretText(
+                          context: context,
+                          value: revealedValue,
+                          locale: locale,
+                        )
+                      : Semantics(
+                          label: AppStrings.t('maskedValue', locale),
+                          excludeSemantics: true,
+                          child: maskedSecretText(color: scheme.onSurface),
+                        ),
+                ),
+                IconButton(
+                  icon: Icon(
+                    revealed
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    size: 22,
+                  ),
+                  tooltip: revealed
+                      ? AppStrings.t('hideValue', locale)
+                      : AppStrings.t('showValue', locale),
+                  onPressed: onToggleReveal,
+                ),
+                IconButton(
+                  icon: const Icon(Icons.copy_outlined, size: 20),
+                  tooltip: AppStrings.t('copyValue', locale),
+                  onPressed: onCopy,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

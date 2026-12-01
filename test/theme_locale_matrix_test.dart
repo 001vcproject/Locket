@@ -21,8 +21,15 @@ void main() {
           '[{"bankName":"Mellat","cardNumber":"6037991123456789","accountNumber":"","iban":"","balanceToman":1200000,"id":"a1"}]',
       'other_assets':
           '[{"kind":"cash","name":"Wallet","amount":50000},{"kind":"dollar","name":"USD","amount":100}]',
-      'daftarche_entries':
-          '[{"service":"Gmail","username":"meelad@example.com","password":"secret","token":"tok","notes":"n"}]',
+      // The redesigned Notebook model: one profile with an email
+      // password and one credential; secrets live in the vault, so the
+      // structure only carries the masked display flags.
+      'daftarche_profiles_v2':
+          '[{"id":"p1","email":"meelad@example.com","description":"n","hasPassword":true}]',
+      'daftarche_credentials_v2':
+          '[{"id":"c1","profileId":"p1","title":"GitHub PAT","hasValue":true}]',
+      'daftarche_model_v2': '1',
+      'daftarche_presets_seeded': '1',
     });
     // flutter_secure_storage has no test implementation.
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

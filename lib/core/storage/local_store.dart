@@ -13,6 +13,7 @@ abstract class LedgerBackend {
   Future<void> saveList(String key, List<Map<String, dynamic>> value);
   Future<String?> loadString(String key);
   Future<void> saveString(String key, String value);
+  Future<void> remove(String key);
   Future<List<String>> loadStringList(String key);
   Future<void> saveStringList(String key, List<String> value);
 }
@@ -78,7 +79,6 @@ class JsonStore implements LedgerBackend {
   }
 
   @override
-  @override
   Future<String?> loadString(String key) async {
     try {
       final prefs = await _prefs();
@@ -93,6 +93,16 @@ class JsonStore implements LedgerBackend {
     try {
       final prefs = await _prefs();
       await prefs?.setString(key, value);
+    } catch (_) {
+      // Best effort only.
+    }
+  }
+
+  @override
+  Future<void> remove(String key) async {
+    try {
+      final prefs = await _prefs();
+      await prefs?.remove(key);
     } catch (_) {
       // Best effort only.
     }

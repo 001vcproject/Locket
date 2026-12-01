@@ -137,11 +137,15 @@ Future<T?> showEditSheet<T>({
 /// A small delete confirmation dialog: title, item name, and a note
 /// that the action cannot be undone. The destructive button uses the
 /// error colour and an icon, so the consequence is clear without
-/// relying on colour alone. Returns true when confirmed.
+/// relying on colour alone. Returns true when confirmed. A caller can
+/// override the title and body text, for example to explain that a
+/// whole profile and its credentials will be deleted.
 Future<bool> showDeleteConfirm({
   required BuildContext context,
   required String locale,
   required String itemName,
+  String? customTitle,
+  String? customBody,
 }) async {
   final scheme = Theme.of(context).colorScheme;
   final confirmed = await showDialog<bool>(
@@ -153,7 +157,9 @@ Future<bool> showDeleteConfirm({
           color: scheme.error,
           size: 28,
         ),
-        title: Text(AppStrings.t('deleteConfirmTitle', locale)),
+        title: Text(
+          customTitle ?? AppStrings.t('deleteConfirmTitle', locale),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -165,7 +171,9 @@ Future<bool> showDeleteConfirm({
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
-            Text(AppStrings.t('deleteConfirmBody', locale)),
+            Text(
+              customBody ?? AppStrings.t('deleteConfirmBody', locale),
+            ),
           ],
         ),
         actions: [

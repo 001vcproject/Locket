@@ -28,6 +28,13 @@ class MemoryBackend implements LedgerBackend {
   }
 
   @override
+  Future<void> remove(String key) async {
+    strings.remove(key);
+    lists.remove(key);
+    stringLists.remove(key);
+  }
+
+  @override
   Future<List<String>> loadStringList(String key) async {
     return List<String>.of(stringLists[key] ?? []);
   }

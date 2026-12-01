@@ -18,7 +18,7 @@ The owner only. This is a personal app for one user, not a public product.
 
 ## Current status
 
-The live status is in `STATUS.md`. v0.2.0 is released. A complete UI/UX redesign is now in progress under R-050 and R-052. The third section is displayed as `دفترچه` in Persian and `Notebook` in English.
+The live status is in `STATUS.md`. v0.3.0 is released: the Notebook section now uses the approved email-profile model (Notebook → Email Profiles → Credentials) with an editable preset catalog, encrypted secret storage on Android and Windows, and a safe migration for the old entries. The app-wide UI/UX redesign under R-050 and R-052 is included. The third section is displayed as `دفترچه` in Persian and `Notebook` in English.
 
 ## How to run it
 

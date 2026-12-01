@@ -4,8 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/theme/app_theme.dart';
 import 'package:locket/features/accounting/other_assets_page.dart';
 import 'package:locket/features/daftarche/daftarche_page.dart';
+import 'package:locket/features/daftarche/notebook_store.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'memory_backend.dart';
+import 'notebook_fakes.dart';
 
 void main() {
   setUp(() {
@@ -22,79 +26,88 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  group('DaftarchePage', () {
-    testWidgets('empty state offers adding the first entry',
+  group('DaftarchePage (Notebook)', () {
+    testWidgets('empty state offers adding the first profile',
         (WidgetTester tester) async {
-      await pumpPage(tester, const DaftarchePage(locale: 'en'));
+      await pumpPage(
+        tester,
+        DaftarchePage(
+          locale: 'en',
+          store: NotebookStore(
+            backend: MemoryBackend(),
+            vault: InMemorySecretVault(),
+          ),
+        ),
+      );
 
-      expect(find.text('No entries yet.'), findsOneWidget);
-      expect(find.text('Add entry'), findsOneWidget);
+      expect(find.text('No email profiles yet.'), findsOneWidget);
+      expect(find.text('Add profile'), findsOneWidget);
     });
 
-    testWidgets('add sheet validates the service field, then saves',
+    testWidgets('the profile sheet validates the email, then saves',
         (WidgetTester tester) async {
-      await pumpPage(tester, const DaftarchePage(locale: 'en'));
+      await pumpPage(
+        tester,
+        DaftarchePage(
+          locale: 'en',
+          store: NotebookStore(
+            backend: MemoryBackend(),
+            vault: InMemorySecretVault(),
+          ),
+        ),
+      );
 
-      await tester.tap(find.text('Add entry'));
+      await tester.tap(find.text('Add'));
       await tester.pumpAndSettle();
-      expect(find.text('New entry'), findsOneWidget);
+      expect(find.text('New profile'), findsOneWidget);
 
-      // Saving with an empty service shows a validation message.
+      // Saving with an empty email shows a validation message.
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       expect(find.text('This field is required.'), findsOneWidget);
 
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Service'),
-        'Gmail',
+        find.widgetWithText(TextFormField, 'Email'),
+        'meelad@example.com',
       );
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Email / Username'),
-        'meelad@example.com',
+        find.widgetWithText(TextFormField, 'Email password'),
+        'email-secret',
       );
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Gmail'), findsOneWidget);
       expect(find.text('meelad@example.com'), findsOneWidget);
-      final prefs = await SharedPreferences.getInstance();
-      final saved = jsonDecode(prefs.getString('daftarche_entries')!);
-      expect(saved.first['service'], 'Gmail');
+      // The password is never rendered on the list page.
+      expect(find.text('email-secret'), findsNothing);
     });
 
-    testWidgets('search filters by service or username',
+    testWidgets('search filters by email, description or credential title',
         (WidgetTester tester) async {
-      SharedPreferences.setMockInitialValues({
-        'daftarche_entries': jsonEncode([
-          {
-            'service': 'Gmail',
-            'username': 'meelad@example.com',
-            'password': 'secret1',
-            'token': '',
-            'notes': '',
-          },
-          {
-            'service': 'GitHub',
-            'username': 'octocat',
-            'password': 'secret2',
-            'token': '',
-            'notes': '',
-          },
-        ]),
-      });
-      await pumpPage(tester, const DaftarchePage(locale: 'en'));
-
-      expect(find.text('Gmail'), findsOneWidget);
-      expect(find.text('GitHub'), findsOneWidget);
-
-      await tester.enterText(
-        find.byType(TextField).first,
-        'github',
+      final backend = MemoryBackend();
+      final vault = InMemorySecretVault();
+      final store = NotebookStore(backend: backend, vault: vault);
+      final first = await store.addProfile(
+        email: 'meelad@example.com',
+        description: 'personal',
       );
+      await store.addCredential(
+        profileId: first.id,
+        title: 'GitHub PAT',
+        value: 'tok',
+      );
+      await store.addProfile(email: 'work@company.com');
+
+      await pumpPage(tester, DaftarchePage(locale: 'en', store: store));
+
+      expect(find.text('meelad@example.com'), findsOneWidget);
+      expect(find.text('work@company.com'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).first, 'github');
       await tester.pumpAndSettle();
 
-      expect(find.text('Gmail'), findsNothing);
-      expect(find.text('GitHub'), findsOneWidget);
+      expect(find.text('meelad@example.com'), findsOneWidget);
+      expect(find.text('work@company.com'), findsNothing);
     });
   });
 

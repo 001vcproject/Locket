@@ -354,20 +354,20 @@ Do not stop after describing recommendations or producing mockups. Implement the
 
 ## 8. Notebook model implementation checklist (R-053, R-054)
 
-The owner approved the new Notebook data model. This is now an implementation task, not an open product-design question.
+The owner approved the new Notebook data model. This checklist was completed in v0.3.0 (2026-12-02):
 
-- [ ] Inspect the current Notebook model, repository, storage format, and all existing user data before editing.
-- [ ] Propose a data model with an EmailProfile (email, optional email password, optional description) and child Credentials (title, value only).
-- [ ] Define how the editable preset catalog is stored separately from saved Credential titles.
-- [ ] Seed the exact initial presets listed in section 4.G.
-- [ ] Implement profile creation, editing, listing, detail view, and deletion; prevent duplicate normalized email profiles.
-- [ ] Implement adding, editing, copying, revealing, hiding, and deleting Credentials. Allow duplicate titles.
-- [ ] Implement preset add/rename/remove and custom title entry. Catalog changes must not mutate saved Credential records.
-- [ ] Design and implement secure at-rest encryption and platform-appropriate key protection for Android and Windows. Explain limitations and dependencies before selecting a library or platform API.
-- [ ] Mask secrets by default and re-mask them on app lock, navigation away, or other appropriate security boundaries.
-- [ ] Provide safe migration or backup/export for legacy Notebook data. Test migration with representative old entries and verify that no data is lost.
-- [ ] Add tests for data-model validation, duplicate emails, duplicate Credential titles, preset independence, masking, encryption/decryption boundaries, and migration.
-- [ ] Verify Persian/English, RTL/LTR, light/dark, compact Android, and desktop Windows layouts.
-- [ ] Update REQUIREMENTS.md, STATUS.md, ROADMAP.md, and DECISIONS.md with actual implementation and test results. Never claim completion before tests pass.
+- [x] Inspect the current Notebook model, repository, storage format, and all existing user data before editing.
+- [x] Propose a data model with an EmailProfile (email, optional email password, optional description) and child Credentials (title, value only).
+- [x] Define how the editable preset catalog is stored separately from saved Credential titles.
+- [x] Seed the exact initial presets listed in section 4.G (deduplicated across groups in the flat catalog).
+- [x] Implement profile creation, editing, listing, detail view, and deletion; prevent duplicate normalized email profiles.
+- [x] Implement adding, editing, copying, revealing, hiding, and deleting Credentials. Allow duplicate titles.
+- [x] Implement preset add/rename/remove and custom title entry. Catalog changes must not mutate saved Credential records.
+- [x] Design and implement secure at-rest encryption and platform-appropriate key protection for Android and Windows (D-027: flutter_secure_storage; Android Keystore-backed encryption, Windows Credential Manager/DPAPI-protected storage).
+- [x] Mask secrets by default and re-mask them on app lock, background lifecycle, page reload, and other security boundaries.
+- [x] Provide safe migration or backup/export for legacy Notebook data. Migration runs a verified pipeline (backup, secret write and read-back, structure reload check) and aborts with legacy data untouched on any failure.
+- [x] Add tests for data-model validation, duplicate emails, duplicate Credential titles, preset independence, masking, encryption/decryption boundaries, and migration.
+- [x] Verify Persian/English, RTL/LTR, light/dark, compact Android, and desktop Windows layouts (locale x theme x width matrix; Android and Windows builds produced by GitHub Actions).
+- [x] Update REQUIREMENTS.md, STATUS.md, ROADMAP.md, and DECISIONS.md with actual implementation and test results.
 
-Do not bump the app version, create a release tag, or publish a release as part of this work (R-049).
+Note: the owner approved the version bump and release of v0.3.0 explicitly in the implementation task, superseding the original "do not release" line of this checklist for this approved work (R-049).

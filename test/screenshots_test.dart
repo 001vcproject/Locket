@@ -68,9 +68,17 @@ void main() {
           '{"bankName":"بانک تجارت","cardNumber":"6037999999999999","accountNumber":"","iban":"","balanceToman":38500000,"id":"a2","sender":"+989351234567"}]',
       'other_assets':
           '[{"kind":"cash","name":"کیف پول","amount":35000000},{"kind":"dollar","name":"USD","amount":850},{"kind":"gold","name":"طلای ۱۸","amount":12.5},{"kind":"cryptocurrency","name":"BTC","amount":0.42}]',
-      'daftarche_entries':
-          '[{"service":"Gmail","username":"meelad@example.com","password":"secret-password-1","token":"ghp_aVeryLongTokenValue123456","notes":"Personal email with 2FA."},'
-          '{"service":"GitHub","username":"octocat","password":"repo-pass-9","token":"","notes":"Work account."}]',
+      // The redesigned Notebook model: profiles and credential titles
+      // only; secret values stay in the vault and are masked in the UI.
+      'daftarche_profiles_v2':
+          '[{"id":"p1","email":"meelad@example.com","description":"Personal email with 2FA.","hasPassword":true},'
+          '{"id":"p2","email":"octocat@github.com","description":"Work account.","hasPassword":true}]',
+      'daftarche_credentials_v2':
+          '[{"id":"c1","profileId":"p1","title":"GitHub PAT","hasValue":true},'
+          '{"id":"c2","profileId":"p1","title":"SSH Private Key","hasValue":true},'
+          '{"id":"c3","profileId":"p2","title":"Access Token","hasValue":true}]',
+      'daftarche_model_v2': '1',
+      'daftarche_presets_seeded': '1',
     });
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(

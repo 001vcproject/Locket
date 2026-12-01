@@ -1,62 +1,104 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/theme/app_theme.dart';
 import 'package:locket/features/daftarche/daftarche_page.dart';
+import 'package:locket/features/daftarche/notebook_store.dart';
+import 'package:locket/features/daftarche/profile_detail_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Verifies that Notebook passwords and tokens are masked by default
-/// and only revealed on the explicit eye action (R-052 section G).
-/// Masking is display only; stored data is untouched.
+import 'memory_backend.dart';
+import 'notebook_fakes.dart';
+
+/// Verifies that Notebook secrets (email passwords and Credential
+/// values) are masked by default and only revealed by the explicit eye
+/// action, one value at a time (R-053, R-054). Masking is a display
+/// behaviour on top of encrypted at-rest storage.
 void main() {
-  setUp(() {
-    SharedPreferences.setMockInitialValues({
-      'daftarche_entries':
-          '[{"service":"Gmail","username":"meelad@example.com","password":"secret-password","token":"tok_1234567890","notes":"main account"}]',
-    });
+  late MemoryBackend backend;
+  late InMemorySecretVault vault;
+  late NotebookStore store;
+  String profileId = '';
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    backend = MemoryBackend();
+    vault = InMemorySecretVault();
+    store = NotebookStore(backend: backend, vault: vault);
+    final profile = await store.addProfile(
+      email: 'meelad@example.com',
+      password: 'secret-password',
+      description: 'main account',
+    );
+    profileId = profile.id;
+    await store.addCredential(
+      profileId: profileId,
+      title: 'GitHub PAT',
+      value: 'tok_1234567890',
+    );
   });
 
-  Future<void> pumpPage(WidgetTester tester) async {
+  Future<void> pumpDetail(WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.lightTheme,
-        home: const Scaffold(
-          body: DaftarchePage(locale: 'en'),
+        home: Scaffold(
+          body: ProfileDetailPage(
+            locale: 'en',
+            store: store,
+            profileId: profileId,
+          ),
         ),
       ),
     );
     await tester.pumpAndSettle();
   }
 
-  testWidgets('password and token are masked by default',
+  testWidgets('profile list shows the email but no secret values',
       (WidgetTester tester) async {
-    await pumpPage(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: DaftarchePage(locale: 'en', store: store),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
 
-    // The service name and username are visible...
-    expect(find.text('Gmail'), findsOneWidget);
     expect(find.text('meelad@example.com'), findsOneWidget);
+    expect(find.text('secret-password'), findsNothing);
+    expect(find.text('tok_1234567890'), findsNothing);
+  });
+
+  testWidgets('email password and credential value are masked by default',
+      (WidgetTester tester) async {
+    await pumpDetail(tester);
+
+    // The identity and the credential title are visible...
+    expect(find.text('meelad@example.com'), findsOneWidget);
+    expect(find.text('GitHub PAT'), findsOneWidget);
     // ...but neither secret value is on screen.
     expect(find.text('secret-password'), findsNothing);
     expect(find.text('tok_1234567890'), findsNothing);
-    // Masked values are bullets with a capped length, so the masked
-    // form does not leak the value's length; both rows offer a reveal
-    // action.
+    // Masked values are bullets with a capped length, and both rows
+    // offer a reveal action.
     expect(find.text('•' * 10), findsNWidgets(2));
     expect(find.byIcon(Icons.visibility_outlined), findsNWidgets(2));
   });
 
   testWidgets('the eye action reveals only the chosen secret',
       (WidgetTester tester) async {
-    await pumpPage(tester);
+    await pumpDetail(tester);
 
-    // Reveal the password (the first eye action).
+    // Reveal the email password (the first eye action).
     await tester.tap(find.byIcon(Icons.visibility_outlined).first);
     await tester.pumpAndSettle();
 
     expect(find.text('secret-password'), findsOneWidget);
-    // The token stays masked.
+    // The credential value stays masked.
     expect(find.text('tok_1234567890'), findsNothing);
 
-    // Reveal the token as well.
+    // Reveal the credential value as well.
     await tester.tap(find.byIcon(Icons.visibility_outlined));
     await tester.pumpAndSettle();
     expect(find.text('tok_1234567890'), findsOneWidget);

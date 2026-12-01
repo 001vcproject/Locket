@@ -39,12 +39,12 @@ void main() {
       (WidgetTester tester) async {
     await pumpWithKeyboard(tester, const DaftarchePage(locale: 'en'));
 
-    await tester.tap(find.text('Add entry'));
+    await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
 
     // The sheet is open and the actions are on screen above the
     // keyboard; nothing throws or overflows.
-    expect(find.text('New entry'), findsOneWidget);
+    expect(find.text('New profile'), findsOneWidget);
     expect(find.text('Save'), findsOneWidget);
     expect(find.text('Cancel'), findsOneWidget);
     expect(tester.takeException(), isNull);

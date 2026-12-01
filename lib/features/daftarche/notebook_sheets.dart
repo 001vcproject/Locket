@@ -1,0 +1,556 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/l10n/app_strings.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_typography.dart';
+import '../../core/widgets/edit_sheet.dart';
+import 'notebook_models.dart';
+import 'notebook_store.dart';
+
+/// The result of the add/edit credential sheet: the title (preset or
+/// custom) and the typed value. For an edit, an empty [value] means
+/// "keep the stored value"; a new credential always saves [value].
+class CredentialSheetResult {
+  const CredentialSheetResult({required this.title, required this.value});
+
+  final String title;
+  final String value;
+}
+
+/// The add/edit Credential bottom sheet (R-053): a title selected from
+/// the preset catalog or typed as custom text, plus a required value.
+///
+/// The title field is always editable; "Choose from presets" opens a
+/// picker dialog with the full catalog and a link to the preset
+/// manager. Values are entered masked with an eye toggle, and when
+/// editing, an empty value keeps the stored one (the stored value is
+/// never shown in the form).
+Future<CredentialSheetResult?> showCredentialSheet({
+  required BuildContext context,
+  required String locale,
+  required List<CredentialPreset> presets,
+  required NotebookStore store,
+  NotebookCredential? existing,
+}) {
+  return showEditSheet<CredentialSheetResult>(
+    context: context,
+    builder: (_) => _CredentialEditSheet(
+      locale: locale,
+      presets: presets,
+      store: store,
+      existing: existing,
+    ),
+  );
+}
+
+class _CredentialEditSheet extends StatefulWidget {
+  const _CredentialEditSheet({
+    required this.locale,
+    required this.presets,
+    required this.store,
+    required this.existing,
+  });
+
+  final String locale;
+  final List<CredentialPreset> presets;
+  final NotebookStore store;
+  final NotebookCredential? existing;
+
+  @override
+  State<_CredentialEditSheet> createState() => _CredentialEditSheetState();
+}
+
+class _CredentialEditSheetState extends State<_CredentialEditSheet> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _titleController =
+      TextEditingController(text: widget.existing?.title ?? '');
+  final TextEditingController _valueController = TextEditingController();
+  bool _obscureValue = true;
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _valueController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickPreset() async {
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        final scheme = Theme.of(dialogContext).colorScheme;
+        return AlertDialog(
+          icon: const Icon(Icons.bookmarks_outlined, size: 26),
+          title: Text(AppStrings.t('presetsTitle', widget.locale)),
+          content: SizedBox(
+            width: 320,
+            child: widget.presets.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    child: Text(
+                      AppStrings.t('noResults', widget.locale),
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  )
+                : ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: widget.presets.length,
+                    itemBuilder: (context, index) {
+                      final preset = widget.presets[index];
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          Icons.vpn_key_outlined,
+                          size: 20,
+                          color: scheme.primary,
+                        ),
+                        title: Text(
+                          preset.title,
+                          style: AppTypography.bodyLarge.copyWith(
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                        onTap: () =>
+                            Navigator.of(dialogContext).pop(preset.title),
+                      );
+                    },
+                  ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(AppStrings.t('cancel', widget.locale)),
+            ),
+            TextButton(
+              onPressed: () async {
+                Navigator.of(dialogContext).pop();
+                await showPresetManagerSheet(
+                  context: this.context,
+                  locale: widget.locale,
+                  store: widget.store,
+                );
+              },
+              child: Text(AppStrings.t('managePresets', widget.locale)),
+            ),
+          ],
+        );
+      },
+    );
+    if (selected != null && mounted) {
+      setState(() {
+        _titleController.text = selected;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = widget.locale;
+    final existing = widget.existing;
+    return EditBottomSheet(
+      title: AppStrings.t(
+        existing == null ? 'newCredential' : 'editCredential',
+        locale,
+      ),
+      formKey: _formKey,
+      locale: locale,
+      onSave: () {
+        Navigator.of(context).pop(
+          CredentialSheetResult(
+            title: _titleController.text.trim(),
+            value: _valueController.text,
+          ),
+        );
+      },
+      fields: [
+        TextFormField(
+          controller: _titleController,
+          textInputAction: TextInputAction.next,
+          autocorrect: false,
+          enableSuggestions: false,
+          decoration: InputDecoration(
+            labelText: AppStrings.t('title', locale),
+            helperText: AppStrings.t('choosePreset', locale),
+            prefixIcon: const Icon(Icons.vpn_key_outlined, size: 20),
+            suffixIcon: IconButton(
+              icon: const Icon(Icons.bookmarks_outlined, size: 20),
+              tooltip: AppStrings.t('choosePreset', locale),
+              onPressed: _pickPreset,
+            ),
+          ),
+          validator: (value) {
+            if (value == null || value.trim().isEmpty) {
+              return AppStrings.t('requiredField', locale);
+            }
+            return null;
+          },
+        ),
+        TextFormField(
+          controller: _valueController,
+          obscureText: _obscureValue,
+          autocorrect: false,
+          enableSuggestions: false,
+          textInputAction: TextInputAction.done,
+          decoration: InputDecoration(
+            labelText: AppStrings.t('value', locale),
+            helperText: existing != null
+                ? AppStrings.t('keepValueHint', locale)
+                : null,
+            helperMaxLines: 2,
+            prefixIcon: const Icon(Icons.key_outlined, size: 20),
+            suffixIcon: IconButton(
+              icon: Icon(
+                _obscureValue ? Icons.visibility : Icons.visibility_off,
+              ),
+              tooltip: _obscureValue
+                  ? AppStrings.t('showValue', locale)
+                  : AppStrings.t('hideValue', locale),
+              onPressed: () {
+                setState(() {
+                  _obscureValue = !_obscureValue;
+                });
+              },
+            ),
+          ),
+          validator: (value) {
+            if (existing == null && (value == null || value.isEmpty)) {
+              return AppStrings.t('requiredField', locale);
+            }
+            return null;
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// The preset catalog manager (R-053): add, rename and remove preset
+/// titles. Catalog edits change only the catalog; saved Credentials
+/// keep their own titles. Each destructive action confirms first and
+/// explains that saved credentials are untouched.
+Future<void> showPresetManagerSheet({
+  required BuildContext context,
+  required String locale,
+  required NotebookStore store,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    constraints: const BoxConstraints(maxWidth: AppLayout.maxFormWidth),
+    builder: (_) => _PresetManagerSheet(locale: locale, store: store),
+  );
+}
+
+class _PresetManagerSheet extends StatefulWidget {
+  const _PresetManagerSheet({required this.locale, required this.store});
+
+  final String locale;
+  final NotebookStore store;
+
+  @override
+  State<_PresetManagerSheet> createState() => _PresetManagerSheetState();
+}
+
+class _PresetManagerSheetState extends State<_PresetManagerSheet> {
+  List<CredentialPreset> _presets = [];
+  bool _loading = true;
+  final TextEditingController _addController = TextEditingController();
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  @override
+  void dispose() {
+    _addController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _reload() async {
+    final presets = await widget.store.loadPresets();
+    if (mounted) {
+      setState(() {
+        _presets = presets;
+        _loading = false;
+      });
+    }
+  }
+
+  void _showError(String message) {
+    if (mounted) {
+      setState(() {
+        _error = message;
+      });
+    }
+  }
+
+  Future<void> _addPreset() async {
+    final title = _addController.text.trim();
+    if (title.isEmpty) {
+      _showError(AppStrings.t('requiredField', widget.locale));
+      return;
+    }
+    try {
+      await widget.store.addPreset(title);
+      _addController.clear();
+      await _reload();
+    } on DuplicatePresetException {
+      _showError(AppStrings.t('presetExists', widget.locale));
+    } catch (_) {
+      _showError(AppStrings.t('requiredField', widget.locale));
+    }
+  }
+
+  Future<void> _renamePreset(CredentialPreset preset) async {
+    final controller = TextEditingController(text: preset.title);
+    final newTitle = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text(AppStrings.t('renamePreset', widget.locale)),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: AppStrings.t('presetTitleField', widget.locale),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(AppStrings.t('cancel', widget.locale)),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(controller.text),
+              child: Text(AppStrings.t('save', widget.locale)),
+            ),
+          ],
+        );
+      },
+    );
+    controller.dispose();
+    if (newTitle == null) {
+      return;
+    }
+    final value = newTitle.trim();
+    if (value.isEmpty || value == preset.title) {
+      return;
+    }
+    try {
+      await widget.store.renamePreset(preset.id, value);
+      await _reload();
+    } on DuplicatePresetException {
+      _showError(AppStrings.t('presetExists', widget.locale));
+    } catch (_) {
+      _showError(AppStrings.t('requiredField', widget.locale));
+    }
+  }
+
+  Future<void> _removePreset(CredentialPreset preset) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          icon: Icon(
+            Icons.delete_outline,
+            color: Theme.of(dialogContext).colorScheme.error,
+            size: 28,
+          ),
+          title: Text(AppStrings.t('removePreset', widget.locale)),
+          content: Text(
+            '${preset.title}\n\n'
+            '${AppStrings.t('removePresetNote', widget.locale)}',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(AppStrings.t('cancel', widget.locale)),
+            ),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor:
+                    Theme.of(dialogContext).colorScheme.error,
+                foregroundColor:
+                    Theme.of(dialogContext).colorScheme.onError,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              icon: const Icon(Icons.delete_outline, size: 18),
+              label: Text(AppStrings.t('delete', widget.locale)),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed == true) {
+      await widget.store.removePreset(preset.id);
+      await _reload();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = widget.locale;
+    final scheme = Theme.of(context).colorScheme;
+    final bottom = MediaQuery.of(context).viewInsets.bottom;
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottom),
+      child: SizedBox(
+        height: MediaQuery.of(context).size.height * 0.7,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xxl,
+                AppSpacing.md,
+                AppSpacing.xxl,
+                0,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      AppStrings.t('presetsTitle', locale),
+                      style: AppTypography.sectionTitle.copyWith(
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    tooltip: AppStrings.t('cancel', locale),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+            ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.xxl,
+                  AppSpacing.xs,
+                  AppSpacing.xxl,
+                  0,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.error_outline,
+                      size: 18,
+                      color: scheme.error,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Expanded(
+                      child: Text(
+                        _error!,
+                        style: AppTypography.bodySmall.copyWith(
+                          color: scheme.error,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xxl,
+                AppSpacing.md,
+                AppSpacing.xxl,
+                0,
+              ),
+              child: TextField(
+                controller: _addController,
+                decoration: InputDecoration(
+                  labelText: AppStrings.t('presetTitleField', locale),
+                  prefixIcon:
+                      const Icon(Icons.add_circle_outline, size: 20),
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.add),
+                    tooltip: AppStrings.t('addPreset', locale),
+                    onPressed: _addPreset,
+                  ),
+                ),
+                onSubmitted: (_) => _addPreset(),
+              ),
+            ),
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _presets.isEmpty
+                      ? Center(
+                          child: Text(
+                            AppStrings.t('noResults', locale),
+                            style: AppTypography.bodyMedium.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        )
+                      : ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.xxl,
+                            AppSpacing.md,
+                            AppSpacing.xxl,
+                            AppSpacing.xxl,
+                          ),
+                          itemCount: _presets.length,
+                          itemBuilder: (context, index) {
+                            final preset = _presets[index];
+                            return ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: Icon(
+                                Icons.vpn_key_outlined,
+                                size: 20,
+                                color: scheme.primary,
+                              ),
+                              title: Text(
+                                preset.title,
+                                style: AppTypography.bodyLarge.copyWith(
+                                  color: scheme.onSurface,
+                                ),
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    icon: Icon(
+                                      Icons.edit_outlined,
+                                      size: 20,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                    tooltip: AppStrings.t(
+                                      'renamePreset',
+                                      locale,
+                                    ),
+                                    onPressed: () => _renamePreset(preset),
+                                  ),
+                                  IconButton(
+                                    icon: Icon(
+                                      Icons.delete_outlined,
+                                      size: 20,
+                                      color: scheme.error,
+                                    ),
+                                    tooltip: AppStrings.t(
+                                      'removePreset',
+                                      locale,
+                                    ),
+                                    onPressed: () => _removePreset(preset),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
