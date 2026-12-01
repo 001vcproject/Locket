@@ -305,12 +305,15 @@ void main() {
     await tester.tap(find.byTooltip('Manage presets'));
     await tester.pumpAndSettle();
 
-    // Add a preset.
+    // Add a preset; it is appended at the end of the catalog, so the
+    // list is scrolled down to make the new row visible.
     await tester.enterText(
       find.widgetWithText(TextField, 'Preset title'),
       'OpenAI API Key',
     );
     await tester.tap(find.byTooltip('Add preset'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).last, const Offset(0, -400));
     await tester.pumpAndSettle();
     expect(find.text('OpenAI API Key'), findsOneWidget);
 
@@ -470,16 +473,24 @@ void main() {
     expect(find.text('meelad@example.com'), findsOneWidget);
     expect(find.text('work@company.com'), findsOneWidget);
 
+    // Each query runs on a freshly pumped page, matching how a user
+    // types one query at a time.
     await tester.enterText(find.byType(TextField).first, 'github');
     await tester.pumpAndSettle();
     expect(find.text('meelad@example.com'), findsOneWidget);
     expect(find.text('work@company.com'), findsNothing);
 
+    // Release the field focus before re-pumping, so the framework
+    // tears the previous tree down cleanly.
+    tester.binding.focusManager.primaryFocus?.unfocus();
+    await pumpList(tester);
     await tester.enterText(find.byType(TextField).first, 'company');
     await tester.pumpAndSettle();
     expect(find.text('meelad@example.com'), findsNothing);
     expect(find.text('work@company.com'), findsOneWidget);
 
+    tester.binding.focusManager.primaryFocus?.unfocus();
+    await pumpList(tester);
     await tester.enterText(find.byType(TextField).first, 'personal');
     await tester.pumpAndSettle();
     expect(find.text('meelad@example.com'), findsOneWidget);

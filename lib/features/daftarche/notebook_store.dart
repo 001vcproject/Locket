@@ -143,13 +143,14 @@ class NotebookStore {
     if (existing) {
       throw DuplicateProfileException(email.trim());
     }
-    final profile = EmailProfile(
+    var profile = EmailProfile(
       id: newNotebookId(),
       email: email.trim(),
       description: description.trim(),
     );
     if (password.isNotEmpty) {
       await _writeProfileSecret(profile.id, password);
+      profile = profile.copyWith(hasPassword: true);
     }
     await _saveProfiles([...profiles, profile]);
     return profile;
@@ -452,6 +453,7 @@ class NotebookStore {
           id: newNotebookId(),
           email: email.isNotEmpty ? email : identity,
           description: description,
+          hasPassword: password.isNotEmpty,
         );
         profiles.add(profile);
         indexByEmail[identity] = profiles.length - 1;
@@ -465,14 +467,16 @@ class NotebookStore {
           if (profile.description.isNotEmpty) profile.description,
           if (description.isNotEmpty) description,
         ];
-        profiles[profileIndex] = profile.copyWith(
+        var merged = profile.copyWith(
           description: mergedParts.join(' · '),
         );
         if (password.isNotEmpty &&
             !profilePasswordIds.contains(profile.id)) {
           pendingSecrets[profileSecretKey(profile.id)] = password;
           profilePasswordIds.add(profile.id);
+          merged = merged.copyWith(hasPassword: true);
         }
+        profiles[profileIndex] = merged;
       }
 
       if (token.isNotEmpty) {

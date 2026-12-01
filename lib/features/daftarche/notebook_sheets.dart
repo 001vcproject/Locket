@@ -309,34 +309,16 @@ class _PresetManagerSheetState extends State<_PresetManagerSheet> {
   }
 
   Future<void> _renamePreset(CredentialPreset preset) async {
-    final controller = TextEditingController(text: preset.title);
+    // The dialog widget owns its text controller and disposes it when
+    // the dialog itself is disposed, so the controller is never
+    // disposed while the pop animation still uses it.
     final newTitle = await showDialog<String>(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: Text(AppStrings.t('renamePreset', widget.locale)),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            decoration: InputDecoration(
-              labelText: AppStrings.t('presetTitleField', widget.locale),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(AppStrings.t('cancel', widget.locale)),
-            ),
-            FilledButton(
-              onPressed: () =>
-                  Navigator.of(dialogContext).pop(controller.text),
-              child: Text(AppStrings.t('save', widget.locale)),
-            ),
-          ],
-        );
-      },
+      builder: (_) => _RenamePresetDialog(
+        initial: preset.title,
+        locale: widget.locale,
+      ),
     );
-    controller.dispose();
     if (newTitle == null) {
       return;
     }
@@ -551,6 +533,55 @@ class _PresetManagerSheetState extends State<_PresetManagerSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+
+
+/// The rename dialog for one preset title. It owns its text controller
+/// and disposes it in its own State.dispose, so the controller is never
+/// disposed while the dialog's pop animation is still running.
+class _RenamePresetDialog extends StatefulWidget {
+  const _RenamePresetDialog({required this.initial, required this.locale});
+
+  final String initial;
+  final String locale;
+
+  @override
+  State<_RenamePresetDialog> createState() => _RenamePresetDialogState();
+}
+
+class _RenamePresetDialogState extends State<_RenamePresetDialog> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(AppStrings.t('renamePreset', widget.locale)),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        decoration: InputDecoration(
+          labelText: AppStrings.t('presetTitleField', widget.locale),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(AppStrings.t('cancel', widget.locale)),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          child: Text(AppStrings.t('save', widget.locale)),
+        ),
+      ],
     );
   }
 }
