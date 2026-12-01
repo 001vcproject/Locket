@@ -225,3 +225,12 @@ This file records the important technical and design decisions, with the reasons
 - Reason: The owner explicitly corrected the English section label and wants the Persian name to remain دفترچه.
 - Alternatives considered: Displaying "Daftarche" in English (rejected by the owner); renaming internal code and storage identifiers (unnecessary for a display-label correction).
 - Related requirements: R-023, R-051
+
+
+### D-026: Email-profile Notebook with editable Credential presets
+- Date: 2026-12-02
+- Status: Active
+- Decision: Notebook uses email-only profiles. Each profile has one required email address, an optional email password, and an optional description. Each profile can contain any number of Credentials, each with exactly a title and value; duplicate titles are allowed. The title can be selected from an editable preset catalog or entered as custom text. The initial presets cover GitHub (PAT, SSH Private Key), Supabase (Publishable / Anon Key, Secret / Service Role Key, Database Password, Access Token, Project URL), Vercel (Access Token, Project ID, Team ID), Netlify (Personal Access Token, Site ID, Team ID), OpenRouter (API Key), and a generic AI Provider API Key. Preset changes never alter saved Credential entries. Email passwords and Credential values must be encrypted at rest, masked by default, and protected by a safe migration or backup path for legacy entries.
+- Reason: The owner approved a clear hierarchy centred on email identities and the development/API services he uses, while keeping each saved secret simple and allowing the preset list to evolve.
+- Alternatives considered: General-purpose service profiles (rejected: profiles must be email-only); extra Credential fields such as notes (rejected: title and value only); fixed preset names (rejected: owner wants presets editable).
+- Related requirements: R-023, R-053, R-054
