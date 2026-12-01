@@ -114,6 +114,14 @@ This file records the important technical and design decisions, with the reasons
 - Alternatives considered: No separate Other Assets section (rejected because the owner asked for a place to register other assets).
 - Related requirements: R-020, R-021, R-017, R-018
 
+### D-013: Daftarche section for accounts, passwords, and tokens
+- Date: 2026-12-01
+- Status: Active
+- Decision: The app has a separate "Daftarche" (Notebook) section, outside Accounting, to manage emails, usernames, passwords, and tokens for different accounts, services, and projects. The name "Vault" was rejected by the owner.
+- Reason: The owner has 5-6 emails with different passwords and accounts, and different projects with a special token for each service, and managing them is hard.
+- Alternatives considered: "Vault" (rejected by the owner), "Account Manager" (not chosen).
+- Related requirements: R-023
+
 ### D-006: GitHub for version control, on the main branch
 - Date: 2026-12-01
 - Status: Active

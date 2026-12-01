@@ -65,7 +65,8 @@ Last updated: 2026-12-01
 | R-019 | One sub-section of Accounting must be Bank Accounts, using the SMS logic in R-013 to R-016. | Planned | 2026-12-01 | Bank sender detection, admin confirmation, monitoring, and balance from the latest SMS. |
 | R-020 | One sub-section of Accounting must be Other Assets, where other assets can be registered, for example cash, US dollar, and gold. Cryptocurrency must also be addable. | Planned | 2026-12-01 | Owner's examples: cash, dollar, gold, and crypto. The owner left the sectioning to the assistant for now. |
 | R-021 | The Dashboard must show general overview items and shortcuts. | Planned | 2026-12-01 | The exact overview items and shortcuts are not defined yet. |
-| R-022 | The Dashboard must have charts. | Planned | 2026-12-01 | The exact charts are not defined yet. |
+| R-022 | The Dashboard must have charts. | Planned | 2026-12-01 | Owner's words: every chart that is needed. The exact charts are to be decided during the build. |
+| R-023 | The app must have a "Daftarche" (Notebook) section, separate from Accounting, to manage emails, usernames, passwords, and tokens for different accounts, services, and projects. | Planned | 2026-12-01 | Owner's words: he has 5-6 emails with different passwords and accounts, and different projects with a special token for each service, and managing them is hard. The owner chose the name "Daftarche"; the name "Vault" was rejected. |
 
 ## 5. General rules and constraints
 
@@ -97,3 +98,4 @@ Things the assistant isn't sure about and needs to ask me before recording or bu
 - What are the other sub-sections of Accounting, besides Bank Accounts and Other Assets? (R-018, R-019, R-020)
 - Which general items and which shortcuts should the Dashboard show? (R-017, R-021)
 - Which charts should the Dashboard show? (R-022)
+- How should the Daftarche section be locked and protected? (R-023)

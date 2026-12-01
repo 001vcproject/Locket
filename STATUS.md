@@ -28,6 +28,7 @@ Planning
 - Recorded R-017 to R-019 (Dashboard, Accounting, Bank Accounts).
 - Recorded R-020 and R-021 (Other Assets, Dashboard overview and shortcuts).
 - Recorded R-022 (Dashboard charts).
+- Recorded R-023 (Daftarche section for accounts, passwords, and tokens).
 
 ## In progress
 
@@ -60,6 +61,7 @@ Not runnable yet.
 
 Newest first, one short entry per session.
 
+- 2026-12-01 Muse: Recorded R-023 (Daftarche section) and D-013.
 - 2026-12-01 Muse: Recorded R-022 (Dashboard charts).
 - 2026-12-01 Muse: Recorded R-020 and R-021 (Other Assets, Dashboard overview and shortcuts) and D-012.
 - 2026-12-01 Muse: Recorded R-017 to R-019 (Dashboard, Accounting, Bank Accounts) and D-011.
