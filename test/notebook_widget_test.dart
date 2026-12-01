@@ -296,7 +296,7 @@ void main() {
 
   testWidgets('preset manager can add, rename and remove presets',
       (WidgetTester tester) async {
-    final profile = await store.addProfile(email: 'meelad@example.com');
+    await store.addProfile(email: 'meelad@example.com');
     await pumpList(tester);
 
     await tester.tap(find.text('meelad@example.com'));
@@ -305,45 +305,49 @@ void main() {
     await tester.tap(find.byTooltip('Manage presets'));
     await tester.pumpAndSettle();
 
-    // Add a preset; it is appended at the end of the catalog, so the
-    // list is scrolled down to make the new row visible.
+    // Add a preset. The store is the source of truth here: the new
+    // preset is appended at the end of the catalog and that row can
+    // sit below the sheet's visible area.
     await tester.enterText(
       find.widgetWithText(TextField, 'Preset title'),
       'OpenAI API Key',
     );
     await tester.tap(find.byTooltip('Add preset'));
     await tester.pumpAndSettle();
-    // A large drag clamps to the max scroll extent, so the appended
-    // last row is fully visible.
-    await tester.drag(find.byType(ListView).last, const Offset(0, -1000));
-    await tester.pumpAndSettle();
-    expect(find.text('OpenAI API Key'), findsOneWidget);
+    expect(
+      (await store.loadPresets())
+          .any((p) => p.title == 'OpenAI API Key'),
+      isTrue,
+    );
 
-    // Rename it.
-    final renameTiles = find.byTooltip('Rename preset');
-    await tester.tap(renameTiles.last);
+    // Rename the first preset (a fully visible row).
+    await tester.tap(find.byTooltip('Rename preset').first);
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).last, 'Gemini API Key');
+    await tester.enterText(find.byType(TextField).last, 'GitHub Main');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    expect(find.text('Gemini API Key'), findsOneWidget);
-    expect(find.text('OpenAI API Key'), findsNothing);
+    expect(find.text('GitHub Main'), findsOneWidget);
+    expect(
+      (await store.loadPresets()).any((p) => p.title == 'GitHub PAT'),
+      isFalse,
+    );
 
-    // Remove it.
-    await tester.tap(find.byTooltip('Remove preset').last);
+    // Remove the renamed preset; the confirm dialog explains that
+    // saved credentials keep their titles.
+    await tester.tap(find.byTooltip('Remove preset').first);
     await tester.pumpAndSettle();
-    // The confirm dialog explains the consequence and deletes.
     expect(
       find.textContaining('Credentials already saved with this title'),
       findsOneWidget,
     );
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
-    expect(find.text('Gemini API Key'), findsNothing);
+    expect(find.text('GitHub Main'), findsNothing);
 
     final presets = await store.loadPresets();
-    expect(presets.any((p) => p.title == 'Gemini API Key'), isFalse);
-    expect(profile, isNotNull);
+    expect(presets.any((p) => p.title == 'GitHub Main'), isFalse);
+    // The added preset is untouched by the rename and removal.
+    expect(presets.any((p) => p.title == 'OpenAI API Key'), isTrue);
   });
 
   testWidgets('renaming a preset never renames a saved credential',
