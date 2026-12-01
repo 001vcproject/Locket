@@ -76,6 +76,7 @@ Questions or approvals I need to give before work can continue.
 Newest first, one short entry per session.
 
 - 2026-12-01 Muse: Built v0.1.0 and published it as a GitHub Release through GitHub Actions (Android APK and Windows zip).
+- 2026-12-01 Muse: Fixed the first failed Windows release run (removed local_auth, PIN lock only) and republished v0.1.0 successfully.
 - 2026-12-01 Muse: Recorded R-048 and R-049 (GitHub Actions release, version upgrades only on owner approval) and D-018.
 - 2026-12-01 Muse: Created the Flutter project scaffold (Flutter 3.50.1), `flutter analyze` passes, no features yet.
 - 2026-12-01 Muse: Owner approved starting to build; creating the Flutter project (first build step).
