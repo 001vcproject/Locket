@@ -39,6 +39,9 @@ class ProfileDetailPage extends StatefulWidget {
 
 class _ProfileDetailPageState extends State<ProfileDetailPage>
     with WidgetsBindingObserver {
+  /// The injected or default store this page reads through.
+  NotebookStore get _store => widget.store;
+
   EmailProfile? _profile;
   List<NotebookCredential> _credentials = [];
   List<CredentialPreset> _presets = [];

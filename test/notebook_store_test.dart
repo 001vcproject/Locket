@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/features/daftarche/notebook_models.dart';
 import 'package:locket/features/daftarche/notebook_store.dart';
+import 'package:locket/features/daftarche/secret_vault.dart';
 
 import 'memory_backend.dart';
 import 'notebook_fakes.dart';

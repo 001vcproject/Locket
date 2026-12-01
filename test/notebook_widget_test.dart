@@ -358,8 +358,8 @@ void main() {
     await tester.tap(find.byTooltip('Manage presets'));
     await tester.pumpAndSettle();
 
-    // Rename the GitHub PAT preset.
-    final githubRow = find.text('GitHub PAT');
+    // Rename the GitHub PAT preset (the first row of the seeded
+    // catalog order).
     await tester.tap(find.byTooltip('Rename preset').first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'GitHub Token');

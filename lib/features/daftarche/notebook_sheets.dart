@@ -128,7 +128,7 @@ class _CredentialEditSheetState extends State<_CredentialEditSheet> {
               onPressed: () async {
                 Navigator.of(dialogContext).pop();
                 await showPresetManagerSheet(
-                  context: this.context,
+                  context: context,
                   locale: widget.locale,
                   store: widget.store,
                 );
