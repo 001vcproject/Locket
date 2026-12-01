@@ -1,0 +1,36 @@
+# ROADMAP.md: Planned work, in priority order
+
+This is the plan for the future: what gets built, and in what order. `STATUS.md` looks at the present and `REQUIREMENTS.md` records what I asked for, while this file looks ahead. Every item here should trace back to a requirement. It's written in English only.
+
+Last updated: 2026-12-01
+
+---
+
+## Phases
+
+### Phase 1: Foundation
+Goal: Set up the project, so the app can be built and run on Android and Windows.
+
+- [ ] Confirm the project name "Locket" with the owner (R-001)
+- [ ] Create the GitHub repository and commit the documentation system in one commit, "Add project documentation system", on the main branch (R-008)
+- [ ] Create the Flutter project with Dart, for Android and Windows (R-004, R-005)
+- [ ] Set up the modular project structure in `lib/` (R-003)
+
+### Phase 2: Core accounting
+Goal: Build the first version of the personal accounting app, with the must-have features the owner defines.
+
+- [ ] Owner defines the must-have features (R-006)
+- [ ] Record the must-have features in `REQUIREMENTS.md` (R-006)
+- [ ] Build the first must-have feature (R-001, R-006)
+
+### Phase 3: Expansion
+Goal: Add new features, one at a time, without changing what already works.
+
+- [ ] Add a new feature as a separate module, when the owner asks for it (R-003)
+- [ ] Update `REQUIREMENTS.md`, `STATUS.md`, and `DECISIONS.md` after each feature (R-003)
+
+## Ideas parking lot
+
+Ideas I haven't approved yet. Please don't build these until I say yes and they're written into `REQUIREMENTS.md`.
+
+- [none yet]
