@@ -43,7 +43,7 @@ Last updated: 2026-12-01
 | R-004 | Build the app with Dart and Flutter. | Planned | 2026-12-01 | Owner's choice, spelled Dart / Flutter. |
 | R-005 | The app must run on Android and Windows, and be optimized for both. | Planned | 2026-12-01 | Flutter is chosen for this reason. |
 | R-017 | The app must have a Dashboard (Home) section as a main section. | Planned | 2026-12-01 | Owner's words: Dashboard, or Home, or in Persian "پیشخوان / خانه". |
-| R-018 | The app must have an Accounting section as a main section, divided into several sub-sections. | Planned | 2026-12-01 | The other sub-sections are not named yet. |
+| R-018 | The app must have an Accounting section as a main section, divided into several sub-sections. | Planned | 2026-12-01 | Sub-sections named so far: Bank Accounts (R-019) and Other Assets (R-020). The owner left the sectioning to the assistant for now. |
 
 ## 3. Appearance and user interface
 
@@ -63,6 +63,8 @@ Last updated: 2026-12-01
 | R-015 | After the admin confirms a sender, the app must monitor that sender from that moment onward, and check every new SMS from it. | Planned | 2026-12-01 | Only confirmed senders are monitored. |
 | R-016 | The account balance must be set from the latest SMS from a confirmed sender. | Planned | 2026-12-01 | Owner's words: sometimes no SMS may arrive at all, so the balance stays at the last known value. |
 | R-019 | One sub-section of Accounting must be Bank Accounts, using the SMS logic in R-013 to R-016. | Planned | 2026-12-01 | Bank sender detection, admin confirmation, monitoring, and balance from the latest SMS. |
+| R-020 | One sub-section of Accounting must be Other Assets, where other assets can be registered, for example cash, US dollar, and gold. Cryptocurrency must also be addable. | Planned | 2026-12-01 | Owner's examples: cash, dollar, gold, and crypto. The owner left the sectioning to the assistant for now. |
+| R-021 | The Dashboard must show general overview items and shortcuts. | Planned | 2026-12-01 | The exact overview items and shortcuts are not defined yet. |
 
 ## 5. General rules and constraints
 
@@ -91,5 +93,5 @@ Things the assistant isn't sure about and needs to ask me before recording or bu
 - For SMS: should a bank SMS also create a transaction, or only update the balance? (R-013 to R-016)
 - For SMS: should the app scan old SMS messages, or only new SMS messages after a sender is confirmed? (R-015)
 - For SMS: how should OTP, ads, and promo messages be handled? (R-013 to R-016)
-- What are the other sub-sections of Accounting, besides Bank Accounts? (R-018, R-019)
-- What should the Dashboard show? (R-017)
+- What are the other sub-sections of Accounting, besides Bank Accounts and Other Assets? (R-018, R-019, R-020)
+- Which general items and which shortcuts should the Dashboard show? (R-017, R-021)

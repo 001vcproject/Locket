@@ -28,6 +28,8 @@ Goal: Build the first version of the personal accounting app, with the must-have
 - [ ] Build SMS bank sender detection, admin confirmation, and balance from the latest SMS, Android only (R-013, R-014, R-015, R-016)
 - [ ] Build the Dashboard (Home) section (R-017)
 - [ ] Build the Accounting section, starting with Bank Accounts (R-018, R-019)
+- [ ] Build the Other Assets sub-section, for cash, US dollar, gold, and cryptocurrency (R-020)
+- [ ] Show general overview items and shortcuts on the Dashboard (R-021)
 
 ### Phase 3: Expansion
 Goal: Add new features, one at a time, without changing what already works.

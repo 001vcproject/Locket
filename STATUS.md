@@ -26,6 +26,7 @@ Planning
 - Recorded R-010 (Material Design 3) and D-007.
 - Recorded R-011 to R-016 (bilingual app, dark/light themes, SMS bank detection).
 - Recorded R-017 to R-019 (Dashboard, Accounting, Bank Accounts).
+- Recorded R-020 and R-021 (Other Assets, Dashboard overview and shortcuts).
 
 ## In progress
 
@@ -58,6 +59,7 @@ Not runnable yet.
 
 Newest first, one short entry per session.
 
+- 2026-12-01 Muse: Recorded R-020 and R-021 (Other Assets, Dashboard overview and shortcuts) and D-012.
 - 2026-12-01 Muse: Recorded R-017 to R-019 (Dashboard, Accounting, Bank Accounts) and D-011.
 - 2026-12-01 Muse: Recorded R-011 to R-016 (bilingual app, dark/light themes, SMS bank detection) and D-008 to D-010.
 - 2026-12-01 Muse: Recorded R-010 (Material Design 3) and D-007, and updated the documentation.

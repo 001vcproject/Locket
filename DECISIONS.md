@@ -106,6 +106,14 @@ This file records the important technical and design decisions, with the reasons
 - Alternatives considered: A single screen with everything (rejected because the owner asked for separate main sections).
 - Related requirements: R-017, R-018, R-019
 
+### D-012: Other Assets section, and Dashboard overview plus shortcuts
+- Date: 2026-12-01
+- Status: Active
+- Decision: Accounting has an Other Assets sub-section for cash, US dollar, gold, and cryptocurrency. The Dashboard shows general overview items and shortcuts.
+- Reason: The owner asked for both. The owner left the sectioning to the assistant for now, so the assistant will propose a sensible structure and the owner will confirm it.
+- Alternatives considered: No separate Other Assets section (rejected because the owner asked for a place to register other assets).
+- Related requirements: R-020, R-021, R-017, R-018
+
 ### D-006: GitHub for version control, on the main branch
 - Date: 2026-12-01
 - Status: Active
