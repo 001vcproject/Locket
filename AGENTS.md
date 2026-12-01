@@ -74,7 +74,7 @@ Before the session ends, or when I say I'm stopping or switching assistants:
 - Programming language: Dart
 - Main tools / frameworks: Flutter
 - Target platforms: Android and Windows
-- Design system: Material Design 3 (https://m3.material.io/)
+- Design system: Material Design 3 (https://m3.material.io/), using the standalone `material_ui` package, because Flutter 3.50 deprecated `package:flutter/material.dart`
 - Languages (app UI only): Persian and English
 - Themes: Dark theme and light theme
 - Font: Vazirmatn only, bundled locally, central Typography System (R-040 to R-047)

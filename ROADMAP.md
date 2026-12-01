@@ -13,8 +13,8 @@ Goal: Set up the project, so the app can be built and run on Android and Windows
 
 - [ ] Confirm the project name "Locket" with the owner (R-001)
 - [x] Create the GitHub repository and commit the documentation system in one commit, "Add project documentation system", on the main branch (R-008)
-- [ ] Create the Flutter project with Dart, for Android and Windows (R-004, R-005)
-- [ ] Set up the modular project structure in `lib/` (R-003)
+- [x] Create the Flutter project with Dart, for Android and Windows (R-004, R-005)
+- [x] Set up the modular project structure in `lib/` (R-003)
 - [ ] Use Material Design 3 for the UI (R-010)
 - [ ] Bundle the Vazirmatn font locally and set up the central Typography System (R-040, R-041, R-042, R-043, R-044, R-047)
 - [ ] Apply the Persian writing rules from the persian-writing repository, for half-space, Persian digits, and RTL text (R-045, R-046)

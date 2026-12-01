@@ -34,10 +34,11 @@ Planning
 - Created the Supabase project "Locket" in region eu-central-1 (R-026).
 - Recorded R-027 to R-039 (bank account card logic, appearance and ledger balance).
 - Recorded R-040 to R-047 (Vazirmatn font only, central Typography System, Persian writing rules).
+- Created the Flutter project scaffold (Flutter 3.50.1, Dart 3.14.0) at ~/workspace/goals/locket/app/locket, with Android and Windows platforms, Material Design 3, bilingual setup, and local Vazirmatn fonts. `flutter analyze` passes. No features built yet, and the code is not in GitHub yet.
 
 ## In progress
 
-- Creating the Flutter project (first build step), after the owner's approval on 2026-12-01.
+- Building the first features on top of the Flutter scaffold.
 
 ## Next step (one clear action)
 
@@ -68,6 +69,7 @@ Not runnable yet.
 
 Newest first, one short entry per session.
 
+- 2026-12-01 Muse: Created the Flutter project scaffold (Flutter 3.50.1), `flutter analyze` passes, no features yet.
 - 2026-12-01 Muse: Owner approved starting to build; creating the Flutter project (first build step).
 - 2026-12-01 Muse: Recorded R-040 to R-047 (Vazirmatn font, Typography System, Persian writing rules) and D-017.
 - 2026-12-01 Muse: Recorded R-027 to R-039 (bank account card logic) and D-016.
