@@ -9,11 +9,11 @@ Updated by: Muse
 
 ## In one line
 
-v0.2.0 is released, with SMS reading (Android only, not yet tested on a real phone) and the polished UI/UX (R-050). No newer version is released yet.
+v0.2.0 is released. A full app-wide UI/UX redesign is now in progress under R-050 and R-052. The English section label has been corrected to Notebook; the Persian label remains دفترچه. No newer version is released.
 
 ## Current phase
 
-v0.2.0 released, awaiting real-device check and the owner's next series of changes
+v0.2.0 released; full UI/UX audit and redesign requested, with implementation brief prepared
 
 ## Done
 
@@ -45,28 +45,30 @@ v0.2.0 released, awaiting real-device check and the owner's next series of chang
 
 ## In progress
 
-- Waiting for the owner's next series of changes. The version is upgraded only when the owner says so.
+- Full app-wide UI/UX redesign under R-050 and R-052. The source-level audit and implementation brief are complete; the coding agent must now redesign all screens and flows.
+- R-051: the English localization was changed from `Daftarche` to `Notebook`; widget verification and a full search for user-facing occurrences remain.
+- The version is upgraded only when the owner explicitly approves it.
 
 ## Next step (one clear action)
 
-The owner installs v0.2.0 on his phone and checks SMS reading on his real bank SMS messages, or gives the next series of changes.
+Implement the full UI/UX redesign from `UI_UX_REDESIGN_BRIEF.md`, verify the Notebook labels, and test Android and Windows in both languages and themes. Do not bump the version or publish a release without the owner's approval.
 
 ## Known problems and risks
 
 | Problem | Impact | Related requirement |
 |---|---|---|
+| Owner considers the current UI/UX inadequate | The previous polish pass did not meet the owner's expectations; a full redesign across all screens, platforms, languages, and themes is now required | R-050, R-052 |
 | SMS reading has not been tested on a real phone | Inbox reading, live listening, and the background handler are unproven on a real device; the Android native build with the new plugin is also unverified until the next GitHub Actions run | R-013, R-015 |
 | Fingerprint unlock is not in v0.2.0 | The local_auth Windows plugin fails to compile with MSVC 14.52 (error C2338, STL1011), so the lock is PIN only for now | R-024 |
 | Supabase sync is not in v0.2.0 | Data is local only and is not shared between Android and Windows yet | R-026 |
-| Daftarche entries are not encrypted in v0.2.0 | Passwords and tokens are stored as plain JSON in local storage, masked only in the UI | R-023 |
+| Notebook entries are not encrypted in v0.2.0 | Passwords and tokens are stored as plain JSON in local storage; UI masking is not encryption | R-023 |
 | Project name "Locket" is not confirmed yet | The name may need to change | R-001 |
 
 ## Waiting on the owner
 
-Questions or approvals I need to give before work can continue.
-
-- Confirm the project name "Locket".
-- Tell me the next series of changes, and approve the next version upgrade when it is time.
+- The coding agent is expected to implement the approved UI/UX redesign brief. The owner will review the result.
+- Confirm the project name "Locket" when convenient.
+- Approve any future version upgrade explicitly; no version prompt or release should be initiated by the assistant.
 
 ## How to run / test right now
 
@@ -79,6 +81,7 @@ Questions or approvals I need to give before work can continue.
 
 Newest first, one short entry per session.
 
+- 2026-12-01: Recorded R-051 and R-052, corrected the English section label to `Notebook`, moved R-050 back to In progress, and created `UI_UX_REDESIGN_BRIEF.md` with the full audit and implementation prompt.
 - 2026-12-01 Muse: Fixed the first failed v0.2.0 release run (another_telephony Kotlin JVM target 1.8 vs Java 11, D-022) and moved the tag to the fixed commit for a new run.
 - 2026-12-01 Muse: Built v0.2.0 and published it as a GitHub Release through GitHub Actions (Android APK and Windows zip), with SMS reading and the polished UI/UX; `flutter analyze` passes, all 85 tests pass.
 - 2026-12-01 Muse: Polished the UI/UX (R-050, D-021): deep teal seed, central design system, redesigned Dashboard, bank cards and pager, pull-to-refresh, bottom-sheet add/edit, PIN keypad, shared empty/error states, fade transitions; `flutter analyze` passes, all 85 tests pass; no release made.
