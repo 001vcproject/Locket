@@ -162,6 +162,14 @@ This file records the important technical and design decisions, with the reasons
 - Alternatives considered: Building the release locally and uploading it by hand (rejected because the owner asked for GitHub Actions).
 - Related requirements: R-048, R-049
 
+### D-019: Fingerprint unlock removed from v0.1.0, PIN lock only for now
+- Date: 2026-12-01
+- Status: Active
+- Decision: v0.1.0 has a PIN lock only. Fingerprint unlock is deferred to a later version.
+- Reason: The first v0.1.0 release run failed on the Windows build because the local_auth Windows plugin does not compile with MSVC 14.52 (error C2338, STL1011). Removing local_auth fixed the build, and the tag was moved to the fixed commit for a successful run.
+- Alternatives considered: Keeping fingerprint and shipping Android only (rejected because the owner asked for Android and Windows in the release).
+- Related requirements: R-024
+
 ### D-006: GitHub for version control, on the main branch
 - Date: 2026-12-01
 - Status: Active
