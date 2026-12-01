@@ -9,11 +9,11 @@ Updated by: Muse
 
 ## In one line
 
-v0.2.0 is released. A full app-wide UI/UX redesign is now in progress under R-050 and R-052. The English section label has been corrected to Notebook; the Persian label remains دفترچه. No newer version is released.
+v0.2.0 is released. The full app-wide UI/UX redesign (R-050, R-051, R-052) is implemented and tested: new design system, redesigned shell, Dashboard, Accounting, Bank Accounts, detected senders, Other Assets, Notebook, history and PIN screens. 195 tests pass. No newer version is released; the owner reviews next.
 
 ## Current phase
 
-v0.2.0 released; full UI/UX audit and redesign requested, with implementation brief prepared
+UI/UX redesign implemented, waiting for the owner's review
 
 ## Done
 
@@ -42,22 +42,24 @@ v0.2.0 released; full UI/UX audit and redesign requested, with implementation br
 - Built SMS reading on top of v0.1.0: another_telephony 0.4.1 for inbox reading and incoming-SMS listening on Android, permission_handler for the SMS permission, Persian/Arabic digit parsing, balance and transaction parsing, bank detection for 23 Iranian banks, detected-senders screen with Confirm/Ignore, automatic account creation with ledger account and opening balance from the newest stated balance, no duplicates, bank-wins adjustment, OTP/ad filtering, and a per-account history page from ledger documents. `flutter analyze` passes and all 56 tests pass. SMS is not available on Windows. Background listening is best-effort only: the background handler only records sender and date, and the reliable path is the inbox re-scan when the Bank Accounts page opens. No real-device test has been done yet, and no new version was released.
 - Built v0.2.0: SMS reading (another_telephony, 23 Iranian banks, sender confirmation, ledger balance with bank-wins adjustment) plus the polished UI/UX (deep teal Material Design 3 system, redesigned Dashboard and bank cards, bottom-sheet forms, finished PIN keypad), published as a GitHub Release built by GitHub Actions (Android APK and Windows zip). `flutter analyze` passes and all 85 tests pass. SMS reading has not been tested on a real phone yet, background SMS listening is best-effort only, Daftarche entries are not encrypted, the lock is PIN only, and Supabase sync is not in v0.2.0.
 - Polished the UI/UX (R-050, D-021): deep teal seed colour with central spacing, radii, elevation and typography systems (AppTheme/AppSpacing/AppTypography); redesigned Dashboard with a total-balance header, overview cards, shortcut tiles and a labelled RTL-aware bar chart with an empty state; richer bank account cards (bank avatar, large balance, LTR numbers, IBAN keeps its "IR" prefix when masked, tonal history button) with a clearer pager indicator (active pill dot plus page count); pull-to-refresh and a loading state on the Bank Accounts page, plus a permission-needed notice; Daftarche and Other Assets with search, copy buttons, and add/edit as validated Material 3 bottom sheets; a numeric PIN keypad with PIN dots and a clear wrong-PIN error state; shared empty/error states everywhere; selected navigation icons, state-preserving tabs, and fade page transitions. `flutter analyze` passes and all 85 tests pass. No release made. Also fixed two real bugs found while testing: edit-sheet/dialog controllers were disposed while the pop animation still used them, and the chart used a Persian thousands separator in English.
+- Implemented the full UI/UX redesign from `UI_UX_REDESIGN_BRIEF.md` (R-050, R-051, R-052, D-024): a shared design system with layered surface tokens, hairline cards, an extended responsive shell (bottom bar < 600 px, labelled rail 600-1023 px, extended rail >= 1024 px) with a brand chip instead of a repeated AppBar title, and a standard PageHeader so every page title appears exactly once; a redesigned Dashboard with a scoped total-balance hero (bank balances plus cash, stated explicitly), summary cards, shortcut tiles and a bar chart that labels each category's own unit and never combines units; an Accounting page with a segmented Bank Accounts / Other Assets switcher over a state-preserving IndexedStack; Bank Accounts with a responsive pager height, centred max-width card on wide windows, info banners for permission and platform states, richer cards with labelled number rows; a redesigned detected-senders flow with separated permission, scanning, candidate and empty states and spaced Confirm/Ignore actions; Other Assets with per-category totals, unit labels and consistent rows; Notebook (English: Notebook, Persian: دفترچه) with labelled rows, passwords and tokens masked by default with per-value reveal and length-capped bullets; account history with an account identity header, kind icons and signed, colour-supported amounts; a polished PIN lock with a responsive keypad and hardware-key support for Windows; consistent forms, destructive-confirm dialog, tooltips and semantic labels throughout. `flutter analyze` passes and all 195 tests pass, including new tests for the Notebook labels, pager RTL direction, secret masking, keyboard-visible forms, a full locale x theme x width render matrix (96 renders) and gated screenshot goldens inspected by eye. A release APK was built locally with `flutter build apk --release` (arm64 target; the sandbox disk could not hold the full NDK, so the multi-ABI universal APK is verified only in CI). Windows was not built locally: it requires MSVC on Windows, so it stays verified only by the GitHub Actions release workflow. No version bump and no release were made.
 
 ## In progress
 
-- Full app-wide UI/UX redesign under R-050 and R-052. The source-level audit and implementation brief are complete; the coding agent must now redesign all screens and flows.
-- R-051: the English localization was changed from `Daftarche` to `Notebook`; widget verification and a full search for user-facing occurrences remain.
+- Owner review of the implemented UI/UX redesign (R-050, R-051, R-052).
 - The version is upgraded only when the owner explicitly approves it.
 
 ## Next step (one clear action)
 
-Implement the full UI/UX redesign from `UI_UX_REDESIGN_BRIEF.md`, verify the Notebook labels, and test Android and Windows in both languages and themes. Do not bump the version or publish a release without the owner's approval.
+The owner reviews the redesigned app and says what to adjust; any version bump or release happens only after the owner approves it.
 
 ## Known problems and risks
 
 | Problem | Impact | Related requirement |
 |---|---|---|
-| Owner considers the current UI/UX inadequate | The previous polish pass did not meet the owner's expectations; a full redesign across all screens, platforms, languages, and themes is now required | R-050, R-052 |
+| Redesign awaits the owner's review | The implementation is tested, but only the owner can confirm the result feels right | R-050, R-052 |
+| Windows build not run locally | The sandbox has no Windows toolchain; the Windows zip is verified only by the GitHub Actions release workflow on the next owner-approved release | R-005, R-048 |
+| Local Android APK covers arm64 only | The sandbox disk could not hold the full NDK, so the local release APK was built for arm64-v8a; the multi-ABI universal APK is built by GitHub Actions at release time | R-048 |
 | SMS reading has not been tested on a real phone | Inbox reading, live listening, and the background handler are unproven on a real device; the Android native build with the new plugin is also unverified until the next GitHub Actions run | R-013, R-015 |
 | Fingerprint unlock is not in v0.2.0 | The local_auth Windows plugin fails to compile with MSVC 14.52 (error C2338, STL1011), so the lock is PIN only for now | R-024 |
 | Supabase sync is not in v0.2.0 | Data is local only and is not shared between Android and Windows yet | R-026 |
@@ -66,7 +68,7 @@ Implement the full UI/UX redesign from `UI_UX_REDESIGN_BRIEF.md`, verify the Not
 
 ## Waiting on the owner
 
-- The coding agent is expected to implement the approved UI/UX redesign brief. The owner will review the result.
+- Review the redesigned app (screens: shell, Dashboard, Accounting, Bank Accounts, detected senders, Other Assets, Notebook, history, PIN lock) in both languages and themes and say what to adjust.
 - Confirm the project name "Locket" when convenient.
 - Approve any future version upgrade explicitly; no version prompt or release should be initiated by the assistant.
 
@@ -81,6 +83,7 @@ Implement the full UI/UX redesign from `UI_UX_REDESIGN_BRIEF.md`, verify the Not
 
 Newest first, one short entry per session.
 
+- 2026-12-01: Implemented the full UI/UX redesign per `UI_UX_REDESIGN_BRIEF.md` (R-050, R-051, R-052, D-024, D-025): design system, responsive shell, all screens, forms and states; `flutter analyze` clean, 195 tests pass (96-render locale x theme x width matrix included), release APK built locally for arm64; Windows not built locally; no version bump, no release.
 - 2026-12-01: Recorded R-051 and R-052, corrected the English section label to `Notebook`, moved R-050 back to In progress, and created `UI_UX_REDESIGN_BRIEF.md` with the full audit and implementation prompt.
 - 2026-12-01 Muse: Fixed the first failed v0.2.0 release run (another_telephony Kotlin JVM target 1.8 vs Java 11, D-022) and moved the tag to the fixed commit for a new run.
 - 2026-12-01 Muse: Built v0.2.0 and published it as a GitHub Release through GitHub Actions (Android APK and Windows zip), with SMS reading and the polished UI/UX; `flutter analyze` passes, all 85 tests pass.

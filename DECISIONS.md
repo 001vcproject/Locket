@@ -202,6 +202,22 @@ This file records the important technical and design decisions, with the reasons
 - Alternatives considered: No version control (rejected because the files would not be shared or backed up).
 - Related requirements: R-008
 
+### D-024: Redesign design system and shell decisions
+- Date: 2026-12-01
+- Status: Active
+- Decision: The redesign keeps the deep teal seed (D-021) and builds a layered surface system on top of it: scaffold on surface, cards on surfaceContainerLowest with a hairline outlineVariant border and zero elevation, banners and hero panels on container tones. The app bar carries only a brand chip plus global actions (language, lock); every main page shows its own title exactly once through a shared PageHeader. The shell is responsive: bottom navigation below 600 px, a labelled rail from 600 to 1023 px, an extended rail at 1024 px and above. Shared widgets (PageHeader, InfoBanner, EmptyState with tones, EditBottomSheet with close and desktop width cap) standardize forms and states. Financial numbers use tabular-figure styles from AppTypography; the Dashboard hero states its scope (bank balances plus cash, in Toman) and the asset chart labels each category's own unit and never combines units. Notebook passwords and tokens are masked by default with per-value reveal and length-capped bullets, and masked rows announce a hidden value instead of their content.
+- Reason: The brief (R-052) asked for a real, app-wide redesign with clear hierarchy, no duplicated titles, intentional desktop layouts, honest financial presentation, and restrained secret handling. A small token set in AppLayout plus shared widgets keeps every screen consistent without new dependencies.
+- Alternatives considered: A new seed colour (rejected: D-021 stands); adding a chart or UI package (rejected: brief forbids new dependencies); renaming Daftarche code identifiers (rejected: internal names are not user-facing, R-051).
+- Related requirements: R-010, R-012, R-023, R-040, R-043, R-047, R-050, R-051, R-052
+
+### D-025: Android build robustness for low-memory machines
+- Date: 2026-12-01
+- Status: Active
+- Decision: `android/gradle.properties` lowers the Gradle daemon heap from the template default (-Xmx8G) to -Xmx900M with in-process Kotlin compilation, and `android/app/build.gradle.kts` no longer declares an explicit ndkVersion. No app or plugin ships native C/C++ sources, so AGP provisions no NDK unless one is actually required.
+- Reason: The template defaults get the Gradle daemon killed on machines with 4 GB of RAM, and the NDK is a multi-gigabyte download that this project's Java/Kotlin-only Android code never uses. GitHub Actions runners are unaffected: they have RAM and a preinstalled NDK, and the release workflow builds the same configuration unchanged.
+- Alternatives considered: Keeping the 8G default (rejected: unbuildable on 4 GB machines); pinning ndkVersion (rejected: nothing compiles native code, so it only forces a huge download).
+- Related requirements: R-004, R-005, R-048
+
 ### D-023: Localized display name for the third main section
 - Date: 2026-12-01
 - Status: Active

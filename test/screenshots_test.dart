@@ -1,0 +1,252 @@
+import 'dart:io';
+
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:locket/core/theme/app_theme.dart';
+import 'package:locket/features/accounting/detected_senders_page.dart';
+import 'package:locket/features/daftarche/daftarche_page.dart';
+import 'package:locket/features/accounting/bank_accounts_page.dart';
+import 'package:locket/features/accounting/other_assets_page.dart';
+import 'package:locket/features/dashboard/dashboard_page.dart';
+import 'package:locket/core/security/pin_lock.dart';
+import 'package:locket/main.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Screenshot generator for the redesign review. This test only runs
+/// when the LOCKET_SCREENSHOTS environment variable is set:
+///
+///   LOCKET_SCREENSHOTS=1 flutter test test/screenshots_test.dart --update-goldens
+///
+/// It writes PNG renders of the main screens in Persian and English,
+/// in light and dark themes, at phone and desktop widths, into
+/// test/goldens/. The folder is intentionally not committed: the
+/// renders depend on the environment that produced them. `flutter test`
+/// without the variable skips this file, so CI is unaffected.
+void main() {
+  final enabled = Platform.environment.containsKey('LOCKET_SCREENSHOTS');
+
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    // Render text with the real bundled Vazirmatn font instead of the
+    // test placeholder font, so the screenshots look like the app.
+    const weights = [
+      'Thin',
+      'ExtraLight',
+      'Light',
+      'Regular',
+      'Medium',
+      'SemiBold',
+      'Bold',
+      'ExtraBold',
+      'Black',
+    ];
+    final loader = FontLoader('Vazirmatn');
+    for (final weight in weights) {
+      loader.addFont(
+        rootBundle.load('assets/fonts/Vazirmatn-$weight.ttf'),
+      );
+    }
+    await loader.load();
+    // The Material Icons font, so icon glyphs render instead of boxes.
+    // With uses-material-design the font ships inside the asset bundle.
+    final iconsLoader = FontLoader('MaterialIcons');
+    iconsLoader.addFont(
+      rootBundle.load('fonts/MaterialIcons-Regular.otf'),
+    );
+    await iconsLoader.load();
+  });
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({
+      'bank_accounts':
+          '[{"bankName":"بانک ملت","cardNumber":"6037991123456789","accountNumber":"","iban":"IR120570028180101607356101","balanceToman":125000000,"id":"a1","sender":"+989912345678"},'
+          '{"bankName":"بانک تجارت","cardNumber":"6037999999999999","accountNumber":"","iban":"","balanceToman":38500000,"id":"a2","sender":"+989351234567"}]',
+      'other_assets':
+          '[{"kind":"cash","name":"کیف پول","amount":35000000},{"kind":"dollar","name":"USD","amount":850},{"kind":"gold","name":"طلای ۱۸","amount":12.5},{"kind":"cryptocurrency","name":"BTC","amount":0.42}]',
+      'daftarche_entries':
+          '[{"service":"Gmail","username":"meelad@example.com","password":"secret-password-1","token":"ghp_aVeryLongTokenValue123456","notes":"Personal email with 2FA."},'
+          '{"service":"GitHub","username":"octocat","password":"repo-pass-9","token":"","notes":"Work account."}]',
+    });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'),
+      (MethodCall call) async => null,
+    );
+  });
+
+  /// Pumps one full-screen render and saves it as a golden PNG.
+  Future<void> screenshot(
+    WidgetTester tester,
+    Widget child, {
+    required Size size,
+    required double pixelRatio,
+    required Brightness brightness,
+    required String name,
+    String locale = 'en',
+  }) async {
+    tester.view.physicalSize =
+        Size(size.width * pixelRatio, size.height * pixelRatio);
+    tester.view.devicePixelRatio = pixelRatio;
+    tester.platformDispatcher.platformBrightnessTestValue = brightness;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(
+      tester.platformDispatcher.clearPlatformBrightnessTestValue,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode:
+            brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
+        locale: Locale(locale),
+        supportedLocales: const [Locale('en'), Locale('fa')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        home: Builder(
+          // Dashboard and Bank Accounts render inside the shell's
+          // Scaffold in the real app; wrap here so the scaffold
+          // background matches both themes in the renders.
+          builder: (_) => Scaffold(body: child),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/$name.png'),
+    );
+  }
+
+  const phone = Size(390, 844);
+
+  Future<void> phoneShots(
+    WidgetTester tester,
+    Widget child,
+    String base,
+    String locale,
+  ) async {
+    await screenshot(
+      tester,
+      child,
+      size: phone,
+      pixelRatio: 2,
+      brightness: Brightness.light,
+      locale: locale,
+      name: '${base}_phone_light',
+    );
+    await screenshot(
+      tester,
+      child,
+      size: phone,
+      pixelRatio: 2,
+      brightness: Brightness.dark,
+      locale: locale,
+      name: '${base}_phone_dark',
+    );
+  }
+
+  Future<void> runShots(WidgetTester tester) async {
+    // Whole-app shell, compact, English then Persian via the toggle.
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/shell_en_phone_light.png'),
+    );
+    await tester.tap(find.widgetWithText(IconButton, 'FA'));
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/shell_fa_phone_light.png'),
+    );
+
+    for (final locale in ['en', 'fa']) {
+      await phoneShots(
+        tester,
+        DashboardPage(locale: locale, onNavigate: (_) {}),
+        'dashboard_$locale',
+        locale,
+      );
+      await phoneShots(
+        tester,
+        BankAccountsPage(locale: locale),
+        'bank_$locale',
+        locale,
+      );
+      await phoneShots(
+        tester,
+        OtherAssetsPage(locale: locale),
+        'assets_$locale',
+        locale,
+      );
+      await phoneShots(
+        tester,
+        DaftarchePage(locale: locale),
+        'notebook_$locale',
+        locale,
+      );
+      await phoneShots(
+        tester,
+        LockScreen(locale: locale, onUnlocked: () {}),
+        'lock_$locale',
+        locale,
+      );
+    }
+
+    // Desktop renders: Persian dashboard and English Notebook.
+    await screenshot(
+      tester,
+      DashboardPage(locale: 'fa', onNavigate: (_) {}),
+      size: const Size(1280, 800),
+      pixelRatio: 1,
+      brightness: Brightness.light,
+      locale: 'fa',
+      name: 'dashboard_fa_desktop_light',
+    );
+    await screenshot(
+      tester,
+      DaftarchePage(locale: 'en'),
+      size: const Size(1280, 800),
+      pixelRatio: 1,
+      brightness: Brightness.light,
+      locale: 'en',
+      name: 'notebook_en_desktop_light',
+    );
+
+    // Detected senders (renders its Windows state in the test env);
+    // the page owns its own Scaffold and app bar.
+    await screenshot(
+      tester,
+      DetectedSendersPage(locale: 'fa'),
+      size: phone,
+      pixelRatio: 2,
+      brightness: Brightness.light,
+      locale: 'fa',
+      name: 'senders_fa_phone_light',
+    );
+  }
+
+  if (!enabled) {
+    test('screenshots are skipped without LOCKET_SCREENSHOTS=1', () {
+      // Placeholder so the file stays green in normal test runs.
+      expect(true, isTrue);
+    });
+    return;
+  }
+
+  testWidgets('generates the redesign screenshot set', (tester) async {
+    await runShots(tester);
+  }, timeout: const Timeout(Duration(minutes: 5)));
+}

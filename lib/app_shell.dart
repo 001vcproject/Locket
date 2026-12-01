@@ -2,16 +2,22 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/l10n/app_strings.dart';
 import 'core/security/pin_lock.dart';
+import 'core/theme/app_spacing.dart';
+import 'core/theme/app_typography.dart';
 import 'features/accounting/accounting_page.dart';
 import 'features/daftarche/daftarche_page.dart';
 import 'features/dashboard/dashboard_page.dart';
 
-/// App shell: PIN lock first when a PIN is set, then the main navigation.
-/// Bottom NavigationBar on narrow screens (width < 600), NavigationRail
-/// on wide screens. Three destinations: Dashboard, Accounting, Daftarche.
-/// Locale defaults to English with a language toggle in the AppBar.
-/// Pages stay mounted in an IndexedStack so switching tabs keeps each
-/// page's state; pushed pages use the fade transitions from AppTheme.
+/// App shell: PIN lock first when a PIN is set, then the main
+/// navigation. Three destinations: Dashboard, Accounting, Notebook.
+///
+/// Responsive navigation (R-052, section A): a bottom navigation bar on
+/// compact phones (width < 600), a labelled NavigationRail on medium
+/// widths, and an extended rail on desktop windows (>= 1024). Pages
+/// stay mounted in an IndexedStack so switching tabs keeps each page's
+/// state. The app bar carries only the brand and the global actions
+/// (language, lock); each page shows its own title exactly once, so no
+/// titles are duplicated.
 class AppShell extends StatefulWidget {
   const AppShell({
     super.key,
@@ -73,16 +79,18 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
+  void _select(int index) {
+    setState(() {
+      _index = index;
+    });
+  }
+
   List<Widget> get _pages {
     return [
       DashboardPage(
         key: const ValueKey('dashboard'),
         locale: _locale,
-        onNavigate: (index) {
-          setState(() {
-            _index = index;
-          });
-        },
+        onNavigate: _select,
       ),
       AccountingPage(
         key: const ValueKey('accounting'),
@@ -93,6 +101,29 @@ class _AppShellState extends State<AppShell> {
         locale: _locale,
       ),
     ];
+  }
+
+  String _label(String key) => AppStrings.t(key, _locale);
+
+  /// The small brand mark in the app bar: the Locket identity stays
+  /// present but secondary to the active page (R-052, section A).
+  Widget _brandMark(ColorScheme scheme) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer,
+        borderRadius: BorderRadius.circular(AppRadii.full),
+      ),
+      child: Text(
+        AppStrings.t('appTitle', _locale),
+        style: AppTypography.titleSmall.copyWith(
+          color: scheme.onPrimaryContainer,
+        ),
+      ),
+    );
   }
 
   @override
@@ -112,79 +143,97 @@ class _AppShellState extends State<AppShell> {
         },
       );
     }
+    final scheme = Theme.of(context).colorScheme;
+    final width = MediaQuery.of(context).size.width;
+    final isCompact = width < AppLayout.compact;
+    final isExpanded = width >= AppLayout.expanded;
     final destinations = [
       NavigationDestination(
         icon: const Icon(Icons.dashboard_outlined),
         selectedIcon: const Icon(Icons.dashboard),
-        label: AppStrings.t('dashboard', _locale),
+        label: _label('dashboard'),
       ),
       NavigationDestination(
         icon: const Icon(Icons.account_balance_outlined),
         selectedIcon: const Icon(Icons.account_balance),
-        label: AppStrings.t('accounting', _locale),
+        label: _label('accounting'),
       ),
       NavigationDestination(
-        icon: const Icon(Icons.book_outlined),
-        selectedIcon: const Icon(Icons.book),
-        label: AppStrings.t('daftarche', _locale),
+        icon: const Icon(Icons.menu_book_outlined),
+        selectedIcon: const Icon(Icons.menu_book),
+        label: _label('daftarche'),
       ),
     ];
     final appBar = AppBar(
-      title: Text(AppStrings.t('appTitle', _locale)),
+      title: _brandMark(scheme),
       actions: [
-        TextButton(
+        IconButton(
+          icon: Text(
+            _locale == 'en' ? 'FA' : 'EN',
+            style: AppTypography.labelLarge.copyWith(
+              color: scheme.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          tooltip: AppStrings.t('language', _locale),
           onPressed: _toggleLocale,
-          child: Text(_locale == 'en' ? 'FA' : 'EN'),
         ),
         IconButton(
-          icon: const Icon(Icons.lock),
+          icon: const Icon(Icons.lock_outline),
           tooltip: AppStrings.t('lockSettings', _locale),
           onPressed: _openLockSettings,
         ),
+        const SizedBox(width: AppSpacing.sm),
       ],
     );
     final body = IndexedStack(index: _index, children: _pages);
-    final isWide = MediaQuery.of(context).size.width >= 600;
-    if (isWide) {
+    if (isCompact) {
       return Scaffold(
         appBar: appBar,
-        body: Row(
-          children: [
-            NavigationRail(
-              selectedIndex: _index,
-              onDestinationSelected: (index) {
-                setState(() {
-                  _index = index;
-                });
-              },
-              labelType: NavigationRailLabelType.all,
-              destinations: destinations
-                  .map(
-                    (d) => NavigationRailDestination(
-                      icon: d.icon,
-                      selectedIcon: d.selectedIcon,
-                      label: Text(d.label),
-                    ),
-                  )
-                  .toList(),
-            ),
-            const VerticalDivider(width: 1),
-            Expanded(child: body),
-          ],
+        body: body,
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _index,
+          onDestinationSelected: _select,
+          destinations: destinations,
         ),
       );
     }
     return Scaffold(
       appBar: appBar,
-      body: body,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (index) {
-          setState(() {
-            _index = index;
-          });
-        },
-        destinations: destinations,
+      body: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          NavigationRail(
+            selectedIndex: _index,
+            onDestinationSelected: _select,
+            extended: isExpanded,
+            labelType: isExpanded ? null : NavigationRailLabelType.all,
+            minExtendedWidth: 200,
+            leading: Padding(
+              padding: const EdgeInsets.only(
+                top: AppSpacing.lg,
+                bottom: AppSpacing.lg,
+              ),
+              child: CircleAvatar(
+                radius: 20,
+                backgroundColor: scheme.primaryContainer,
+                foregroundColor: scheme.onPrimaryContainer,
+                child: const Icon(Icons.lock, size: 20),
+              ),
+            ),
+            destinations: destinations
+                .map(
+                  (d) => NavigationRailDestination(
+                    icon: d.icon,
+                    selectedIcon: d.selectedIcon,
+                    label: Text(d.label),
+                  ),
+                )
+                .toList(),
+          ),
+          const VerticalDivider(width: 1),
+          Expanded(child: body),
+        ],
       ),
     );
   }

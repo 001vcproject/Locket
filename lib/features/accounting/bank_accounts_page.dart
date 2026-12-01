@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
-import '../../core/utils/format.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/utils/format.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/info_banner.dart';
 import '../sms/sms_models.dart';
 import '../sms/sms_parser.dart';
 import '../sms/sms_service.dart';
@@ -16,7 +17,7 @@ import 'ledger_store.dart';
 /// Bank accounts list. Accounts are created only through SMS detection
 /// (R-033); there is no manual "new account" button. The balance shown
 /// on each card is the ledger sum for that account (R-032). Several
-/// accounts are shown as a right-to-left swipe pager.
+/// accounts are shown as a right-to-left swipe pager (R-030).
 ///
 /// SMS monitoring: when this page opens on Android and permission is
 /// granted, the inbox is re-scanned so SMS received while the app was
@@ -24,6 +25,11 @@ import 'ledger_store.dart';
 /// SMS listening is also started (best-effort) for monitored senders
 /// only; each new SMS is processed through the ledger. Pulling down
 /// re-scans the inbox again.
+///
+/// Layout (R-052 section D): the pager height follows the available
+/// space instead of a hard-coded screen height, and on wide screens the
+/// card stays at a readable maximum width, centred, so it is never
+/// stretched across a desktop window.
 class BankAccountsPage extends StatefulWidget {
   const BankAccountsPage({super.key, required this.locale});
 
@@ -208,14 +214,6 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
     );
   }
 
-  Widget _checkSmsButton() {
-    return FilledButton.icon(
-      onPressed: _openDetectedSenders,
-      icon: const Icon(Icons.sms),
-      label: Text(AppStrings.t('checkSms', widget.locale)),
-    );
-  }
-
   Widget _pagerDots() {
     final scheme = Theme.of(context).colorScheme;
     final locale = widget.locale;
@@ -278,107 +276,119 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
         ),
       );
     }
-    return RefreshIndicator(
-      onRefresh: _refresh,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(AppSpacing.pagePadding),
-        children: [
-          Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // The pager height follows the available space so the card is
+        // never clipped on small phones, landscape or large text, and
+        // never floats in excessive empty space on tall screens.
+        final pagerHeight = (constraints.maxHeight * 0.58)
+            .clamp(340.0, 560.0);
+        return RefreshIndicator(
+          onRefresh: _refresh,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(AppSpacing.pagePadding),
             children: [
-              _checkSmsButton(),
-              const SizedBox(width: AppSpacing.sm),
-              IconButton(
-                icon: _scanning
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.refresh),
-                tooltip: AppStrings.t('refresh', locale),
-                onPressed: _scanning ? null : _refresh,
+              Row(
+                children: [
+                  FilledButton.icon(
+                    onPressed: _openDetectedSenders,
+                    icon: const Icon(Icons.sms),
+                    label: Text(AppStrings.t('checkSms', locale)),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  IconButton.outlined(
+                    icon: _scanning
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : const Icon(Icons.refresh),
+                    tooltip: AppStrings.t('refresh', locale),
+                    onPressed: _scanning ? null : _refresh,
+                  ),
+                ],
+              ),
+              if (_scanning) ...[
+                const SizedBox(height: AppSpacing.md),
+                const LinearProgressIndicator(),
+              ],
+              if (_sms.supportsSms && !_permissionGranted) ...[
+                const SizedBox(height: AppSpacing.md),
+                InfoBanner(
+                  severity: BannerSeverity.warning,
+                  message: AppStrings.t('smsPermissionNeeded', locale),
+                  actionLabel: AppStrings.t('grantPermission', locale),
+                  onAction: _openDetectedSenders,
+                ),
+              ],
+              if (!_sms.supportsSms) ...[
+                const SizedBox(height: AppSpacing.md),
+                InfoBanner(
+                  severity: BannerSeverity.info,
+                  message: AppStrings.t('smsUnavailableNote', locale),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.md),
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: AppLayout.maxPagerCardWidth,
+                  ),
+                  child: SizedBox(
+                    height: pagerHeight,
+                    child: PageView.builder(
+                      reverse: true,
+                      itemCount: _accounts.length,
+                      onPageChanged: (index) {
+                        setState(() {
+                          _pageIndex = index;
+                        });
+                      },
+                      itemBuilder: (context, index) {
+                        return Align(
+                          // Centre the card inside the pager box so a
+                          // short card never leaves all the empty
+                          // space at the bottom.
+                          alignment: Alignment.center,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.xs,
+                            ),
+                            child: SingleChildScrollView(
+                              child: BankAccountCard(
+                                account: _accounts[index],
+                                locale: locale,
+                                onChanged: (updated) =>
+                                    _updateAccount(index, updated),
+                                onViewHistory: () =>
+                                    _openHistory(_accounts[index]),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              if (_accounts.length > 1) _pagerDots(),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                AppStrings.t('smsRescanNote', locale),
+                style: AppTypography.caption.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.center,
               ),
             ],
           ),
-          if (_scanning) ...[
-            const SizedBox(height: AppSpacing.md),
-            const LinearProgressIndicator(),
-          ],
-          if (_sms.supportsSms && !_permissionGranted) ...[
-            const SizedBox(height: AppSpacing.md),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.cardPadding),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.sms_failed,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Text(
-                        AppStrings.t('smsPermissionNeeded', locale),
-                        style: AppTypography.bodyMedium,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    TextButton(
-                      onPressed: _openDetectedSenders,
-                      child: Text(
-                        AppStrings.t('grantPermission', locale),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-          if (!_sms.supportsSms) ...[
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              AppStrings.t('smsUnavailableNote', locale),
-              style: AppTypography.caption.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.md),
-          SizedBox(
-            height: 420,
-            child: PageView.builder(
-              reverse: true,
-              itemCount: _accounts.length,
-              onPageChanged: (index) {
-                setState(() {
-                  _pageIndex = index;
-                });
-              },
-              itemBuilder: (context, index) {
-                return SingleChildScrollView(
-                  child: BankAccountCard(
-                    account: _accounts[index],
-                    locale: locale,
-                    onChanged: (updated) => _updateAccount(index, updated),
-                    onViewHistory: () => _openHistory(_accounts[index]),
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          if (_accounts.length > 1) _pagerDots(),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            AppStrings.t('smsRescanNote', locale),
-            style: AppTypography.caption.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

@@ -54,7 +54,7 @@ void main() {
       (WidgetTester tester) async {
     await pumpCard(tester);
 
-    await tester.tap(find.byIcon(Icons.visibility));
+    await tester.tap(find.byIcon(Icons.visibility_outlined));
     await tester.pumpAndSettle();
 
     expect(find.text('6037 9911 2345 6789'), findsOneWidget);
@@ -67,7 +67,7 @@ void main() {
     var historyOpened = false;
     await pumpCard(tester, onHistory: () => historyOpened = true);
 
-    await tester.tap(find.byIcon(Icons.settings));
+    await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
     expect(find.text('Edit'), findsOneWidget);
     await tester.tap(find.text('Cancel'));

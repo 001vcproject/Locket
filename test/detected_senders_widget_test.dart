@@ -66,7 +66,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Mellat'), findsOneWidget);
+      // "Mellat" appears as the bank title and as the sender address.
+      expect(find.text('Mellat'), findsNWidgets(2));
       expect(find.textContaining('Mellat'), findsWidgets);
       expect(find.textContaining('برداشت'), findsOneWidget);
       expect(find.text('Confirm'), findsOneWidget);

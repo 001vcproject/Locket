@@ -1,7 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_typography.dart';
 import '../../core/utils/format.dart';
+import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/info_banner.dart';
 import '../accounting/ledger_store.dart';
 import '../sms/bank_detector.dart';
 import '../sms/sms_models.dart';
@@ -16,6 +20,11 @@ import '../sms/sms_service.dart';
 /// when it already exists) and the sender becomes monitored (R-015).
 /// On Windows, SMS is not available and a clear explanation is shown
 /// instead of a fake empty state.
+///
+/// The permission, scanning, candidate and empty states are each given
+/// their own designed layout, and Confirm and Ignore are visually
+/// distinct and spaced apart so a confirm is never accidental
+/// (R-052 section E).
 class DetectedSendersPage extends StatefulWidget {
   const DetectedSendersPage({
     super.key,
@@ -188,6 +197,11 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
     setState(() {
       _candidates.removeWhere((c) => c.sender == candidate.sender);
     });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppStrings.t('senderIgnored', widget.locale)),
+      ),
+    );
   }
 
   String _formatDate(int dateMillis) {
@@ -223,113 +237,156 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
   Widget _buildBody(String locale) {
     switch (_state) {
       case _PageState.notAndroid:
-        return _centered(
-          Icons.sms_failed,
-          AppStrings.t('smsNotAvailable', locale),
+        return Center(
+          child: SingleChildScrollView(
+            child: EmptyState(
+              icon: Icons.sms_failed,
+              tone: EmptyStateTone.neutral,
+              title: AppStrings.t('smsNotAvailable', locale),
+            ),
+          ),
         );
       case _PageState.checking:
       case _PageState.scanning:
-        return _centered(
-          null,
-          AppStrings.t('scanning', locale),
-          showProgress: true,
+        return Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const CircularProgressIndicator(),
+              const SizedBox(height: AppSpacing.lg),
+              Text(
+                AppStrings.t('scanning', locale),
+                style: AppTypography.bodyMedium.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
         );
       case _PageState.needPermission:
       case _PageState.denied:
-        return Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.sms, size: 48),
-              const SizedBox(height: 16),
-              Text(
-                AppStrings.t('smsPermissionExplanation', locale),
-                style: Theme.of(context).textTheme.bodyMedium,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              if (_state == _PageState.denied)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
+        final scheme = Theme.of(context).colorScheme;
+        return Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.xxl),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 88,
+                  height: 88,
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(
+                    Icons.sms_outlined,
+                    size: 40,
+                    color: scheme.onPrimaryContainer,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
                   child: Text(
-                    AppStrings.t('smsPermissionDenied', locale),
-                    style: Theme.of(context).textTheme.bodyMedium,
+                    AppStrings.t('smsPermissionExplanation', locale),
+                    style: AppTypography.bodyMedium.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.5,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                 ),
-              FilledButton(
-                onPressed: _requestPermission,
-                child: Text(AppStrings.t('allowSmsAccess', locale)),
-              ),
-              if (_state == _PageState.denied) ...[
-                const SizedBox(height: 8),
-                TextButton(
-                  onPressed: () => _smsService.openSettings(),
-                  child: Text(AppStrings.t('openSettings', locale)),
+                if (_state == _PageState.denied) ...[
+                  const SizedBox(height: AppSpacing.lg),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: InfoBanner(
+                      severity: BannerSeverity.error,
+                      message:
+                          AppStrings.t('smsPermissionDenied', locale),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.xl),
+                FilledButton.icon(
+                  onPressed: _requestPermission,
+                  icon: const Icon(Icons.sms, size: 18),
+                  label: Text(
+                    AppStrings.t('allowSmsAccess', locale),
+                  ),
                 ),
+                if (_state == _PageState.denied) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  TextButton(
+                    onPressed: () => _smsService.openSettings(),
+                    child: Text(
+                      AppStrings.t('openSettings', locale),
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         );
       case _PageState.ready:
         if (_candidates.isEmpty) {
-          return _centered(
-            Icons.mark_email_read,
-            AppStrings.t('noDetectedSenders', locale),
+          return Center(
+            child: SingleChildScrollView(
+              child: EmptyState(
+                icon: Icons.mark_email_read,
+                title: AppStrings.t('noDetectedSenders', locale),
+              ),
+            ),
           );
         }
-        return ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: _candidates.length + 1,
-          itemBuilder: (context, index) {
-            if (index == 0) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  AppStrings.t('smsPermissionExplanation', locale),
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-              );
-            }
-            final candidate = _candidates[index - 1];
-            return DetectedSenderCard(
-              candidate: candidate,
-              locale: locale,
-              dateText: _formatDate(candidate.sampleDateMillis),
-              onConfirm: () => _confirm(candidate),
-              onIgnore: () => _ignore(candidate),
-            );
-          },
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppLayout.maxContentWidth,
+            ),
+            child: ListView.builder(
+              padding: const EdgeInsets.all(AppSpacing.pagePadding),
+              itemCount: _candidates.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return Padding(
+                    padding: const EdgeInsets.only(
+                      bottom: AppSpacing.cardGap,
+                    ),
+                    child: InfoBanner(
+                      severity: BannerSeverity.info,
+                      message:
+                          AppStrings.t('smsPermissionExplanation', locale),
+                    ),
+                  );
+                }
+                final candidate = _candidates[index - 1];
+                return Padding(
+                  padding: const EdgeInsets.only(
+                    bottom: AppSpacing.cardGap,
+                  ),
+                  child: DetectedSenderCard(
+                    candidate: candidate,
+                    locale: locale,
+                    dateText: _formatDate(candidate.sampleDateMillis),
+                    onConfirm: () => _confirm(candidate),
+                    onIgnore: () => _ignore(candidate),
+                  ),
+                );
+              },
+            ),
+          ),
         );
     }
   }
-
-  Widget _centered(IconData? icon, String text, {bool showProgress = false}) {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (showProgress)
-            const CircularProgressIndicator()
-          else if (icon != null)
-            Icon(icon, size: 48),
-          const SizedBox(height: 16),
-          Text(
-            text,
-            style: Theme.of(context).textTheme.bodyMedium,
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
 }
 
-/// Card for one candidate sender: bank name, sender, a truncated sample
-/// SMS, date, message count, and Confirm / Ignore buttons. Kept as a
-/// separate widget so it can be tested in isolation with a fake list.
+/// Card for one candidate sender: bank identity, the sender address
+/// laid out LTR, a quoted sample SMS, date and message count, and the
+/// Confirm / Ignore actions. Kept as a separate widget so it can be
+/// tested in isolation with a fake list.
 class DetectedSenderCard extends StatelessWidget {
   const DetectedSenderCard({
     super.key,
@@ -348,52 +405,149 @@ class DetectedSenderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final initial = candidate.bankName.isNotEmpty
+        ? candidate.bankName.characters.first
+        : '?';
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.cardPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              candidate.bankName,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '${AppStrings.t('sender', locale)}: ${candidate.sender}',
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              candidate.sampleBody,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 8),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(dateText, style: Theme.of(context).textTheme.bodySmall),
-                Text(
-                  '${AppStrings.t('messages', locale)}: '
-                  '${locale == 'fa' ? toPersianDigits(candidate.messageCount.toString()) : candidate.messageCount}',
-                  style: Theme.of(context).textTheme.bodySmall,
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    initial,
+                    style: AppTypography.titleMedium.copyWith(
+                      color: scheme.onPrimaryContainer,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(
+                    candidate.bankName,
+                    style: AppTypography.cardTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Chip(
+                  label: Text(
+                    '${locale == 'fa'
+                        ? toPersianDigits(
+                            candidate.messageCount.toString(),
+                          )
+                        : candidate.messageCount} '
+                    '${AppStrings.t('messages', locale)}',
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.md),
             Row(
-              mainAxisAlignment: MainAxisAlignment.end,
               children: [
+                Text(
+                  '${AppStrings.t('sender', locale)}:',
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Flexible(
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Text(
+                      candidate.sender,
+                      style: AppTypography.numberText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            // The sample message in a quoted container so it reads as
+            // message content, not page copy.
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHighest.withValues(
+                  alpha: 0.55,
+                ),
+                borderRadius: BorderRadius.circular(AppRadii.medium),
+                border: Border.all(
+                  color: scheme.outlineVariant.withValues(alpha: 0.55),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    AppStrings.t('sampleMessage', locale),
+                    style: AppTypography.caption.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Text(
+                      candidate.sampleBody,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.bodySmall,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              children: [
+                Icon(
+                  Icons.schedule,
+                  size: 16,
+                  color: scheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Flexible(
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Text(
+                      dateText,
+                      style: AppTypography.caption.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                // Ignore stays quiet and far from Confirm, so the
+                // destructive-in-spirit action is never tapped by
+                // accident (R-052 section E).
                 TextButton(
                   onPressed: onIgnore,
                   child: Text(AppStrings.t('ignore', locale)),
                 ),
-                const SizedBox(width: 8),
-                FilledButton(
+                const SizedBox(width: AppSpacing.md),
+                FilledButton.icon(
                   onPressed: onConfirm,
-                  child: Text(AppStrings.t('confirm', locale)),
+                  icon: const Icon(Icons.check, size: 18),
+                  label: Text(AppStrings.t('confirm', locale)),
                 ),
               ],
             ),

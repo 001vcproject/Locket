@@ -34,7 +34,10 @@ void main() {
 
     expect(find.text('Dashboard'), findsOneWidget);
     expect(find.text('Total Balance'), findsOneWidget);
-    expect(find.text('۰ تومان'), findsOneWidget);
+    // The zero figure appears in the hero and, while every balance is
+    // zero, in the bank-summary card as well. The non-zero case below
+    // checks the exact distinct figures.
+    expect(find.text('۰ تومان'), findsWidgets);
     expect(find.text('Overview'), findsOneWidget);
     expect(find.text('Shortcuts'), findsOneWidget);
     expect(find.text('Charts'), findsWidgets);
@@ -95,7 +98,8 @@ void main() {
     // the empty-chart action button further down the page.
     await tester.tap(find.text('Accounting').first);
     expect(navigatedTo, 1);
-    await tester.tap(find.text('Daftarche'));
+    // The third section is labelled "Notebook" in English (R-051).
+    await tester.tap(find.text('Notebook'));
     expect(navigatedTo, 2);
   });
 }

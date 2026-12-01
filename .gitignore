@@ -49,3 +49,6 @@ app.*.map.json
 
 # Secrets
 .env
+
+# Local screenshot renders (environment-dependent; not committed)
+test/goldens/

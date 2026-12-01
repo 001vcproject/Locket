@@ -4,8 +4,16 @@ import 'package:material_ui/material_ui.dart';
 /// (R-040, R-044). No screen defines its own font size or weight: page
 /// titles, section titles, body text, captions and numbers all come from
 /// here (R-043, R-047).
+///
+/// Number styles use tabular figures where the font supports them, so
+/// financial values stay visually stable while they change (R-052).
 class AppTypography {
   static const String fontFamily = 'Vazirmatn';
+
+  /// Tabular figures for grouped financial values.
+  static const List<FontFeature> _numberFeatures = [
+    FontFeature.tabularFigures(),
+  ];
 
   // Material 3 type scale slots, all in Vazirmatn.
   static const TextStyle displayLarge = TextStyle(
@@ -80,13 +88,13 @@ class AppTypography {
   );
 
   // Semantic styles: what each piece of text is, not just its size.
-  // Screens use these names so the hierarchy is obvious at a glance.
 
   /// Page titles, for example "Dashboard" at the top of a page.
   static const TextStyle pageTitle = TextStyle(
     fontFamily: fontFamily,
     fontSize: 28,
     fontWeight: FontWeight.w700,
+    height: 1.2,
   );
 
   /// Section titles inside a page, for example "Shortcuts" or "Charts".
@@ -96,19 +104,37 @@ class AppTypography {
     fontWeight: FontWeight.w600,
   );
 
-  /// The main balance on the Dashboard header and on bank cards:
-  /// large, bold, and easy to read at a glance.
+  /// Titles of cards, for example a bank or a service name.
+  static const TextStyle cardTitle = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 16,
+    fontWeight: FontWeight.w700,
+  );
+
+  /// The hero balance on the Dashboard header: the largest financial
+  /// figure in the app.
+  static const TextStyle balanceHero = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 40,
+    fontWeight: FontWeight.w700,
+    height: 1.25,
+    fontFeatures: _numberFeatures,
+  );
+
+  /// The main balance on a bank card: large, bold, easy to read.
   static const TextStyle balanceLarge = TextStyle(
     fontFamily: fontFamily,
     fontSize: 32,
     fontWeight: FontWeight.w700,
+    fontFeatures: _numberFeatures,
   );
 
-  /// A secondary balance, for example the balance on a bank card.
+  /// A secondary balance, for example the balance in the history header.
   static const TextStyle balanceMedium = TextStyle(
     fontFamily: fontFamily,
     fontSize: 22,
     fontWeight: FontWeight.w700,
+    fontFeatures: _numberFeatures,
   );
 
   /// Small supporting text under a label or value.
@@ -116,6 +142,7 @@ class AppTypography {
     fontFamily: fontFamily,
     fontSize: 12,
     fontWeight: FontWeight.w400,
+    height: 1.35,
   );
 
   /// Small label above a value, for example "Total Balance".
@@ -123,6 +150,7 @@ class AppTypography {
     fontFamily: fontFamily,
     fontSize: 12,
     fontWeight: FontWeight.w600,
+    letterSpacing: 0.4,
   );
 
   /// Grouped numbers such as card and account numbers.
@@ -130,5 +158,14 @@ class AppTypography {
     fontFamily: fontFamily,
     fontSize: 15,
     fontWeight: FontWeight.w500,
+    fontFeatures: _numberFeatures,
+  );
+
+  /// Signed document amounts in the history rows.
+  static const TextStyle signedAmount = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 14,
+    fontWeight: FontWeight.w700,
+    fontFeatures: _numberFeatures,
   );
 }

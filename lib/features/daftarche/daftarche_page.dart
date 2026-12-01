@@ -7,6 +7,7 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/edit_sheet.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/page_header.dart';
 
 class DaftarcheEntry {
   DaftarcheEntry({
@@ -60,11 +61,15 @@ class DaftarcheEntry {
   }
 }
 
-/// Local CRUD for Daftarche entries (service, email/username, password,
+/// Local CRUD for Notebook entries (service, email/username, password,
 /// token, notes), stored as JSON in SharedPreferences under key
-/// 'daftarche_entries'. Passwords are masked by default with an eye
-/// toggle, values can be copied, and a search field filters by service
-/// or username. Add and edit use a Material 3 bottom sheet.
+/// 'daftarche_entries'. The visible labels are exactly "Notebook" in
+/// English and "دفترچه" in Persian (R-051); internal identifiers and the
+/// storage key stay unchanged.
+///
+/// Passwords and tokens are masked by default and revealed only on the
+/// explicit eye action, one value at a time. Masking is a display
+/// behaviour, not encryption: stored data is untouched by this UI.
 class DaftarchePage extends StatefulWidget {
   const DaftarchePage({super.key, required this.locale});
 
@@ -81,7 +86,7 @@ class _DaftarchePageState extends State<DaftarchePage> {
   final TextEditingController _searchController = TextEditingController();
   List<DaftarcheEntry> _entries = [];
   String _query = '';
-  final Set<int> _revealed = {};
+  final Set<String> _revealed = {};
 
   @override
   void initState() {
@@ -165,63 +170,117 @@ class _DaftarchePageState extends State<DaftarchePage> {
     if (confirmed) {
       setState(() {
         _entries.removeAt(index);
-        _revealed.remove(index);
+        _revealed.removeWhere(
+          (key) => key.startsWith('$index:'),
+        );
       });
       _save();
     }
   }
 
+  bool _isRevealed(int index, String field) =>
+      _revealed.contains('$index:$field');
+
+  void _toggleReveal(int index, String field) {
+    setState(() {
+      final key = '$index:$field';
+      if (_revealed.contains(key)) {
+        _revealed.remove(key);
+      } else {
+        _revealed.add(key);
+      }
+    });
+  }
+
+  /// A labelled secret/value row: the label sits above the value, the
+  /// value is always laid out LTR so emails and tokens never reverse,
+  /// and sensitive values are masked until the explicit reveal action.
+  /// A masked row is announced as a hidden value, never as its
+  /// content (R-052 section G).
   Widget _valueRow({
+    required String label,
     required String value,
     required String copyTooltip,
-    bool masked = false,
-    bool revealToggle = false,
+    required String field,
     required int entryIndex,
-    required bool revealed,
+    bool secret = false,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    final display = masked && !revealed ? '•' * value.length : value;
-    return Row(
+    final revealed = _isRevealed(entryIndex, field);
+    final isHidden = secret && !revealed;
+    final bulletCount = value.length > 10 ? 10 : value.length;
+    final display = value.isEmpty
+        ? ''
+        : isHidden
+            ? '•' * bulletCount
+            : value;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: Text(
-              display.isEmpty
-                  ? '··· ${AppStrings.t('notRegistered', widget.locale)}'
-                  : display,
-              style: AppTypography.bodyMedium.copyWith(
-                color: display.isEmpty
-                    ? scheme.onSurfaceVariant
-                    : scheme.onSurface,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+        Text(
+          label,
+          style: AppTypography.caption.copyWith(
+            color: scheme.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
           ),
         ),
-        if (revealToggle)
-          IconButton(
-            icon: Icon(
-              revealed ? Icons.visibility_off : Icons.visibility,
+        const SizedBox(height: AppSpacing.xs),
+        Row(
+          children: [
+            Expanded(
+              child: isHidden
+                  ? Semantics(
+                      label: AppStrings.t('maskedValue', widget.locale),
+                      excludeSemantics: true,
+                      child: Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Text(
+                          display,
+                          style: AppTypography.numberText.copyWith(
+                            color: scheme.onSurface,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
+                  : Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Text(
+                        display.isEmpty
+                            ? '··· ${AppStrings.t('notRegistered', widget.locale)}'
+                            : display,
+                        style: AppTypography.bodyMedium.copyWith(
+                          color: display.isEmpty
+                              ? scheme.onSurfaceVariant
+                              : scheme.onSurface,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
             ),
-            tooltip: revealed
-                ? AppStrings.t('hidePassword', widget.locale)
-                : AppStrings.t('showPassword', widget.locale),
-            onPressed: () {
-              setState(() {
-                if (revealed) {
-                  _revealed.remove(entryIndex);
-                } else {
-                  _revealed.add(entryIndex);
-                }
-              });
-            },
-          ),
-        IconButton(
-          icon: const Icon(Icons.copy),
-          tooltip: copyTooltip,
-          onPressed: () => _copy(value, copyTooltip),
+            if (secret)
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                icon: Icon(
+                  revealed
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  size: 20,
+                ),
+                tooltip: revealed
+                    ? AppStrings.t('hidePassword', widget.locale)
+                    : AppStrings.t('showPassword', widget.locale),
+                onPressed: () => _toggleReveal(entryIndex, field),
+              ),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.copy_outlined, size: 20),
+              tooltip: copyTooltip,
+              onPressed: () => _copy(value, copyTooltip),
+            ),
+          ],
         ),
       ],
     );
@@ -234,208 +293,279 @@ class _DaftarchePageState extends State<DaftarchePage> {
     final filtered = _filtered;
     final searching = _query.trim().isNotEmpty;
     return Scaffold(
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.pagePadding,
-              AppSpacing.pagePadding,
-              AppSpacing.pagePadding,
-              AppSpacing.sm,
-            ),
-            child: TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: AppStrings.t('searchEntries', locale),
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: searching
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        tooltip: AppStrings.t('clearSearch', locale),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() {
-                            _query = '';
-                          });
-                        },
-                      )
-                    : null,
-              ),
-              onChanged: (value) {
-                setState(() {
-                  _query = value;
-                });
-              },
-            ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: AppLayout.maxContentWidth,
           ),
-          Expanded(
-            child: filtered.isEmpty
-                ? Center(
-                    child: searching
-                        ? EmptyState(
-                            icon: Icons.search_off,
-                            title: AppStrings.t('noResults', locale),
-                            actionLabel:
-                                AppStrings.t('clearSearch', locale),
-                            onAction: () {
-                              _searchController.clear();
-                              setState(() {
-                                _query = '';
-                              });
-                            },
-                          )
-                        : EmptyState(
-                            icon: Icons.book,
-                            title: AppStrings.t('noEntries', locale),
-                            actionLabel: AppStrings.t('addEntry', locale),
-                            onAction: () => _openEditSheet(),
-                          ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.pagePadding,
-                      AppSpacing.sm,
-                      AppSpacing.pagePadding,
-                      AppSpacing.pagePadding,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.pagePadding,
+                  AppSpacing.pagePadding,
+                  AppSpacing.pagePadding,
+                  AppSpacing.sm,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    PageHeader(
+                      title: AppStrings.t('daftarche', locale),
+                      subtitle: AppStrings.t('notebookSubtitle', locale),
                     ),
-                    itemCount: filtered.length,
-                    itemBuilder: (context, filteredIndex) {
-                      final entry = filtered[filteredIndex];
-                      final index = _entries.indexOf(entry);
-                      final revealed = _revealed.contains(index);
-                      final initial = entry.service.isNotEmpty
-                          ? entry.service.characters.first
-                          : '?';
-                      return Padding(
-                        padding: const EdgeInsets.only(
-                          bottom: AppSpacing.cardGap,
+                    const SizedBox(height: AppSpacing.md),
+                    TextField(
+                      controller: _searchController,
+                      decoration: InputDecoration(
+                        hintText: AppStrings.t('searchEntries', locale),
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: searching
+                            ? IconButton(
+                                icon: const Icon(Icons.clear),
+                                tooltip:
+                                    AppStrings.t('clearSearch', locale),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() {
+                                    _query = '';
+                                  });
+                                },
+                              )
+                            : null,
+                      ),
+                      onChanged: (value) {
+                        setState(() {
+                          _query = value;
+                        });
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: filtered.isEmpty
+                    ? Center(
+                        child: searching
+                            ? EmptyState(
+                                icon: Icons.search_off,
+                                title: AppStrings.t('noResults', locale),
+                                actionLabel:
+                                    AppStrings.t('clearSearch', locale),
+                                onAction: () {
+                                  _searchController.clear();
+                                  setState(() {
+                                    _query = '';
+                                  });
+                                },
+                              )
+                            : EmptyState(
+                                icon: Icons.menu_book_outlined,
+                                title: AppStrings.t('noEntries', locale),
+                                actionLabel:
+                                    AppStrings.t('addEntry', locale),
+                                onAction: () => _openEditSheet(),
+                              ),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.pagePadding,
+                          AppSpacing.sm,
+                          AppSpacing.pagePadding,
+                          AppSpacing.pagePadding + AppSpacing.xxxl,
                         ),
-                        child: Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(
-                              AppSpacing.cardPadding,
+                        itemCount: filtered.length,
+                        itemBuilder: (context, filteredIndex) {
+                          final entry = filtered[filteredIndex];
+                          final index = _entries.indexOf(entry);
+                          final initial = entry.service.isNotEmpty
+                              ? entry.service.characters.first
+                              : '?';
+                          return Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: AppSpacing.cardGap,
                             ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
+                            child: Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(
+                                  AppSpacing.cardPadding,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
                                   children: [
-                                    CircleAvatar(
-                                      radius: 20,
-                                      backgroundColor:
-                                          scheme.secondaryContainer,
-                                      child: Text(
-                                        initial,
-                                        style:
-                                            AppTypography.titleMedium.copyWith(
-                                          color:
-                                              scheme.onSecondaryContainer,
+                                    // Service identity + edit/delete.
+                                    Row(
+                                      children: [
+                                        Container(
+                                          width: 40,
+                                          height: 40,
+                                          decoration: BoxDecoration(
+                                            color:
+                                                scheme.tertiaryContainer,
+                                            shape: BoxShape.circle,
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: Text(
+                                            initial,
+                                            style: AppTypography
+                                                .titleMedium
+                                                .copyWith(
+                                              color: scheme
+                                                  .onTertiaryContainer,
+                                              fontWeight:
+                                                  FontWeight.w700,
+                                            ),
+                                          ),
                                         ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: AppSpacing.md),
-                                    Expanded(
-                                      child: Text(
-                                        entry.service,
-                                        style: AppTypography.titleMedium,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(Icons.edit),
-                                      tooltip:
-                                          AppStrings.t('edit', locale),
-                                      onPressed: () => _openEditSheet(
-                                        existing: entry,
-                                        index: index,
-                                      ),
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(Icons.delete),
-                                      tooltip: AppStrings.t('delete', locale),
-                                      onPressed: () => _confirmDelete(index),
-                                    ),
-                                  ],
-                                ),
-                                if (entry.username.isNotEmpty) ...[
-                                  const SizedBox(height: AppSpacing.sm),
-                                  _valueRow(
-                                    value: entry.username,
-                                    copyTooltip: AppStrings.t(
-                                      'copyUsername',
-                                      locale,
-                                    ),
-                                    entryIndex: index,
-                                    revealed: revealed,
-                                  ),
-                                ],
-                                const SizedBox(height: AppSpacing.xs),
-                                _valueRow(
-                                  value: entry.password,
-                                  copyTooltip: AppStrings.t(
-                                    'copyPassword',
-                                    locale,
-                                  ),
-                                  masked: true,
-                                  revealToggle: true,
-                                  entryIndex: index,
-                                  revealed: revealed,
-                                ),
-                                if (entry.token.isNotEmpty) ...[
-                                  const SizedBox(height: AppSpacing.xs),
-                                  Row(
-                                    children: [
-                                      Text(
-                                        '${AppStrings.t('token', locale)}: ',
-                                        style:
-                                            AppTypography.bodyMedium.copyWith(
-                                          color: scheme.onSurfaceVariant,
+                                        const SizedBox(
+                                          width: AppSpacing.md,
                                         ),
-                                      ),
-                                      Expanded(
-                                        child: _valueRow(
-                                          value: entry.token,
-                                          copyTooltip: AppStrings.t(
-                                            'copyToken',
+                                        Expanded(
+                                          child: Text(
+                                            entry.service,
+                                            style:
+                                                AppTypography.cardTitle,
+                                            maxLines: 1,
+                                            overflow:
+                                                TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        IconButton(
+                                          icon: const Icon(
+                                            Icons.edit_outlined,
+                                            size: 20,
+                                          ),
+                                          tooltip:
+                                              AppStrings.t('edit', locale),
+                                          onPressed: () =>
+                                              _openEditSheet(
+                                            existing: entry,
+                                            index: index,
+                                          ),
+                                        ),
+                                        IconButton(
+                                          icon: Icon(
+                                            Icons.delete_outlined,
+                                            size: 20,
+                                            color: scheme.error,
+                                          ),
+                                          tooltip: AppStrings.t(
+                                            'delete',
                                             locale,
                                           ),
-                                          entryIndex: index,
-                                          revealed: revealed,
+                                          onPressed: () =>
+                                              _confirmDelete(index),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: AppSpacing.sm),
+                                    if (entry.username.isNotEmpty)
+                                      _valueRow(
+                                        label:
+                                            AppStrings.t('username', locale),
+                                        value: entry.username,
+                                        copyTooltip: AppStrings.t(
+                                          'copyUsername',
+                                          locale,
+                                        ),
+                                        field: 'username',
+                                        entryIndex: index,
+                                      ),
+                                    _valueRow(
+                                      label:
+                                          AppStrings.t('password', locale),
+                                      value: entry.password,
+                                      copyTooltip: AppStrings.t(
+                                        'copyPassword',
+                                        locale,
+                                      ),
+                                      field: 'password',
+                                      entryIndex: index,
+                                      secret: true,
+                                    ),
+                                    if (entry.token.isNotEmpty) ...[
+                                      const SizedBox(height: AppSpacing.sm),
+                                      _valueRow(
+                                        label:
+                                            AppStrings.t('token', locale),
+                                        value: entry.token,
+                                        copyTooltip: AppStrings.t(
+                                          'copyToken',
+                                          locale,
+                                        ),
+                                        field: 'token',
+                                        entryIndex: index,
+                                        secret: true,
+                                      ),
+                                    ],
+                                    if (entry.notes.isNotEmpty) ...[
+                                      const SizedBox(height: AppSpacing.sm),
+                                      Container(
+                                        width: double.infinity,
+                                        padding: const EdgeInsets.all(
+                                          AppSpacing.md,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: scheme
+                                              .surfaceContainerHighest,
+                                          borderRadius:
+                                              BorderRadius.circular(
+                                            AppRadii.medium,
+                                          ),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              AppStrings.t(
+                                                'notes',
+                                                locale,
+                                              ),
+                                              style: AppTypography.caption
+                                                  .copyWith(
+                                                color: scheme
+                                                    .onSurfaceVariant,
+                                                fontWeight:
+                                                    FontWeight.w600,
+                                              ),
+                                            ),
+                                            const SizedBox(
+                                              height: AppSpacing.xs,
+                                            ),
+                                            Text(
+                                              entry.notes,
+                                              style: AppTypography
+                                                  .bodySmall,
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ],
-                                  ),
-                                ],
-                                if (entry.notes.isNotEmpty) ...[
-                                  const SizedBox(height: AppSpacing.sm),
-                                  Text(
-                                    entry.notes,
-                                    style: AppTypography.bodySmall.copyWith(
-                                      color: scheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                              ],
+                                  ],
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
+                          );
+                        },
+                      ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openEditSheet(),
         tooltip: AppStrings.t('addEntry', locale),
-        child: const Icon(Icons.add),
+        icon: const Icon(Icons.add),
+        label: Text(AppStrings.t('add', locale)),
       ),
     );
   }
 }
 
-/// The add/edit bottom sheet for one Daftarche entry. It owns its text
+/// The add/edit bottom sheet for one Notebook entry. It owns its text
 /// controllers and disposes them when the sheet itself is disposed, so
 /// they are never used after disposal while the sheet pops away.
 class _DaftarcheEditSheet extends StatefulWidget {
@@ -461,6 +591,7 @@ class _DaftarcheEditSheetState extends State<_DaftarcheEditSheet> {
   late final TextEditingController _notesController =
       TextEditingController(text: widget.existing?.notes ?? '');
   bool _obscurePassword = true;
+  bool _obscureToken = true;
 
   @override
   void dispose() {
@@ -500,6 +631,7 @@ class _DaftarcheEditSheetState extends State<_DaftarcheEditSheet> {
           textInputAction: TextInputAction.next,
           decoration: InputDecoration(
             labelText: AppStrings.t('service', locale),
+            prefixIcon: const Icon(Icons.language, size: 20),
           ),
           validator: (value) {
             if (value == null || value.trim().isEmpty) {
@@ -513,6 +645,7 @@ class _DaftarcheEditSheetState extends State<_DaftarcheEditSheet> {
           textInputAction: TextInputAction.next,
           decoration: InputDecoration(
             labelText: AppStrings.t('username', locale),
+            prefixIcon: const Icon(Icons.alternate_email, size: 20),
           ),
         ),
         TextFormField(
@@ -521,9 +654,12 @@ class _DaftarcheEditSheetState extends State<_DaftarcheEditSheet> {
           textInputAction: TextInputAction.next,
           decoration: InputDecoration(
             labelText: AppStrings.t('password', locale),
+            prefixIcon: const Icon(Icons.key_outlined, size: 20),
             suffixIcon: IconButton(
               icon: Icon(
-                _obscurePassword ? Icons.visibility : Icons.visibility_off,
+                _obscurePassword
+                    ? Icons.visibility
+                    : Icons.visibility_off,
               ),
               tooltip: _obscurePassword
                   ? AppStrings.t('showPassword', locale)
@@ -538,9 +674,26 @@ class _DaftarcheEditSheetState extends State<_DaftarcheEditSheet> {
         ),
         TextFormField(
           controller: _tokenController,
+          obscureText: _obscureToken,
           textInputAction: TextInputAction.next,
           decoration: InputDecoration(
             labelText: AppStrings.t('token', locale),
+            prefixIcon: const Icon(Icons.token_outlined, size: 20),
+            suffixIcon: IconButton(
+              icon: Icon(
+                _obscureToken
+                    ? Icons.visibility
+                    : Icons.visibility_off,
+              ),
+              tooltip: _obscureToken
+                  ? AppStrings.t('showPassword', locale)
+                  : AppStrings.t('hidePassword', locale),
+              onPressed: () {
+                setState(() {
+                  _obscureToken = !_obscureToken;
+                });
+              },
+            ),
           ),
         ),
         TextFormField(

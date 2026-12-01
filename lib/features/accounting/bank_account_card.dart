@@ -93,11 +93,12 @@ class BankAccount {
   }
 }
 
-/// Card UI for one bank account: bank name as title, grouped card and
-/// account numbers, balance in full Toman with Persian digits. Numbers are
-/// masked by default and revealed with the eye icon. The gear icon opens
-/// an edit dialog for details such as IBAN. There is no button to change
-/// the balance.
+/// Card UI for one bank account: bank identity on top, the balance as
+/// the primary figure, then the masked identifiers and the history
+/// action. Numbers are masked by default and revealed with the eye
+/// icon; the reveal state is shown by the icon itself and its tooltip.
+/// The gear icon opens an edit dialog for details such as IBAN. There
+/// is no button to change the balance (R-031, R-032).
 class BankAccountCard extends StatefulWidget {
   const BankAccountCard({
     super.key,
@@ -128,10 +129,15 @@ class _BankAccountCardState extends State<BankAccountCard> {
     );
   }
 
-  /// A number row: label on one side, value on the other. Numbers are
-  /// always laid out left to right, even in Persian, so digit groups
-  /// never flip.
-  Widget _numberRow(String label, String value, {bool iban = false}) {
+  /// A number row: a small icon, the label on one side, the value on
+  /// the other. Numbers are always laid out left to right, even in
+  /// Persian, so digit groups never flip (R-052 section 3).
+  Widget _numberRow(
+    String label,
+    String value, {
+    required IconData icon,
+    bool iban = false,
+  }) {
     final display = value.isEmpty
         ? null
         : (_showNumbers
@@ -141,8 +147,14 @@ class _BankAccountCardState extends State<BankAccountCard> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          Icon(
+            icon,
+            size: 18,
+            color: scheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: AppSpacing.sm),
           Text(
             label,
             style: AppTypography.bodyMedium.copyWith(
@@ -150,19 +162,24 @@ class _BankAccountCardState extends State<BankAccountCard> {
             ),
           ),
           const SizedBox(width: AppSpacing.md),
-          if (display == null)
-            _missingValue()
-          else
-            Flexible(
-              child: Directionality(
-                textDirection: TextDirection.ltr,
-                child: Text(
-                  display,
-                  style: AppTypography.numberText,
-                  textAlign: TextAlign.end,
-                ),
-              ),
-            ),
+          // Expanded bounds the value to the remaining width, so long
+          // numbers and long "not registered" placeholders can never
+          // overflow the row; text wraps instead.
+          Expanded(
+            child: display == null
+                ? Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: _missingValue(),
+                  )
+                : Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Text(
+                      display,
+                      style: AppTypography.numberText,
+                      textAlign: TextAlign.end,
+                    ),
+                  ),
+          ),
         ],
       ),
     );
@@ -195,15 +212,22 @@ class _BankAccountCardState extends State<BankAccountCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Bank identity row with the global card actions.
             Row(
               children: [
-                CircleAvatar(
-                  radius: 24,
-                  backgroundColor: scheme.primaryContainer,
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
                   child: Text(
                     initial,
-                    style: AppTypography.titleLarge.copyWith(
+                    style: AppTypography.titleMedium.copyWith(
                       color: scheme.onPrimaryContainer,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -216,25 +240,30 @@ class _BankAccountCardState extends State<BankAccountCard> {
                           ? _missingValue()
                           : Text(
                               account.bankName,
-                              style: AppTypography.titleLarge,
+                              style: AppTypography.cardTitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
                       if (account.sender.isNotEmpty)
-                        Text(
-                          account.sender,
-                          style: AppTypography.caption.copyWith(
-                            color: scheme.onSurfaceVariant,
+                        Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Text(
+                            account.sender,
+                            style: AppTypography.caption.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
                     ],
                   ),
                 ),
                 IconButton(
                   icon: Icon(
-                    _showNumbers ? Icons.visibility_off : Icons.visibility,
+                    _showNumbers
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
                   ),
                   tooltip: _showNumbers
                       ? AppStrings.t('hideNumbers', locale)
@@ -246,13 +275,14 @@ class _BankAccountCardState extends State<BankAccountCard> {
                   },
                 ),
                 IconButton(
-                  icon: const Icon(Icons.settings),
+                  icon: const Icon(Icons.settings_outlined),
                   tooltip: AppStrings.t('edit', locale),
                   onPressed: _openEditDialog,
                 ),
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
+            // Balance: the primary figure of the card, read-only.
             Text(
               AppStrings.t('balance', locale),
               style: AppTypography.overlineLabel.copyWith(
@@ -262,7 +292,7 @@ class _BankAccountCardState extends State<BankAccountCard> {
             const SizedBox(height: AppSpacing.xs),
             Text(
               formatToman(account.balanceToman),
-              style: AppTypography.balanceMedium,
+              style: AppTypography.balanceLarge,
             ),
             const SizedBox(height: AppSpacing.md),
             const Divider(),
@@ -270,23 +300,26 @@ class _BankAccountCardState extends State<BankAccountCard> {
             _numberRow(
               AppStrings.t('cardNumber', locale),
               account.cardNumber,
+              icon: Icons.credit_card,
             ),
             _numberRow(
               AppStrings.t('accountNumber', locale),
               account.accountNumber,
+              icon: Icons.account_balance_wallet_outlined,
             ),
             _numberRow(
               AppStrings.t('iban', locale),
               account.iban,
+              icon: Icons.tag,
               iban: true,
             ),
             if (widget.onViewHistory != null) ...[
               const SizedBox(height: AppSpacing.md),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
+              SizedBox(
+                width: double.infinity,
                 child: FilledButton.tonalIcon(
                   onPressed: widget.onViewHistory,
-                  icon: const Icon(Icons.history),
+                  icon: const Icon(Icons.history, size: 18),
                   label: Text(AppStrings.t('viewHistory', locale)),
                 ),
               ),
@@ -348,7 +381,7 @@ class _BankAccountEditDialogState extends State<_BankAccountEditDialog> {
             TextField(
               controller: _bankNameController,
               decoration: InputDecoration(
-                labelText: AppStrings.t('bankAccounts', locale),
+                labelText: AppStrings.t('bankName', locale),
               ),
             ),
             const SizedBox(height: AppSpacing.md),

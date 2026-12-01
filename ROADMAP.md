@@ -49,14 +49,15 @@ Goal: Build the first version of the personal accounting app, with the must-have
 ### Phase 2.1: Full UI/UX redesign
 Goal: Turn the existing functional screens into a coherent, polished personal-finance app across Android and Windows, Persian and English, and light and dark themes.
 
-- [ ] Audit and redesign the shared app shell and navigation; provide clear page titles and responsive mobile/desktop navigation (R-050, R-052)
-- [ ] Redesign Dashboard, including clear financial scope, responsive layout, shortcuts, and meaningful charts with correct units (R-050, R-052)
-- [ ] Redesign Accounting navigation, Bank Accounts, bank SMS permission/detection states, and account history while preserving approved accounting rules and the swipe pager (R-027 to R-039, R-052)
-- [ ] Redesign Other Assets and its complete add/edit/search/delete flows (R-020, R-052)
-- [ ] Redesign Notebook and its complete add/edit/search/delete flows; display "Notebook" in English and "دفترچه" in Persian (R-023, R-051, R-052)
-- [ ] Redesign PIN lock/setup, forms, dialogs, loading, empty, error, permission, and success states (R-024, R-050, R-052)
-- [ ] Verify responsive layouts, RTL/LTR, accessibility, both themes, both languages, widget tests, Android build, and Windows build (R-005, R-011, R-012, R-052)
-- [ ] Update STATUS.md, REQUIREMENTS.md, DECISIONS.md, and this roadmap with honest test results; do not bump the version or publish a release without owner approval (R-049)
+- [x] Audit and redesign the shared app shell and navigation; provide clear page titles and responsive mobile/desktop navigation (R-050, R-052)
+- [x] Redesign Dashboard, including clear financial scope, responsive layout, shortcuts, and meaningful charts with correct units (R-050, R-052)
+- [x] Redesign Accounting navigation, Bank Accounts, bank SMS permission/detection states, and account history while preserving approved accounting rules and the swipe pager (R-027 to R-039, R-052)
+- [x] Redesign Other Assets and its complete add/edit/search/delete flows (R-020, R-052)
+- [x] Redesign Notebook and its complete add/edit/search/delete flows; display "Notebook" in English and "دفترچه" in Persian (R-023, R-051, R-052)
+- [x] Redesign PIN lock/setup, forms, dialogs, loading, empty, error, permission, and success states (R-024, R-050, R-052)
+- [x] Verify responsive layouts, RTL/LTR, accessibility, both themes, both languages, and widget tests (R-005, R-011, R-012, R-052); the Android release APK was built locally (arm64; sandbox-limited) and the Windows build stays verified by GitHub Actions
+- [x] Update STATUS.md, REQUIREMENTS.md, DECISIONS.md, and this roadmap with honest test results; do not bump the version or publish a release without owner approval (R-049)
+- [ ] Owner review of the redesign, then any owner-approved version bump (R-049)
 
 ### Phase 3: Expansion
 Goal: Add new features, one at a time, without changing what already works.

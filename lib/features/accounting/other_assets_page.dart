@@ -80,6 +80,11 @@ class OtherAsset {
 /// stored as JSON in SharedPreferences under key 'other_assets'. Add
 /// and edit use a Material 3 bottom sheet with validation, and a search
 /// field filters the list by name or kind.
+///
+/// The per-category totals each carry their own unit: the page never
+/// adds Toman, dollars, grams and crypto units together (R-052
+/// section F). A true zero amount is shown as a real zero, never as a
+/// missing value.
 class OtherAssetsPage extends StatefulWidget {
   const OtherAssetsPage({super.key, required this.locale});
 
@@ -197,10 +202,189 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
     }
   }
 
+  /// One asset row: tonal icon tile, name over kind, amount with unit.
+  Widget _assetRow(OtherAsset asset, int realIndex) {
+    final locale = widget.locale;
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.only(bottom: AppSpacing.cardGap),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.cardPadding),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: scheme.secondaryContainer,
+                borderRadius: BorderRadius.circular(AppRadii.medium),
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                assetKindIcon(asset.kind),
+                size: 22,
+                color: scheme.onSecondaryContainer,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    asset.name.isEmpty
+                        ? assetKindLabel(asset.kind, locale)
+                        : asset.name,
+                    style: AppTypography.cardTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    assetKindLabel(asset.kind, locale),
+                    style: AppTypography.caption.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            // Flexible + FittedBox: long amounts scale down instead of
+            // overflowing the row on narrow screens or large text.
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Text(
+                        _formatAmount(asset),
+                        style: AppTypography.signedAmount,
+                        maxLines: 1,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    assetUnitLabel(asset.kind, locale),
+                    style: AppTypography.caption.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.copy_outlined),
+              tooltip: AppStrings.t('copyAmount', locale),
+              onPressed: () => _copyAmount(asset),
+            ),
+            PopupMenuButton<String>(
+              tooltip: AppStrings.t('moreActions', locale),
+              onSelected: (value) {
+                if (value == 'edit') {
+                  _openEditSheet(existing: asset, index: realIndex);
+                } else if (value == 'delete') {
+                  _confirmDelete(realIndex);
+                }
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: 'edit',
+                  child: Row(
+                    children: [
+                      const Icon(Icons.edit_outlined, size: 18),
+                      const SizedBox(width: AppSpacing.sm),
+                      Text(AppStrings.t('edit', locale)),
+                    ],
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'delete',
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.delete_outline,
+                        size: 18,
+                        color: scheme.error,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Text(AppStrings.t('delete', locale)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Per-category totals, each in its own unit.
+  Widget _totalsCard(Map<String, double> totals) {
+    final locale = widget.locale;
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.only(bottom: AppSpacing.cardGap),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.cardPadding),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              AppStrings.t('totalAssets', locale),
+              style: AppTypography.sectionTitle,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            for (final kind in assetKinds)
+              if (totals.containsKey(kind))
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: AppSpacing.xs,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        assetKindIcon(kind),
+                        size: 20,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          assetKindLabel(kind, locale),
+                          style: AppTypography.bodyMedium,
+                        ),
+                      ),
+                      Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Text(
+                          _formatAmount(
+                            OtherAsset(
+                              kind: kind,
+                              name: '',
+                              amount: totals[kind]!,
+                            ),
+                          ),
+                          style: AppTypography.numberText,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final locale = widget.locale;
-    final scheme = Theme.of(context).colorScheme;
     final filtered = _filtered;
     final searching = _query.trim().isNotEmpty;
     final totals = <String, double>{};
@@ -216,7 +400,7 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.pagePadding,
-              AppSpacing.pagePadding,
+              AppSpacing.sm,
               AppSpacing.pagePadding,
               AppSpacing.sm,
             ),
@@ -268,174 +452,40 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                             onAction: () => _openEditSheet(),
                           ),
                   )
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.pagePadding,
-                      AppSpacing.sm,
-                      AppSpacing.pagePadding,
-                      AppSpacing.pagePadding,
+                : Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: AppLayout.maxContentWidth,
+                      ),
+                      child: ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.pagePadding,
+                          AppSpacing.sm,
+                          AppSpacing.pagePadding,
+                          AppSpacing.pagePadding + AppSpacing.xxxl,
+                        ),
+                        itemCount: filtered.length + (showTotals ? 1 : 0),
+                        itemBuilder: (context, listIndex) {
+                          if (listIndex == 0 && showTotals) {
+                            return _totalsCard(totals);
+                          }
+                          final index =
+                              showTotals ? listIndex - 1 : listIndex;
+                          final asset = filtered[index];
+                          final realIndex = _assets.indexOf(asset);
+                          return _assetRow(asset, realIndex);
+                        },
+                      ),
                     ),
-                    itemCount: filtered.length + (showTotals ? 1 : 0),
-                    itemBuilder: (context, listIndex) {
-                      if (listIndex == 0 && showTotals) {
-                        return Padding(
-                          padding: const EdgeInsets.only(
-                            bottom: AppSpacing.cardGap,
-                          ),
-                          child: Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(
-                                AppSpacing.cardPadding,
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    AppStrings.t('totalAssets', locale),
-                                    style: AppTypography.sectionTitle,
-                                  ),
-                                  const SizedBox(height: AppSpacing.md),
-                                  for (final kind in assetKinds)
-                                    if (totals.containsKey(kind))
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: AppSpacing.xs,
-                                        ),
-                                        child: Row(
-                                          children: [
-                                            Icon(
-                                              assetKindIcon(kind),
-                                              size: 20,
-                                              color: scheme.onSurfaceVariant,
-                                            ),
-                                            const SizedBox(
-                                              width: AppSpacing.sm,
-                                            ),
-                                            Expanded(
-                                              child: Text(
-                                                assetKindLabel(kind, locale),
-                                                style: AppTypography.bodyMedium,
-                                              ),
-                                            ),
-                                            Text(
-                                              _formatAmount(
-                                                OtherAsset(
-                                                  kind: kind,
-                                                  name: '',
-                                                  amount: totals[kind]!,
-                                                ),
-                                              ),
-                                              style: AppTypography.numberText,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      }
-                      final index =
-                          showTotals ? listIndex - 1 : listIndex;
-                      final asset = filtered[index];
-                      final realIndex = _assets.indexOf(asset);
-                      return Padding(
-                        padding: const EdgeInsets.only(
-                          bottom: AppSpacing.cardGap,
-                        ),
-                        child: Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(
-                              AppSpacing.cardPadding,
-                            ),
-                            child: Row(
-                              children: [
-                                CircleAvatar(
-                                  radius: 20,
-                                  backgroundColor: scheme.primaryContainer,
-                                  child: Icon(
-                                    assetKindIcon(asset.kind),
-                                    color: scheme.onPrimaryContainer,
-                                  ),
-                                ),
-                                const SizedBox(width: AppSpacing.md),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        asset.name.isEmpty
-                                            ? assetKindLabel(
-                                                asset.kind,
-                                                locale,
-                                              )
-                                            : asset.name,
-                                        style: AppTypography.titleMedium,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      Text(
-                                        assetKindLabel(asset.kind, locale),
-                                        style:
-                                            AppTypography.caption.copyWith(
-                                          color: scheme.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Text(
-                                  _formatAmount(asset),
-                                  style: AppTypography.numberText,
-                                ),
-                                IconButton(
-                                  icon: const Icon(Icons.copy),
-                                  tooltip: AppStrings.t('copyAmount', locale),
-                                  onPressed: () => _copyAmount(asset),
-                                ),
-                                PopupMenuButton<String>(
-                                  tooltip: AppStrings.t('edit', locale),
-                                  onSelected: (value) {
-                                    if (value == 'edit') {
-                                      _openEditSheet(
-                                        existing: asset,
-                                        index: realIndex,
-                                      );
-                                    } else if (value == 'delete') {
-                                      _confirmDelete(realIndex);
-                                    }
-                                  },
-                                  itemBuilder: (context) => [
-                                    PopupMenuItem(
-                                      value: 'edit',
-                                      child: Text(
-                                        AppStrings.t('edit', locale),
-                                      ),
-                                    ),
-                                    PopupMenuItem(
-                                      value: 'delete',
-                                      child: Text(
-                                        AppStrings.t('delete', locale),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    },
                   ),
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openEditSheet(),
         tooltip: AppStrings.t('addAsset', locale),
-        child: const Icon(Icons.add),
+        icon: const Icon(Icons.add),
+        label: Text(AppStrings.t('add', locale)),
       ),
     );
   }
@@ -499,6 +549,7 @@ class _OtherAssetEditSheetState extends State<_OtherAssetEditSheet> {
           initialValue: _kind,
           decoration: InputDecoration(
             labelText: AppStrings.t('kind', locale),
+            prefixIcon: Icon(assetKindIcon(_kind), size: 20),
           ),
           items: assetKinds.map((k) {
             return DropdownMenuItem(

@@ -7,7 +7,9 @@ plugins {
 android {
     namespace = "com.locket.locket"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    // ndkVersion is deliberately not set: the app and its plugins ship
+    // no native C/C++ sources, so AGP never needs an NDK and the build
+    // works on machines without the large NDK download.
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

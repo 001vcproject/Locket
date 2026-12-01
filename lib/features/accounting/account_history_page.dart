@@ -9,8 +9,10 @@ import 'bank_account_card.dart';
 import 'ledger_store.dart';
 
 /// History of one bank account, read only from its ledger documents
-/// (R-039). Newest first; each row shows the kind, the signed amount,
-/// the stated bank balance when the document has one, and the date.
+/// (R-039). Newest first; each row shows the document kind, the signed
+/// amount, the stated bank balance when the document has one, and the
+/// date. Opening, transaction and adjustment documents are told apart
+/// by icon, label and tone — never by colour alone (R-052 section H).
 class AccountHistoryPage extends StatefulWidget {
   const AccountHistoryPage({
     super.key,
@@ -61,67 +63,191 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
     return AppStrings.t(kind, widget.locale);
   }
 
+  IconData _kindIcon(String kind) {
+    switch (kind) {
+      case 'opening':
+        return Icons.flag_outlined;
+      case 'adjustment':
+        return Icons.tune;
+      case 'transaction':
+      default:
+        return Icons.receipt_long_outlined;
+    }
+  }
+
+  /// Signed amount: an explicit sign character plus the full Toman
+  /// formatting, so direction never depends on colour alone.
+  Widget _amountText(int amount, ColorScheme scheme) {
+    final color = amount < 0 ? scheme.error : scheme.primary;
+    final sign = amount < 0 ? '−' : '+';
+    final digits = formatToman(amount.abs());
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Text(
+        '$sign$digits',
+        style: AppTypography.signedAmount.copyWith(color: color),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final locale = widget.locale;
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          '${AppStrings.t('history', locale)} — ${widget.account.bankName}',
-        ),
+        title: Text(AppStrings.t('history', locale)),
       ),
-      body: _documents.isEmpty
-          ? Center(
-              child: EmptyState(
-                icon: Icons.receipt_long,
-                title: AppStrings.t('noHistory', locale),
-              ),
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.all(AppSpacing.pagePadding),
-              itemCount: _documents.length,
-              itemBuilder: (context, index) {
-                final doc = _documents[index];
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.cardGap),
-                  child: Card(
-                    child: ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: Theme.of(context)
-                            .colorScheme
-                            .secondaryContainer,
-                        child: Icon(
-                          doc.kind == 'opening'
-                              ? Icons.flag
-                              : doc.kind == 'adjustment'
-                                  ? Icons.tune
-                                  : Icons.receipt,
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSecondaryContainer,
-                        ),
-                      ),
-                      title: Text(_kindLabel(doc.kind)),
-                      subtitle: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(_formatDate(doc.createdAtMillis)),
-                          if (doc.statedBalanceToman != null)
-                            Text(
-                              '${AppStrings.t('statedBalance', locale)}: '
-                              '${formatToman(doc.statedBalanceToman!)}',
-                            ),
-                        ],
-                      ),
-                      trailing: Text(
-                        formatToman(doc.amountToman),
-                        style: AppTypography.numberText,
-                      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: AppLayout.maxContentWidth,
+          ),
+          child: _documents.isEmpty
+              ? Center(
+                  child: SingleChildScrollView(
+                    child: EmptyState(
+                      icon: Icons.receipt_long,
+                      tone: EmptyStateTone.neutral,
+                      title: AppStrings.t('noHistory', locale),
                     ),
                   ),
-                );
-              },
-            ),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.all(AppSpacing.pagePadding),
+                  itemCount: _documents.length + 1,
+                  itemBuilder: (context, index) {
+                    if (index == 0) {
+                      // Account identity header: which account this
+                      // history belongs to, and its current balance.
+                      return Card(
+                        margin: const EdgeInsets.only(
+                          bottom: AppSpacing.cardGap,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(
+                            AppSpacing.cardPadding,
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: scheme.primaryContainer,
+                                  shape: BoxShape.circle,
+                                ),
+                                alignment: Alignment.center,
+                                child: Icon(
+                                  Icons.account_balance,
+                                  color: scheme.onPrimaryContainer,
+                                  size: 22,
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.md),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      widget.account.bankName.isEmpty
+                                          ? '··· ${AppStrings.t('notRegistered', locale)}'
+                                          : widget.account.bankName,
+                                      style: AppTypography.cardTitle,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      widget.account.cardNumber.isEmpty
+                                          ? '··· ${AppStrings.t('notRegistered', locale)}'
+                                          : maskNumber(
+                                              widget.account.cardNumber,
+                                            ),
+                                      style: AppTypography.caption
+                                          .copyWith(
+                                        color:
+                                            scheme.onSurfaceVariant,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    AppStrings.t('currentBalance', locale),
+                                    style: AppTypography.caption.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    formatToman(
+                                      widget.account.balanceToman,
+                                    ),
+                                    style: AppTypography.balanceMedium
+                                        .copyWith(fontSize: 16),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
+                    final doc = _documents[index - 1];
+                    return Card(
+                      margin: const EdgeInsets.only(
+                        bottom: AppSpacing.cardGap,
+                      ),
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: doc.kind == 'opening'
+                              ? scheme.primaryContainer
+                              : doc.kind == 'adjustment'
+                                  ? scheme.tertiaryContainer
+                                  : scheme.secondaryContainer,
+                          child: Icon(
+                            _kindIcon(doc.kind),
+                            size: 20,
+                            color: doc.kind == 'opening'
+                                ? scheme.onPrimaryContainer
+                                : doc.kind == 'adjustment'
+                                    ? scheme.onTertiaryContainer
+                                    : scheme.onSecondaryContainer,
+                          ),
+                        ),
+                        title: Text(
+                          _kindLabel(doc.kind),
+                          style: AppTypography.cardTitle,
+                        ),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 2),
+                            Text(_formatDate(doc.createdAtMillis)),
+                            if (doc.statedBalanceToman != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Text(
+                                  '${AppStrings.t('statedBalance', locale)}: '
+                                  '${formatToman(doc.statedBalanceToman!)}',
+                                ),
+                              ),
+                          ],
+                        ),
+                        trailing: _amountText(doc.amountToman, scheme),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ),
     );
   }
 }

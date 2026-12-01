@@ -5,7 +5,12 @@ import '../theme/app_typography.dart';
 
 /// A consistent empty/error state used on every screen: an icon in a
 /// tonal circle, one short title, one short explanation, and the next
-/// action as a button. No screen builds its own ad-hoc empty state.
+/// actions as buttons. No screen builds its own ad-hoc empty state
+/// (R-050, R-052). The [tone] picks the icon container colour; the
+/// meaning is always carried by the title and message text too, never
+/// by colour alone.
+enum EmptyStateTone { neutral, primary, error }
+
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -16,6 +21,7 @@ class EmptyState extends StatelessWidget {
     this.onAction,
     this.secondaryActionLabel,
     this.onSecondaryAction,
+    this.tone = EmptyStateTone.primary,
   });
 
   final IconData icon;
@@ -25,38 +31,60 @@ class EmptyState extends StatelessWidget {
   final VoidCallback? onAction;
   final String? secondaryActionLabel;
   final VoidCallback? onSecondaryAction;
+  final EmptyStateTone tone;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final Color containerColor;
+    final Color iconColor;
+    switch (tone) {
+      case EmptyStateTone.neutral:
+        containerColor = scheme.surfaceContainerHigh;
+        iconColor = scheme.onSurfaceVariant;
+      case EmptyStateTone.primary:
+        containerColor = scheme.primaryContainer;
+        iconColor = scheme.onPrimaryContainer;
+      case EmptyStateTone.error:
+        containerColor = scheme.errorContainer;
+        iconColor = scheme.onErrorContainer;
+    }
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.xxl),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          CircleAvatar(
-            radius: 36,
-            backgroundColor: scheme.primaryContainer,
-            child: Icon(
-              icon,
-              size: 36,
-              color: scheme.onPrimaryContainer,
+          Container(
+            width: 88,
+            height: 88,
+            decoration: BoxDecoration(
+              color: containerColor,
+              shape: BoxShape.circle,
             ),
+            alignment: Alignment.center,
+            child: Icon(icon, size: 40, color: iconColor),
           ),
           const SizedBox(height: AppSpacing.lg),
           Text(
             title,
-            style: AppTypography.sectionTitle,
+            style: AppTypography.sectionTitle.copyWith(
+              color: scheme.onSurface,
+            ),
             textAlign: TextAlign.center,
           ),
           if (message != null) ...[
             const SizedBox(height: AppSpacing.sm),
-            Text(
-              message!,
-              style: AppTypography.bodyMedium.copyWith(
-                color: scheme.onSurfaceVariant,
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Text(
+                message!,
+                style: AppTypography.bodyMedium.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
             ),
           ],
           if (actionLabel != null && onAction != null) ...[

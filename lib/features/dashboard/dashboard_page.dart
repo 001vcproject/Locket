@@ -4,16 +4,22 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
 import '../../core/storage/local_store.dart';
-import '../../core/utils/format.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/utils/format.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/page_header.dart';
 import '../accounting/bank_account_card.dart';
 import '../accounting/other_assets_page.dart';
 
-/// Dashboard overview: a prominent total-balance header, overview cards,
-/// shortcut tiles, and a bar chart of asset totals per category. Every
-/// value comes from local data (starting at 0); nothing is invented.
+/// Dashboard overview: a prominent scoped total-balance panel, summary
+/// cards, shortcut tiles, and a bar chart of asset totals per category.
+/// Every value comes from local data (starting at 0); nothing is
+/// invented (R-021, R-022, R-052 section B).
+///
+/// Scope note (R-052): the total adds bank balances and cash only, and
+/// the panel says so explicitly. Dollars, gold and crypto are shown in
+/// their own units in the chart and are never merged into the total.
 class DashboardPage extends StatefulWidget {
   const DashboardPage({
     super.key,
@@ -50,12 +56,18 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
+  /// Bank balances plus cash, in Toman. This is the only combined
+  /// figure on the page and the hero panel states that scope.
   int get _totalBalance {
     var total = _accounts.fold<int>(0, (sum, a) => sum + a.balanceToman);
     total += _assets
         .where((a) => a.kind == 'cash')
         .fold<int>(0, (sum, a) => sum + a.amount.round());
     return total;
+  }
+
+  int get _bankTotal {
+    return _accounts.fold<int>(0, (sum, a) => sum + a.balanceToman);
   }
 
   Map<String, double> get _categoryTotals {
@@ -71,7 +83,13 @@ class _DashboardPageState extends State<DashboardPage> {
     return totals;
   }
 
-  Widget _overviewCard(String label, String value, IconData icon) {
+  /// Summary card for one group: label, main value, supporting line.
+  Widget _summaryCard({
+    required IconData icon,
+    required String label,
+    required String value,
+    required String support,
+  }) {
     final scheme = Theme.of(context).colorScheme;
     return Card(
       child: Padding(
@@ -79,26 +97,55 @@ class _DashboardPageState extends State<DashboardPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CircleAvatar(
-              radius: 20,
-              backgroundColor: scheme.primaryContainer,
-              child: Icon(icon, color: scheme.onPrimaryContainer),
+            Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(AppRadii.medium),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(
+                    icon,
+                    size: 22,
+                    color: scheme.onPrimaryContainer,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: AppTypography.bodyMedium.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: AppSpacing.md),
             Text(
-              label,
-              style: AppTypography.bodyMedium.copyWith(
-                color: scheme.onSurfaceVariant,
+              value,
+              style: AppTypography.balanceMedium.copyWith(
+                fontSize: 20,
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
-            Text(value, style: AppTypography.balanceMedium),
+            Text(
+              support,
+              style: AppTypography.caption.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
+  /// Shortcut tile: icon, label, chevron. Shortcuts stay secondary to
+  /// the financial information above (R-052 section B).
   Widget _shortcutTile(String label, IconData icon, VoidCallback onTap) {
     final scheme = Theme.of(context).colorScheme;
     return Card(
@@ -109,14 +156,26 @@ class _DashboardPageState extends State<DashboardPage> {
           padding: const EdgeInsets.all(AppSpacing.cardPadding),
           child: Row(
             children: [
-              CircleAvatar(
-                radius: 20,
-                backgroundColor: scheme.secondaryContainer,
-                child: Icon(icon, color: scheme.onSecondaryContainer),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: scheme.secondaryContainer,
+                  borderRadius: BorderRadius.circular(AppRadii.medium),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  icon,
+                  size: 22,
+                  color: scheme.onSecondaryContainer,
+                ),
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
-                child: Text(label, style: AppTypography.titleMedium),
+                child: Text(
+                  label,
+                  style: AppTypography.cardTitle,
+                ),
               ),
               Icon(
                 Icons.chevron_right,
@@ -135,126 +194,219 @@ class _DashboardPageState extends State<DashboardPage> {
     final scheme = Theme.of(context).colorScheme;
     final totals = _categoryTotals;
     final hasChartData = totals.values.any((value) => value > 0);
+    final width = MediaQuery.of(context).size.width;
+    final pagePadding = AppLayout.pagePaddingFor(width);
+    final isWide = width >= AppLayout.expanded;
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(AppSpacing.pagePadding),
-        children: [
-          Text(
-            AppStrings.t('dashboard', locale),
-            style: AppTypography.pageTitle,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: AppLayout.maxContentWidth,
           ),
-          const SizedBox(height: AppSpacing.lg),
-          // Total balance header.
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(AppSpacing.xl),
-            decoration: BoxDecoration(
-              color: scheme.primaryContainer,
-              borderRadius: BorderRadius.circular(AppRadii.extraLarge),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.all(pagePadding),
+            children: [
+              PageHeader(
+                title: AppStrings.t('dashboard', locale),
+                subtitle: AppStrings.t('dashboardSubtitle', locale),
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              // Scoped total-balance hero.
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(AppSpacing.xl),
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(AppRadii.extraLarge),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      Icons.account_balance_wallet,
-                      color: scheme.onPrimaryContainer,
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.account_balance_wallet,
+                          size: 20,
+                          color: scheme.onPrimaryContainer,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Text(
+                          AppStrings.t('totalBalance', locale),
+                          style: AppTypography.overlineLabel.copyWith(
+                            color: scheme.onPrimaryContainer,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: AppSpacing.sm),
+                    const SizedBox(height: AppSpacing.sm),
                     Text(
-                      AppStrings.t('totalBalance', locale),
-                      style: AppTypography.overlineLabel.copyWith(
+                      formatToman(_totalBalance),
+                      style: AppTypography.balanceHero.copyWith(
                         color: scheme.onPrimaryContainer,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      AppStrings.t('totalBalanceScope', locale),
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: scheme.onPrimaryContainer.withValues(
+                          alpha: 0.85,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    // Wrap, not Row: the chips must never overflow on
+                    // narrow phones or large text scales.
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      children: [
+                        _heroChip(
+                          AppStrings.t('bankAccounts', locale),
+                          toPersianDigits(_accounts.length.toString()),
+                          scheme,
+                        ),
+                        _heroChip(
+                          AppStrings.t('otherAssets', locale),
+                          toPersianDigits(_assets.length.toString()),
+                          scheme,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sectionGap),
+              Text(
+                AppStrings.t('overview', locale),
+                style: AppTypography.sectionTitle,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              // IntrinsicHeight keeps the two summary cards equal in
+              // height; the unbounded ListView height itself is never
+              // imposed on them.
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: _summaryCard(
+                        icon: Icons.account_balance,
+                        label: AppStrings.t('bankTotal', locale),
+                        value: formatToman(_bankTotal),
+                        support:
+                            '${toPersianDigits(_accounts.length.toString())} '
+                            '${AppStrings.t('bankAccounts', locale)}',
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.cardGap),
+                    Expanded(
+                      child: _summaryCard(
+                        icon: Icons.pie_chart,
+                        label: AppStrings.t('assetsCount', locale),
+                        value: toPersianDigits(_assets.length.toString()),
+                        support: AppStrings.t('multipleUnits', locale),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  formatToman(_totalBalance),
-                  style: AppTypography.balanceLarge.copyWith(
-                    color: scheme.onPrimaryContainer,
-                  ),
+              ),
+              const SizedBox(height: AppSpacing.sectionGap),
+              Text(
+                AppStrings.t('shortcuts', locale),
+                style: AppTypography.sectionTitle,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              if (isWide)
+                Row(
+                  children: [
+                    Expanded(
+                      child: _shortcutTile(
+                        AppStrings.t('accounting', locale),
+                        Icons.account_balance,
+                        () => widget.onNavigate(1),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.cardGap),
+                    Expanded(
+                      child: _shortcutTile(
+                        AppStrings.t('daftarche', locale),
+                        Icons.menu_book,
+                        () => widget.onNavigate(2),
+                      ),
+                    ),
+                  ],
+                )
+              else ...[
+                _shortcutTile(
+                  AppStrings.t('accounting', locale),
+                  Icons.account_balance,
+                  () => widget.onNavigate(1),
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  '${toPersianDigits(_accounts.length.toString())} '
-                  '${AppStrings.t('bankAccounts', locale)}'
-                  ' · ${toPersianDigits(_assets.length.toString())} '
-                  '${AppStrings.t('otherAssets', locale)}',
-                  style: AppTypography.bodyMedium.copyWith(
-                    color: scheme.onPrimaryContainer,
-                  ),
+                const SizedBox(height: AppSpacing.cardGap),
+                _shortcutTile(
+                  AppStrings.t('daftarche', locale),
+                  Icons.menu_book,
+                  () => widget.onNavigate(2),
                 ),
               ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sectionGap),
-          Text(
-            AppStrings.t('overview', locale),
-            style: AppTypography.sectionTitle,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            children: [
-              Expanded(
-                child: _overviewCard(
-                  AppStrings.t('bankAccounts', locale),
-                  toPersianDigits(_accounts.length.toString()),
-                  Icons.account_balance,
+              const SizedBox(height: AppSpacing.sectionGap),
+              Text(
+                AppStrings.t('charts', locale),
+                style: AppTypography.sectionTitle,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.cardPadding),
+                  child: hasChartData
+                      ? Column(
+                          children: [
+                            AssetBarChart(totals: totals, locale: locale),
+                            const SizedBox(height: AppSpacing.md),
+                            Text(
+                              AppStrings.t('chartUnitsNote', locale),
+                              style: AppTypography.caption.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        )
+                      : EmptyState(
+                          icon: Icons.bar_chart,
+                          title: AppStrings.t('charts', locale),
+                          message: AppStrings.t('chartEmpty', locale),
+                          actionLabel: AppStrings.t('accounting', locale),
+                          onAction: () => widget.onNavigate(1),
+                        ),
                 ),
               ),
-              const SizedBox(width: AppSpacing.cardGap),
-              Expanded(
-                child: _overviewCard(
-                  AppStrings.t('assetsCount', locale),
-                  toPersianDigits(_assets.length.toString()),
-                  Icons.pie_chart,
-                ),
-              ),
+              const SizedBox(height: AppSpacing.sm),
             ],
           ),
-          const SizedBox(height: AppSpacing.sectionGap),
-          Text(
-            AppStrings.t('shortcuts', locale),
-            style: AppTypography.sectionTitle,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          _shortcutTile(
-            AppStrings.t('accounting', locale),
-            Icons.account_balance,
-            () => widget.onNavigate(1),
-          ),
-          const SizedBox(height: AppSpacing.cardGap),
-          _shortcutTile(
-            AppStrings.t('daftarche', locale),
-            Icons.book,
-            () => widget.onNavigate(2),
-          ),
-          const SizedBox(height: AppSpacing.sectionGap),
-          Text(
-            AppStrings.t('charts', locale),
-            style: AppTypography.sectionTitle,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.cardPadding),
-              child: hasChartData
-                  ? AssetBarChart(totals: totals, locale: locale)
-                  : EmptyState(
-                      icon: Icons.bar_chart,
-                      title: AppStrings.t('charts', locale),
-                      message: AppStrings.t('chartEmpty', locale),
-                      actionLabel: AppStrings.t('accounting', locale),
-                      onAction: () => widget.onNavigate(1),
-                    ),
-            ),
-          ),
-        ],
+        ),
+      ),
+    );
+  }
+
+  Widget _heroChip(String label, String count, ColorScheme scheme) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: scheme.onPrimaryContainer.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppRadii.full),
+      ),
+      child: Text(
+        '$count $label',
+        style: AppTypography.labelMedium.copyWith(
+          color: scheme.onPrimaryContainer,
+        ),
       ),
     );
   }
@@ -262,8 +414,10 @@ class _DashboardPageState extends State<DashboardPage> {
 
 /// Bar chart drawn with a CustomPainter (no chart dependency).
 /// Shows the asset totals per category with a value label above each
-/// bar and the category name below it. In Persian the order is reversed
-/// so the first category sits on the right, matching RTL reading.
+/// bar, the category's own unit under the value, and the category name
+/// below it. In Persian the order is reversed so the first category
+/// sits on the right, matching RTL reading. Values are never combined
+/// across units (R-052 section B).
 class AssetBarChart extends StatelessWidget {
   const AssetBarChart({
     super.key,
@@ -308,21 +462,36 @@ class AssetBarChart extends StatelessWidget {
         Row(
           children: displayKinds.map((kind) {
             return Expanded(
-              child: Text(
-                _valueLabel(kind, totals[kind] ?? 0),
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.labelMedium.copyWith(
-                  color: scheme.onSurface,
-                ),
+              child: Column(
+                children: [
+                  Text(
+                    _valueLabel(kind, totals[kind] ?? 0),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.labelMedium.copyWith(
+                      color: scheme.onSurface,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    assetUnitLabel(kind, locale),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.labelSmall.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
             );
           }).toList(),
         ),
         const SizedBox(height: AppSpacing.sm),
         SizedBox(
-          height: 160,
+          height: 150,
           child: CustomPaint(
             painter: _BarChartPainter(
               values:
@@ -385,7 +554,7 @@ class _BarChartPainter extends CustomPainter {
       return;
     }
     final slotWidth = size.width / values.length;
-    final barWidth = slotWidth * 0.5;
+    final barWidth = slotWidth * 0.52;
     for (var i = 0; i < values.length; i++) {
       final fraction = maxValue <= 0 ? 0 : (values[i] / maxValue).clamp(0, 1);
       final barHeight = (baselineY - 8) * fraction;

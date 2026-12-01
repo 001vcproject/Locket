@@ -5,9 +5,11 @@ import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 
 /// A Material 3 bottom sheet for add/edit forms, shared by Daftarche and
-/// Other Assets. It has a drag handle, a title, labelled fields and
-/// Cancel/Save actions. The Save button validates the form first and
-/// only then calls [onSave]; [onSave] pops the sheet with the new value.
+/// Other Assets. It has a drag handle, a title with a close button,
+/// labelled fields and Cancel/Save actions. The Save button validates
+/// the form first and only then calls [onSave]; [onSave] pops the sheet
+/// with the new value. On wide screens the sheet is capped at a readable
+/// form width instead of stretching across the window (R-052).
 class EditBottomSheet extends StatelessWidget {
   const EditBottomSheet({
     super.key,
@@ -52,9 +54,25 @@ class EditBottomSheet extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: AppSpacing.lg),
-              Text(title, style: AppTypography.sectionTitle),
-              const SizedBox(height: AppSpacing.lg),
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: AppTypography.sectionTitle.copyWith(
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    tooltip: AppStrings.t('cancel', locale),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
               Form(
                 key: formKey,
                 child: Column(
@@ -72,7 +90,7 @@ class EditBottomSheet extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: TextButton(
+                    child: OutlinedButton(
                       onPressed: () => Navigator.of(context).pop(),
                       child: Text(AppStrings.t('cancel', locale)),
                     ),
@@ -99,7 +117,8 @@ class EditBottomSheet extends StatelessWidget {
 }
 
 /// Shows [sheet] as a scroll-controlled modal bottom sheet that moves
-/// with the keyboard.
+/// with the keyboard. On desktop widths the sheet is centred at a
+/// readable maximum width.
 Future<T?> showEditSheet<T>({
   required BuildContext context,
   required Widget Function(BuildContext context) builder,
@@ -108,21 +127,32 @@ Future<T?> showEditSheet<T>({
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    constraints: const BoxConstraints(
+      maxWidth: AppLayout.maxFormWidth,
+    ),
     builder: builder,
   );
 }
 
 /// A small delete confirmation dialog: title, item name, and a note
-/// that the action cannot be undone. Returns true when confirmed.
+/// that the action cannot be undone. The destructive button uses the
+/// error colour and an icon, so the consequence is clear without
+/// relying on colour alone. Returns true when confirmed.
 Future<bool> showDeleteConfirm({
   required BuildContext context,
   required String locale,
   required String itemName,
 }) async {
+  final scheme = Theme.of(context).colorScheme;
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) {
       return AlertDialog(
+        icon: Icon(
+          Icons.delete_outline,
+          color: scheme.error,
+          size: 28,
+        ),
         title: Text(AppStrings.t('deleteConfirmTitle', locale)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -130,7 +160,9 @@ Future<bool> showDeleteConfirm({
           children: [
             Text(
               itemName,
-              style: AppTypography.titleMedium,
+              style: AppTypography.titleMedium.copyWith(
+                color: scheme.onSurface,
+              ),
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(AppStrings.t('deleteConfirmBody', locale)),
@@ -141,9 +173,14 @@ Future<bool> showDeleteConfirm({
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(AppStrings.t('cancel', locale)),
           ),
-          FilledButton(
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: scheme.error,
+              foregroundColor: scheme.onError,
+            ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(AppStrings.t('delete', locale)),
+            icon: const Icon(Icons.delete_outline, size: 18),
+            label: Text(AppStrings.t('delete', locale)),
           ),
         ],
       );
