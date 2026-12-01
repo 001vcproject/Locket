@@ -186,6 +186,14 @@ This file records the important technical and design decisions, with the reasons
 - Alternatives considered: Deep purple seed (the scaffold default, rejected as generic and already used before the polish), indigo (rejected: colder and less money-related).
 - Related requirements: R-010, R-012, R-043, R-047, R-050
 
+### D-022: Align another_telephony Kotlin JVM target to 11 for the Android build
+- Date: 2026-12-01
+- Status: Active
+- Decision: In `android/build.gradle.kts`, force the Kotlin JVM target to 11 for the another_telephony plugin module only, so it matches that module's Java target of 11. The app module keeps Java 17 and Kotlin JVM 17.
+- Reason: The first v0.2.0 release run failed on `flutter build apk --release` with "Inconsistent JVM Target Compatibility Between Java and Kotlin Tasks": the plugin ships `kotlinOptions.jvmTarget = "1.8"` while its Java task compiles at 11. Aligning the plugin's Kotlin target fixes the Gradle validation error.
+- Alternatives considered: Replacing another_telephony (rejected: it is the only plugin doing both inbox reading and incoming-SMS listening, D-020); downgrading the JVM-target validation to a warning in gradle.properties (rejected: aligning the target is the real fix).
+- Related requirements: R-013, R-048
+
 ### D-006: GitHub for version control, on the main branch
 - Date: 2026-12-01
 - Status: Active
