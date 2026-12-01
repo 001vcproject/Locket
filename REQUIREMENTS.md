@@ -2,7 +2,7 @@
 
 This is my request book. Everything I ask for goes here: structure, appearance, behavior, rules, and every later change. It's the one place to check "what does the owner want?", so nothing I've said should be missing from it. It's written in English only. If I speak another language, my meaning is translated into clear English when it's recorded.
 
-Last updated: 2026-12-01
+Last updated: 2026-12-02
 
 ---
 
@@ -84,7 +84,9 @@ Last updated: 2026-12-01
 | R-020 | One sub-section of Accounting must be Other Assets, where other assets can be registered, for example cash, US dollar, and gold. Cryptocurrency must also be addable. | Planned | 2026-12-01 | Owner's examples: cash, dollar, gold, and crypto. The owner left the sectioning to the assistant for now. |
 | R-021 | The Dashboard must show general overview items and shortcuts. | Planned | 2026-12-01 | The exact overview items and shortcuts are not defined yet. |
 | R-022 | The Dashboard must have charts. | Planned | 2026-12-01 | Owner's words: every chart that is needed. The exact charts are to be decided during the build. |
-| R-023 | The app must have a separate Notebook section, outside Accounting, to manage emails, usernames, passwords, and tokens for different accounts, services, and projects. | Planned | 2026-12-01 | The owner has several email accounts with different passwords and project-specific service tokens to manage. The displayed section labels are defined by R-051. |
+| R-023 | The app must have a separate Notebook section, outside Accounting, to manage email profiles and their associated credentials for different services and projects. | Planned | 2026-12-01 | The detailed profile and credential model is defined by R-053; the displayed section labels are defined by R-051. |
+| R-053 | Notebook must use email-only profiles. Each profile contains one required email address, an optional email password, an optional description, and any number of Credentials. Each Credential contains only a title and a value; duplicate titles are allowed. The user can choose a preset title or enter a custom title. The preset catalog must support adding, renaming, and removing presets; catalog edits must never rename or delete already-saved Credentials. Initial presets must cover GitHub (PAT, SSH Private Key), Supabase (Publishable/Anon Key, Secret/Service Role Key, Database Password, Access Token, Project URL), Vercel (Access Token, Project ID, Team ID), Netlify (Personal Access Token, Site ID, Team ID), OpenRouter (API Key), and a generic AI Provider API Key. | Planned | 2026-12-02 | The owner approved this exact model. A profile is for one email only; the email password and profile description are optional. Credential notes/extra fields are intentionally excluded. |
+| R-054 | Notebook secrets, including email passwords and Credential values, must be protected at rest with an appropriate secure encryption/key-storage design for Android and Windows, masked by default in the UI, and revealed only on explicit request. Existing Notebook data must not be silently deleted or overwritten during the model change; provide a safe backup/export or migration path before replacing the old data model. | Planned | 2026-12-02 | UI masking alone is not encryption. The implementation agent must inspect platform-appropriate secure storage options, document the chosen design and migration behavior, and avoid logging or exposing secret values. |
 | R-024 | The app must have both PIN lock and fingerprint lock for security. | Planned | 2026-12-01 | Both methods must be available. |
 | R-025 | The app data must be stored offline on the device. | Planned | 2026-12-01 | The app must work without internet. |
 | R-026 | The app data must also be stored through a service, so the same data is available on Android and on Windows. | Planned | 2026-12-01 | The chosen service is Supabase. Project "Locket" was created on 2026-12-01 in region eu-central-1. |
@@ -115,6 +117,7 @@ Every change of mind goes here, newest first, like this:
 
 - 2026-12-01: Corrected the previously recorded English label for the third section; the requested labels are `دفترچه` (Persian) and `Notebook` (English), recorded in R-051.
 - 2026-12-01: The owner said the current UI/UX is inadequate; R-050 is back in progress and a full app-wide redesign is recorded in R-052.
+- 2026-12-02: Added R-053 and R-054 after owner approval: email-only Notebook profiles, title/value Credentials, editable preset catalog, service-specific initial presets, encrypted secret storage, and safe legacy-data migration.
 - 2026-12-01: R-050, R-051 and R-052 marked Done after the full redesign was implemented and tested; awaiting the owner's review (only the owner sets Verified).
 
 ## Open questions for the owner
@@ -126,4 +129,4 @@ Things the assistant isn't sure about and needs to ask me before recording or bu
 - What are the other sub-sections of Accounting, besides Bank Accounts and Other Assets? (R-018, R-019, R-020)
 - Which general items and which shortcuts should the Dashboard show? (R-017, R-021)
 - Which charts should the Dashboard show? (R-022)
-- How should the Notebook section be locked and protected? (R-023)
+- How should the selected secure-storage and encryption design for Notebook be implemented and verified? (R-054)
