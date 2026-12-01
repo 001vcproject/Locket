@@ -130,6 +130,14 @@ This file records the important technical and design decisions, with the reasons
 - Alternatives considered: PIN only or fingerprint only (rejected because the owner asked for both).
 - Related requirements: R-024, R-025, R-026
 
+### D-015: Supabase for data storage and sync
+- Date: 2026-12-01
+- Status: Active
+- Decision: Supabase is the service that stores and syncs the app data between Android and Windows.
+- Reason: The owner chose Supabase from the options Supabase, Firebase, and Appwrite.
+- Alternatives considered: Firebase (offline sync built in, but Google service and access from Iran may be a problem), Appwrite (self-hosted).
+- Related requirements: R-025, R-026
+
 ### D-006: GitHub for version control, on the main branch
 - Date: 2026-12-01
 - Status: Active

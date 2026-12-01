@@ -30,6 +30,7 @@ Planning
 - Recorded R-022 (Dashboard charts).
 - Recorded R-023 (Daftarche section for accounts, passwords, and tokens).
 - Recorded R-024 to R-026 (PIN and fingerprint lock, offline data, sync service for Android and Windows).
+- Chose Supabase as the sync service (R-026, D-015).
 
 ## In progress
 
@@ -62,6 +63,7 @@ Not runnable yet.
 
 Newest first, one short entry per session.
 
+- 2026-12-01 Muse: Chose Supabase as the sync service (R-026, D-015).
 - 2026-12-01 Muse: Recorded R-024 to R-026 (PIN and fingerprint lock, offline data, sync service) and D-014.
 - 2026-12-01 Muse: Recorded R-023 (Daftarche section) and D-013.
 - 2026-12-01 Muse: Recorded R-022 (Dashboard charts).
