@@ -74,6 +74,30 @@ This file records the important technical and design decisions, with the reasons
 - Alternatives considered: A custom design system (rejected because the owner asked for Material Design 3, and a custom system would take longer and be less consistent).
 - Related requirements: R-010
 
+### D-008: Bilingual app, Persian and English
+- Date: 2026-12-01
+- Status: Active
+- Decision: The app UI is bilingual, Persian and English. Project documents and code stay in English only.
+- Reason: The owner asked for a bilingual app. Persian is the owner's language, and English is the second language.
+- Alternatives considered: English only (rejected because the owner asked for Persian too).
+- Related requirements: R-011, R-000
+
+### D-009: Dark theme and light theme
+- Date: 2026-12-01
+- Status: Active
+- Decision: The app has a dark theme and a light theme, using Material Design 3 themes.
+- Reason: The owner asked for both themes.
+- Alternatives considered: One theme only (rejected because the owner asked for both).
+- Related requirements: R-012, R-010
+
+### D-010: SMS bank detection in the app, Android only
+- Date: 2026-12-01
+- Status: Active
+- Decision: The app reads SMS on Android, detects bank senders, shows them to the owner for confirmation in a special section, monitors only confirmed senders from that moment onward, and sets the account balance from the latest SMS of a confirmed sender.
+- Reason: The owner explained this for Locket. The companion/server specification the owner shared was for a different project, with a separate phone and a server, so it is not adopted for Locket. Locket is one personal app, and the owner is the admin.
+- Alternatives considered: The companion/server system from the other project (rejected because this project is different: no separate phone, no server, and no companion app were asked for).
+- Related requirements: R-013, R-014, R-015, R-016
+
 ### D-006: GitHub for version control, on the main branch
 - Date: 2026-12-01
 - Status: Active

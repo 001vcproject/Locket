@@ -48,12 +48,18 @@ Last updated: 2026-12-01
 | ID | Requirement | Status | Date | Notes |
 |---|---|---|---|---|
 | R-010 | Use Material Design 3 for the design system. | Planned | 2026-12-01 | Owner's choice. Reference: https://m3.material.io/ |
+| R-011 | The app must be bilingual: Persian and English. | Planned | 2026-12-01 | Exception to R-000 for user-facing text in the app only. Project documents and code stay in English only. |
+| R-012 | The app must have a dark theme and a light theme. | Planned | 2026-12-01 | Use Material Design 3 themes. |
 
 ## 4. Features and behavior
 
 | ID | Requirement | Status | Date | Notes |
 |---|---|---|---|---|
 | R-006 | The must-have features will be defined later by the owner. | Planned | 2026-12-01 | Owner said: "I will tell you." No must-have features have been named yet. |
+| R-013 | The app must have access to the phone's SMS messages and be able to read them. | Planned | 2026-12-01 | Android only. SMS reading is not available on Windows. |
+| R-014 | The app must check each SMS sender. If a bank is detected, it must show that sender to the admin (the owner) in a special section for confirmation. | Planned | 2026-12-01 | Detection is in the app. No sender is monitored before the admin confirms it. |
+| R-015 | After the admin confirms a sender, the app must monitor that sender from that moment onward, and check every new SMS from it. | Planned | 2026-12-01 | Only confirmed senders are monitored. |
+| R-016 | The account balance must be set from the latest SMS from a confirmed sender. | Planned | 2026-12-01 | Owner's words: sometimes no SMS may arrive at all, so the balance stays at the last known value. |
 
 ## 5. General rules and constraints
 
@@ -79,3 +85,6 @@ Things the assistant isn't sure about and needs to ask me before recording or bu
 
 - What are the must-have features of the accounting app? (R-006)
 - Is "Locket" the correct project name, or should it be a different name?
+- For SMS: should a bank SMS also create a transaction, or only update the balance? (R-013 to R-016)
+- For SMS: should the app scan old SMS messages, or only new SMS messages after a sender is confirmed? (R-015)
+- For SMS: how should OTP, ads, and promo messages be handled? (R-013 to R-016)

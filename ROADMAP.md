@@ -16,6 +16,8 @@ Goal: Set up the project, so the app can be built and run on Android and Windows
 - [ ] Create the Flutter project with Dart, for Android and Windows (R-004, R-005)
 - [ ] Set up the modular project structure in `lib/` (R-003)
 - [ ] Use Material Design 3 for the UI (R-010)
+- [ ] Set up bilingual UI, Persian and English (R-011)
+- [ ] Set up dark theme and light theme (R-012)
 
 ### Phase 2: Core accounting
 Goal: Build the first version of the personal accounting app, with the must-have features the owner defines.
@@ -23,6 +25,7 @@ Goal: Build the first version of the personal accounting app, with the must-have
 - [ ] Owner defines the must-have features (R-006)
 - [ ] Record the must-have features in `REQUIREMENTS.md` (R-006)
 - [ ] Build the first must-have feature, using Material Design 3 components (R-001, R-006, R-010)
+- [ ] Build SMS bank sender detection, admin confirmation, and balance from the latest SMS, Android only (R-013, R-014, R-015, R-016)
 
 ### Phase 3: Expansion
 Goal: Add new features, one at a time, without changing what already works.
