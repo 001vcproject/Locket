@@ -80,3 +80,41 @@ String maskNumber(String input) {
 bool isValidIban(String iban) {
   return RegExp(r'^IR\d{24}$').hasMatch(iban.trim());
 }
+
+/// Groups an IBAN in fours, keeping the "IR" prefix,
+/// for example "IR12 3456 7890 1234 5678 9012 3456".
+String groupIban(String iban) {
+  final trimmed = iban.trim();
+  if (!trimmed.startsWith('IR')) {
+    return groupCardNumber(trimmed);
+  }
+  final digits = trimmed.substring(2).replaceAll(RegExp(r'\D'), '');
+  final grouped = groupCardNumber(digits);
+  return grouped.isEmpty ? 'IR' : 'IR $grouped';
+}
+
+/// Masks an IBAN, keeping the "IR" prefix and showing only the last
+/// 4 digits, for example "IR •••• •••• •••• •••• •••• 1234".
+String maskIban(String iban) {
+  final trimmed = iban.trim();
+  if (!trimmed.startsWith('IR')) {
+    return maskNumber(trimmed);
+  }
+  final digits = trimmed.substring(2).replaceAll(RegExp(r'\D'), '');
+  if (digits.length <= 4) {
+    return trimmed;
+  }
+  final last4 = digits.substring(digits.length - 4);
+  final maskedCount = digits.length - 4;
+  final fullGroups = maskedCount ~/ 4;
+  final remainder = maskedCount % 4;
+  final parts = <String>['IR'];
+  for (var i = 0; i < fullGroups; i++) {
+    parts.add('••••');
+  }
+  if (remainder > 0) {
+    parts.add('•' * remainder);
+  }
+  parts.add(last4);
+  return parts.join(' ');
+}

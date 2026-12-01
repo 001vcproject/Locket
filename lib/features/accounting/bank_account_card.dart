@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_typography.dart';
 import '../../core/utils/format.dart';
 
 /// A bank account stored locally. Accounts are created only through SMS
@@ -120,116 +122,60 @@ class _BankAccountCardState extends State<BankAccountCard> {
   Widget _missingValue() {
     return Text(
       '··· ${AppStrings.t('notRegistered', widget.locale)}',
-      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+      style: AppTypography.bodyMedium.copyWith(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
     );
   }
 
-  Widget _numberRow(String label, String value, {bool grouped = false}) {
+  /// A number row: label on one side, value on the other. Numbers are
+  /// always laid out left to right, even in Persian, so digit groups
+  /// never flip.
+  Widget _numberRow(String label, String value, {bool iban = false}) {
     final display = value.isEmpty
         ? null
         : (_showNumbers
-            ? (grouped ? groupCardNumber(value) : value)
-            : maskNumber(value));
+            ? (iban ? groupIban(value) : groupCardNumber(value))
+            : (iban ? maskIban(value) : maskNumber(value)));
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: Theme.of(context).textTheme.bodyMedium),
-          if (display == null) _missingValue() else Text(display),
+          Text(
+            label,
+            style: AppTypography.bodyMedium.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          if (display == null)
+            _missingValue()
+          else
+            Flexible(
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: Text(
+                  display,
+                  style: AppTypography.numberText,
+                  textAlign: TextAlign.end,
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
 
   Future<void> _openEditDialog() async {
-    final locale = widget.locale;
-    final account = widget.account;
-    final bankNameController = TextEditingController(text: account.bankName);
-    final cardController = TextEditingController(text: account.cardNumber);
-    final accountController =
-        TextEditingController(text: account.accountNumber);
-    final ibanController = TextEditingController(text: account.iban);
-    String? ibanError;
     final updated = await showDialog<BankAccount>(
       context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: Text(AppStrings.t('edit', locale)),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: bankNameController,
-                      decoration: InputDecoration(
-                        labelText: AppStrings.t('bankAccounts', locale),
-                      ),
-                    ),
-                    TextField(
-                      controller: cardController,
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
-                        labelText: AppStrings.t('cardNumber', locale),
-                      ),
-                    ),
-                    TextField(
-                      controller: accountController,
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
-                        labelText: AppStrings.t('accountNumber', locale),
-                      ),
-                    ),
-                    TextField(
-                      controller: ibanController,
-                      textCapitalization: TextCapitalization.characters,
-                      decoration: InputDecoration(
-                        labelText: AppStrings.t('iban', locale),
-                        errorText: ibanError,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: Text(AppStrings.t('cancel', locale)),
-                ),
-                FilledButton(
-                  onPressed: () {
-                    final iban = ibanController.text.trim();
-                    if (iban.isNotEmpty && !isValidIban(iban)) {
-                      setDialogState(() {
-                        ibanError = AppStrings.t('invalidIban', locale);
-                      });
-                      return;
-                    }
-                    Navigator.of(dialogContext).pop(
-                      account.copyWith(
-                        bankName: bankNameController.text.trim(),
-                        cardNumber: cardController.text.trim(),
-                        accountNumber: accountController.text.trim(),
-                        iban: iban,
-                      ),
-                    );
-                  },
-                  child: Text(AppStrings.t('save', locale)),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (_) => _BankAccountEditDialog(
+        account: widget.account,
+        locale: widget.locale,
+      ),
     );
-    bankNameController.dispose();
-    cardController.dispose();
-    accountController.dispose();
-    ibanController.dispose();
     if (updated != null) {
       widget.onChanged(updated);
     }
@@ -239,22 +185,52 @@ class _BankAccountCardState extends State<BankAccountCard> {
   Widget build(BuildContext context) {
     final locale = widget.locale;
     final account = widget.account;
+    final scheme = Theme.of(context).colorScheme;
+    final initial = account.bankName.isNotEmpty
+        ? account.bankName.characters.first
+        : '?';
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.cardPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
+                CircleAvatar(
+                  radius: 24,
+                  backgroundColor: scheme.primaryContainer,
+                  child: Text(
+                    initial,
+                    style: AppTypography.titleLarge.copyWith(
+                      color: scheme.onPrimaryContainer,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(
-                  child: account.bankName.isEmpty
-                      ? _missingValue()
-                      : Text(
-                          account.bankName,
-                          style: Theme.of(context).textTheme.titleLarge,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      account.bankName.isEmpty
+                          ? _missingValue()
+                          : Text(
+                              account.bankName,
+                              style: AppTypography.titleLarge,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                      if (account.sender.isNotEmpty)
+                        Text(
+                          account.sender,
+                          style: AppTypography.caption.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
+                    ],
+                  ),
                 ),
                 IconButton(
                   icon: Icon(
@@ -276,44 +252,159 @@ class _BankAccountCardState extends State<BankAccountCard> {
                 ),
               ],
             ),
+            const SizedBox(height: AppSpacing.lg),
+            Text(
+              AppStrings.t('balance', locale),
+              style: AppTypography.overlineLabel.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              formatToman(account.balanceToman),
+              style: AppTypography.balanceMedium,
+            ),
+            const SizedBox(height: AppSpacing.md),
             const Divider(),
+            const SizedBox(height: AppSpacing.sm),
             _numberRow(
               AppStrings.t('cardNumber', locale),
               account.cardNumber,
-              grouped: true,
             ),
             _numberRow(
               AppStrings.t('accountNumber', locale),
               account.accountNumber,
             ),
-            _numberRow(AppStrings.t('iban', locale), account.iban),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  AppStrings.t('balance', locale),
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                Text(
-                  formatToman(account.balanceToman),
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ],
+            _numberRow(
+              AppStrings.t('iban', locale),
+              account.iban,
+              iban: true,
             ),
             if (widget.onViewHistory != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.md),
               Align(
                 alignment: AlignmentDirectional.centerEnd,
-                child: TextButton(
+                child: FilledButton.tonalIcon(
                   onPressed: widget.onViewHistory,
-                  child: Text(AppStrings.t('viewHistory', locale)),
+                  icon: const Icon(Icons.history),
+                  label: Text(AppStrings.t('viewHistory', locale)),
                 ),
               ),
             ],
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The edit dialog for one bank account. It owns its text controllers
+/// and disposes them when the dialog itself is disposed, so they are
+/// never used after disposal while the dialog pops away. The balance
+/// is deliberately not editable here: it is the ledger sum (R-032).
+class _BankAccountEditDialog extends StatefulWidget {
+  const _BankAccountEditDialog({
+    required this.account,
+    required this.locale,
+  });
+
+  final BankAccount account;
+  final String locale;
+
+  @override
+  State<_BankAccountEditDialog> createState() =>
+      _BankAccountEditDialogState();
+}
+
+class _BankAccountEditDialogState extends State<_BankAccountEditDialog> {
+  late final TextEditingController _bankNameController =
+      TextEditingController(text: widget.account.bankName);
+  late final TextEditingController _cardController =
+      TextEditingController(text: widget.account.cardNumber);
+  late final TextEditingController _accountController =
+      TextEditingController(text: widget.account.accountNumber);
+  late final TextEditingController _ibanController =
+      TextEditingController(text: widget.account.iban);
+  String? _ibanError;
+
+  @override
+  void dispose() {
+    _bankNameController.dispose();
+    _cardController.dispose();
+    _accountController.dispose();
+    _ibanController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = widget.locale;
+    return AlertDialog(
+      title: Text(AppStrings.t('edit', locale)),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _bankNameController,
+              decoration: InputDecoration(
+                labelText: AppStrings.t('bankAccounts', locale),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: _cardController,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: AppStrings.t('cardNumber', locale),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: _accountController,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: AppStrings.t('accountNumber', locale),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: _ibanController,
+              textCapitalization: TextCapitalization.characters,
+              decoration: InputDecoration(
+                labelText: AppStrings.t('iban', locale),
+                errorText: _ibanError,
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(AppStrings.t('cancel', locale)),
+        ),
+        FilledButton(
+          onPressed: () {
+            final iban = _ibanController.text.trim();
+            if (iban.isNotEmpty && !isValidIban(iban)) {
+              setState(() {
+                _ibanError = AppStrings.t('invalidIban', locale);
+              });
+              return;
+            }
+            Navigator.of(context).pop(
+              widget.account.copyWith(
+                bankName: _bankNameController.text.trim(),
+                cardNumber: _cardController.text.trim(),
+                accountNumber: _accountController.text.trim(),
+                iban: iban,
+              ),
+            );
+          },
+          child: Text(AppStrings.t('save', locale)),
+        ),
+      ],
     );
   }
 }

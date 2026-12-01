@@ -10,6 +10,8 @@ import 'features/dashboard/dashboard_page.dart';
 /// Bottom NavigationBar on narrow screens (width < 600), NavigationRail
 /// on wide screens. Three destinations: Dashboard, Accounting, Daftarche.
 /// Locale defaults to English with a language toggle in the AppBar.
+/// Pages stay mounted in an IndexedStack so switching tabs keeps each
+/// page's state; pushed pages use the fade transitions from AppTheme.
 class AppShell extends StatefulWidget {
   const AppShell({
     super.key,
@@ -74,6 +76,7 @@ class _AppShellState extends State<AppShell> {
   List<Widget> get _pages {
     return [
       DashboardPage(
+        key: const ValueKey('dashboard'),
         locale: _locale,
         onNavigate: (index) {
           setState(() {
@@ -81,8 +84,14 @@ class _AppShellState extends State<AppShell> {
           });
         },
       ),
-      AccountingPage(locale: _locale),
-      DaftarchePage(locale: _locale),
+      AccountingPage(
+        key: const ValueKey('accounting'),
+        locale: _locale,
+      ),
+      DaftarchePage(
+        key: const ValueKey('daftarche'),
+        locale: _locale,
+      ),
     ];
   }
 
@@ -105,15 +114,18 @@ class _AppShellState extends State<AppShell> {
     }
     final destinations = [
       NavigationDestination(
-        icon: const Icon(Icons.dashboard),
+        icon: const Icon(Icons.dashboard_outlined),
+        selectedIcon: const Icon(Icons.dashboard),
         label: AppStrings.t('dashboard', _locale),
       ),
       NavigationDestination(
-        icon: const Icon(Icons.account_balance),
+        icon: const Icon(Icons.account_balance_outlined),
+        selectedIcon: const Icon(Icons.account_balance),
         label: AppStrings.t('accounting', _locale),
       ),
       NavigationDestination(
-        icon: const Icon(Icons.book),
+        icon: const Icon(Icons.book_outlined),
+        selectedIcon: const Icon(Icons.book),
         label: AppStrings.t('daftarche', _locale),
       ),
     ];
@@ -131,6 +143,7 @@ class _AppShellState extends State<AppShell> {
         ),
       ],
     );
+    final body = IndexedStack(index: _index, children: _pages);
     final isWide = MediaQuery.of(context).size.width >= 600;
     if (isWide) {
       return Scaffold(
@@ -149,20 +162,21 @@ class _AppShellState extends State<AppShell> {
                   .map(
                     (d) => NavigationRailDestination(
                       icon: d.icon,
+                      selectedIcon: d.selectedIcon,
                       label: Text(d.label),
                     ),
                   )
                   .toList(),
             ),
             const VerticalDivider(width: 1),
-            Expanded(child: _pages[_index]),
+            Expanded(child: body),
           ],
         ),
       );
     }
     return Scaffold(
       appBar: appBar,
-      body: _pages[_index],
+      body: body,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (index) {

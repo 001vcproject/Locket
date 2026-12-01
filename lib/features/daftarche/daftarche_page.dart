@@ -1,7 +1,12 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
 import '../../core/storage/local_store.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_typography.dart';
+import '../../core/widgets/edit_sheet.dart';
+import '../../core/widgets/empty_state.dart';
 
 class DaftarcheEntry {
   DaftarcheEntry({
@@ -58,7 +63,8 @@ class DaftarcheEntry {
 /// Local CRUD for Daftarche entries (service, email/username, password,
 /// token, notes), stored as JSON in SharedPreferences under key
 /// 'daftarche_entries'. Passwords are masked by default with an eye
-/// toggle, and a search field filters by service or username.
+/// toggle, values can be copied, and a search field filters by service
+/// or username. Add and edit use a Material 3 bottom sheet.
 class DaftarchePage extends StatefulWidget {
   const DaftarchePage({super.key, required this.locale});
 
@@ -116,91 +122,28 @@ class _DaftarchePageState extends State<DaftarchePage> {
     }).toList();
   }
 
-  Future<void> _openEditDialog({DaftarcheEntry? existing, int? index}) async {
-    final locale = widget.locale;
-    final serviceController = TextEditingController(text: existing?.service ?? '');
-    final usernameController =
-        TextEditingController(text: existing?.username ?? '');
-    final passwordController =
-        TextEditingController(text: existing?.password ?? '');
-    final tokenController = TextEditingController(text: existing?.token ?? '');
-    final notesController = TextEditingController(text: existing?.notes ?? '');
-    final updated = await showDialog<DaftarcheEntry>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: Text(
-            existing == null
-                ? AppStrings.t('add', locale)
-                : AppStrings.t('edit', locale),
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: serviceController,
-                  decoration: InputDecoration(
-                    labelText: AppStrings.t('service', locale),
-                  ),
-                ),
-                TextField(
-                  controller: usernameController,
-                  decoration: InputDecoration(
-                    labelText: AppStrings.t('username', locale),
-                  ),
-                ),
-                TextField(
-                  controller: passwordController,
-                  obscureText: true,
-                  decoration: InputDecoration(
-                    labelText: AppStrings.t('password', locale),
-                  ),
-                ),
-                TextField(
-                  controller: tokenController,
-                  decoration: InputDecoration(
-                    labelText: AppStrings.t('token', locale),
-                  ),
-                ),
-                TextField(
-                  controller: notesController,
-                  maxLines: 3,
-                  decoration: InputDecoration(
-                    labelText: AppStrings.t('notes', locale),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(AppStrings.t('cancel', locale)),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.of(dialogContext).pop(
-                  DaftarcheEntry(
-                    service: serviceController.text.trim(),
-                    username: usernameController.text.trim(),
-                    password: passwordController.text,
-                    token: tokenController.text.trim(),
-                    notes: notesController.text.trim(),
-                  ),
-                );
-              },
-              child: Text(AppStrings.t('save', locale)),
-            ),
-          ],
-        );
-      },
+  void _copy(String value, String copyLabel) {
+    if (value.isEmpty) {
+      return;
+    }
+    Clipboard.setData(ClipboardData(text: value));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '${AppStrings.t('copied', widget.locale)}: $copyLabel',
+        ),
+      ),
     );
-    serviceController.dispose();
-    usernameController.dispose();
-    passwordController.dispose();
-    tokenController.dispose();
-    notesController.dispose();
+  }
+
+  Future<void> _openEditSheet({DaftarcheEntry? existing, int? index}) async {
+    final updated = await showEditSheet<DaftarcheEntry>(
+      context: context,
+      builder: (_) => _DaftarcheEditSheet(
+        existing: existing,
+        locale: widget.locale,
+      ),
+    );
     if (updated != null) {
       setState(() {
         if (index == null) {
@@ -214,27 +157,12 @@ class _DaftarchePageState extends State<DaftarchePage> {
   }
 
   Future<void> _confirmDelete(int index) async {
-    final locale = widget.locale;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showDeleteConfirm(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: Text(AppStrings.t('delete', locale)),
-          content: Text(_entries[index].service),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(AppStrings.t('cancel', locale)),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(AppStrings.t('delete', locale)),
-            ),
-          ],
-        );
-      },
+      locale: widget.locale,
+      itemName: _entries[index].service,
     );
-    if (confirmed == true) {
+    if (confirmed) {
       setState(() {
         _entries.removeAt(index);
         _revealed.remove(index);
@@ -243,20 +171,95 @@ class _DaftarchePageState extends State<DaftarchePage> {
     }
   }
 
+  Widget _valueRow({
+    required String value,
+    required String copyTooltip,
+    bool masked = false,
+    bool revealToggle = false,
+    required int entryIndex,
+    required bool revealed,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final display = masked && !revealed ? '•' * value.length : value;
+    return Row(
+      children: [
+        Expanded(
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(
+              display.isEmpty
+                  ? '··· ${AppStrings.t('notRegistered', widget.locale)}'
+                  : display,
+              style: AppTypography.bodyMedium.copyWith(
+                color: display.isEmpty
+                    ? scheme.onSurfaceVariant
+                    : scheme.onSurface,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
+        if (revealToggle)
+          IconButton(
+            icon: Icon(
+              revealed ? Icons.visibility_off : Icons.visibility,
+            ),
+            tooltip: revealed
+                ? AppStrings.t('hidePassword', widget.locale)
+                : AppStrings.t('showPassword', widget.locale),
+            onPressed: () {
+              setState(() {
+                if (revealed) {
+                  _revealed.remove(entryIndex);
+                } else {
+                  _revealed.add(entryIndex);
+                }
+              });
+            },
+          ),
+        IconButton(
+          icon: const Icon(Icons.copy),
+          tooltip: copyTooltip,
+          onPressed: () => _copy(value, copyTooltip),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final locale = widget.locale;
+    final scheme = Theme.of(context).colorScheme;
     final filtered = _filtered;
+    final searching = _query.trim().isNotEmpty;
     return Scaffold(
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.pagePadding,
+              AppSpacing.pagePadding,
+              AppSpacing.pagePadding,
+              AppSpacing.sm,
+            ),
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
-                labelText: AppStrings.t('search', locale),
+                hintText: AppStrings.t('searchEntries', locale),
                 prefixIcon: const Icon(Icons.search),
+                suffixIcon: searching
+                    ? IconButton(
+                        icon: const Icon(Icons.clear),
+                        tooltip: AppStrings.t('clearSearch', locale),
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() {
+                            _query = '';
+                          });
+                        },
+                      )
+                    : null,
               ),
               onChanged: (value) {
                 setState(() {
@@ -267,88 +270,154 @@ class _DaftarchePageState extends State<DaftarchePage> {
           ),
           Expanded(
             child: filtered.isEmpty
-                ? Center(child: Text(AppStrings.t('noEntries', locale)))
+                ? Center(
+                    child: searching
+                        ? EmptyState(
+                            icon: Icons.search_off,
+                            title: AppStrings.t('noResults', locale),
+                            actionLabel:
+                                AppStrings.t('clearSearch', locale),
+                            onAction: () {
+                              _searchController.clear();
+                              setState(() {
+                                _query = '';
+                              });
+                            },
+                          )
+                        : EmptyState(
+                            icon: Icons.book,
+                            title: AppStrings.t('noEntries', locale),
+                            actionLabel: AppStrings.t('addEntry', locale),
+                            onAction: () => _openEditSheet(),
+                          ),
+                  )
                 : ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.pagePadding,
+                      AppSpacing.sm,
+                      AppSpacing.pagePadding,
+                      AppSpacing.pagePadding,
+                    ),
                     itemCount: filtered.length,
                     itemBuilder: (context, filteredIndex) {
                       final entry = filtered[filteredIndex];
                       final index = _entries.indexOf(entry);
                       final revealed = _revealed.contains(index);
-                      return Card(
-                        margin: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 6,
+                      final initial = entry.service.isNotEmpty
+                          ? entry.service.characters.first
+                          : '?';
+                      return Padding(
+                        padding: const EdgeInsets.only(
+                          bottom: AppSpacing.cardGap,
                         ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      entry.service,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleMedium,
+                        child: Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(
+                              AppSpacing.cardPadding,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 20,
+                                      backgroundColor:
+                                          scheme.secondaryContainer,
+                                      child: Text(
+                                        initial,
+                                        style:
+                                            AppTypography.titleMedium.copyWith(
+                                          color:
+                                              scheme.onSecondaryContainer,
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                  IconButton(
-                                    icon: const Icon(Icons.edit),
-                                    tooltip: AppStrings.t('edit', locale),
-                                    onPressed: () => _openEditDialog(
-                                      existing: entry,
-                                      index: index,
+                                    const SizedBox(width: AppSpacing.md),
+                                    Expanded(
+                                      child: Text(
+                                        entry.service,
+                                        style: AppTypography.titleMedium,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                                     ),
-                                  ),
-                                  IconButton(
-                                    icon: const Icon(Icons.delete),
-                                    tooltip: AppStrings.t('delete', locale),
-                                    onPressed: () => _confirmDelete(index),
-                                  ),
-                                ],
-                              ),
-                              if (entry.username.isNotEmpty)
-                                Text(entry.username),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      revealed
-                                          ? entry.password
-                                          : '•' * entry.password.length,
+                                    IconButton(
+                                      icon: const Icon(Icons.edit),
+                                      tooltip:
+                                          AppStrings.t('edit', locale),
+                                      onPressed: () => _openEditSheet(
+                                        existing: entry,
+                                        index: index,
+                                      ),
                                     ),
-                                  ),
-                                  IconButton(
-                                    icon: Icon(
-                                      revealed
-                                          ? Icons.visibility_off
-                                          : Icons.visibility,
+                                    IconButton(
+                                      icon: const Icon(Icons.delete),
+                                      tooltip: AppStrings.t('delete', locale),
+                                      onPressed: () => _confirmDelete(index),
                                     ),
-                                    tooltip: revealed
-                                        ? AppStrings.t('hidePassword', locale)
-                                        : AppStrings.t('showPassword', locale),
-                                    onPressed: () {
-                                      setState(() {
-                                        if (revealed) {
-                                          _revealed.remove(index);
-                                        } else {
-                                          _revealed.add(index);
-                                        }
-                                      });
-                                    },
-                                  ),
-                                ],
-                              ),
-                              if (entry.token.isNotEmpty)
-                                Text(
-                                  '${AppStrings.t('token', locale)}: ${entry.token}',
+                                  ],
                                 ),
-                              if (entry.notes.isNotEmpty) Text(entry.notes),
-                            ],
+                                if (entry.username.isNotEmpty) ...[
+                                  const SizedBox(height: AppSpacing.sm),
+                                  _valueRow(
+                                    value: entry.username,
+                                    copyTooltip: AppStrings.t(
+                                      'copyUsername',
+                                      locale,
+                                    ),
+                                    entryIndex: index,
+                                    revealed: revealed,
+                                  ),
+                                ],
+                                const SizedBox(height: AppSpacing.xs),
+                                _valueRow(
+                                  value: entry.password,
+                                  copyTooltip: AppStrings.t(
+                                    'copyPassword',
+                                    locale,
+                                  ),
+                                  masked: true,
+                                  revealToggle: true,
+                                  entryIndex: index,
+                                  revealed: revealed,
+                                ),
+                                if (entry.token.isNotEmpty) ...[
+                                  const SizedBox(height: AppSpacing.xs),
+                                  Row(
+                                    children: [
+                                      Text(
+                                        '${AppStrings.t('token', locale)}: ',
+                                        style:
+                                            AppTypography.bodyMedium.copyWith(
+                                          color: scheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: _valueRow(
+                                          value: entry.token,
+                                          copyTooltip: AppStrings.t(
+                                            'copyToken',
+                                            locale,
+                                          ),
+                                          entryIndex: index,
+                                          revealed: revealed,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                                if (entry.notes.isNotEmpty) ...[
+                                  const SizedBox(height: AppSpacing.sm),
+                                  Text(
+                                    entry.notes,
+                                    style: AppTypography.bodySmall.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
                           ),
                         ),
                       );
@@ -358,10 +427,130 @@ class _DaftarchePageState extends State<DaftarchePage> {
         ],
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () => _openEditDialog(),
-        tooltip: AppStrings.t('add', locale),
+        onPressed: () => _openEditSheet(),
+        tooltip: AppStrings.t('addEntry', locale),
         child: const Icon(Icons.add),
       ),
+    );
+  }
+}
+
+/// The add/edit bottom sheet for one Daftarche entry. It owns its text
+/// controllers and disposes them when the sheet itself is disposed, so
+/// they are never used after disposal while the sheet pops away.
+class _DaftarcheEditSheet extends StatefulWidget {
+  const _DaftarcheEditSheet({required this.existing, required this.locale});
+
+  final DaftarcheEntry? existing;
+  final String locale;
+
+  @override
+  State<_DaftarcheEditSheet> createState() => _DaftarcheEditSheetState();
+}
+
+class _DaftarcheEditSheetState extends State<_DaftarcheEditSheet> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _serviceController =
+      TextEditingController(text: widget.existing?.service ?? '');
+  late final TextEditingController _usernameController =
+      TextEditingController(text: widget.existing?.username ?? '');
+  late final TextEditingController _passwordController =
+      TextEditingController(text: widget.existing?.password ?? '');
+  late final TextEditingController _tokenController =
+      TextEditingController(text: widget.existing?.token ?? '');
+  late final TextEditingController _notesController =
+      TextEditingController(text: widget.existing?.notes ?? '');
+  bool _obscurePassword = true;
+
+  @override
+  void dispose() {
+    _serviceController.dispose();
+    _usernameController.dispose();
+    _passwordController.dispose();
+    _tokenController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = widget.locale;
+    final existing = widget.existing;
+    return EditBottomSheet(
+      title: AppStrings.t(
+        existing == null ? 'newEntry' : 'editEntry',
+        locale,
+      ),
+      formKey: _formKey,
+      locale: locale,
+      onSave: () {
+        Navigator.of(context).pop(
+          DaftarcheEntry(
+            service: _serviceController.text.trim(),
+            username: _usernameController.text.trim(),
+            password: _passwordController.text,
+            token: _tokenController.text.trim(),
+            notes: _notesController.text.trim(),
+          ),
+        );
+      },
+      fields: [
+        TextFormField(
+          controller: _serviceController,
+          textInputAction: TextInputAction.next,
+          decoration: InputDecoration(
+            labelText: AppStrings.t('service', locale),
+          ),
+          validator: (value) {
+            if (value == null || value.trim().isEmpty) {
+              return AppStrings.t('requiredField', locale);
+            }
+            return null;
+          },
+        ),
+        TextFormField(
+          controller: _usernameController,
+          textInputAction: TextInputAction.next,
+          decoration: InputDecoration(
+            labelText: AppStrings.t('username', locale),
+          ),
+        ),
+        TextFormField(
+          controller: _passwordController,
+          obscureText: _obscurePassword,
+          textInputAction: TextInputAction.next,
+          decoration: InputDecoration(
+            labelText: AppStrings.t('password', locale),
+            suffixIcon: IconButton(
+              icon: Icon(
+                _obscurePassword ? Icons.visibility : Icons.visibility_off,
+              ),
+              tooltip: _obscurePassword
+                  ? AppStrings.t('showPassword', locale)
+                  : AppStrings.t('hidePassword', locale),
+              onPressed: () {
+                setState(() {
+                  _obscurePassword = !_obscurePassword;
+                });
+              },
+            ),
+          ),
+        ),
+        TextFormField(
+          controller: _tokenController,
+          textInputAction: TextInputAction.next,
+          decoration: InputDecoration(
+            labelText: AppStrings.t('token', locale),
+          ),
+        ),
+        TextFormField(
+          controller: _notesController,
+          maxLines: 3,
+          decoration: InputDecoration(
+            labelText: AppStrings.t('notes', locale),
+          ),
+        ),
+      ],
     );
   }
 }

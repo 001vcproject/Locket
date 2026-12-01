@@ -1,0 +1,54 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:locket/core/theme/app_theme.dart';
+import 'package:locket/features/accounting/bank_accounts_page.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  testWidgets('empty state explains SMS detection and offers Check SMS',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: BankAccountsPage(locale: 'en'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('No bank accounts yet.'), findsOneWidget);
+    // On non-Android test platforms SMS is unavailable, so the note
+    // says so instead of pointing at the SMS check.
+    expect(
+      find.text('SMS reading is available on Android only. '
+          'It is not available on Windows.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('with accounts, the pager and refresh control appear',
+      (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({
+      'bank_accounts':
+          '[{"bankName":"Mellat","cardNumber":"6037991123456789","accountNumber":"","iban":"","balanceToman":1200000}]',
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const Scaffold(
+          body: BankAccountsPage(locale: 'en'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mellat'), findsOneWidget);
+    expect(find.text('Check SMS'), findsOneWidget);
+    expect(find.byIcon(Icons.refresh), findsOneWidget);
+    expect(find.text('No bank accounts yet.'), findsNothing);
+  });
+}

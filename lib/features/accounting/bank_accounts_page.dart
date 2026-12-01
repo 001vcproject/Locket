@@ -1,6 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
+import '../../core/utils/format.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_typography.dart';
+import '../../core/widgets/empty_state.dart';
 import '../sms/sms_models.dart';
 import '../sms/sms_parser.dart';
 import '../sms/sms_service.dart';
@@ -18,7 +22,8 @@ import 'ledger_store.dart';
 /// granted, the inbox is re-scanned so SMS received while the app was
 /// closed are picked up — this re-scan is the reliable path. Incoming
 /// SMS listening is also started (best-effort) for monitored senders
-/// only; each new SMS is processed through the ledger.
+/// only; each new SMS is processed through the ledger. Pulling down
+/// re-scans the inbox again.
 class BankAccountsPage extends StatefulWidget {
   const BankAccountsPage({super.key, required this.locale});
 
@@ -34,6 +39,9 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
   List<BankAccount> _accounts = [];
   int _pageIndex = 0;
   bool _listeningStarted = false;
+  bool _loading = true;
+  bool _scanning = false;
+  bool _permissionGranted = false;
 
   @override
   void initState() {
@@ -56,7 +64,41 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
     if (mounted) {
       setState(() {
         _accounts = refreshed;
+        _loading = false;
       });
+    }
+  }
+
+  /// Pull-to-refresh: re-scans the inbox and reloads the accounts.
+  Future<void> _refresh() async {
+    if (_scanning) {
+      return;
+    }
+    setState(() {
+      _scanning = true;
+    });
+    try {
+      await _rescanAndListen();
+      final refreshed = await _ledger.loadAccounts();
+      if (mounted) {
+        setState(() {
+          _accounts = refreshed;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppStrings.t('scanFailed', widget.locale)),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _scanning = false;
+        });
+      }
     }
   }
 
@@ -66,7 +108,13 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
     if (!_sms.supportsSms) {
       return;
     }
-    if (!await _sms.isPermissionGranted) {
+    final granted = await _sms.isPermissionGranted;
+    if (mounted) {
+      setState(() {
+        _permissionGranted = granted;
+      });
+    }
+    if (!granted) {
       return;
     }
     if (!_listeningStarted) {
@@ -168,95 +216,169 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
     );
   }
 
+  Widget _pagerDots() {
+    final scheme = Theme.of(context).colorScheme;
+    final locale = widget.locale;
+    final pageLabel = locale == 'fa'
+        ? '${toPersianDigits((_pageIndex + 1).toString())}'
+            ' / ${toPersianDigits(_accounts.length.toString())}'
+        : '${_pageIndex + 1} / ${_accounts.length}';
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        ...List.generate(_accounts.length, (index) {
+          final active = index == _pageIndex;
+          return AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: active ? 24 : 8,
+            height: 8,
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadii.full),
+              color: active ? scheme.primary : scheme.outline,
+            ),
+          );
+        }),
+        const SizedBox(width: AppSpacing.md),
+        Text(
+          pageLabel,
+          style: AppTypography.labelMedium.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final locale = widget.locale;
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
     if (_accounts.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+      return RefreshIndicator(
+        onRefresh: _refresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            const Icon(Icons.account_balance, size: 48),
-            const SizedBox(height: 16),
-            Text(
-              AppStrings.t('noBankAccounts', locale),
-              style: Theme.of(context).textTheme.titleMedium,
-              textAlign: TextAlign.center,
+            const SizedBox(height: AppSpacing.xxxl),
+            EmptyState(
+              icon: Icons.account_balance,
+              title: AppStrings.t('noBankAccounts', locale),
+              message: _sms.supportsSms
+                  ? AppStrings.t('bankAccountsSmsNote', locale)
+                  : AppStrings.t('smsNotAvailable', locale),
+              actionLabel: _sms.supportsSms
+                  ? AppStrings.t('checkSms', locale)
+                  : null,
+              onAction: _sms.supportsSms ? _openDetectedSenders : null,
             ),
-            const SizedBox(height: 8),
-            Text(
-              AppStrings.t('bankAccountsSmsNote', locale),
-              style: Theme.of(context).textTheme.bodyMedium,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 16),
-            _checkSmsButton(),
           ],
         ),
       );
     }
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(AppSpacing.pagePadding),
+        children: [
+          Row(
             children: [
               _checkSmsButton(),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  AppStrings.t('smsRescanNote', locale),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+              const SizedBox(width: AppSpacing.sm),
+              IconButton(
+                icon: _scanning
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.refresh),
+                tooltip: AppStrings.t('refresh', locale),
+                onPressed: _scanning ? null : _refresh,
               ),
             ],
           ),
-        ),
-        Expanded(
-          child: PageView.builder(
-            reverse: true,
-            itemCount: _accounts.length,
-            onPageChanged: (index) {
-              setState(() {
-                _pageIndex = index;
-              });
-            },
-            itemBuilder: (context, index) {
-              return Padding(
-                padding: const EdgeInsets.all(16),
-                child: BankAccountCard(
-                  account: _accounts[index],
-                  locale: locale,
-                  onChanged: (updated) => _updateAccount(index, updated),
-                  onViewHistory: () => _openHistory(_accounts[index]),
+          if (_scanning) ...[
+            const SizedBox(height: AppSpacing.md),
+            const LinearProgressIndicator(),
+          ],
+          if (_sms.supportsSms && !_permissionGranted) ...[
+            const SizedBox(height: AppSpacing.md),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.cardPadding),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.sms_failed,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Text(
+                        AppStrings.t('smsPermissionNeeded', locale),
+                        style: AppTypography.bodyMedium,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    TextButton(
+                      onPressed: _openDetectedSenders,
+                      child: Text(
+                        AppStrings.t('grantPermission', locale),
+                      ),
+                    ),
+                  ],
                 ),
-              );
-            },
-          ),
-        ),
-        if (_accounts.length > 1)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(_accounts.length, (index) {
-                return Container(
-                  width: 8,
-                  height: 8,
-                  margin: const EdgeInsets.symmetric(horizontal: 4),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: index == _pageIndex
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.outline,
+              ),
+            ),
+          ],
+          if (!_sms.supportsSms) ...[
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              AppStrings.t('smsUnavailableNote', locale),
+              style: AppTypography.caption.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.md),
+          SizedBox(
+            height: 420,
+            child: PageView.builder(
+              reverse: true,
+              itemCount: _accounts.length,
+              onPageChanged: (index) {
+                setState(() {
+                  _pageIndex = index;
+                });
+              },
+              itemBuilder: (context, index) {
+                return SingleChildScrollView(
+                  child: BankAccountCard(
+                    account: _accounts[index],
+                    locale: locale,
+                    onChanged: (updated) => _updateAccount(index, updated),
+                    onViewHistory: () => _openHistory(_accounts[index]),
                   ),
                 );
-              }),
+              },
             ),
           ),
-      ],
+          const SizedBox(height: AppSpacing.lg),
+          if (_accounts.length > 1) _pagerDots(),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            AppStrings.t('smsRescanNote', locale),
+            style: AppTypography.caption.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
     );
   }
 }

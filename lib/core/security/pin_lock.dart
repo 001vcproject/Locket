@@ -5,6 +5,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_strings.dart';
+import '../theme/app_spacing.dart';
+import '../theme/app_typography.dart';
 
 /// Stores a SHA-256 hash of a 4-6 digit PIN in secure storage.
 class PinLock {
@@ -69,6 +71,9 @@ class PinLock {
 /// PIN unlock is the only lock in v0.1.0.
 
 /// Full-screen PIN entry shown before the app shell when a PIN is set.
+/// A numeric keypad, PIN dots, and a clear error state for a wrong PIN.
+/// The PIN is submitted when it reaches 6 digits, or with the Unlock
+/// button for a 4 or 5 digit PIN.
 class LockScreen extends StatefulWidget {
   const LockScreen({
     super.key,
@@ -84,18 +89,42 @@ class LockScreen extends StatefulWidget {
 }
 
 class _LockScreenState extends State<LockScreen> {
-  final TextEditingController _pinController = TextEditingController();
   final PinLock _pinLock = PinLock();
+  String _pin = '';
   String? _error;
+  bool _verifying = false;
 
-  @override
-  void dispose() {
-    _pinController.dispose();
-    super.dispose();
+  void _addDigit(String digit) {
+    if (_verifying || _pin.length >= 6) {
+      return;
+    }
+    setState(() {
+      _pin += digit;
+      _error = null;
+    });
+    if (_pin.length == 6) {
+      _unlock();
+    }
+  }
+
+  void _backspace() {
+    if (_pin.isEmpty || _verifying) {
+      return;
+    }
+    setState(() {
+      _pin = _pin.substring(0, _pin.length - 1);
+      _error = null;
+    });
   }
 
   Future<void> _unlock() async {
-    final ok = await _pinLock.verifyPin(_pinController.text.trim());
+    if (_pin.length < 4 || _verifying) {
+      return;
+    }
+    setState(() {
+      _verifying = true;
+    });
+    final ok = await _pinLock.verifyPin(_pin);
     if (!mounted) {
       return;
     }
@@ -104,45 +133,181 @@ class _LockScreenState extends State<LockScreen> {
     } else {
       setState(() {
         _error = AppStrings.t('wrongPin', widget.locale);
+        _pin = '';
+        _verifying = false;
       });
     }
+  }
+
+  Widget _pinDots() {
+    final scheme = Theme.of(context).colorScheme;
+    final hasError = _error != null;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: List.generate(6, (index) {
+        final filled = index < _pin.length;
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          width: 16,
+          height: 16,
+          margin: const EdgeInsets.symmetric(horizontal: 6),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: hasError
+                ? scheme.error
+                : filled
+                    ? scheme.primary
+                    : scheme.surfaceContainerHighest,
+            border: Border.all(
+              color: hasError ? scheme.error : scheme.outline,
+              width: 1,
+            ),
+          ),
+        );
+      }),
+    );
+  }
+
+  Widget _keyButton(String label, {VoidCallback? onPressed}) {
+    return SizedBox(
+      width: 72,
+      height: 72,
+      child: FilledButton.tonal(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          shape: const CircleBorder(),
+          padding: EdgeInsets.zero,
+          textStyle: AppTypography.titleLarge,
+        ),
+        child: Text(label),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final locale = widget.locale;
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(AppStrings.t('appTitle', locale)),
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                AppStrings.t('enterPin', locale),
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _pinController,
-                obscureText: true,
-                keyboardType: TextInputType.number,
-                maxLength: 6,
-                decoration: InputDecoration(
-                  labelText: AppStrings.t('enterPin', locale),
-                  errorText: _error,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.xxl),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircleAvatar(
+                  radius: 36,
+                  backgroundColor: scheme.primaryContainer,
+                  child: Icon(
+                    Icons.lock,
+                    size: 36,
+                    color: scheme.onPrimaryContainer,
+                  ),
                 ),
-                onSubmitted: (_) => _unlock(),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: _unlock,
-                child: Text(AppStrings.t('unlock', locale)),
-              ),
-            ],
+                const SizedBox(height: AppSpacing.lg),
+                Text(
+                  AppStrings.t('appTitle', locale),
+                  style: AppTypography.pageTitle,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  AppStrings.t('enterPin', locale),
+                  style: AppTypography.sectionTitle,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  AppStrings.t('pinHint', locale),
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: AppSpacing.xxl),
+                _pinDots(),
+                const SizedBox(height: AppSpacing.sm),
+                SizedBox(
+                  height: 24,
+                  child: _error == null
+                      ? null
+                      : Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.error_outline,
+                              size: 18,
+                              color: scheme.error,
+                            ),
+                            const SizedBox(width: AppSpacing.xs),
+                            Flexible(
+                              child: Text(
+                                _error!,
+                                style: AppTypography.bodyMedium.copyWith(
+                                  color: scheme.error,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                for (final row in [
+                  ['1', '2', '3'],
+                  ['4', '5', '6'],
+                  ['7', '8', '9'],
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (var i = 0; i < row.length; i++) ...[
+                          if (i > 0)
+                            const SizedBox(width: AppSpacing.lg),
+                          _keyButton(
+                            row[i],
+                            onPressed: () => _addDigit(row[i]),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const SizedBox(width: 72),
+                    const SizedBox(width: AppSpacing.lg),
+                    _keyButton('0', onPressed: () => _addDigit('0')),
+                    const SizedBox(width: AppSpacing.lg),
+                    SizedBox(
+                      width: 72,
+                      height: 72,
+                      child: IconButton(
+                        onPressed: _backspace,
+                        tooltip: AppStrings.t('backspace', locale),
+                        icon: const Icon(Icons.backspace_outlined),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xxl),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed:
+                        _pin.length >= 4 && !_verifying ? _unlock : null,
+                    child: _verifying
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(AppStrings.t('unlock', locale)),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -237,15 +402,24 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
   @override
   Widget build(BuildContext context) {
     final locale = widget.locale;
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
         title: Text(AppStrings.t('setPin', locale)),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.xxl),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (_hasPin)
+            Text(
+              AppStrings.t('pinHint', locale),
+              style: AppTypography.bodyMedium.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xxl),
+            if (_hasPin) ...[
               TextField(
                 controller: _currentController,
                 obscureText: true,
@@ -255,6 +429,8 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                   labelText: AppStrings.t('currentPin', locale),
                 ),
               ),
+              const SizedBox(height: AppSpacing.md),
+            ],
             TextField(
               controller: _pinController,
               obscureText: true,
@@ -264,7 +440,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                 labelText: AppStrings.t('enterPin', locale),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.md),
             TextField(
               controller: _confirmController,
               obscureText: true,
@@ -275,7 +451,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                 errorText: _error,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.xxl),
             FilledButton(
               onPressed: _save,
               child: Text(AppStrings.t('save', locale)),

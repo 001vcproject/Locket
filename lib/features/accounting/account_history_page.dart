@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_typography.dart';
 import '../../core/utils/format.dart';
+import '../../core/widgets/empty_state.dart';
 import 'bank_account_card.dart';
 import 'ledger_store.dart';
 
@@ -69,30 +72,51 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
       ),
       body: _documents.isEmpty
           ? Center(
-              child: Text(AppStrings.t('noHistory', locale)),
+              child: EmptyState(
+                icon: Icons.receipt_long,
+                title: AppStrings.t('noHistory', locale),
+              ),
             )
           : ListView.builder(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpacing.pagePadding),
               itemCount: _documents.length,
               itemBuilder: (context, index) {
                 final doc = _documents[index];
-                return Card(
-                  child: ListTile(
-                    title: Text(_kindLabel(doc.kind)),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(_formatDate(doc.createdAtMillis)),
-                        if (doc.statedBalanceToman != null)
-                          Text(
-                            '${AppStrings.t('statedBalance', locale)}: '
-                            '${formatToman(doc.statedBalanceToman!)}',
-                          ),
-                      ],
-                    ),
-                    trailing: Text(
-                      formatToman(doc.amountToman),
-                      style: Theme.of(context).textTheme.titleMedium,
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.cardGap),
+                  child: Card(
+                    child: ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: Theme.of(context)
+                            .colorScheme
+                            .secondaryContainer,
+                        child: Icon(
+                          doc.kind == 'opening'
+                              ? Icons.flag
+                              : doc.kind == 'adjustment'
+                                  ? Icons.tune
+                                  : Icons.receipt,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSecondaryContainer,
+                        ),
+                      ),
+                      title: Text(_kindLabel(doc.kind)),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(_formatDate(doc.createdAtMillis)),
+                          if (doc.statedBalanceToman != null)
+                            Text(
+                              '${AppStrings.t('statedBalance', locale)}: '
+                              '${formatToman(doc.statedBalanceToman!)}',
+                            ),
+                        ],
+                      ),
+                      trailing: Text(
+                        formatToman(doc.amountToman),
+                        style: AppTypography.numberText,
+                      ),
                     ),
                   ),
                 );
