@@ -282,6 +282,8 @@ class AppStrings {
       'copyCode': 'Copy code',
       'cameraPermissionDenied':
           'Camera permission was denied. Locket cannot scan QR codes without it.',
+      'cameraStartFailed':
+          'The camera could not be started. Please try again, or enter the secret by hand.',
     },
     'fa': {
       'appTitle': 'لاکت',
@@ -558,6 +560,8 @@ class AppStrings {
       'copyCode': 'کپی کد',
       'cameraPermissionDenied':
           'دسترسی به دوربین رد شد؛ بدون آن لاکت نمی‌تواند کد QR را اسکن کند.',
+      'cameraStartFailed':
+          'دوربین باز نشد؛ دوباره تلاش کنید یا کلید را به‌صورت دستی وارد کنید.',
     },
   };
 

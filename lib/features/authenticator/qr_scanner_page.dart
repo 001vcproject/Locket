@@ -7,7 +7,7 @@ import '../../core/theme/app_typography.dart';
 import 'totp.dart';
 
 /// Full-screen QR code scanner for the Authenticator add flow
-/// (R-059).
+/// (R-059, R-069).
 ///
 /// Android only: the caller shows the Scan button only on Android,
 /// because mobile_scanner ships no Windows implementation — on
@@ -20,10 +20,27 @@ import 'totp.dart';
 /// before this page opens. When a code is detected its text is parsed
 /// as an otpauth:// URI; a valid URI pops the page with the parsed
 /// account, anything else shows a short message and keeps scanning.
+///
+/// First-scan crash (R-069): on the owner's phone the first scan
+/// crashed the app while the second one worked. The camera used to
+/// start the moment this page was built — while the route transition
+/// was still running and right after the permission dialog had been
+/// dismissed — and on some phones that first start crashes. The
+/// scanner is therefore only created once the page is fully shown
+/// (after [startDelay] past the first frame), and a camera that
+/// fails to start shows a retry screen instead of crashing the app.
 class QrScannerPage extends StatefulWidget {
-  const QrScannerPage({super.key, required this.locale});
+  const QrScannerPage({
+    super.key,
+    required this.locale,
+    this.startDelay = const Duration(milliseconds: 350),
+  });
 
   final String locale;
+
+  /// Delay after the first frame before the camera is started, so
+  /// the route transition has settled. Tests pass Duration.zero.
+  final Duration startDelay;
 
   @override
   State<QrScannerPage> createState() => _QrScannerPageState();
@@ -32,7 +49,32 @@ class QrScannerPage extends StatefulWidget {
 class _QrScannerPageState extends State<QrScannerPage> {
   bool _handled = false;
   bool _notSupported = false;
+
+  /// True once the page is fully shown and the scanner may start.
+  bool _ready = false;
+
+  /// Bumped to rebuild the scanner and retry a failed camera start.
+  int _scannerKey = 0;
+
   String? _notice;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _armScanner();
+    });
+  }
+
+  Future<void> _armScanner() async {
+    await Future<void>.delayed(widget.startDelay);
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _ready = true;
+    });
+  }
 
   void _onDetect(BarcodeCapture capture) {
     if (_handled) {
@@ -68,6 +110,54 @@ class _QrScannerPageState extends State<QrScannerPage> {
         _notSupported = true;
       });
     }
+  }
+
+  /// A camera that fails to start shows a retry screen instead of
+  /// crashing the app. Retry rebuilds the scanner with a fresh
+  /// controller, which starts the camera again now that the page is
+  /// fully shown; "Enter manually" goes back to the add form.
+  Widget _onCameraError(BuildContext context, MobileScannerException error) {
+    final scheme = Theme.of(context).colorScheme;
+    return ColoredBox(
+      color: Colors.black,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.xxl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.videocam_off_outlined,
+                size: 40,
+                color: scheme.onSurface,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Text(
+                AppStrings.t('cameraStartFailed', widget.locale),
+                style: AppTypography.bodyLarge.copyWith(
+                  color: scheme.onSurface,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: AppSpacing.xxl),
+              FilledButton(
+                onPressed: () {
+                  setState(() {
+                    _scannerKey++;
+                  });
+                },
+                child: Text(AppStrings.t('tryAgain', widget.locale)),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              OutlinedButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(AppStrings.t('enterManually', widget.locale)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -106,41 +196,66 @@ class _QrScannerPageState extends State<QrScannerPage> {
                 ),
               ),
             )
-          : Stack(
-              fit: StackFit.expand,
-              children: [
-                MobileScanner(
-                  onDetect: _onDetect,
-                  onDetectError: _onDetectError,
-                ),
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xxl),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.lg,
-                        vertical: AppSpacing.md,
-                      ),
-                      decoration: BoxDecoration(
-                        color: scheme.surfaceContainerHighest.withValues(
-                          alpha: 0.92,
+          : !_ready
+              // The camera has not started yet: show a loading
+              // placeholder while the route transition settles (R-069).
+              ? ColoredBox(
+                  color: Colors.black,
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const CircularProgressIndicator(),
+                        const SizedBox(height: AppSpacing.lg),
+                        Text(
+                          AppStrings.t('scanQrHint', widget.locale),
+                          style: AppTypography.bodyMedium.copyWith(
+                            color: Colors.white,
+                          ),
+                          textAlign: TextAlign.center,
                         ),
-                        borderRadius: BorderRadius.circular(AppRadii.large),
-                      ),
-                      child: Text(
-                        _notice ??
-                            AppStrings.t('scanQrHint', widget.locale),
-                        style: AppTypography.bodyMedium.copyWith(
-                          color: scheme.onSurface,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
+                      ],
                     ),
                   ),
+                )
+              : Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    MobileScanner(
+                      key: ValueKey<int>(_scannerKey),
+                      onDetect: _onDetect,
+                      onDetectError: _onDetectError,
+                      errorBuilder: _onCameraError,
+                    ),
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.xxl),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.lg,
+                            vertical: AppSpacing.md,
+                          ),
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerHighest.withValues(
+                              alpha: 0.92,
+                            ),
+                            borderRadius:
+                                BorderRadius.circular(AppRadii.large),
+                          ),
+                          child: Text(
+                            _notice ??
+                                AppStrings.t('scanQrHint', widget.locale),
+                            style: AppTypography.bodyMedium.copyWith(
+                              color: scheme.onSurface,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
     );
   }
 }
