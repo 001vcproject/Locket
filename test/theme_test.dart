@@ -6,11 +6,17 @@ import 'package:material_ui/material_ui.dart';
 
 void main() {
   group('AppTheme', () {
-    test('uses the deep teal seed colour in both themes', () {
-      expect(AppTheme.seedColor, const Color(0xFF006A5D));
+    test('uses the owner\'s two brand colours in both themes (R-067)', () {
+      expect(AppTheme.charcoal, const Color(0xFF343A40));
+      expect(AppTheme.cream, const Color(0xFFFEFBED));
       expect(AppTheme.lightTheme.colorScheme.brightness, Brightness.light);
       expect(AppTheme.darkTheme.colorScheme.brightness, Brightness.dark);
-      // The seed drives the primary colour in both themes.
+      // Light: charcoal primary on cream; dark: cream primary on
+      // charcoal. The two themes are inverses of each other.
+      expect(AppTheme.lightTheme.colorScheme.primary, AppTheme.charcoal);
+      expect(AppTheme.lightTheme.colorScheme.surface, AppTheme.cream);
+      expect(AppTheme.darkTheme.colorScheme.primary, AppTheme.cream);
+      expect(AppTheme.darkTheme.colorScheme.surface, AppTheme.charcoal);
       expect(
         AppTheme.lightTheme.colorScheme.primary,
         isNot(AppTheme.darkTheme.colorScheme.primary),

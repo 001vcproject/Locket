@@ -2,7 +2,7 @@
 
 This is the plan for the future: what gets built, and in what order. `STATUS.md` looks at the present and `REQUIREMENTS.md` records what I asked for, while this file looks ahead. Every item here should trace back to a requirement. It's written in English only.
 
-Last updated: 2026-12-02 (R-060 to R-065 implemented on main: Persian bank card, theme switch, wider SMS detection, global number rule, daily rates card — not released, no version change)
+Last updated: 2026-12-02 (R-066 and R-067 implemented on main: app icon from the owner's L logo, charcoal/cream theme — not released, no version change)
 
 ---
 
@@ -90,7 +90,8 @@ Goal: Add new features, one at a time, without changing what already works.
 - [x] Show Persian digits and the Persian bank name on bank cards in Persian mode, with Latin copy (R-060, D-038); add a theme switch in More → Settings, persisted across restarts (R-061); widen SMS bank detection from the owner's samples — Blu, Mellat 300033, خرید/نشست parsing, OTP precedence, two parser bugs fixed (R-062, D-039)
 - [x] Bank card without masking: full numbers, tap-to-copy as Latin, CVV2 in secure storage, expiry editable, bank name not editable (R-063, D-040); audit the global number rule across the app and fix the two gaps found (R-064, D-040)
 - [x] Daily rates card on the Dashboard from the TGJU site's own JSON endpoint, with a device-local cache and offline states (R-065, D-041); the endpoint was verified live from this machine, not from the app on a real device
-- [ ] Owner review of R-060 to R-065 on the next release he asks for (R-049: no version bump without approval)
+- [x] App icon from the owner's L logo (R-066, D-042): Android launcher icons at all densities, adaptive icon with the L mark in the safe zone, Windows multi-size ICO, generated locally with cairosvg + Pillow; charcoal/cream theme (R-067, D-043): explicit light (#FEFBED) / dark (#343A40) schemes replacing the deep teal seed, rates card re-coloured to the theme primary, theme switch still works and persists; 560 tests pass locally, `flutter analyze` clean; the new icon and theme only take effect in the next release build and are not verified on a real phone or Windows yet
+- [ ] Owner review of R-060 to R-067 on the next release he asks for (R-049: no version bump without approval)
 - [ ] Add a new feature as a separate module, when the owner asks for it (R-003)
 - [ ] Update `REQUIREMENTS.md`, `STATUS.md`, and `DECISIONS.md` after each feature (R-003)
 

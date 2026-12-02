@@ -7,9 +7,13 @@ import '../../core/utils/format.dart';
 import '../rates/daily_rates.dart';
 
 /// Daily market rates card for the Dashboard (R-065), modeled on the
-/// owner's screenshot: a deep-green card with the title, a refresh
-/// button, the last-update time, and one row per rate — label on one
-/// side, price on the other.
+/// owner's screenshot: a card with the title, a refresh button, the
+/// last-update time, and one row per rate — label on one side, price
+/// on the other.
+///
+/// The card uses the theme primary colour (R-067): charcoal with cream
+/// text in light mode, cream with charcoal text in dark mode. It is
+/// never green: the owner's two brand colours are the only palette.
 ///
 /// Behaviour: the card fetches once when it first appears (once per
 /// app open: the Dashboard stays mounted while the app runs) and again
@@ -46,10 +50,11 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
   bool _loading = true;
   bool _failed = false;
 
-  /// Deep green of the owner's screenshot card. A fixed brand colour
-  /// on purpose: the card looks the same in light and dark mode.
-  static const Color _cardGreen = Color(0xFF14532D);
-  static const Color _onGreen = Colors.white;
+  /// Card colours come from the theme (R-067): primary for the card
+  /// background, onPrimary for everything on it, so the card flips
+  /// with the theme instead of staying one fixed colour.
+  Color get _cardColor => Theme.of(context).colorScheme.primary;
+  Color get _onCard => Theme.of(context).colorScheme.onPrimary;
 
   @override
   void initState() {
@@ -126,7 +131,7 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
           Expanded(
             child: Text(
               label,
-              style: AppTypography.bodyMedium.copyWith(color: _onGreen),
+              style: AppTypography.bodyMedium.copyWith(color: _onCard),
             ),
           ),
           const SizedBox(width: AppSpacing.md),
@@ -135,7 +140,7 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
             child: Text(
               value,
               style: AppTypography.numberText.copyWith(
-                color: _onGreen,
+                color: _onCard,
                 fontWeight: FontWeight.w700,
               ),
               textAlign: TextAlign.end,
@@ -154,7 +159,7 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.xl),
       decoration: BoxDecoration(
-        color: _cardGreen,
+        color: _cardColor,
         borderRadius: BorderRadius.circular(AppRadii.extraLarge),
       ),
       child: Column(
@@ -166,7 +171,7 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
                 child: Text(
                   AppStrings.t('dailyRates', locale),
                   style: AppTypography.titleMedium.copyWith(
-                    color: _onGreen,
+                    color: _onCard,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -178,22 +183,22 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
                     _timeOfDay(rates.fetchedAtMillis),
                   ),
                   style: AppTypography.caption.copyWith(
-                    color: _onGreen.withValues(alpha: 0.85),
+                    color: _onCard.withValues(alpha: 0.85),
                   ),
                 ),
               const SizedBox(width: AppSpacing.sm),
               if (_loading)
-                const SizedBox(
+                SizedBox(
                   width: 20,
                   height: 20,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: _onGreen,
+                    color: _onCard,
                   ),
                 )
               else
                 IconButton(
-                  icon: const Icon(Icons.refresh, color: _onGreen),
+                  icon: Icon(Icons.refresh, color: _onCard),
                   tooltip: AppStrings.t('refresh', locale),
                   onPressed: _refresh,
                 ),
@@ -203,16 +208,16 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
             const SizedBox(height: AppSpacing.xs),
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.warning_amber_outlined,
                   size: 16,
-                  color: _onGreen,
+                  color: _onCard,
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 Text(
                   AppStrings.t('ratesUpdateFailed', locale),
                   style: AppTypography.caption.copyWith(
-                    color: _onGreen.withValues(alpha: 0.85),
+                    color: _onCard.withValues(alpha: 0.85),
                   ),
                 ),
               ],
@@ -241,31 +246,31 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
               '\$${formatDecimal(rates.solanaUsd, locale)}',
             ),
           ] else if (_loading) ...[
-            const SizedBox(
+            SizedBox(
               height: 24,
               width: 24,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: _onGreen,
+                color: _onCard,
               ),
             ),
           ] else ...[
             Text(
               AppStrings.t('ratesEmpty', locale),
-              style: AppTypography.bodyMedium.copyWith(color: _onGreen),
+              style: AppTypography.bodyMedium.copyWith(color: _onCard),
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
               AppStrings.t('ratesUnavailable', locale),
               style: AppTypography.caption.copyWith(
-                color: _onGreen.withValues(alpha: 0.85),
+                color: _onCard.withValues(alpha: 0.85),
               ),
             ),
             const SizedBox(height: AppSpacing.md),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: _onGreen,
-                foregroundColor: _cardGreen,
+                backgroundColor: _onCard,
+                foregroundColor: _cardColor,
               ),
               onPressed: _loading ? null : _refresh,
               child: Text(AppStrings.t('tryAgain', locale)),

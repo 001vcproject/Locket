@@ -3,29 +3,103 @@ import 'package:material_ui/material_ui.dart';
 import 'app_spacing.dart';
 import 'app_typography.dart';
 
-/// Light and dark themes for the app (Material 3, deep teal seed,
-/// D-021). Colours, shapes and component styles are all defined here:
-/// screens use Theme.of(context) and never hard-code colours, radii or
-/// elevations of their own (R-050, R-052).
+/// Light and dark themes for the app (Material 3, owner's two brand
+/// colours, R-067). Colours, shapes and component styles are all defined
+/// here: screens use Theme.of(context) and never hard-code colours, radii
+/// or elevations of their own (R-050, R-052).
 ///
 /// The theme builds a layered surface system: the scaffold sits on
 /// [surface], cards and banners use the container tones with a hairline
-/// outline, and interactive elements use the seed-derived roles. Both
-/// themes come from the same seed so light and dark feel like one
-/// product.
+/// outline, and interactive elements use the brand-derived roles. The
+/// schemes are built explicitly (not from a seed): a near-black seed
+/// would produce muddy, low-contrast roles. Light surfaces are cream
+/// tints around [cream], dark surfaces are charcoal tints around
+/// [charcoal], so light and dark feel like one product.
 class AppTheme {
-  /// Deep teal seed colour (D-021): calm, money-related, and readable
-  /// in both light and dark themes.
-  static const Color seedColor = Color(0xFF006A5D);
+  /// Dark charcoal brand colour (R-067): primary in light, surface in
+  /// dark.
+  static const Color charcoal = Color(0xFF343A40);
+
+  /// Warm off-white cream brand colour (R-067): surface in light,
+  /// primary in dark.
+  static const Color cream = Color(0xFFFEFBED);
 
   static final ThemeData lightTheme = _buildTheme(Brightness.light);
   static final ThemeData darkTheme = _buildTheme(Brightness.dark);
 
-  static ThemeData _buildTheme(Brightness brightness) {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: seedColor,
-      brightness: brightness,
+  static ColorScheme _lightScheme() {
+    return const ColorScheme(
+      brightness: Brightness.light,
+      primary: Color(0xFF343A40),
+      onPrimary: Color(0xFFFEFBED),
+      primaryContainer: Color(0xFFDCD7C6),
+      onPrimaryContainer: Color(0xFF343A40),
+      secondary: Color(0xFF5F656C),
+      onSecondary: Color(0xFFFEFBED),
+      secondaryContainer: Color(0xFFE8E2CF),
+      onSecondaryContainer: Color(0xFF343A40),
+      tertiary: Color(0xFF6E747A),
+      onTertiary: Color(0xFFFEFBED),
+      tertiaryContainer: Color(0xFFE3DECB),
+      onTertiaryContainer: Color(0xFF343A40),
+      error: Color(0xFFB3261E),
+      onError: Color(0xFFFFFFFF),
+      surface: Color(0xFFFEFBED),
+      onSurface: Color(0xFF343A40),
+      onSurfaceVariant: Color(0xFF555B62),
+      surfaceContainerLowest: Color(0xFFFFFFFF),
+      surfaceContainerLow: Color(0xFFFDF9EA),
+      surfaceContainer: Color(0xFFF7F1DC),
+      surfaceContainerHigh: Color(0xFFEFE7CC),
+      surfaceContainerHighest: Color(0xFFE6DDBE),
+      outline: Color(0xFF757B81),
+      outlineVariant: Color(0xFFD5CFBB),
+      inverseSurface: Color(0xFF343A40),
+      onInverseSurface: Color(0xFFFEFBED),
+      surfaceTint: Color(0xFF343A40),
+      shadow: Color(0xFF000000),
+      scrim: Color(0xFF000000),
     );
+  }
+
+  static ColorScheme _darkScheme() {
+    return const ColorScheme(
+      brightness: Brightness.dark,
+      primary: Color(0xFFFEFBED),
+      onPrimary: Color(0xFF343A40),
+      primaryContainer: Color(0xFFCFC8B2),
+      onPrimaryContainer: Color(0xFF343A40),
+      secondary: Color(0xFFD8D2BE),
+      onSecondary: Color(0xFF343A40),
+      secondaryContainer: Color(0xFF4E545A),
+      onSecondaryContainer: Color(0xFFFEFBED),
+      tertiary: Color(0xFFB9B09A),
+      onTertiary: Color(0xFF343A40),
+      tertiaryContainer: Color(0xFF4E545A),
+      onTertiaryContainer: Color(0xFFFEFBED),
+      error: Color(0xFFF2B8B5),
+      onError: Color(0xFF601410),
+      surface: Color(0xFF343A40),
+      onSurface: Color(0xFFFEFBED),
+      onSurfaceVariant: Color(0xFFC9C2AC),
+      surfaceContainerLowest: Color(0xFF2B3036),
+      surfaceContainerLow: Color(0xFF2F353B),
+      surfaceContainer: Color(0xFF3A4046),
+      surfaceContainerHigh: Color(0xFF42484E),
+      surfaceContainerHighest: Color(0xFF4A5056),
+      outline: Color(0xFF878D94),
+      outlineVariant: Color(0xFF4A5056),
+      inverseSurface: Color(0xFFFEFBED),
+      onInverseSurface: Color(0xFF343A40),
+      surfaceTint: Color(0xFFFEFBED),
+      shadow: Color(0xFF000000),
+      scrim: Color(0xFF000000),
+    );
+  }
+
+  static ThemeData _buildTheme(Brightness brightness) {
+    final scheme =
+        brightness == Brightness.light ? _lightScheme() : _darkScheme();
     final hairline = scheme.outlineVariant.withValues(alpha: 0.55);
     return ThemeData(
       useMaterial3: true,

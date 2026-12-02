@@ -26,6 +26,22 @@ This file records the important technical and design decisions, with the reasons
 
 ## Decisions
 
+### D-042: App icon from the owner's L logo (R-066)
+- Date: 2026-12-02
+- Status: Active
+- Decision: The launcher/app icon is the owner's L.svg mark (cream #FEFBED rounded square, dark #343A40 L and dot). The source SVG is kept versioned at assets/brand/locket-logo.svg and listed in pubspec.yaml. Android: legacy ic_launcher.png at all densities (48–192px, full artwork) plus an adaptive icon (mipmap-anydpi-v26) whose foreground is only the L mark + dot on transparency, scaled to fit the central 66dp safe zone, on a #FEFBED background colour resource. Windows: a multi-size app_icon.ico (16/32/48/256). All icons are generated locally with cairosvg + Pillow by tools/generate_icons.py (regenerable from the SVG); no external icon service was used. The app name stays "Locket".
+- Reason: The owner supplied the logo and asked for the icon to change to it; generating locally keeps the artwork private and reproducible.
+- Alternatives considered: An online icon generator (rejected: it would upload the owner's logo to a third party); hand-drawing the L in code (rejected: the SVG path is copied verbatim, so the mark stays exact).
+- Related requirements: R-066
+
+### D-043: Charcoal and cream theme colours (R-067)
+- Date: 2026-12-02
+- Status: Active
+- Decision: The in-app theme uses the owner's two colours, charcoal #343A40 and cream #FEFBED, replacing the deep teal seed of D-021 (D-021's colours are superseded; its layout/typography/spacing rules stand). Light theme: #FEFBED surfaces, #343A40 primary and text. Dark theme: #343A40 surfaces (not pure black), #FEFBED primary and text. Both themes are explicit ColorSchemes (not ColorScheme.fromSeed — a near-black seed gives muddy, low-contrast roles); container tones are tints of the base colours, and error keeps the Material 3 default red. The daily rates card uses the theme primary/onPrimary instead of its fixed deep green, so it is a charcoal card with cream text in light mode and a cream card with charcoal text in dark mode. Layout, spacing, radii, elevation and Vazirmatn typography are unchanged; the theme switch still works and persists. Every checked contrast pair (text, buttons, navigation, chart bars) is 4.5:1 or better (WCAG, computed in test/theme_colours_test.dart).
+- Reason: The owner asked for the app theme to match the two colours of his new logo; explicit schemes keep contrast readable in both themes where a seeded scheme would not.
+- Alternatives considered: Keeping ColorScheme.fromSeed with a #343A40 seed (rejected: near-black seeds produce low-contrast roles); a single fixed green rates card (rejected: it would clash with the new scheme in both themes).
+- Related requirements: R-067, R-012, R-061, D-021
+
 ### D-038: Persian digits and bank name on bank cards (R-060)
 - Date: 2026-12-02
 - Status: Active
