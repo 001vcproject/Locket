@@ -88,8 +88,8 @@ class MainActivity : FlutterFragmentActivity() {
                 ) {
                     promptActive = false
                     val canceled =
-                        errorCode == BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED ||
-                            errorCode == BiometricPrompt.BIOMETRIC_ERROR_NEGATIVE_BUTTON
+                        errorCode == BiometricPrompt.ERROR_USER_CANCELED ||
+                            errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON
                     result.success(
                         mapOf(
                             "success" to false,
