@@ -9,13 +9,14 @@ import 'core/sync/sync_controller.dart';
 import 'core/theme/app_spacing.dart';
 import 'core/theme/app_typography.dart';
 import 'features/accounting/accounting_page.dart';
+import 'features/authenticator/authenticator_page.dart';
 import 'features/daftarche/daftarche_page.dart';
 import 'features/dashboard/dashboard_page.dart';
 import 'features/more/more_page.dart';
 
 /// App shell: PIN lock first when a PIN is set, then the main
-/// navigation. Four destinations: Dashboard, Accounting, Notebook,
-/// More (R-056).
+/// navigation. Five destinations: Dashboard, Accounting, Notebook,
+/// Authenticator, More (R-056, R-059).
 ///
 /// Lock behaviour: the shell observes the app lifecycle and re-locks
 /// when the app leaves the foreground, so the lock screen can never be
@@ -175,6 +176,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         key: const ValueKey('daftarche'),
         locale: _locale,
       ),
+      AuthenticatorPage(
+        key: const ValueKey('authenticator'),
+        locale: _locale,
+        isActive: _index == 3,
+      ),
       MorePage(
         key: const ValueKey('more'),
         locale: _locale,
@@ -278,6 +284,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         icon: const Icon(Icons.menu_book_outlined),
         selectedIcon: const Icon(Icons.menu_book),
         label: _label('daftarche'),
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.verified_user_outlined),
+        selectedIcon: const Icon(Icons.verified_user),
+        label: _label('authenticator'),
       ),
       NavigationDestination(
         icon: const Icon(Icons.more_horiz_outlined),

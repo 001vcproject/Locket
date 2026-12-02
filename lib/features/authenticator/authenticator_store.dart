@@ -1,0 +1,194 @@
+import '../../core/storage/local_store.dart';
+import '../daftarche/secret_vault.dart';
+import 'authenticator_models.dart';
+import 'totp.dart';
+
+/// Storage for the Authenticator section (R-059).
+///
+/// Two layers, exactly like the Notebook (D-027):
+///
+/// 1. The JSON structure store ([LedgerBackend], SharedPreferences in
+///    production) holds only non-secret data: issuer, account name,
+///    algorithm, digits and period. A secret value never appears here.
+/// 2. The secret vault ([SecretVault], flutter_secure_storage in
+///    production) holds every TOTP secret. Secrets are encrypted at
+///    rest by the platform (Android Keystore, Windows Credential
+///    Manager/DPAPI) and are read only when a code must be generated.
+///
+/// Authenticator accounts are never synchronized (D-037): the sync
+/// repository never reads the authenticator structure key, so neither
+/// the account list nor any secret value can reach a sync payload. A
+/// TOTP account without its secret cannot produce codes, so syncing
+/// the structure alone would only create dead entries on the other
+/// device. Each device holds its own accounts and secrets.
+class AuthenticatorStore {
+  AuthenticatorStore({LedgerBackend? backend, SecretVault? vault})
+      : _backend = backend ?? JsonStore(),
+        _vault = vault ?? SecureSecretVault();
+
+  final LedgerBackend _backend;
+  final SecretVault _vault;
+
+  /// Structure key (non-secret JSON in SharedPreferences).
+  static const String accountsKey = 'authenticator_accounts_v1';
+
+  /// Secret vault key prefix. The suffix is the account id, which is
+  /// a storage address, not a secret.
+  static const String accountSecretPrefix = 'locket_authenticator_';
+
+  String accountSecretKey(String accountId) =>
+      '$accountSecretPrefix$accountId';
+
+  Future<List<AuthenticatorAccount>> loadAccounts() async {
+    final list = await _backend.loadList(accountsKey);
+    return list.map(AuthenticatorAccount.fromJson).toList();
+  }
+
+  /// Reads the stored secret of an account, or null when none is
+  /// stored or the vault could not be read.
+  Future<String?> readSecret(String accountId) async {
+    return _vault.read(accountSecretKey(accountId));
+  }
+
+  /// Adds an account. The secret is written to the vault and read
+  /// back for verification before the structure is saved; when the
+  /// structure save fails, the just-written secret is deleted again
+  /// so a retry starts clean. Throws [AuthenticatorStructureException]
+  /// when the structure could not be saved, and [TotpException] for
+  /// an invalid secret.
+  Future<AuthenticatorAccount> addAccount({
+    required String issuer,
+    required String accountName,
+    required String secretText,
+    TotpAlgorithm algorithm = TotpAlgorithm.sha1,
+    int digits = 6,
+    int period = 30,
+  }) async {
+    // Validate the secret before anything is written.
+    decodeBase32(secretText);
+    final accounts = await loadAccounts();
+    final account = AuthenticatorAccount(
+      id: newAuthenticatorId(),
+      issuer: issuer.trim(),
+      accountName: accountName.trim(),
+      algorithm: algorithm,
+      digits: digits,
+      period: period,
+      updatedAtMillis: DateTime.now().millisecondsSinceEpoch,
+    );
+    final key = accountSecretKey(account.id);
+    await _writeSecret(account.id, secretText.trim());
+    try {
+      await _saveAccounts([...accounts, account]);
+    } catch (_) {
+      // The structure never landed: drop the orphaned secret so a
+      // retry starts clean, then report the failure.
+      try {
+        await _vault.delete(key);
+      } catch (_) {
+        // Best effort; the orphan is unreachable without an account.
+      }
+      rethrow;
+    }
+    return account;
+  }
+
+  /// Adds an account from a parsed otpauth:// URI (scanned QR code).
+  Future<AuthenticatorAccount> addFromOtpauth(OtpauthAccount parsed) {
+    return addAccount(
+      issuer: parsed.issuer,
+      accountName: parsed.accountName,
+      secretText: parsed.secretText,
+      algorithm: parsed.config.algorithm,
+      digits: parsed.config.digits,
+      period: parsed.config.period,
+    );
+  }
+
+  /// Updates an account's metadata. [secretText] semantics: null
+  /// keeps the stored secret, a non-empty string replaces it (the
+  /// secret is validated before anything is written).
+  Future<void> updateAccount({
+    required String id,
+    String? issuer,
+    String? accountName,
+    TotpAlgorithm? algorithm,
+    int? digits,
+    int? period,
+    String? secretText,
+  }) async {
+    if (secretText != null && secretText.trim().isNotEmpty) {
+      decodeBase32(secretText);
+    }
+    final accounts = await loadAccounts();
+    final index = accounts.indexWhere((a) => a.id == id);
+    if (index < 0) {
+      return;
+    }
+    var updated = accounts[index];
+    if (issuer != null) {
+      updated = updated.copyWith(issuer: issuer.trim());
+    }
+    if (accountName != null) {
+      updated = updated.copyWith(accountName: accountName.trim());
+    }
+    if (algorithm != null) {
+      updated = updated.copyWith(algorithm: algorithm);
+    }
+    if (digits != null) {
+      updated = updated.copyWith(digits: digits);
+    }
+    if (period != null) {
+      updated = updated.copyWith(period: period);
+    }
+    if (secretText != null && secretText.trim().isNotEmpty) {
+      await _writeSecret(id, secretText.trim());
+    }
+    updated = updated.copyWith(
+      updatedAtMillis: DateTime.now().millisecondsSinceEpoch,
+    );
+    final next = [...accounts]..[index] = updated;
+    await _saveAccounts(next);
+  }
+
+  /// Deletes an account and its stored secret.
+  Future<void> deleteAccount(String id) async {
+    final accounts =
+        (await loadAccounts()).where((a) => a.id != id).toList();
+    await _saveAccounts(accounts);
+    await _vault.delete(accountSecretKey(id));
+  }
+
+  Future<void> _writeSecret(String id, String value) async {
+    final key = accountSecretKey(id);
+    await _vault.write(key, value);
+    final readBack = await _vault.read(key);
+    if (readBack != value) {
+      throw SecretStorageException('verify write', key);
+    }
+  }
+
+  Future<void> _saveAccounts(List<AuthenticatorAccount> accounts) async {
+    final saved = await _backend.saveList(
+      accountsKey,
+      accounts.map((a) => a.toJson()).toList(),
+    );
+    if (!saved) {
+      throw AuthenticatorStructureException(
+        'authenticator accounts could not be saved',
+      );
+    }
+  }
+}
+
+/// Thrown when an authenticator structure write did not reach
+/// storage. The caller must report the failure instead of acting as
+/// if the account was saved.
+class AuthenticatorStructureException implements Exception {
+  AuthenticatorStructureException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => 'AuthenticatorStructureException: $message';
+}

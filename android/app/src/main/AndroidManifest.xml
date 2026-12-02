@@ -5,6 +5,10 @@
          APK has no network access at all and sync would silently
          never work. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- QR code scanning for the Authenticator (R-059): mobile_scanner
+         requests the runtime permission itself; the manifest entry is
+         required for the request to work. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
     <application
         android:label="locket"
         android:name="${applicationName}"

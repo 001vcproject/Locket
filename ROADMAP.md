@@ -86,6 +86,7 @@ Goal: Add new features, one at a time, without changing what already works.
 - [x] Implement Supabase synchronization: schema + RLS on the live project, offline-first engine, auth and status UI, device-local secrets (R-026, D-030)
 - [ ] Owner runs the manual device checklist (`MANUAL_DEVICE_TESTING.md`) on a real phone and Windows (R-013, R-015, R-024, R-026)
 - [x] Publish v0.5.0 through GitHub Actions after CI platform builds pass (R-058, R-049): audit fixes, real-time sync, More section, localization fix — Android APK signed with the permanent release key, Windows zip
+- [x] Build the Authenticator section as a fifth main navigation destination (R-059, D-037): RFC 6238 TOTP (SHA1/SHA256/SHA512, otpauth:// parsing, 6/8 digits, any period) verified against the RFC Appendix B vectors, QR scanning on Android (mobile_scanner 7.5.0) with manual entry on both platforms, secrets only in flutter_secure_storage and never synchronized; 455 tests pass locally, `flutter analyze` clean; QR scanning and the release builds are not verified on a real phone or Windows yet
 - [ ] Add a new feature as a separate module, when the owner asks for it (R-003)
 - [ ] Update `REQUIREMENTS.md`, `STATUS.md`, and `DECISIONS.md` after each feature (R-003)
 

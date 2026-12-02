@@ -4,6 +4,19 @@ on:
   push:
     branches:
       - main
+    # Documentation-only changes do not run CI (GitHub Free minutes are
+    # limited): docs live at the repo root and change often, while the
+    # code they describe is verified by the code push that carries them.
+    paths-ignore:
+      - "AGENTS.md"
+      - "CLAUDE.md"
+      - "README.md"
+      - "REQUIREMENTS.md"
+      - "STATUS.md"
+      - "DECISIONS.md"
+      - "ROADMAP.md"
+      - "MANUAL_DEVICE_TESTING.md"
+      - "UI_UX_REDESIGN_BRIEF.md"
   pull_request:
 
 permissions:

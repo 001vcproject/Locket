@@ -50,6 +50,11 @@ dependencies:
   # Connectivity monitoring retries deferred synchronizations when the
   # network returns.
   connectivity_plus: ^6.1.0
+  # QR code scanning for the Authenticator (R-059), Android only:
+  # mobile_scanner ships no Windows implementation, so the plugin is
+  # simply absent from the Windows build and only manual entry is
+  # offered there. The Scan button is shown on Android only.
+  mobile_scanner: ^7.5.0
 
 dev_dependencies:
   flutter_test:

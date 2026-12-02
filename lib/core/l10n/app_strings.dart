@@ -232,6 +232,41 @@ class AppStrings {
           'The secret could not be stored securely. Nothing was saved.',
       'valueUnavailable': 'The stored value could not be read.',
       'openProfile': 'Open profile',
+      'authenticator': 'Authenticator',
+      'authenticatorSubtitle': 'One-time codes for your accounts',
+      'authenticatorPrivacyNote':
+          'Authenticator secrets stay on this device and are never synchronized.',
+      'noAccounts': 'No authenticator accounts yet.',
+      'authenticatorEmptyHint':
+          'Scan the QR code a service shows you, or enter its secret by hand, to see its codes here.',
+      'addAccount': 'Add account',
+      'editAccount': 'Edit account',
+      'deleteAccount': 'Delete account',
+      'deleteAccountBody':
+          'This deletes the account and its secret from this device. This cannot be undone.',
+      'scanQrCode': 'Scan QR code',
+      'scanQrHint':
+          'Point the camera at the QR code shown by the service.',
+      'scanNotAvailable':
+          'QR scanning is not available on this device. Enter the secret by hand instead.',
+      'invalidQrCode':
+          'This QR code is not a valid authenticator code. Try another one.',
+      'scannedQrFilled':
+          'The scanned code filled in the fields below. Check them, then save.',
+      'enterManually': 'Enter manually',
+      'issuer': 'Issuer',
+      'account': 'Account',
+      'secret': 'Secret',
+      'algorithm': 'Algorithm',
+      'digits': 'Digits',
+      'period': 'Period (seconds)',
+      'invalidSecret':
+          'Enter a valid secret: letters A–Z and digits 2–7.',
+      'invalidPeriod': 'Enter a period of 1 second or more.',
+      'keepSecretHint': 'Leave empty to keep the saved secret.',
+      'copyCode': 'Copy code',
+      'cameraPermissionDenied':
+          'Camera permission was denied. Locket cannot scan QR codes without it.',
     },
     'fa': {
       'appTitle': 'لاکت',
@@ -458,6 +493,41 @@ class AppStrings {
           'ذخیره‌ی امن این مقدار ناموفق بود؛ چیزی ذخیره نشد.',
       'valueUnavailable': 'خواندن مقدار ذخیره‌شده ناموفق بود.',
       'openProfile': 'باز کردن پروفایل',
+      'authenticator': 'احراز هویت',
+      'authenticatorSubtitle': 'کدهای یک‌بارمصرف حساب‌های شما',
+      'authenticatorPrivacyNote':
+          'کلیدهای احراز هویت فقط روی این دستگاه می‌مانند و هرگز همگام نمی‌شوند.',
+      'noAccounts': 'هنوز حسابی برای احراز هویت ثبت نشده است.',
+      'authenticatorEmptyHint':
+          'کد QR نمایش‌داده‌شده توسط سرویس را اسکن کنید یا کلید آن را به‌صورت دستی وارد کنید تا کدهای آن اینجا نمایش داده شود.',
+      'addAccount': 'افزودن حساب',
+      'editAccount': 'ویرایش حساب',
+      'deleteAccount': 'حذف حساب',
+      'deleteAccountBody':
+          'با این کار حساب و کلید آن از این دستگاه حذف می‌شود و قابل بازگشت نیست.',
+      'scanQrCode': 'اسکن کد QR',
+      'scanQrHint':
+          'دوربین را به‌سمت کد QR نمایش‌داده‌شده توسط سرویس بگیرید.',
+      'scanNotAvailable':
+          'اسکن کد QR روی این دستگاه در دسترس نیست؛ کلید را به‌صورت دستی وارد کنید.',
+      'invalidQrCode':
+          'این کد QR معتبر نیست؛ کد دیگری را امتحان کنید.',
+      'scannedQrFilled':
+          'کد اسکن‌شده فیلدهای زیر را پر کرد؛ آن‌ها را بررسی کنید و سپس ذخیره را بزنید.',
+      'enterManually': 'ورود دستی',
+      'issuer': 'صادرکننده',
+      'account': 'حساب',
+      'secret': 'کلید محرمانه',
+      'algorithm': 'الگوریتم',
+      'digits': 'تعداد ارقام',
+      'period': 'دوره (ثانیه)',
+      'invalidSecret':
+          'کلید معتبر وارد کنید: حروف A تا Z و ارقام ۲ تا ۷.',
+      'invalidPeriod': 'دوره‌ای برابر با ۱ ثانیه یا بیشتر وارد کنید.',
+      'keepSecretHint': 'برای حفظ کلید ذخیره‌شده، خالی بگذارید.',
+      'copyCode': 'کپی کد',
+      'cameraPermissionDenied':
+          'دسترسی به دوربین رد شد؛ بدون آن لاکت نمی‌تواند کد QR را اسکن کند.',
     },
   };
 

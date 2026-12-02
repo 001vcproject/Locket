@@ -18,7 +18,7 @@ The owner only. This is a personal app for one user, not a public product.
 
 ## Current status
 
-The live status is in `STATUS.md`. v0.5.0 is released: it adds real-time Supabase synchronization (live on the project), the More section with Settings, the app-wide language direction/number localization fix, and the fixes from the pre-release audit (sync, SMS/ledger, PIN/security, Notebook, and UI overflow fixes). The Android APK is signed with the permanent release key from v0.5.0 onward, so future versions install over each other; v0.5.0 itself cannot install over v0.4.0 and earlier (those were signed with per-run debug keys), so the old app must be uninstalled once first — Notebook secrets must be copied out before uninstalling, because they are device-local and never synced. The third section is displayed as `دفترچه` in Persian and `Notebook` in English.
+The live status is in `STATUS.md`. v0.5.0 is implemented on main but not released yet: it adds real-time Supabase synchronization (live on the project), the More section with Settings, the app-wide language direction/number localization fix, the fixes from the pre-release audit (sync, SMS/ledger, PIN/security, Notebook, and UI overflow fixes), and the Authenticator section (R-059, being built now and included before release). The Android APK is signed with the permanent release key from v0.5.0 onward, so future versions install over each other; v0.5.0 itself cannot install over v0.4.0 and earlier (those were signed with per-run debug keys), so the old app must be uninstalled once first — Notebook secrets must be copied out before uninstalling, because they are device-local and never synced. The third section is displayed as `دفترچه` in Persian and `Notebook` in English.
 
 ## How to run it
 
