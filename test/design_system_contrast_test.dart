@@ -48,37 +48,102 @@ void main() {
     test('primary interactive colour is Electric Cobalt #536DFE', () {
       expect(LocketColors.cobalt, const Color(0xFF536DFE));
     });
+  });
 
-    test('raw cobalt is only a large-text colour (below 4.5:1 as body text)',
-        () {
-      // Documents why text and fills use cobaltStrong/cobaltLight
-      // instead of raw cobalt.
+  group('owner Light/Dark reference (design-ref-light-dark-cobalt.jpg)',
+      () {
+    test('the SAME cobalt is the primary in both themes', () {
+      expect(LocketColorScheme.light.primary, LocketColors.cobalt);
+      expect(LocketColorScheme.dark.primary, LocketColors.cobalt);
+      expect(LocketColorScheme.light.primary,
+          LocketColorScheme.dark.primary);
+      expect(LocketColorScheme.light.onPrimary,
+          const Color(0xFFFFFFFF));
+      expect(LocketColorScheme.dark.onPrimary,
+          const Color(0xFFFFFFFF));
+    });
+
+    test('Ivory is the light surface, Charcoal is the dark surface', () {
+      expect(LocketColorScheme.light.surface, LocketColors.ivory);
+      expect(LocketColorScheme.light.onSurface, LocketColors.charcoal);
+      expect(LocketColorScheme.dark.surface, LocketColors.charcoal);
+      expect(LocketColorScheme.dark.onSurface, LocketColors.ivory);
+    });
+
+    test('the "Active" pill is a cobalt tint in both themes', () {
+      for (final scheme in [
+        LocketColorScheme.light,
+        LocketColorScheme.dark,
+      ]) {
+        // A blue tint, not a green and not the plain surface: blue
+        // is the strongest channel and the tint differs from the
+        // surface it sits on.
+        final tint = scheme.primaryContainer;
+        final blue = (tint.b * 255.0).round();
+        final red = (tint.r * 255.0).round();
+        expect(blue, greaterThan(red));
+        expect(tint, isNot(scheme.surface));
+        // The pill text is the cobalt step, and it clears 4.5:1 on
+        // its tint in both themes.
+        expect(
+          contrast(scheme.onPrimaryContainer, scheme.primaryContainer),
+          greaterThanOrEqualTo(4.5),
+        );
+      }
+      // The two tints are visibly different: pale blue in light,
+      // dark blue in dark.
       expect(
-        contrast(LocketColors.cobalt, LocketColors.ivory),
-        lessThan(4.5),
-      );
-      expect(
-        contrast(LocketColors.cobalt, LocketColors.ivory),
-        greaterThanOrEqualTo(3.0),
+        luminance(LocketColorScheme.light.primaryContainer),
+        greaterThan(
+          luminance(LocketColorScheme.dark.primaryContainer),
+        ),
       );
     });
 
-    test('cobaltStrong and cobaltLight clear 4.5:1 where they are used',
-        () {
+    test(
+      'white on the cobalt button is the owner-chosen 4.21:1, '
+      'documented, not hidden',
+      () {
+        // The reference shows white text on the raw cobalt button.
+        // That is 4.21:1: below the 4.5:1 text bar, above the 3:1
+        // large-text bar. The owner pointed at this exact
+        // combination, so the button keeps raw cobalt and this test
+        // pins the number instead of pretending it clears 4.5:1.
+        // Every other text pair in the system clears 4.5:1.
+        expect(
+          contrast(const Color(0xFFFFFFFF), LocketColors.cobalt),
+          closeTo(4.21, 0.05),
+        );
+        expect(
+          contrast(const Color(0xFFFFFFFF), LocketColors.cobalt),
+          greaterThanOrEqualTo(3.0),
+        );
+      },
+    );
+
+    test('cobalt steps clear 4.5:1 where they are used', () {
+      // The steps are the text colours: on the pill tints and on
+      // the theme surfaces.
+      expect(
+        contrast(
+          LocketColorScheme.light.onPrimaryContainer,
+          LocketColorScheme.light.primaryContainer,
+        ),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        contrast(
+          LocketColorScheme.dark.onPrimaryContainer,
+          LocketColorScheme.dark.primaryContainer,
+        ),
+        greaterThanOrEqualTo(4.5),
+      );
       expect(
         contrast(LocketColors.cobaltStrong, LocketColors.ivory),
         greaterThanOrEqualTo(4.5),
       );
       expect(
-        contrast(const Color(0xFFFFFFFF), LocketColors.cobaltStrong),
-        greaterThanOrEqualTo(4.5),
-      );
-      expect(
         contrast(LocketColors.cobaltLight, LocketColors.charcoal),
-        greaterThanOrEqualTo(4.5),
-      );
-      expect(
-        contrast(LocketColors.charcoal, LocketColors.cobaltLight),
         greaterThanOrEqualTo(4.5),
       );
     });
@@ -100,9 +165,13 @@ void main() {
         expect(contrast(scheme.onSurfaceVariant, scheme.surface),
             greaterThanOrEqualTo(4.5));
       });
-      test('$name: button text on primary', () {
+      test('$name: button text on primary is the reference 4.21:1', () {
+        // White on raw cobalt is the owner's chosen button
+        // combination (see the reference group above): 4.21:1, not
+        // 4.5:1. Pinned here so a future change cannot silently
+        // re-tint the button or hide the number.
         expect(contrast(scheme.onPrimary, scheme.primary),
-            greaterThanOrEqualTo(4.5));
+            closeTo(4.21, 0.05));
       });
       test('$name: text on primary container', () {
         expect(

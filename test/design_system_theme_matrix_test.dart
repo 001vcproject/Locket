@@ -82,6 +82,8 @@ void main() {
                       selected: true,
                       module: LocketModule.notebook,
                     ),
+                    SizedBox(width: 8),
+                    LocketStatusPill(label: 'Active'),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -150,6 +152,7 @@ void main() {
           expect(find.text('Total balance card'), findsOneWidget);
           expect(find.text('Bank Accounts'), findsOneWidget);
           expect(find.text('Save'), findsOneWidget);
+          expect(find.text('Active'), findsOneWidget);
           expect(find.text('No email profiles yet.'), findsOneWidget);
           expect(find.text('15'), findsOneWidget);
           // Persian mode shows Persian keypad digits; English mode

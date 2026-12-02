@@ -97,6 +97,84 @@ void main() {
       await tester.tap(find.text('Delete'));
       expect(pressed, isTrue);
     });
+
+    testWidgets('enabled primary button is raw cobalt in both themes',
+        (tester) async {
+      for (final brightness in [Brightness.light, Brightness.dark]) {
+        await pump(
+          tester,
+          LocketPrimaryButton(
+            label: 'Add account',
+            onPressed: () {},
+          ),
+          brightness: brightness,
+        );
+        final button = tester.widget<FilledButton>(
+          find.byType(FilledButton),
+        );
+        expect(
+          button.style?.backgroundColor?.resolve({}),
+          LocketColors.cobalt,
+          reason: 'reference: the same cobalt button in $brightness',
+        );
+      }
+    });
+
+    testWidgets('rounded primary button is pill-shaped', (tester) async {
+      await pump(
+        tester,
+        LocketPrimaryButton(
+          label: 'Add account',
+          onPressed: () {},
+          rounded: true,
+        ),
+      );
+      final button = tester.widget<FilledButton>(
+        find.byType(FilledButton),
+      );
+      final shape =
+          button.style?.shape?.resolve({}) as RoundedRectangleBorder?;
+      expect(shape, isNotNull);
+      expect(
+        (shape!.borderRadius as BorderRadius).topLeft.x,
+        LocketRadii.full,
+      );
+    });
+  });
+
+  group('status pill (owner Light/Dark reference)', () {
+    testWidgets('pill shows its label on the cobalt tint', (tester) async {
+      for (final brightness in [Brightness.light, Brightness.dark]) {
+        await pump(
+          tester,
+          const LocketStatusPill(label: 'Active'),
+          brightness: brightness,
+        );
+        expect(find.text('Active'), findsOneWidget);
+        final pill = tester.widget<Container>(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is Container &&
+                widget.decoration is BoxDecoration &&
+                (widget.decoration as BoxDecoration).color ==
+                    LocketColors.scheme(brightness).primaryContainer,
+          ),
+        );
+        expect(
+          (pill.decoration as BoxDecoration).color,
+          LocketColors.scheme(brightness).primaryContainer,
+        );
+        // The pill text is the cobalt step on its tint, 4.5:1 or
+        // better in both themes.
+        expect(
+          contrastRatio(
+            LocketColors.scheme(brightness).onPrimaryContainer,
+            LocketColors.scheme(brightness).primaryContainer,
+          ),
+          greaterThanOrEqualTo(4.5),
+        );
+      }
+    });
   });
 
   group('cards and list rows', () {

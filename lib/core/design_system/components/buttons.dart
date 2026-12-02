@@ -9,10 +9,14 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../spacing.dart';
 import '../theme.dart';
 
 /// The filled primary action: Electric Cobalt background, contrasting
-/// label. Used once per screen for the main action.
+/// label. Used once per screen for the main action. With [rounded]
+/// the button is fully rounded (pill-shaped): the Dashboard primary
+/// action from the owner's Light/Dark reference, for example
+/// "+ Add account".
 class LocketPrimaryButton extends StatelessWidget {
   const LocketPrimaryButton({
     super.key,
@@ -20,6 +24,7 @@ class LocketPrimaryButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.expanded = false,
+    this.rounded = false,
   });
 
   final String label;
@@ -27,15 +32,25 @@ class LocketPrimaryButton extends StatelessWidget {
   final IconData? icon;
   final bool expanded;
 
+  /// Fully-rounded (pill) shape, the reference's primary-action
+  /// button. False keeps the standard 12 px corners.
+  final bool rounded;
+
   @override
   Widget build(BuildContext context) {
     final colors = LocketTheme.colorsOf(context);
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(
+        rounded ? LocketRadii.full : LocketRadii.medium,
+      ),
+    );
     final button = icon == null
         ? FilledButton(
             onPressed: onPressed,
             style: FilledButton.styleFrom(
               backgroundColor: colors.primary,
               foregroundColor: colors.onPrimary,
+              shape: shape,
             ),
             child: Text(label),
           )
@@ -44,6 +59,7 @@ class LocketPrimaryButton extends StatelessWidget {
             style: FilledButton.styleFrom(
               backgroundColor: colors.primary,
               foregroundColor: colors.onPrimary,
+              shape: shape,
             ),
             icon: Icon(icon, size: 20),
             label: Text(label),

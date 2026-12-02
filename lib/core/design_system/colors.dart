@@ -4,16 +4,25 @@
 /// read these tokens (through [LocketTheme]) and never hard-code a hex
 /// value of their own.
 ///
-/// The palette:
+/// The palette follows the owner's Light/Dark reference
+/// (`~/workspace/goals/locket/design-ref-light-dark-cobalt.jpg`):
 /// - Brand base: Charcoal #343A40 and Ivory #FEFBED, kept from the
-///   owner's logo (D-042, D-043). They are still the surfaces and the
-///   main text colours in both themes.
-/// - Primary interactive colour: Electric Cobalt #536DFE (R-072). The
-///   raw cobalt is too light for normal text (4.06:1 on ivory) and for
-///   white text on it (4.21:1), so text and filled surfaces use
-///   [cobaltStrong] in light mode and [cobaltLight] in dark mode, both
-///   of which clear 4.5:1. Raw cobalt is used only where the 3:1 bar
-///   applies: large display text, indicators, and decorative marks.
+///   owner's logo (D-042, D-043). Ivory is the light surface, Charcoal
+///   is the dark surface; text is Charcoal on light, Ivory on dark.
+/// - Primary interactive colour: Electric Cobalt #536DFE (R-072), the
+///   single strong interactive colour in BOTH themes — the same cobalt
+///   button, the same cobalt pill tint family, the same cobalt
+///   progress, in light and in dark. The reference shows white text on
+///   that cobalt button; white on #536DFE is 4.21:1, below the 4.5:1
+///   text bar and above the 3:1 large-text bar — the owner pointed at
+///   this exact combination, so the button keeps raw cobalt and the
+///   exception is recorded here and in D-047 rather than hidden. All
+///   other text pairs in the system clear 4.5:1.
+/// - The "Active" status pill is a cobalt tint, not a separate green:
+///   a pale blue tint in light mode, a dark blue tint in dark mode.
+///   The pill text is not raw cobalt (3.43:1 on the light tint) but
+///   the darker/lighter cobalt step ([cobaltStrong] /
+///   [cobaltLight]), which clears 4.5:1 on its tint.
 /// - One accent per module, harmonious with cobalt and purposeful:
 ///   Dashboard sky (open, airy overview), Accounting teal (money,
 ///   calm), Notebook violet (notes, creativity), Authenticator rose
@@ -160,9 +169,9 @@ class LocketColorScheme {
     outlineVariant: Color(0xFFD5CFBB),
     inverseSurface: LocketColors.charcoal,
     onInverseSurface: LocketColors.ivory,
-    primary: LocketColors.cobaltStrong,
+    primary: LocketColors.cobalt,
     onPrimary: Color(0xFFFFFFFF),
-    primaryContainer: Color(0xFFE7E6EB),
+    primaryContainer: Color(0xFFE2E7FF),
     onPrimaryContainer: LocketColors.cobaltStrong,
     secondary: Color(0xFF5F656C),
     onSecondary: LocketColors.ivory,
@@ -232,9 +241,9 @@ class LocketColorScheme {
     outlineVariant: Color(0xFF4A5056),
     inverseSurface: LocketColors.ivory,
     onInverseSurface: LocketColors.charcoal,
-    primary: LocketColors.cobaltLight,
-    onPrimary: LocketColors.charcoal,
-    primaryContainer: Color(0xFF3F4653),
+    primary: LocketColors.cobalt,
+    onPrimary: Color(0xFFFFFFFF),
+    primaryContainer: Color(0xFF2B355E),
     onPrimaryContainer: LocketColors.cobaltLight,
     secondary: Color(0xFFD8D2BE),
     onSecondary: LocketColors.charcoal,
@@ -298,19 +307,22 @@ class LocketColors {
   /// text in dark. Kept from the owner's logo.
   static const Color ivory = Color(0xFFFEFBED);
 
-  /// Electric Cobalt, the primary interactive colour (R-072). Used
-  /// for large display text, indicators and decorative marks, where
-  /// the 3:1 bar applies. Normal text and filled surfaces use
-  /// [cobaltStrong] (light) or [cobaltLight] (dark) instead, because
-  /// raw cobalt clears only 4.06:1 on ivory.
+  /// Electric Cobalt, the primary interactive colour (R-072) and the
+  /// single strong accent in BOTH themes, per the owner's Light/Dark
+  /// reference: the same cobalt button, pill tint family and progress
+  /// in light and in dark. Used as the filled primary surface with
+  /// white text (4.21:1 — the owner's chosen combination, recorded in
+  /// D-047) and for large display text, indicators and decorative
+  /// marks.
   static const Color cobalt = Color(0xFF536DFE);
 
-  /// Darker cobalt for text on ivory and for filled primary surfaces
-  /// in the light theme (white text on it is 6.19:1).
+  /// Darker cobalt step: text on the light cobalt tint (the "Active"
+  /// pill, 5.04:1) and anywhere cobalt text must clear 4.5:1 on ivory.
   static const Color cobaltStrong = Color(0xFF3D4FE0);
 
-  /// Lighter cobalt for text on charcoal in the dark theme
-  /// (5.77:1 on charcoal).
+  /// Lighter cobalt step: text on the dark cobalt tint (the "Active"
+  /// pill, 5.94:1) and anywhere cobalt text must clear 4.5:1 on
+  /// charcoal.
   static const Color cobaltLight = Color(0xFFA5B4FC);
 
   /// The colour set for a theme brightness.

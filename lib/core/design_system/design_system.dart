@@ -22,6 +22,7 @@ export 'components/list_rows.dart';
 export 'components/pin_keypad.dart';
 export 'components/section_header.dart';
 export 'components/sheets.dart';
+export 'components/status_pill.dart';
 export 'contrast.dart';
 export 'icons.dart';
 export 'spacing.dart';
