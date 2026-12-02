@@ -38,6 +38,19 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+
+    lint {
+        // The release build's "lintVital" step analyzes the whole app with
+        // the Kotlin K2 engine and died twice on CI with
+        // OutOfMemoryError: Metaspace, on runner memory variance, for a
+        // fatal-issues-only lint pass. The project's quality gate is
+        // `flutter analyze` plus the full `flutter test` suite, and no
+        // new Android-side code ships in this release, so the
+        // memory-hungry vital-lint step is disabled. Explicit `lint`
+        // runs are still possible with `flutter build apk` replaced by
+        // a direct `gradlew :app:lintDebug`.
+        checkReleaseBuilds = false
+    }
 }
 
 kotlin {
