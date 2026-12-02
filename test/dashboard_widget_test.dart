@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/theme/app_theme.dart';
+import 'package:locket/features/dashboard/daily_rates_card.dart';
 import 'package:locket/features/dashboard/dashboard_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -79,6 +80,30 @@ void main() {
     expect(find.text('50,000'), findsOneWidget);
     expect(find.text('100'), findsOneWidget);
     expect(find.text('US Dollar'), findsOneWidget);
+  });
+
+  testWidgets('rates card matches the summary cards (R-071)',
+      (WidgetTester tester) async {
+    await pumpDashboard(tester);
+
+    Color cardBackground(Finder finder) {
+      final card = tester.widget<Card>(finder);
+      return card.color ?? Theme.of(tester.element(finder)).cardColor;
+    }
+
+    // On the Dashboard the rates card is the first Card, followed by
+    // the summary cards, shortcut tiles and the chart card — all plain
+    // Cards with no colour override.
+    final ratesCard = find.descendant(
+      of: find.byType(DailyRatesCard),
+      matching: find.byType(Card),
+    );
+    final summaryCard = find.byType(Card).at(1);
+    expect(cardBackground(ratesCard), cardBackground(summaryCard));
+    expect(
+      cardBackground(ratesCard),
+      isNot(AppTheme.lightTheme.colorScheme.primary),
+    );
   });
 
   testWidgets('shortcut tiles navigate', (WidgetTester tester) async {

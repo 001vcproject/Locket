@@ -11,9 +11,10 @@ import '../rates/daily_rates.dart';
 /// last-update time, and one row per rate — label on one side, price
 /// on the other.
 ///
-/// The card uses the theme primary colour (R-067): charcoal with cream
-/// text in light mode, cream with charcoal text in dark mode. It is
-/// never green: the owner's two brand colours are the only palette.
+/// The card is a plain Material [Card] in the theme surface colour
+/// (R-071), exactly like the other Dashboard cards: it has no own
+/// inverted colour. It used to be a charcoal/cream primary-colour card
+/// (R-067); the owner asked for it to match its siblings instead.
 ///
 /// Behaviour: the card fetches once when it first appears (once per
 /// app open: the Dashboard stays mounted while the app runs) and again
@@ -49,12 +50,6 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
   DailyRates? _rates;
   bool _loading = true;
   bool _failed = false;
-
-  /// Card colours come from the theme (R-067): primary for the card
-  /// background, onPrimary for everything on it, so the card flips
-  /// with the theme instead of staying one fixed colour.
-  Color get _cardColor => Theme.of(context).colorScheme.primary;
-  Color get _onCard => Theme.of(context).colorScheme.onPrimary;
 
   @override
   void initState() {
@@ -131,7 +126,7 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
           Expanded(
             child: Text(
               label,
-              style: AppTypography.bodyMedium.copyWith(color: _onCard),
+              style: AppTypography.bodyMedium,
             ),
           ),
           const SizedBox(width: AppSpacing.md),
@@ -140,7 +135,6 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
             child: Text(
               value,
               style: AppTypography.numberText.copyWith(
-                color: _onCard,
                 fontWeight: FontWeight.w700,
               ),
               textAlign: TextAlign.end,
@@ -154,129 +148,116 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
   @override
   Widget build(BuildContext context) {
     final locale = widget.locale;
+    final scheme = Theme.of(context).colorScheme;
     final rates = _rates;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      decoration: BoxDecoration(
-        color: _cardColor,
-        borderRadius: BorderRadius.circular(AppRadii.extraLarge),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  AppStrings.t('dailyRates', locale),
-                  style: AppTypography.titleMedium.copyWith(
-                    color: _onCard,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              if (rates != null)
-                Text(
-                  AppStrings.t('ratesUpdatedAt', locale).replaceFirst(
-                    '{time}',
-                    _timeOfDay(rates.fetchedAtMillis),
-                  ),
-                  style: AppTypography.caption.copyWith(
-                    color: _onCard.withValues(alpha: 0.85),
-                  ),
-                ),
-              const SizedBox(width: AppSpacing.sm),
-              if (_loading)
-                SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: _onCard,
-                  ),
-                )
-              else
-                IconButton(
-                  icon: Icon(Icons.refresh, color: _onCard),
-                  tooltip: AppStrings.t('refresh', locale),
-                  onPressed: _refresh,
-                ),
-            ],
-          ),
-          if (_failed && rates != null) ...[
-            const SizedBox(height: AppSpacing.xs),
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.cardPadding),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             Row(
               children: [
-                Icon(
-                  Icons.warning_amber_outlined,
-                  size: 16,
-                  color: _onCard,
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Text(
-                  AppStrings.t('ratesUpdateFailed', locale),
-                  style: AppTypography.caption.copyWith(
-                    color: _onCard.withValues(alpha: 0.85),
+                Expanded(
+                  child: Text(
+                    AppStrings.t('dailyRates', locale),
+                    style: AppTypography.titleMedium.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
+                if (rates != null)
+                  Text(
+                    AppStrings.t('ratesUpdatedAt', locale).replaceFirst(
+                      '{time}',
+                      _timeOfDay(rates.fetchedAtMillis),
+                    ),
+                    style: AppTypography.caption.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                const SizedBox(width: AppSpacing.sm),
+                if (_loading)
+                  const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                else
+                  IconButton(
+                    icon: const Icon(Icons.refresh),
+                    tooltip: AppStrings.t('refresh', locale),
+                    onPressed: _refresh,
+                  ),
               ],
             ),
-          ],
-          const SizedBox(height: AppSpacing.sm),
-          if (rates != null) ...[
-            _rateRow(
-              AppStrings.t('goldPerGram', locale),
-              formatToman(rates.goldPerGramToman, locale),
-            ),
-            _rateRow(
-              AppStrings.t('usDollar', locale),
-              formatToman(rates.dollarToman, locale),
-            ),
-            _rateRow(
-              AppStrings.t('emamiCoin', locale),
-              formatToman(rates.emamiCoinToman, locale),
-            ),
-            _rateRow(
-              AppStrings.t('bitcoin', locale),
-              '\$${formatDecimal(rates.bitcoinUsd, locale)}',
-            ),
-            _rateRow(
-              AppStrings.t('solana', locale),
-              '\$${formatDecimal(rates.solanaUsd, locale)}',
-            ),
-          ] else if (_loading) ...[
-            SizedBox(
-              height: 24,
-              width: 24,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: _onCard,
+            if (_failed && rates != null) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Row(
+                children: [
+                  Icon(
+                    Icons.warning_amber_outlined,
+                    size: 16,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Text(
+                    AppStrings.t('ratesUpdateFailed', locale),
+                    style: AppTypography.caption.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ] else ...[
-            Text(
-              AppStrings.t('ratesEmpty', locale),
-              style: AppTypography.bodyMedium.copyWith(color: _onCard),
-            ),
+            ],
             const SizedBox(height: AppSpacing.sm),
-            Text(
-              AppStrings.t('ratesUnavailable', locale),
-              style: AppTypography.caption.copyWith(
-                color: _onCard.withValues(alpha: 0.85),
+            if (rates != null) ...[
+              _rateRow(
+                AppStrings.t('goldPerGram', locale),
+                formatToman(rates.goldPerGramToman, locale),
               ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: _onCard,
-                foregroundColor: _cardColor,
+              _rateRow(
+                AppStrings.t('usDollar', locale),
+                formatToman(rates.dollarToman, locale),
               ),
-              onPressed: _loading ? null : _refresh,
-              child: Text(AppStrings.t('tryAgain', locale)),
-            ),
+              _rateRow(
+                AppStrings.t('emamiCoin', locale),
+                formatToman(rates.emamiCoinToman, locale),
+              ),
+              _rateRow(
+                AppStrings.t('bitcoin', locale),
+                '\$${formatDecimal(rates.bitcoinUsd, locale)}',
+              ),
+              _rateRow(
+                AppStrings.t('solana', locale),
+                '\$${formatDecimal(rates.solanaUsd, locale)}',
+              ),
+            ] else if (_loading) ...[
+              const SizedBox(
+                height: 24,
+                width: 24,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ] else ...[
+              Text(
+                AppStrings.t('ratesEmpty', locale),
+                style: AppTypography.bodyMedium,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                AppStrings.t('ratesUnavailable', locale),
+                style: AppTypography.caption.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              FilledButton(
+                onPressed: _loading ? null : _refresh,
+                child: Text(AppStrings.t('tryAgain', locale)),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

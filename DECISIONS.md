@@ -26,6 +26,14 @@ This file records the important technical and design decisions, with the reasons
 
 ## Decisions
 
+### D-046: Daily rates card matches the other Dashboard cards (R-071)
+- Date: 2026-12-03
+- Status: Active
+- Decision: The daily rates card is a plain Material Card in the theme surface colour with onSurface text, with the same padding as the sibling summary and chart cards — the same card the rest of the Dashboard uses. Its inverted primary-colour container from D-043 is gone; that sentence of D-043 is superseded for the card container (the rest of D-043 stands). Layout, content, fetch logic, cache and refresh behaviour are unchanged.
+- Reason: The owner asked for the rates card to look like the other cards instead of standing out with its own dark colour.
+- Alternatives considered: Keeping the primary-colour card (rejected: the owner asked to change it); giving every Dashboard card the primary colour (rejected: not what the owner asked for).
+- Related requirements: R-071, R-065, R-067, D-043
+
 ### D-045: Authenticator and Notebook secrets sync through the existing Supabase sync (R-070)
 - Date: 2026-12-03
 - Status: Active

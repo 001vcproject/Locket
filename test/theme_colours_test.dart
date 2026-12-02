@@ -198,7 +198,7 @@ void main() {
     });
   });
 
-  group('daily rates card follows the theme (R-065, R-067)', () {
+  group('daily rates card matches the other cards (R-065, R-071)', () {
     Future<void> pumpCard(
       WidgetTester tester, {
       required ThemeData theme,
@@ -208,9 +208,17 @@ void main() {
           theme: theme,
           home: Scaffold(
             body: SingleChildScrollView(
-              child: DailyRatesCard(
-                locale: 'en',
-                service: offlineRatesService(),
+              child: Column(
+                children: [
+                  DailyRatesCard(
+                    locale: 'en',
+                    service: offlineRatesService(),
+                  ),
+                  // The sibling summary and chart cards are plain
+                  // Cards with no colour override, so a plain Card
+                  // is the reference for "the other cards".
+                  const Card(child: SizedBox(height: 8)),
+                ],
               ),
             ),
           ),
@@ -219,36 +227,39 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    Color? cardBackground(WidgetTester tester) {
-      for (final container in tester.widgetList<Container>(
-        find.descendant(
-          of: find.byType(DailyRatesCard),
-          matching: find.byType(Container),
-        ),
-      )) {
-        final decoration = container.decoration;
-        if (decoration is BoxDecoration && decoration.color != null) {
-          return decoration.color;
-        }
-      }
-      return null;
+    /// The effective background of a Card: its own colour, or the
+    /// theme's card colour when none is set.
+    Color cardBackground(WidgetTester tester, Finder finder) {
+      final card = tester.widget<Card>(finder);
+      final theme = Theme.of(tester.element(finder));
+      return card.color ?? theme.cardColor;
     }
 
-    testWidgets('light mode: charcoal card, not green', (tester) async {
+    testWidgets('light mode: same surface as the other cards',
+        (tester) async {
       await pumpCard(tester, theme: AppTheme.lightTheme);
-      final background = cardBackground(tester);
-      expect(background, isNotNull);
-      expect(background, AppTheme.lightTheme.colorScheme.primary);
-      expect(background, charcoal);
+      final ratesCard = find.descendant(
+        of: find.byType(DailyRatesCard),
+        matching: find.byType(Card),
+      );
+      final siblingCard = find.byType(Card).last;
+      final background = cardBackground(tester, ratesCard);
+      expect(background, cardBackground(tester, siblingCard));
+      expect(background, isNot(AppTheme.lightTheme.colorScheme.primary));
       expect(background, isNot(const Color(0xFF14532D)));
     });
 
-    testWidgets('dark mode: cream card, not green', (tester) async {
+    testWidgets('dark mode: same surface as the other cards',
+        (tester) async {
       await pumpCard(tester, theme: AppTheme.darkTheme);
-      final background = cardBackground(tester);
-      expect(background, isNotNull);
-      expect(background, AppTheme.darkTheme.colorScheme.primary);
-      expect(background, cream);
+      final ratesCard = find.descendant(
+        of: find.byType(DailyRatesCard),
+        matching: find.byType(Card),
+      );
+      final siblingCard = find.byType(Card).last;
+      final background = cardBackground(tester, ratesCard);
+      expect(background, cardBackground(tester, siblingCard));
+      expect(background, isNot(AppTheme.darkTheme.colorScheme.primary));
       expect(background, isNot(const Color(0xFF14532D)));
     });
   });
