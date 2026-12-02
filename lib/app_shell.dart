@@ -5,11 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import 'core/l10n/app_strings.dart';
 import 'core/security/biometric_service.dart';
 import 'core/security/pin_lock.dart';
+import 'core/sync/sync_controller.dart';
 import 'core/theme/app_spacing.dart';
 import 'core/theme/app_typography.dart';
 import 'features/accounting/accounting_page.dart';
 import 'features/daftarche/daftarche_page.dart';
 import 'features/dashboard/dashboard_page.dart';
+import 'features/sync/sync_page.dart';
 
 /// App shell: PIN lock first when a PIN is set, then the main
 /// navigation. Three destinations: Dashboard, Accounting, Notebook.
@@ -33,10 +35,15 @@ class AppShell extends StatefulWidget {
     super.key,
     required this.locale,
     required this.onLocaleChanged,
+    this.syncController,
   });
 
   final String locale;
   final ValueChanged<String> onLocaleChanged;
+
+  /// Present when the build has a sync configuration; null in tests
+  /// and unconfigured builds, where the sync page explains itself.
+  final SyncController? syncController;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -112,6 +119,17 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       _locale = next;
     });
     widget.onLocaleChanged(next);
+  }
+
+  void _openSyncPage() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SyncPage(
+          controller: widget.syncController,
+          locale: _locale,
+        ),
+      ),
+    );
   }
 
   void _openLockSettings() {
@@ -220,6 +238,15 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           ),
           tooltip: AppStrings.t('language', _locale),
           onPressed: _toggleLocale,
+        ),
+        IconButton(
+          icon: Icon(
+            widget.syncController?.error != null
+                ? Icons.cloud_off_outlined
+                : Icons.cloud_sync_outlined,
+          ),
+          tooltip: AppStrings.t('sync', _locale),
+          onPressed: _openSyncPage,
         ),
         IconButton(
           icon: const Icon(Icons.lock_outline),

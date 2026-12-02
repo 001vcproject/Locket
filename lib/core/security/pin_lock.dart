@@ -202,6 +202,14 @@ class _LockScreenState extends State<LockScreen> {
       return;
     }
     if (attempt.success) {
+      // Stop the spinner before handing over: the shell swaps this
+      // screen out, but a lingering mounted screen must not keep an
+      // endless animation (and tests pump until things settle).
+      if (mounted) {
+        setState(() {
+          _promptingBiometric = false;
+        });
+      }
       widget.onUnlocked();
       return;
     }

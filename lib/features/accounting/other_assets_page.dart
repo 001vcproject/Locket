@@ -6,6 +6,7 @@ import '../../core/storage/local_store.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/utils/format.dart';
+import '../../core/utils/ids.dart';
 import '../../core/widgets/edit_sheet.dart';
 import '../../core/widgets/empty_state.dart';
 
@@ -49,29 +50,56 @@ class OtherAsset {
     required this.kind,
     required this.name,
     required this.amount,
+    this.id = '',
+    this.updatedAtMillis = 0,
   });
 
   final String kind;
   final String name;
   final double amount;
 
+  /// Stable row id used by synchronization (R-026). Legacy rows saved
+  /// without an id get one backfilled on load, so the field is never
+  /// empty after a load/save round trip.
+  final String id;
+
+  /// Last local modification time, the ordering key for last-write-
+  /// wins conflict resolution during synchronization.
+  final int updatedAtMillis;
+
   factory OtherAsset.fromJson(Map<String, dynamic> json) {
     return OtherAsset(
       kind: json['kind'] as String? ?? 'cash',
       name: json['name'] as String? ?? '',
       amount: (json['amount'] as num?)?.toDouble() ?? 0,
+      id: json['id'] as String? ?? '',
+      updatedAtMillis: (json['updatedAtMillis'] as num?)?.toInt() ?? 0,
     );
   }
 
   Map<String, dynamic> toJson() {
-    return {'kind': kind, 'name': name, 'amount': amount};
+    return {
+      'kind': kind,
+      'name': name,
+      'amount': amount,
+      'id': id,
+      'updatedAtMillis': updatedAtMillis,
+    };
   }
 
-  OtherAsset copyWith({String? kind, String? name, double? amount}) {
+  OtherAsset copyWith({
+    String? kind,
+    String? name,
+    double? amount,
+    String? id,
+    int? updatedAtMillis,
+  }) {
     return OtherAsset(
       kind: kind ?? this.kind,
       name: name ?? this.name,
       amount: amount ?? this.amount,
+      id: id ?? this.id,
+      updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
     );
   }
 }
@@ -123,13 +151,6 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
     }
   }
 
-  Future<void> _save() async {
-    await _store.saveList(
-      _storeKey,
-      _assets.map((a) => a.toJson()).toList(),
-    );
-  }
-
   List<OtherAsset> get _filtered {
     final query = _query.trim().toLowerCase();
     if (query.isEmpty) {
@@ -174,15 +195,34 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
       ),
     );
     if (updated != null) {
+      // Stamp only the modified row: a save must not mark untouched
+      // rows as changed, or every edit would push (and re-push on the
+      // other device) the whole list (R-026).
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final stamped = index == null
+          ? updated.copyWith(id: newLocalId(), updatedAtMillis: now)
+          : updated.copyWith(updatedAtMillis: now);
       setState(() {
         if (index == null) {
-          _assets.add(updated);
+          _assets.add(stamped);
         } else {
-          _assets[index] = updated;
+          _assets[index] = stamped;
         }
       });
       _save();
     }
+  }
+
+  /// Persists the assets. Rows without a stable id (legacy data saved
+  /// before synchronization) get one backfilled, so the sync engine
+  /// can address every row (R-026).
+  Future<void> _save() async {
+    await _store.saveList(
+      _storeKey,
+      _assets.map((a) {
+        return a.id.isEmpty ? a.copyWith(id: newLocalId()).toJson() : a.toJson();
+      }).toList(),
+    );
   }
 
   Future<void> _confirmDelete(int index) async {

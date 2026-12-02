@@ -189,8 +189,12 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
   }
 
   Future<void> _updateAccount(int index, BankAccount updated) async {
+    // A details edit is a real modification for synchronization
+    // last-write-wins, so it is stamped here, once, on the edited row.
+    final stamped =
+        updated.copyWith(updatedAtMillis: DateTime.now().millisecondsSinceEpoch);
     setState(() {
-      _accounts[index] = updated;
+      _accounts[index] = stamped;
     });
     await _ledger.saveAccounts(_accounts);
   }

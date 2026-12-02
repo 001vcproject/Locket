@@ -148,14 +148,21 @@ class BiometricAttempt {
 
 /// Pure decision helper for the lifecycle re-lock. Extracted from the
 /// shell so both platform behaviours are unit-testable without the
-/// host platform: Android re-locks when the app is paused or hidden
-/// (backgrounded); desktop windows re-lock only when actually hidden
-/// (minimized) — locking on a mere focus loss would lock the app
-/// whenever the owner clicks another window.
+/// host platform.
+///
+/// Android re-locks at the first step away from the foreground,
+/// including `inactive` (a permission dialog or the notification
+/// shade): frames are still rendered at that point, so the lock
+/// screen is on screen BEFORE the OS takes the recents-app snapshot
+/// at `hidden` (from which on the framework disables frames and
+/// nothing can render any more). Desktop windows re-lock only when
+/// actually hidden (minimized) — locking on a mere focus loss would
+/// lock the app whenever the owner clicks another window.
 bool shouldRelockOnLifecycle(AppLifecycleState state, bool isAndroid) {
   if (isAndroid) {
-    return state == AppLifecycleState.paused ||
-        state == AppLifecycleState.hidden;
+    return state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused;
   }
   return state == AppLifecycleState.hidden;
 }

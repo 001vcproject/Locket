@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_shell.dart';
 import 'core/l10n/app_strings.dart';
+import 'core/storage/local_store.dart';
+import 'core/sync/supabase_transport.dart';
+import 'core/sync/sync_controller.dart';
 import 'core/theme/app_theme.dart';
 
 void main() {
@@ -20,6 +23,32 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   String _locale = 'en';
+
+  /// The sync controller exists only when the build carries a Supabase
+  /// configuration (--dart-define). Without it the app works fully
+  /// offline and the sync page explains the situation (R-026).
+  SyncController? _syncController;
+
+  @override
+  void initState() {
+    super.initState();
+    final config = SyncConfig.fromEnvironment();
+    if (config.isConfigured) {
+      _syncController = SyncController(
+        transport: SupabaseSyncTransport(config: config),
+        backend: JsonStore(),
+      );
+      // First sign-in state check plus one initial sync; failures are
+      // shown in the sync page, never as a crash.
+      _syncController!.initialize();
+    }
+  }
+
+  @override
+  void dispose() {
+    _syncController?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +83,7 @@ class _MyAppState extends State<MyApp> {
             _locale = locale;
           });
         },
+        syncController: _syncController,
       ),
     );
   }

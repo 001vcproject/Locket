@@ -250,7 +250,6 @@ void main() {
       ), 105000);
     });
   });
-}
 
   group('SMS reliability contract', () {
     test('a stale SMS older than the newest applied SMS is skipped',
@@ -286,8 +285,10 @@ void main() {
       );
       expect(stale.balanceToman, 120000);
       final docs = await store.loadDocuments();
+      // The deposit brought the sum to exactly the stated balance, so
+      // no adjustment document is needed.
       expect(docs.where((d) => d.kind == 'transaction').length, 1);
-      expect(docs.where((d) => d.kind == 'adjustment').length, 1);
+      expect(docs.where((d) => d.kind == 'adjustment').length, 0);
     });
 
     test('an equal-date SMS is not treated as stale', () async {
@@ -429,3 +430,4 @@ void main() {
       expect(await store.loadDocuments(), isEmpty);
     });
   });
+}

@@ -21,6 +21,7 @@ class EmailProfile {
     required this.email,
     this.description = '',
     this.hasPassword = false,
+    this.updatedAtMillis = 0,
   });
 
   final String id;
@@ -36,6 +37,10 @@ class EmailProfile {
   /// True when an email password is stored in the secret vault.
   final bool hasPassword;
 
+  /// Last local modification, the ordering key for last-write-wins
+  /// synchronization merges (R-026).
+  final int updatedAtMillis;
+
   /// The normalized form used to detect duplicate profiles: trimmed
   /// and lowercased, so "Me@Example.com " and "me@example.com" are the
   /// same profile email.
@@ -47,6 +52,7 @@ class EmailProfile {
       email: json['email'] as String? ?? '',
       description: json['description'] as String? ?? '',
       hasPassword: json['hasPassword'] as bool? ?? false,
+      updatedAtMillis: (json['updatedAtMillis'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -56,6 +62,7 @@ class EmailProfile {
       'email': email,
       'description': description,
       'hasPassword': hasPassword,
+      'updatedAtMillis': updatedAtMillis,
     };
   }
 
@@ -63,12 +70,14 @@ class EmailProfile {
     String? email,
     String? description,
     bool? hasPassword,
+    int? updatedAtMillis,
   }) {
     return EmailProfile(
       id: id,
       email: email ?? this.email,
       description: description ?? this.description,
       hasPassword: hasPassword ?? this.hasPassword,
+      updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
     );
   }
 }
@@ -84,6 +93,7 @@ class NotebookCredential {
     required this.profileId,
     required this.title,
     this.hasValue = true,
+    this.updatedAtMillis = 0,
   });
 
   final String id;
@@ -97,12 +107,19 @@ class NotebookCredential {
   /// True when a value is stored in the secret vault.
   final bool hasValue;
 
+  /// Last local modification, the ordering key for last-write-wins
+  /// synchronization merges (R-026). The secret value itself is never
+  /// part of any synced payload: values live only in each device's
+  /// encrypted storage (D-030).
+  final int updatedAtMillis;
+
   factory NotebookCredential.fromJson(Map<String, dynamic> json) {
     return NotebookCredential(
       id: json['id'] as String? ?? '',
       profileId: json['profileId'] as String? ?? '',
       title: json['title'] as String? ?? '',
       hasValue: json['hasValue'] as bool? ?? true,
+      updatedAtMillis: (json['updatedAtMillis'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -112,7 +129,23 @@ class NotebookCredential {
       'profileId': profileId,
       'title': title,
       'hasValue': hasValue,
+      'updatedAtMillis': updatedAtMillis,
     };
+  }
+
+  NotebookCredential copyWith({
+    String? profileId,
+    String? title,
+    bool? hasValue,
+    int? updatedAtMillis,
+  }) {
+    return NotebookCredential(
+      id: id,
+      profileId: profileId ?? this.profileId,
+      title: title ?? this.title,
+      hasValue: hasValue ?? this.hasValue,
+      updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
+    );
   }
 }
 
@@ -120,20 +153,33 @@ class NotebookCredential {
 /// suggestion for the title of a new Credential; it never holds or
 /// changes saved Credential data.
 class CredentialPreset {
-  CredentialPreset({required this.id, required this.title});
+  CredentialPreset({required this.id, required this.title, this.updatedAtMillis = 0});
 
   final String id;
   final String title;
+
+  /// Last local modification, the ordering key for last-write-wins
+  /// synchronization merges (R-026).
+  final int updatedAtMillis;
 
   factory CredentialPreset.fromJson(Map<String, dynamic> json) {
     return CredentialPreset(
       id: json['id'] as String? ?? '',
       title: json['title'] as String? ?? '',
+      updatedAtMillis: (json['updatedAtMillis'] as num?)?.toInt() ?? 0,
     );
   }
 
   Map<String, dynamic> toJson() {
-    return {'id': id, 'title': title};
+    return {'id': id, 'title': title, 'updatedAtMillis': updatedAtMillis};
+  }
+
+  CredentialPreset copyWith({String? title, int? updatedAtMillis}) {
+    return CredentialPreset(
+      id: id,
+      title: title ?? this.title,
+      updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
+    );
   }
 }
 

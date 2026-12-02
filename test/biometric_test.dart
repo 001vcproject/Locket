@@ -55,7 +55,13 @@ void main() {
   });
 
   group('lifecycle re-lock decision', () {
-    test('Android re-locks on paused and hidden, not on inactive', () {
+    test('Android re-locks on inactive, paused and hidden', () {
+      // inactive is included so the locked frame renders before the
+      // OS snapshot (frames are disabled from hidden onwards).
+      expect(
+        shouldRelockOnLifecycle(AppLifecycleState.inactive, true),
+        isTrue,
+      );
       expect(
         shouldRelockOnLifecycle(AppLifecycleState.paused, true),
         isTrue,
@@ -63,10 +69,6 @@ void main() {
       expect(
         shouldRelockOnLifecycle(AppLifecycleState.hidden, true),
         isTrue,
-      );
-      expect(
-        shouldRelockOnLifecycle(AppLifecycleState.inactive, true),
-        isFalse,
       );
       expect(
         shouldRelockOnLifecycle(AppLifecycleState.resumed, true),
@@ -412,8 +414,19 @@ void main() {
       }
       await tester.pumpAndSettle();
       expect(find.text('Enter PIN'), findsNothing);
-      // Background the app: the shell must re-lock immediately.
+      // Background the app. From `hidden` on the framework disables
+      // frames, so the locked frame becomes visible when the app is
+      // brought back: at that point the lock must already be in
+      // place, and the user never sees the unlocked content again.
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      // Returning goes through inactive before resumed (the real OS
+      // sequence), and frames are re-enabled at inactive.
+      tester.binding.handleAppLifecycleStateChanged(
+        AppLifecycleState.inactive,
+      );
+      tester.binding.handleAppLifecycleStateChanged(
+        AppLifecycleState.resumed,
+      );
       await tester.pumpAndSettle();
       expect(find.text('Enter PIN'), findsOneWidget);
     });

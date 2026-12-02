@@ -1,0 +1,222 @@
+import 'dart:convert';
+
+import '../storage/local_store.dart';
+import 'sync_models.dart';
+import 'sync_repository.dart';
+import 'sync_transport.dart';
+
+/// The synchronization protocol (R-026, D-030). One run:
+///
+/// 1. PULL: read every remote row and apply it into the local stores.
+///    Conflicts (the same row changed on two devices since the last
+///    run) are resolved by last-write-wins on the row's modification
+///    time: the newer edit wins, a tie keeps the local row. Financial
+///    records (ledger documents) are append-only with deterministic
+///    ids, so they never truly conflict and no financial data can be
+///    lost by this rule.
+/// 2. DIFF: compare the local rows against the mirror — the record of
+///    what the server last knew — so only real local changes (new,
+///    changed or deleted rows) are pushed, and a deletion is pushed as
+///    a tombstone.
+/// 3. PUSH: upsert the dirty rows. The remote primary key makes
+///    repeated pushes of the same rows a no-op, so an interrupted run
+///    (no mirror update) simply retries the same safe work next time.
+/// 4. BOOKKEEPING: the mirror is written only after the corresponding
+///    work succeeded, so a crash or a network failure at any point
+///    leaves the next run to repeat exactly the unfinished part.
+///
+/// The mirror and the last-synced marker live in the local JSON store;
+/// they are device-local processing state, like the processed-SMS
+/// cache, and are never synchronized themselves.
+class SyncEngine {
+  SyncEngine({
+    required this.transport,
+    required this.backend,
+    SyncRepository? repository,
+  })  : repository = repository ?? SyncRepository(backend: backend);
+
+  final SyncTransport transport;
+  final LedgerBackend backend;
+  final SyncRepository repository;
+
+  Future<Map<String, Map<String, dynamic>>> _loadMirror() async {
+    final raw = await backend.loadString(SyncRepository.mirrorKey);
+    if (raw == null || raw.isEmpty) {
+      return {};
+    }
+    try {
+      final decoded = jsonDecodeMap(raw);
+      return decoded.map(
+        (k, v) => MapEntry(k, Map<String, dynamic>.from(v as Map)),
+      );
+    } catch (_) {
+      return {};
+    }
+  }
+
+  /// Exposed for tests and for callers that want to decode the mirror
+  /// without re-implementing it.
+  static Map<String, Map<String, dynamic>> jsonDecodeMap(String raw) {
+    final decoded = const JsonDecoder().convert(raw) as Map;
+    return decoded.map(
+      (k, v) => MapEntry(k.toString(), Map<String, dynamic>.from(v as Map)),
+    );
+  }
+
+  Future<bool> _saveMirror(Map<String, Map<String, dynamic>> mirror) async {
+    return backend.saveString(
+      SyncRepository.mirrorKey,
+      const JsonEncoder().convert(mirror),
+    );
+  }
+
+  String _mirrorKeyOf(SyncRow row) => '${row.entity}|${row.id}';
+
+  Map<String, dynamic> _mirrorEntry(SyncRow row) {
+    return {
+      'u': row.updatedAtMs,
+      'h': row.deleted ? SyncRepository.deletedHash : payloadHash(row.payload),
+    };
+  }
+
+  /// Runs one full synchronization. Never throws: every failure is
+  /// reported through the result with a short, safe message.
+  Future<SyncResult> synchronize() async {
+    try {
+      if (!await transport.isSignedIn()) {
+        return const SyncResult(outcome: SyncRunOutcome.notSignedIn);
+      }
+    } catch (_) {
+      return const SyncResult(
+        outcome: SyncRunOutcome.failed,
+        error: 'Could not reach the sync service.',
+      );
+    }
+
+    try {
+      // 1. PULL: apply the remote rows and record them in the mirror
+      // BEFORE the diff. Rows that were just applied must not look
+      // like fresh local changes, or they would be echoed back to the
+      // server on every run. A row that the last-write-wins merge
+      // kept locally (the local edit is newer) keeps a different
+      // hash in the mirror and is correctly pushed as the newer edit.
+      // The pre-pull mirror is passed in so the repository can
+      // recognize rows this device deleted since the last sync (the
+      // server still has them live): those are NOT re-inserted — the
+      // pending deletion wins and the diff step pushes a tombstone.
+      final remote = await transport.fetchAll();
+      final mirror = await _loadMirror();
+      final remoteMirrorUpdates =
+          await repository.applyRemote(remote, knownMirror: mirror);
+      for (final row in remoteMirrorUpdates) {
+        mirror[_mirrorKeyOf(row)] = _mirrorEntry(row);
+      }
+
+      // 2. DIFF against the mirror
+      final local = await repository.collectLocal();
+      final dirty = <SyncRow>[];
+      final now = DateTime.now().millisecondsSinceEpoch;
+
+      for (final entry in local.entries) {
+        for (final row in entry.value) {
+          if (row.id.isEmpty) {
+            // Legacy rows without a stable id cannot be addressed by
+            // the sync yet; the owning store backfills the id on the
+            // next save.
+            continue;
+          }
+          final key = _mirrorKeyOf(row);
+          final known = mirror[key];
+          final hash = payloadHash(row.payload);
+          if (known == null || known['h'] != hash) {
+            dirty.add(row);
+          }
+        }
+      }
+
+      // Tombstones for rows the server knows but this device no
+      // longer has: the row was deleted locally since the last sync.
+      for (final entry in mirror.entries) {
+        if (entry.value['h'] == SyncRepository.deletedHash) {
+          continue;
+        }
+        final parts = entry.key.split('|');
+        if (parts.length != 2) {
+          continue;
+        }
+        final entity = parts[0];
+        final id = parts[1];
+        final rows = local[entity] ?? const <SyncRow>[];
+        final stillLocal = rows.any((r) => r.id == id && r.id.isNotEmpty);
+        if (!stillLocal) {
+          final previous = entry.value['u'] as int? ?? 0;
+          dirty.add(SyncRow(
+            entity: entity,
+            id: id,
+            payload: const {},
+            updatedAtMs: now > previous ? now : previous + 1,
+            deleted: true,
+          ));
+        }
+      }
+
+      // 3. PUSH
+      var pushed = 0;
+      if (dirty.isNotEmpty) {
+        await transport.upsert(dirty);
+        pushed = dirty.length;
+        for (final row in dirty) {
+          mirror[_mirrorKeyOf(row)] = _mirrorEntry(row);
+        }
+      }
+
+      // 4. BOOKKEEPING: the mirror now holds the applied remote rows
+      // and the pushed dirty rows; persist it with the last-synced
+      // marker only after everything succeeded.
+      if (!await _saveMirror(mirror)) {
+        return const SyncResult(
+          outcome: SyncRunOutcome.failed,
+          error: 'Synchronization data could not be stored locally.',
+        );
+      }
+      await backend.saveString(
+        'sync_last_sync',
+        now.toString(),
+      );
+      return SyncResult(
+        outcome: SyncRunOutcome.success,
+        pushed: pushed,
+        appliedRemote: remote.length,
+      );
+    } on SyncAuthException catch (error) {
+      return SyncResult(
+        outcome: SyncRunOutcome.failed,
+        error: error.message,
+      );
+    } on SyncTransportException catch (error) {
+      return SyncResult(
+        outcome: SyncRunOutcome.failed,
+        error: error.message,
+      );
+    } on SyncLocalException {
+      return const SyncResult(
+        outcome: SyncRunOutcome.failed,
+        error: 'Local storage refused the synchronized data.',
+      );
+    } catch (_) {
+      return const SyncResult(
+        outcome: SyncRunOutcome.failed,
+        error: 'Synchronization failed. It will retry later.',
+      );
+    }
+  }
+
+  /// The last successful synchronization time, or null.
+  Future<int?> lastSyncMs() async {
+    final raw = await backend.loadString('sync_last_sync');
+    if (raw == null || raw.isEmpty) {
+      return null;
+    }
+    return int.tryParse(raw);
+  }
+}

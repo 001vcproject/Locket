@@ -22,6 +22,7 @@ class BankAccount {
     this.ledgerAccountId = '',
     this.createdAtMillis = 0,
     this.lastSmsDateMillis,
+    this.updatedAtMillis = 0,
   });
 
   final String bankName;
@@ -34,6 +35,12 @@ class BankAccount {
   final String accountClue;
   final String ledgerAccountId;
   final int createdAtMillis;
+
+  /// Last local modification of the account details, the ordering key
+  /// for last-write-wins synchronization merges (R-026). The balance
+  /// is not part of this: it is the ledger sum and only the ledger
+  /// moves it, per account, never as an edited field.
+  final int updatedAtMillis;
 
   /// The newest SMS date that has actually been applied to this
   /// account's ledger. Messages strictly older than this are skipped
@@ -55,6 +62,7 @@ class BankAccount {
       ledgerAccountId: json['ledgerAccountId'] as String? ?? '',
       createdAtMillis: (json['createdAtMillis'] as num?)?.toInt() ?? 0,
       lastSmsDateMillis: (json['lastSmsDateMillis'] as num?)?.toInt(),
+      updatedAtMillis: (json['updatedAtMillis'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -70,6 +78,7 @@ class BankAccount {
       'accountClue': accountClue,
       'ledgerAccountId': ledgerAccountId,
       'createdAtMillis': createdAtMillis,
+      'updatedAtMillis': updatedAtMillis,
       if (lastSmsDateMillis != null) 'lastSmsDateMillis': lastSmsDateMillis,
     };
   }
@@ -88,6 +97,7 @@ class BankAccount {
     String? ledgerAccountId,
     int? createdAtMillis,
     int? lastSmsDateMillis,
+    int? updatedAtMillis,
   }) {
     return BankAccount(
       bankName: bankName ?? this.bankName,
@@ -101,6 +111,7 @@ class BankAccount {
       ledgerAccountId: ledgerAccountId ?? this.ledgerAccountId,
       createdAtMillis: createdAtMillis ?? this.createdAtMillis,
       lastSmsDateMillis: lastSmsDateMillis ?? this.lastSmsDateMillis,
+      updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
     );
   }
 }

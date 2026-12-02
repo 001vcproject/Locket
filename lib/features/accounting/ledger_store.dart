@@ -240,6 +240,7 @@ class LedgerStore {
       ledgerAccountId: 'ledger-$id',
       createdAtMillis: now,
       lastSmsDateMillis: smsDateMillis,
+      updatedAtMillis: now,
     );
     final opening = LedgerDocument(
       id: openingDocIdFor(id),
@@ -429,6 +430,9 @@ class LedgerStore {
       createdAtMillis: account.createdAtMillis,
       lastSmsDateMillis:
           nextLast > 0 ? nextLast : account.lastSmsDateMillis,
+      // A balance refresh is not a details edit: the sync timestamp
+      // stays untouched so caches never look like changes (R-026).
+      updatedAtMillis: account.updatedAtMillis,
     );
     final accounts = await loadAccounts();
     final index = accounts.indexWhere((a) => a.id == account.id);

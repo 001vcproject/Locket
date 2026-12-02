@@ -147,6 +147,7 @@ class NotebookStore {
       id: newNotebookId(),
       email: email.trim(),
       description: description.trim(),
+      updatedAtMillis: DateTime.now().millisecondsSinceEpoch,
     );
     if (password.isNotEmpty) {
       await _writeProfileSecret(profile.id, password);
@@ -195,6 +196,9 @@ class NotebookStore {
         updated = updated.copyWith(hasPassword: true);
       }
     }
+    updated = updated.copyWith(
+      updatedAtMillis: DateTime.now().millisecondsSinceEpoch,
+    );
     final next = [...profiles]..[index] = updated;
     await _saveProfiles(next);
   }
@@ -245,6 +249,7 @@ class NotebookStore {
       id: newNotebookId(),
       profileId: profileId,
       title: title.trim(),
+      updatedAtMillis: DateTime.now().millisecondsSinceEpoch,
     );
     final key = credentialSecretKey(credential.id);
     await _vault.write(key, value);
@@ -271,22 +276,15 @@ class NotebookStore {
     }
     var updated = credentials[index];
     if (title != null) {
-      updated = NotebookCredential(
-        id: updated.id,
-        profileId: updated.profileId,
-        title: title.trim(),
-        hasValue: updated.hasValue,
-      );
+      updated = updated.copyWith(title: title.trim());
     }
     if (value != null) {
       await _writeCredentialSecret(id, value);
-      updated = NotebookCredential(
-        id: updated.id,
-        profileId: updated.profileId,
-        title: updated.title,
-        hasValue: true,
-      );
+      updated = updated.copyWith(hasValue: true);
     }
+    updated = updated.copyWith(
+      updatedAtMillis: DateTime.now().millisecondsSinceEpoch,
+    );
     final next = [...credentials]..[index] = updated;
     await _saveCredentials(next);
   }
@@ -351,7 +349,11 @@ class NotebookStore {
     )) {
       throw DuplicatePresetException(value);
     }
-    presets.add(CredentialPreset(id: newNotebookId(), title: value));
+    presets.add(CredentialPreset(
+      id: newNotebookId(),
+      title: value,
+      updatedAtMillis: DateTime.now().millisecondsSinceEpoch,
+    ));
     await _savePresets(presets);
   }
 
@@ -372,7 +374,10 @@ class NotebookStore {
     )) {
       throw DuplicatePresetException(value);
     }
-    presets[index] = CredentialPreset(id: id, title: value);
+    presets[index] = presets[index].copyWith(
+      title: value,
+      updatedAtMillis: DateTime.now().millisecondsSinceEpoch,
+    );
     await _savePresets(presets);
   }
 
