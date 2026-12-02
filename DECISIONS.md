@@ -34,6 +34,14 @@ This file records the important technical and design decisions, with the reasons
 - Alternatives considered: A new file `lib/core/l10n/app_format.dart` (rejected: format.dart already is the formatting module and every screen imports it; a second file would split the single source of truth); the `intl` package (rejected: an extra dependency for separators and digit maps that are a few lines of code, and it would not cover Persian-digit input parsing); Jalali calendar dates (rejected: not requested — only the digits follow the locale, the Gregorian calendar stays); converting identifiers to Persian digits in fa (rejected: identifiers must stay valid and copyable, R-055).
 - Related requirements: R-055, R-011, R-030, R-040, R-045
 
+### D-032: More section holds Settings; the top app bar is clean (R-056)
+- Date: 2026-12-02
+- Status: Active
+- Decision: "More" (Persian: "بیشتر") is a fourth main navigation destination, in both the bottom navigation bar and the navigation rail, with a `more_horiz` icon. It holds a single Settings entry that opens a Settings page containing exactly the controls that used to sit in the top app bar: the language toggle (en <-> fa), lock settings (the existing PIN/fingerprint settings screen), and synchronization (the existing sync page). The top app bar now carries only the brand mark; no settings button remains there and nothing was removed, only moved. The Settings page keeps its own locale state so the language label updates immediately when toggled, and it forwards every change to the shell so the whole app switches at once.
+- Reason: The owner asked for Settings to move out of the top of the page into a More section. A dedicated section keeps the top clean and gives future app-level items (about, help) a home without another top-bar button.
+- Alternatives considered: A settings gear kept in the app bar plus a More section (rejected: the owner asked for Settings to leave the top of the page); putting language/lock/sync as three separate More entries (rejected: the owner asked for one Settings area inside More, and the three controls belong together as settings).
+- Related requirements: R-056, R-011, R-024, R-026
+
 ### D-029: Fingerprint unlock is implemented natively on Android only
 - Date: 2026-12-02
 - Status: Active

@@ -59,6 +59,7 @@ Goal: Turn the existing functional screens into a coherent, polished personal-fi
 - [x] Update STATUS.md, REQUIREMENTS.md, DECISIONS.md, and this roadmap with honest test results; do not bump the version or publish a release without owner approval (R-049)
 - [ ] Owner review of the redesign, then any owner-approved version bump (R-049)
 - [x] Fix app-wide language direction, RTL/LTR, and number localization through a central locale-aware formatting layer (R-055, D-031) — Persian mode RTL with Persian digits, English mode LTR with English digits, identifiers kept Latin/LTR, Persian/Arabic/Latin digit input parsed correctly; 313 tests pass locally; owner review pending
+- [x] Add a More section (Persian: بیشتر) as a fourth main destination holding Settings, and move the language toggle, lock settings, and synchronization out of the top app bar into it (R-056, D-032); 320 tests pass locally; owner review pending
 
 ### Phase 2.2: Notebook email profiles and secure Credentials
 Goal: Replace the old generic Notebook list with the owner-approved email-profile model while protecting existing data and secrets.
