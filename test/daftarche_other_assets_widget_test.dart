@@ -148,7 +148,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Wallet'), findsOneWidget);
-      expect(find.text('۵۰٬۰۰۰ تومان'), findsWidgets);
+      expect(find.text('50,000 Toman'), findsWidgets);
       final prefs = await SharedPreferences.getInstance();
       final saved = jsonDecode(prefs.getString('other_assets')!);
       expect(saved.first['name'], 'Wallet');

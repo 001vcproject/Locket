@@ -51,12 +51,7 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
   }
 
   String _formatDate(int millis) {
-    final date = DateTime.fromMillisecondsSinceEpoch(millis).toLocal();
-    final text = '${date.year}/${date.month.toString().padLeft(2, '0')}/'
-        '${date.day.toString().padLeft(2, '0')} '
-        '${date.hour.toString().padLeft(2, '0')}:'
-        '${date.minute.toString().padLeft(2, '0')}';
-    return widget.locale == 'fa' ? toPersianDigits(text) : text;
+    return formatDateTimeMillis(millis, widget.locale);
   }
 
   String _kindLabel(String kind) {
@@ -80,7 +75,7 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
   Widget _amountText(int amount, ColorScheme scheme) {
     final color = amount < 0 ? scheme.error : scheme.primary;
     final sign = amount < 0 ? '−' : '+';
-    final digits = formatToman(amount.abs());
+    final digits = formatToman(amount.abs(), widget.locale);
     return Directionality(
       textDirection: TextDirection.ltr,
       child: Text(
@@ -189,6 +184,7 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                                   Text(
                                     formatToman(
                                       widget.account.balanceToman,
+                                      locale,
                                     ),
                                     style: AppTypography.balanceMedium
                                         .copyWith(fontSize: 16),
@@ -236,7 +232,7 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                                 padding: const EdgeInsets.only(top: 2),
                                 child: Text(
                                   '${AppStrings.t('statedBalance', locale)}: '
-                                  '${formatToman(doc.statedBalanceToman!)}',
+                                  '${formatToman(doc.statedBalanceToman!, locale)}',
                                 ),
                               ),
                           ],

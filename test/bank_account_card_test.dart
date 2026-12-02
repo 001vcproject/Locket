@@ -47,7 +47,7 @@ void main() {
       find.text('IR •••• •••• •••• •••• •••• 1234'),
       findsOneWidget,
     );
-    expect(find.text('۱٬۲۰۰٬۰۰۰ تومان'), findsOneWidget);
+    expect(find.text('1,200,000 Toman'), findsOneWidget);
   });
 
   testWidgets('eye icon reveals the full numbers',

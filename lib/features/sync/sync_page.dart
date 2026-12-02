@@ -101,14 +101,8 @@ class _SyncPageState extends State<SyncPage> {
     if (ms == null || ms <= 0) {
       return AppStrings.t('syncNever', widget.locale);
     }
-    final value = DateTime.fromMillisecondsSinceEpoch(ms);
-    final text =
-        '${value.year}-${two(value.month)}-${two(value.day)} '
-        '${two(value.hour)}:${two(value.minute)}';
-    return widget.locale == 'fa' ? toPersianDigits(text) : text;
+    return formatDateTimeMillis(ms, widget.locale);
   }
-
-  static String two(int n) => n.toString().padLeft(2, '0');
 
   @override
   Widget build(BuildContext context) {
@@ -190,10 +184,26 @@ class _SyncPageState extends State<SyncPage> {
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
-                  child: Text(
-                    '${AppStrings.t('syncSignedInAs', locale)} '
-                    '${controller.email ?? ''}',
-                    style: AppTypography.bodyLarge,
+                  child: RichText(
+                    text: TextSpan(
+                      style: AppTypography.bodyLarge.copyWith(
+                        color: scheme.onSurface,
+                      ),
+                      children: [
+                        TextSpan(
+                          text: '${AppStrings.t('syncSignedInAs', locale)} ',
+                        ),
+                        WidgetSpan(
+                          child: Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Text(
+                              controller.email ?? '',
+                              style: AppTypography.bodyLarge,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],

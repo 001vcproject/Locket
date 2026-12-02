@@ -205,14 +205,7 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
   }
 
   String _formatDate(int dateMillis) {
-    final date = DateTime.fromMillisecondsSinceEpoch(
-      dateMillis,
-    ).toLocal();
-    final text = '${date.year}/${date.month.toString().padLeft(2, '0')}/'
-        '${date.day.toString().padLeft(2, '0')} '
-        '${date.hour.toString().padLeft(2, '0')}:'
-        '${date.minute.toString().padLeft(2, '0')}';
-    return widget.locale == 'fa' ? toPersianDigits(text) : text;
+    return formatDateTimeMillis(dateMillis, widget.locale);
   }
 
   @override
@@ -444,11 +437,7 @@ class DetectedSenderCard extends StatelessWidget {
                 ),
                 Chip(
                   label: Text(
-                    '${locale == 'fa'
-                        ? toPersianDigits(
-                            candidate.messageCount.toString(),
-                          )
-                        : candidate.messageCount} '
+                    '${formatNumber(candidate.messageCount, locale)} '
                     '${AppStrings.t('messages', locale)}',
                   ),
                 ),
@@ -503,14 +492,11 @@ class DetectedSenderCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xs),
-                  Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Text(
-                      candidate.sampleBody,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.bodySmall,
-                    ),
+                  Text(
+                    candidate.sampleBody,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodySmall,
                   ),
                 ],
               ),
@@ -525,13 +511,10 @@ class DetectedSenderCard extends StatelessWidget {
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 Flexible(
-                  child: Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Text(
-                      dateText,
-                      style: AppTypography.caption.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
+                  child: Text(
+                    dateText,
+                    style: AppTypography.caption.copyWith(
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                 ),

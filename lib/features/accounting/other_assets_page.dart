@@ -166,12 +166,10 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
 
   String _formatAmount(OtherAsset asset) {
     if (asset.kind == 'cash') {
-      return formatToman(asset.amount.round());
+      return formatToman(asset.amount.round(), widget.locale);
     }
-    final text = asset.amount.toStringAsFixed(2).replaceAll(RegExp(r'\.?0+$'), '');
-    final digits =
-        widget.locale == 'fa' ? toPersianDigits(text) : text;
-    return '$digits ${assetUnitLabel(asset.kind, widget.locale)}';
+    return '${formatDecimal(asset.amount, widget.locale)} '
+        '${assetUnitLabel(asset.kind, widget.locale)}';
   }
 
   void _copyAmount(OtherAsset asset) {
@@ -296,16 +294,13 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: Text(
-                        _formatAmount(asset),
-                        style: AppTypography.signedAmount,
-                        maxLines: 1,
-                      ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Text(
+                      _formatAmount(asset),
+                      style: AppTypography.signedAmount,
+                      maxLines: 1,
                     ),
                   ),
                   Text(
@@ -400,18 +395,15 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                           style: AppTypography.bodyMedium,
                         ),
                       ),
-                      Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: Text(
-                          _formatAmount(
-                            OtherAsset(
-                              kind: kind,
-                              name: '',
-                              amount: totals[kind]!,
-                            ),
+                      Text(
+                        _formatAmount(
+                          OtherAsset(
+                            kind: kind,
+                            name: '',
+                            amount: totals[kind]!,
                           ),
-                          style: AppTypography.numberText,
                         ),
+                        style: AppTypography.numberText,
                       ),
                     ],
                   ),
@@ -553,7 +545,10 @@ class _OtherAssetEditSheetState extends State<_OtherAssetEditSheet> {
       TextEditingController(
         text: widget.existing == null
             ? ''
-            : widget.existing!.amount.toString(),
+            : toLocalizedDigits(
+                widget.existing!.amount.toString(),
+                widget.locale,
+              ),
       );
 
   @override
@@ -575,7 +570,8 @@ class _OtherAssetEditSheetState extends State<_OtherAssetEditSheet> {
       formKey: _formKey,
       locale: locale,
       onSave: () {
-        final amount = double.tryParse(_amountController.text.trim()) ?? 0;
+        final amount =
+            parseLocalizedNumber(_amountController.text.trim()) ?? 0;
         Navigator.of(context).pop(
           OtherAsset(
             kind: _kind,
@@ -621,7 +617,7 @@ class _OtherAssetEditSheetState extends State<_OtherAssetEditSheet> {
                 '${AppStrings.t('amount', locale)} (${assetUnitLabel(_kind, locale)})',
           ),
           validator: (value) {
-            final amount = double.tryParse(value?.trim() ?? '');
+            final amount = parseLocalizedNumber(value?.trim() ?? '');
             if (amount == null || amount < 0) {
               return AppStrings.t('invalidAmount', locale);
             }

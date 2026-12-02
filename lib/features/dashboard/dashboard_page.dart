@@ -242,7 +242,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Text(
-                      formatToman(_totalBalance),
+                      formatToman(_totalBalance, locale),
                       style: AppTypography.balanceHero.copyWith(
                         color: scheme.onPrimaryContainer,
                       ),
@@ -265,12 +265,12 @@ class _DashboardPageState extends State<DashboardPage> {
                       children: [
                         _heroChip(
                           AppStrings.t('bankAccounts', locale),
-                          toPersianDigits(_accounts.length.toString()),
+                          formatNumber(_accounts.length, locale),
                           scheme,
                         ),
                         _heroChip(
                           AppStrings.t('otherAssets', locale),
-                          toPersianDigits(_assets.length.toString()),
+                          formatNumber(_assets.length, locale),
                           scheme,
                         ),
                       ],
@@ -295,9 +295,9 @@ class _DashboardPageState extends State<DashboardPage> {
                       child: _summaryCard(
                         icon: Icons.account_balance,
                         label: AppStrings.t('bankTotal', locale),
-                        value: formatToman(_bankTotal),
+                        value: formatToman(_bankTotal, locale),
                         support:
-                            '${toPersianDigits(_accounts.length.toString())} '
+                            '${formatNumber(_accounts.length, locale)} '
                             '${AppStrings.t('bankAccounts', locale)}',
                       ),
                     ),
@@ -306,7 +306,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       child: _summaryCard(
                         icon: Icons.pie_chart,
                         label: AppStrings.t('assetsCount', locale),
-                        value: toPersianDigits(_assets.length.toString()),
+                        value: formatNumber(_assets.length, locale),
                         support: AppStrings.t('multipleUnits', locale),
                       ),
                     ),
@@ -429,18 +429,12 @@ class AssetBarChart extends StatelessWidget {
   final String locale;
 
   String _valueLabel(String kind, double value) {
+    // All chart values go through the central formatter (D-031);
+    // the chart itself only reverses the category order in Persian.
     if (kind == 'cash') {
-      final separator = locale == 'fa' ? '٬' : ',';
-      final grouped = value.round().toString().replaceAllMapped(
-            RegExp(r'\B(?=(\d{3})+(?!\d))'),
-            (_) => separator,
-          );
-      return locale == 'fa' ? toPersianDigits(grouped) : grouped;
+      return formatNumber(value.round(), locale);
     }
-    final text = value
-        .toStringAsFixed(2)
-        .replaceAll(RegExp(r'\.?0+$'), '');
-    return locale == 'fa' ? toPersianDigits(text) : text;
+    return formatDecimal(value, locale);
   }
 
   @override

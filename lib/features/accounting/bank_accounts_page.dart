@@ -221,10 +221,9 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
   Widget _pagerDots() {
     final scheme = Theme.of(context).colorScheme;
     final locale = widget.locale;
-    final pageLabel = locale == 'fa'
-        ? '${toPersianDigits((_pageIndex + 1).toString())}'
-            ' / ${toPersianDigits(_accounts.length.toString())}'
-        : '${_pageIndex + 1} / ${_accounts.length}';
+    final pageLabel =
+        '${formatNumber(_pageIndex + 1, locale)}'
+        ' / ${formatNumber(_accounts.length, locale)}';
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [

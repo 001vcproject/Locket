@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_strings.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
+import '../utils/format.dart';
 import 'biometric_service.dart';
 
 /// Stores a SHA-256 hash of a 4-6 digit PIN in secure storage, plus the
@@ -472,7 +473,7 @@ class _LockScreenState extends State<LockScreen> {
                                 if (i > 0)
                                   SizedBox(width: AppSpacing.lg),
                                 keyButton(
-                                  row[i],
+                                  toLocalizedDigits(row[i], locale),
                                   onPressed: () => _addDigit(row[i]),
                                 ),
                               ],
@@ -484,7 +485,10 @@ class _LockScreenState extends State<LockScreen> {
                         children: [
                           SizedBox(width: keySize),
                           SizedBox(width: AppSpacing.lg),
-                          keyButton('0', onPressed: () => _addDigit('0')),
+                          keyButton(
+                            toLocalizedDigits('0', locale),
+                            onPressed: () => _addDigit('0'),
+                          ),
                           SizedBox(width: AppSpacing.lg),
                           SizedBox(
                             width: keySize,
@@ -624,8 +628,8 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
 
   Future<void> _save() async {
     final locale = widget.locale;
-    final pin = _pinController.text.trim();
-    final confirm = _confirmController.text.trim();
+    final pin = toLatinDigits(_pinController.text.trim());
+    final confirm = toLatinDigits(_confirmController.text.trim());
     if (!RegExp(r'^\d{4,6}$').hasMatch(pin)) {
       setState(() {
         _error = AppStrings.t('pinMustBeDigits', locale);
@@ -639,7 +643,9 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
       return;
     }
     if (_hasPin) {
-      final ok = await _pinLock.verifyPin(_currentController.text.trim());
+      final ok = await _pinLock.verifyPin(
+        toLatinDigits(_currentController.text.trim()),
+      );
       if (!ok) {
         if (mounted) {
           setState(() {
@@ -738,6 +744,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                       controller: _currentController,
                       obscureText: true,
                       keyboardType: TextInputType.number,
+                      textDirection: TextDirection.ltr,
                       maxLength: 6,
                       decoration: InputDecoration(
                         labelText: AppStrings.t('currentPin', locale),
@@ -751,6 +758,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                     controller: _pinController,
                     obscureText: true,
                     keyboardType: TextInputType.number,
+                    textDirection: TextDirection.ltr,
                     maxLength: 6,
                     decoration: InputDecoration(
                       labelText: AppStrings.t('enterPin', locale),
@@ -763,6 +771,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                     controller: _confirmController,
                     obscureText: true,
                     keyboardType: TextInputType.number,
+                    textDirection: TextDirection.ltr,
                     maxLength: 6,
                     decoration: InputDecoration(
                       labelText: AppStrings.t('confirmPin', locale),

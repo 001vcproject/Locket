@@ -145,10 +145,8 @@ class _DaftarchePageState extends State<DaftarchePage> {
   }
 
   String _credentialCount(int count, String locale) {
-    final number = locale == 'fa'
-        ? toPersianDigits('$count')
-        : '$count';
-    return '$number ${AppStrings.t('credentialsCount', locale)}';
+    return '${formatNumber(count, locale)} '
+        '${AppStrings.t('credentialsCount', locale)}';
   }
 
   Future<void> _openProfile(EmailProfile profile) async {

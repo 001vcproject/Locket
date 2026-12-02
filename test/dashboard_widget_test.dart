@@ -37,7 +37,7 @@ void main() {
     // The zero figure appears in the hero and, while every balance is
     // zero, in the bank-summary card as well. The non-zero case below
     // checks the exact distinct figures.
-    expect(find.text('۰ تومان'), findsWidgets);
+    expect(find.text('0 Toman'), findsWidgets);
     expect(find.text('Overview'), findsOneWidget);
     expect(find.text('Shortcuts'), findsOneWidget);
     expect(find.text('Charts'), findsWidgets);
@@ -68,7 +68,7 @@ void main() {
     await pumpDashboard(tester);
 
     // Total: 1,200,000 bank + 50,000 cash.
-    expect(find.text('۱٬۲۵۰٬۰۰۰ تومان'), findsOneWidget);
+    expect(find.text('1,250,000 Toman'), findsOneWidget);
     // Chart value labels: cash grouped, dollar as a plain number.
     expect(find.text('50,000'), findsOneWidget);
     expect(find.text('100'), findsOneWidget);

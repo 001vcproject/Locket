@@ -58,6 +58,7 @@ Goal: Turn the existing functional screens into a coherent, polished personal-fi
 - [x] Verify responsive layouts, RTL/LTR, accessibility, both themes, both languages, and widget tests (R-005, R-011, R-012, R-052); the Android release APK was built locally (arm64; sandbox-limited) and the Windows build stays verified by GitHub Actions
 - [x] Update STATUS.md, REQUIREMENTS.md, DECISIONS.md, and this roadmap with honest test results; do not bump the version or publish a release without owner approval (R-049)
 - [ ] Owner review of the redesign, then any owner-approved version bump (R-049)
+- [x] Fix app-wide language direction, RTL/LTR, and number localization through a central locale-aware formatting layer (R-055, D-031) — Persian mode RTL with Persian digits, English mode LTR with English digits, identifiers kept Latin/LTR, Persian/Arabic/Latin digit input parsed correctly; 313 tests pass locally; owner review pending
 
 ### Phase 2.2: Notebook email profiles and secure Credentials
 Goal: Replace the old generic Notebook list with the owner-approved email-profile model while protecting existing data and secrets.

@@ -312,10 +312,8 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
   }
 
   String _credentialCountLabel(int count) {
-    final number = _locale == 'fa'
-        ? toPersianDigits('$count')
-        : '$count';
-    return '$number ${AppStrings.t('credentialsCount', _locale)}';
+    return '${formatNumber(count, _locale)} '
+        '${AppStrings.t('credentialsCount', _locale)}';
   }
 
   @override

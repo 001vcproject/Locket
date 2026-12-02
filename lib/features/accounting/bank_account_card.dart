@@ -314,7 +314,7 @@ class _BankAccountCardState extends State<BankAccountCard> {
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
-              formatToman(account.balanceToman),
+              formatToman(account.balanceToman, locale),
               style: AppTypography.balanceLarge,
             ),
             const SizedBox(height: AppSpacing.md),
@@ -411,6 +411,7 @@ class _BankAccountEditDialogState extends State<_BankAccountEditDialog> {
             TextField(
               controller: _cardController,
               keyboardType: TextInputType.number,
+              textDirection: TextDirection.ltr,
               decoration: InputDecoration(
                 labelText: AppStrings.t('cardNumber', locale),
               ),
@@ -419,6 +420,7 @@ class _BankAccountEditDialogState extends State<_BankAccountEditDialog> {
             TextField(
               controller: _accountController,
               keyboardType: TextInputType.number,
+              textDirection: TextDirection.ltr,
               decoration: InputDecoration(
                 labelText: AppStrings.t('accountNumber', locale),
               ),
@@ -426,6 +428,7 @@ class _BankAccountEditDialogState extends State<_BankAccountEditDialog> {
             const SizedBox(height: AppSpacing.md),
             TextField(
               controller: _ibanController,
+              textDirection: TextDirection.ltr,
               textCapitalization: TextCapitalization.characters,
               decoration: InputDecoration(
                 labelText: AppStrings.t('iban', locale),
@@ -442,7 +445,9 @@ class _BankAccountEditDialogState extends State<_BankAccountEditDialog> {
         ),
         FilledButton(
           onPressed: () {
-            final iban = _ibanController.text.trim();
+            // Identifiers are stored in Latin digits only; Persian
+            // digits typed in the fields normalize here (R-055).
+            final iban = toLatinDigits(_ibanController.text.trim());
             if (iban.isNotEmpty && !isValidIban(iban)) {
               setState(() {
                 _ibanError = AppStrings.t('invalidIban', locale);
@@ -452,8 +457,8 @@ class _BankAccountEditDialogState extends State<_BankAccountEditDialog> {
             Navigator.of(context).pop(
               widget.account.copyWith(
                 bankName: _bankNameController.text.trim(),
-                cardNumber: _cardController.text.trim(),
-                accountNumber: _accountController.text.trim(),
+                cardNumber: toLatinDigits(_cardController.text.trim()),
+                accountNumber: toLatinDigits(_accountController.text.trim()),
                 iban: iban,
               ),
             );
