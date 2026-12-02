@@ -351,6 +351,7 @@ class _DaftarchePageState extends State<DaftarchePage> {
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'notebookAddProfile',
         onPressed: () => _openProfileSheet(),
         tooltip: AppStrings.t('addProfile', locale),
         icon: const Icon(Icons.add),

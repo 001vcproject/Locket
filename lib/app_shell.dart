@@ -11,10 +11,11 @@ import 'core/theme/app_typography.dart';
 import 'features/accounting/accounting_page.dart';
 import 'features/daftarche/daftarche_page.dart';
 import 'features/dashboard/dashboard_page.dart';
-import 'features/sync/sync_page.dart';
+import 'features/more/more_page.dart';
 
 /// App shell: PIN lock first when a PIN is set, then the main
-/// navigation. Three destinations: Dashboard, Accounting, Notebook.
+/// navigation. Four destinations: Dashboard, Accounting, Notebook,
+/// More (R-056).
 ///
 /// Lock behaviour: the shell observes the app lifecycle and re-locks
 /// when the app leaves the foreground, so the lock screen can never be
@@ -27,9 +28,9 @@ import 'features/sync/sync_page.dart';
 /// compact phones (width < 600), a labelled NavigationRail on medium
 /// widths, and an extended rail on desktop windows (>= 1024). Pages
 /// stay mounted in an IndexedStack so switching tabs keeps each page's
-/// state. The app bar carries only the brand and the global actions
-/// (language, lock); each page shows its own title exactly once, so no
-/// titles are duplicated.
+/// state. The app bar carries only the brand; the settings controls
+/// (language, lock, sync) live in the More section (R-056). Each page
+/// shows its own title exactly once, so no titles are duplicated.
 class AppShell extends StatefulWidget {
   const AppShell({
     super.key,
@@ -113,31 +114,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }
   }
 
-  void _toggleLocale() {
-    final next = _locale == 'en' ? 'fa' : 'en';
+  void _handleLocaleChanged(String next) {
     setState(() {
       _locale = next;
     });
     widget.onLocaleChanged(next);
-  }
-
-  void _openSyncPage() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => SyncPage(
-          controller: widget.syncController,
-          locale: _locale,
-        ),
-      ),
-    );
-  }
-
-  void _openLockSettings() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => PinSetupScreen(locale: _locale),
-      ),
-    );
   }
 
   void _select(int index) {
@@ -160,6 +141,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       DaftarchePage(
         key: const ValueKey('daftarche'),
         locale: _locale,
+      ),
+      MorePage(
+        key: const ValueKey('more'),
+        locale: _locale,
+        onLocaleChanged: _handleLocaleChanged,
+        syncController: widget.syncController,
       ),
     ];
   }
@@ -224,37 +211,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         selectedIcon: const Icon(Icons.menu_book),
         label: _label('daftarche'),
       ),
+      NavigationDestination(
+        icon: const Icon(Icons.more_horiz_outlined),
+        selectedIcon: const Icon(Icons.more_horiz),
+        label: _label('more'),
+      ),
     ];
     final appBar = AppBar(
       title: _brandMark(scheme),
-      actions: [
-        IconButton(
-          icon: Text(
-            _locale == 'en' ? 'FA' : 'EN',
-            style: AppTypography.labelLarge.copyWith(
-              color: scheme.primary,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          tooltip: AppStrings.t('language', _locale),
-          onPressed: _toggleLocale,
-        ),
-        IconButton(
-          icon: Icon(
-            widget.syncController?.error != null
-                ? Icons.cloud_off_outlined
-                : Icons.cloud_sync_outlined,
-          ),
-          tooltip: AppStrings.t('sync', _locale),
-          onPressed: _openSyncPage,
-        ),
-        IconButton(
-          icon: const Icon(Icons.lock_outline),
-          tooltip: AppStrings.t('lockSettings', _locale),
-          onPressed: _openLockSettings,
-        ),
-        const SizedBox(width: AppSpacing.sm),
-      ],
     );
     final body = IndexedStack(index: _index, children: _pages);
     if (isCompact) {

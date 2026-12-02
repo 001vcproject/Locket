@@ -164,7 +164,9 @@ void main() {
   }
 
   Future<void> runShots(WidgetTester tester) async {
-    // Whole-app shell, compact, English then Persian via the toggle.
+    // Whole-app shell, compact, English then Persian via More ->
+    // Settings -> the language row; back to the Dashboard for the
+    // Persian capture so both goldens show the same shell.
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1.0;
     await tester.pumpWidget(const MyApp());
@@ -173,7 +175,20 @@ void main() {
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/shell_en_phone_light.png'),
     );
-    await tester.tap(find.widgetWithText(IconButton, 'FA'));
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('FA'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('داشبورد'),
+      ),
+    );
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(MaterialApp),

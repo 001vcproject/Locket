@@ -518,6 +518,7 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'profileAddCredential',
         onPressed: () => _openCredentialSheet(),
         tooltip: AppStrings.t('addCredential', locale),
         icon: const Icon(Icons.add),

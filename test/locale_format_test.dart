@@ -362,8 +362,24 @@ void main() {
       expect(find.text('Dashboard'), findsWidgets);
       expect(find.text('داشبورد'), findsNothing);
 
-      // The shell language button toggles en <-> fa.
+      // The language row in More -> Settings toggles en <-> fa.
+      // After switching, come back to the shell: the route underneath
+      // is offstage while Settings is on top, and the Dashboard page
+      // is offstage in the stack while More is selected, so the
+      // direction check runs after selecting the Dashboard again.
+      await tester.tap(find.text('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('FA'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      // The harness runs at the default 800x600 size, so the shell
+      // shows the rail, not the bottom bar: tap the destination label
+      // directly (the Dashboard page header is offstage, so only the
+      // navigation label matches).
+      await tester.tap(find.text('داشبورد'));
       await tester.pumpAndSettle();
       expect(find.text('داشبورد'), findsWidgets);
       expect(find.text('Dashboard'), findsNothing);
@@ -372,7 +388,15 @@ void main() {
         TextDirection.rtl,
       );
 
+      await tester.tap(find.text('بیشتر'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('تنظیمات'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('EN'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dashboard'));
       await tester.pumpAndSettle();
       expect(find.text('Dashboard'), findsWidgets);
       expect(

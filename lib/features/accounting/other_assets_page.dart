@@ -514,6 +514,7 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'otherAssetsAdd',
         onPressed: () => _openEditSheet(),
         tooltip: AppStrings.t('addAsset', locale),
         icon: const Icon(Icons.add),

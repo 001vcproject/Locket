@@ -43,8 +43,15 @@ void main() {
       (WidgetTester tester) async {
     await pumpShell(tester, const Size(400, 800));
 
-    // Switch the language the way the user does: with the FA toggle.
-    await tester.tap(find.widgetWithText(IconButton, 'FA'));
+    // Switch the language the way the user does: More -> Settings ->
+    // the language row, then back to the shell for the assertions.
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('FA'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
     expect(find.text('دفترچه'), findsWidgets);
