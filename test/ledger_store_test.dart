@@ -251,3 +251,181 @@ void main() {
     });
   });
 }
+
+  group('SMS reliability contract', () {
+    test('a stale SMS older than the newest applied SMS is skipped',
+        () async {
+      final store = await _store();
+      final account = await store.createAccountFromSender(
+        sender: 'Mellat',
+        bankName: 'Mellat',
+        clue: '1234567890',
+        openingBalance: 100000,
+        smsDateMillis: 5000,
+      );
+      // A newer deposit first.
+      final newer = await store.applyBankSms(
+        account: account,
+        sender: 'Mellat',
+        body: 'واریز ۲۰۰۰۰ تومان',
+        smsDateMillis: 9000,
+        parsedAmount: 20000,
+        statedBalance: 120000,
+      );
+      expect(newer.balanceToman, 120000);
+      expect(newer.lastSmsDateMillis, 9000);
+      // A late-arriving historical message: must not create a
+      // transaction nor drag the bank-wins adjustment back.
+      final stale = await store.applyBankSms(
+        account: newer,
+        sender: 'Mellat',
+        body: 'برداشت ۵۰۰۰ تومان',
+        smsDateMillis: 3000,
+        parsedAmount: -5000,
+        statedBalance: 95000,
+      );
+      expect(stale.balanceToman, 120000);
+      final docs = await store.loadDocuments();
+      expect(docs.where((d) => d.kind == 'transaction').length, 1);
+      expect(docs.where((d) => d.kind == 'adjustment').length, 1);
+    });
+
+    test('an equal-date SMS is not treated as stale', () async {
+      final store = await _store();
+      final account = await store.createAccountFromSender(
+        sender: 'Mellat',
+        bankName: 'Mellat',
+        clue: '1234567890',
+        openingBalance: 100000,
+        smsDateMillis: 5000,
+      );
+      // Different body, same date: a distinct message that must be
+      // applied, not skipped by the monotonic guard.
+      final updated = await store.applyBankSms(
+        account: account,
+        sender: 'Mellat',
+        body: 'واریز ۱۰۰۰ تومان',
+        smsDateMillis: 5000,
+        parsedAmount: 1000,
+      );
+      expect(updated.balanceToman, 101000);
+    });
+
+    test('a failed document save never marks the SMS processed',
+        () async {
+      final backend = MemoryBackend();
+      final store = LedgerStore(backend: backend);
+      final account = await store.createAccountFromSender(
+        sender: 'Mellat',
+        bankName: 'Mellat',
+        clue: '1234567890',
+        openingBalance: 100000,
+        smsDateMillis: 1000,
+      );
+      // Simulate a broken storage for ledger documents only.
+      backend.failingKeys.add(LedgerStore.documentsKey);
+      final failed = await store.applyBankSms(
+        account: account,
+        sender: 'Mellat',
+        body: 'واریز ۵۰۰۰ تومان',
+        smsDateMillis: 2000,
+        parsedAmount: 5000,
+      );
+      // The balance did not move and nothing was marked processed:
+      // the message must be retried on the next scan, not lost.
+      expect(failed.balanceToman, 100000);
+      expect(backend.stringLists[LedgerStore.processedSmsKey] ?? [],
+          isEmpty);
+      // Recovery: storage works again, the same SMS is applied once.
+      backend.failingKeys.clear();
+      final recovered = await store.applyBankSms(
+        account: failed,
+        sender: 'Mellat',
+        body: 'واریز ۵۰۰۰ تومان',
+        smsDateMillis: 2000,
+        parsedAmount: 5000,
+      );
+      expect(recovered.balanceToman, 105000);
+      final docs = await store.loadDocuments();
+      expect(docs.where((d) => d.kind == 'transaction').length, 1);
+    });
+
+    test('document ids are deterministic across repeated applications',
+        () async {
+      final store = await _store();
+      final account = await store.createAccountFromSender(
+        sender: 'Mellat',
+        bankName: 'Mellat',
+        clue: '1234567890',
+        openingBalance: 100000,
+        smsDateMillis: 1000,
+      );
+      final first = await store.applyBankSms(
+        account: account,
+        sender: 'Mellat',
+        body: 'واریز ۵۰۰۰ تومان',
+        smsDateMillis: 2000,
+        parsedAmount: 5000,
+      );
+      final firstDocs = await store.loadDocuments();
+      final txId = firstDocs
+          .firstWhere((d) => d.kind == 'transaction')
+          .id;
+      // A second store over the same data (fresh processed list, as if
+      // the dedup mark was lost) applies the same SMS again.
+      final backend = MemoryBackend();
+      backend.lists[LedgerStore.accountsKey] = (await store.loadAccounts())
+          .map((a) => a.toJson())
+          .toList();
+      backend.lists[LedgerStore.documentsKey] =
+          firstDocs.map((d) => d.toJson()).toList();
+      final store2 = LedgerStore(backend: backend);
+      await store2.applyBankSms(
+        account: first,
+        sender: 'Mellat',
+        body: 'واریز ۵۰۰۰ تومان',
+        smsDateMillis: 2000,
+        parsedAmount: 5000,
+      );
+      final docs2 = await store2.loadDocuments();
+      // No second transaction document: the same id was overwritten.
+      expect(docs2.where((d) => d.kind == 'transaction').length, 1);
+      expect(
+        docs2.firstWhere((d) => d.kind == 'transaction').id,
+        txId,
+      );
+      expect(LedgerStore.balanceOf(docs2, account.id), 105000);
+    });
+
+    test('account and opening ids are deterministic per sender and clue',
+        () async {
+      final id1 = LedgerStore.accountIdForSender('Mellat', '1234');
+      final id2 = LedgerStore.accountIdForSender('Mellat', '1234');
+      final id3 = LedgerStore.accountIdForSender('Mellat', '5678');
+      final id4 = LedgerStore.accountIdForSender('Melli', '1234');
+      expect(id1, id2);
+      expect(id1, isNot(id3));
+      expect(id1, isNot(id4));
+      expect(LedgerStore.openingDocIdFor(id1),
+          LedgerStore.openingDocIdFor(id2));
+    });
+
+    test('a failed account save aborts account creation', () async {
+      final backend = MemoryBackend();
+      final store = LedgerStore(backend: backend);
+      backend.failingKeys.add(LedgerStore.accountsKey);
+      await expectLater(
+        store.createAccountFromSender(
+          sender: 'Mellat',
+          bankName: 'Mellat',
+          clue: '1234567890',
+          openingBalance: 100000,
+          smsDateMillis: 1000,
+        ),
+        throwsA(isA<StateError>()),
+      );
+      // Nothing was half-written: no accounts, no documents.
+      expect(await store.loadAccounts(), isEmpty);
+      expect(await store.loadDocuments(), isEmpty);
+    });
+  });

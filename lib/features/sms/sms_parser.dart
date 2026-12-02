@@ -43,6 +43,28 @@ String toLatinDigits(String input) {
   return buffer.toString();
 }
 
+/// True when the message explicitly states amounts in Rial (ریال) and
+/// nowhere states Toman (تومان). Iranian bank messages use one unit per
+/// message; the ledger stores Toman, so Rial-denominated values must be
+/// divided by 10. When both unit words appear (ambiguous), the message
+/// is treated as Toman and no conversion is applied — a wrong 10x
+/// balance is worse than an unchanged value, and real statements do not
+/// mix units.
+bool isRialDenominated(String body) {
+  final lower = body.toLowerCase();
+  final hasRial = body.contains('ریال') || lower.contains('rial');
+  final hasToman =
+      body.contains('تومان') || body.contains('تومن') || lower.contains('toman');
+  return hasRial && !hasToman;
+}
+
+/// Converts a raw parsed value to the Toman ledger unit. Rial values
+/// are divided by 10 (integer floor division); Toman values pass
+/// through unchanged.
+int toToman(int value, {required bool rial}) {
+  return rial ? value ~/ 10 : value;
+}
+
 /// Keywords that mark a message as a bank transaction message.
 const List<String> transactionKeywords = [
   'مانده',
@@ -137,6 +159,7 @@ int? _amountNearKeyword(String latin, String keyword) {
 /// wins, because it is the newest statement in the message.
 int? parseBalance(String body) {
   final latin = toLatinDigits(body);
+  final rial = isRialDenominated(latin);
   final matches = RegExp(
     r'(?:مانده|موجودی)[^0-9]{0,40}?([0-9][0-9\s,٬،]*)',
   ).allMatches(latin);
@@ -144,7 +167,7 @@ int? parseBalance(String body) {
   for (final match in matches) {
     final value = _parseNumberToken(match.group(1)!);
     if (value != null) {
-      result = value;
+      result = toToman(value, rial: rial);
     }
   }
   return result;
@@ -166,6 +189,7 @@ class ParsedTransaction {
 /// keyword is present.
 ParsedTransaction? parseTransaction(String body) {
   final latin = toLatinDigits(body);
+  final rial = isRialDenominated(latin);
   final hasWithdrawal = latin.contains('برداشت');
   final hasDeposit = latin.contains('واریز');
 
@@ -188,8 +212,9 @@ ParsedTransaction? parseTransaction(String body) {
   if (amount == null) {
     return null;
   }
+  final tomanAmount = toToman(amount, rial: rial);
   return ParsedTransaction(
-    amount: isDeposit ? amount : -amount,
+    amount: isDeposit ? tomanAmount : -tomanAmount,
     isDeposit: isDeposit,
   );
 }

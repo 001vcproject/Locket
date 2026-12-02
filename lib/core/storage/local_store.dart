@@ -10,12 +10,21 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// fake instead, so ledger logic never depends on platform storage.
 abstract class LedgerBackend {
   Future<List<Map<String, dynamic>>> loadList(String key);
-  Future<void> saveList(String key, List<Map<String, dynamic>> value);
+
+  /// Persists a list and reports whether the write really reached the
+  /// platform storage. Callers that must not lose data (the SMS
+  /// processing ledger) rely on the return value: a false result means
+  /// the write failed, so the caller can retry or refuse to mark work
+  /// as done. Previously the save methods were best-effort void calls,
+  /// which silently dropped data while callers believed it was stored.
+  Future<bool> saveList(String key, List<Map<String, dynamic>> value);
   Future<String?> loadString(String key);
-  Future<void> saveString(String key, String value);
+  Future<bool> saveString(String key, String value);
   Future<void> remove(String key);
   Future<List<String>> loadStringList(String key);
-  Future<void> saveStringList(String key, List<String> value);
+
+  /// See [saveList]; same success contract for string lists.
+  Future<bool> saveStringList(String key, List<String> value);
 }
 
 class JsonStore implements LedgerBackend {
@@ -49,12 +58,17 @@ class JsonStore implements LedgerBackend {
   }
 
   @override
-  Future<void> saveList(String key, List<Map<String, dynamic>> value) async {
+  Future<bool> saveList(String key, List<Map<String, dynamic>> value) async {
     try {
       final prefs = await _prefs();
-      await prefs?.setString(key, jsonEncode(value));
+      if (prefs == null) {
+        return false;
+      }
+      return await prefs.setString(key, jsonEncode(value)) == true;
     } catch (_) {
-      // Local persistence is best effort; the in-memory list stays usable.
+      // The in-memory list stays usable, but the write failed; callers
+      // that must not lose data check the return value.
+      return false;
     }
   }
 
@@ -69,12 +83,15 @@ class JsonStore implements LedgerBackend {
   }
 
   @override
-  Future<void> saveStringList(String key, List<String> value) async {
+  Future<bool> saveStringList(String key, List<String> value) async {
     try {
       final prefs = await _prefs();
-      await prefs?.setStringList(key, value);
+      if (prefs == null) {
+        return false;
+      }
+      return await prefs.setStringList(key, value) == true;
     } catch (_) {
-      // Best effort only.
+      return false;
     }
   }
 
@@ -89,12 +106,15 @@ class JsonStore implements LedgerBackend {
   }
 
   @override
-  Future<void> saveString(String key, String value) async {
+  Future<bool> saveString(String key, String value) async {
     try {
       final prefs = await _prefs();
-      await prefs?.setString(key, value);
+      if (prefs == null) {
+        return false;
+      }
+      return await prefs.setString(key, value) == true;
     } catch (_) {
-      // Best effort only.
+      return false;
     }
   }
 

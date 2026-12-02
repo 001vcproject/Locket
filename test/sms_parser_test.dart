@@ -21,8 +21,10 @@ void main() {
       expect(parseBalance('مانده: ۱٬۲۳۴٬۵۶۷ تومان'), 1234567);
     });
 
-    test('finds balance after موجودی with Latin digits', () {
-      expect(parseBalance('موجودی حساب 5000000 ریال'), 5000000);
+    test('finds balance after موجودی with Latin digits and converts Rial', () {
+      // The message states the balance in Rial: the ledger stores Toman,
+      // so 5,000,000 Rial becomes 500,000 Toman (no 10x inflation).
+      expect(parseBalance('موجودی حساب 5000000 ریال'), 500000);
     });
 
     test('handles Arabic digits and separators', () {

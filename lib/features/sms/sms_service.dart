@@ -11,6 +11,14 @@ import 'sms_models.dart';
 /// never crashes and a missing plugin never crashes the app. On
 /// non-Android, [readInbox] returns an empty list and [startListening]
 /// does nothing.
+///
+/// Permission model: the app declares READ_SMS and RECEIVE_SMS in the
+/// manifest and requests the permission_handler SMS permission group
+/// (Permission.sms). On Android that group requests every SMS
+/// permission declared in the manifest, so both READ_SMS (inbox
+/// reading) and RECEIVE_SMS (live incoming broadcast delivery) are
+/// requested together. The reported status is the strictest of the
+/// group, so a partial grant is surfaced as "permission needed".
 class SmsService {
   bool _listening = false;
 

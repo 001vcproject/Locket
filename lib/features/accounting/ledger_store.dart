@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 
@@ -80,9 +79,35 @@ class LedgerStore {
   static const String monitoredSendersKey = 'monitored_sms_senders';
   static const String ignoredSendersKey = 'ignored_sms_senders';
 
-  String _newId(String prefix) {
-    return '$prefix-${DateTime.now().millisecondsSinceEpoch}-'
-        '${Random().nextInt(1 << 32)}';
+  /// Short stable hash used to build deterministic identifiers for
+  /// entities derived from an SMS. Deterministic ids make ledger writes
+  /// idempotent across devices and retries: the same SMS (or the same
+  /// sender and account clue) always produces the same id, so syncing
+  /// or re-applying can never create a second copy of the same row.
+  static String _stableHash(String input) {
+    return sha256.convert(utf8.encode(input)).toString().substring(0, 16);
+  }
+
+  /// Deterministic account id for a confirmed sender. One sender can
+  /// have several accounts when the account clue differs (R-036), so
+  /// the clue is part of the identity.
+  static String accountIdForSender(String sender, String? clue) {
+    return 'acc-${_stableHash('$sender|${clue ?? ''}')}';
+  }
+
+  /// Deterministic id for the opening document of an account.
+  static String openingDocIdFor(String accountIdSuffix) {
+    return 'doc-open-$accountIdSuffix';
+  }
+
+  /// Deterministic id for the transaction document of one SMS.
+  String transactionDocId(String sender, int smsDateMillis, String body) {
+    return 'doc-${_smsHash(sender, smsDateMillis, body)}';
+  }
+
+  /// Deterministic id for the bank-wins adjustment document of one SMS.
+  String adjustmentDocId(String sender, int smsDateMillis, String body) {
+    return 'doc-adj-${_smsHash(sender, smsDateMillis, body)}';
   }
 
   Future<List<BankAccount>> loadAccounts() async {
@@ -90,8 +115,11 @@ class LedgerStore {
     return list.map(BankAccount.fromJson).toList();
   }
 
-  Future<void> saveAccounts(List<BankAccount> accounts) async {
-    await _backend.saveList(
+  /// Persists the accounts and reports whether the write really reached
+  /// storage, so callers that must not lose data (the SMS pipeline,
+  /// account creation) can check it.
+  Future<bool> saveAccounts(List<BankAccount> accounts) {
+    return _backend.saveList(
       accountsKey,
       accounts.map((a) => a.toJson()).toList(),
     );
@@ -102,8 +130,11 @@ class LedgerStore {
     return list.map(LedgerDocument.fromJson).toList();
   }
 
-  Future<void> saveDocuments(List<LedgerDocument> documents) async {
-    await _backend.saveList(
+  /// Persists the documents and reports whether the write really
+  /// reached storage; the SMS pipeline refuses to mark a message
+  /// processed when this returns false.
+  Future<bool> saveDocuments(List<LedgerDocument> documents) {
+    return _backend.saveList(
       documentsKey,
       documents.map((d) => d.toJson()).toList(),
     );
@@ -196,7 +227,7 @@ class LedgerStore {
       return existing;
     }
     final now = DateTime.now().millisecondsSinceEpoch;
-    final id = _newId('acc');
+    final id = accountIdForSender(sender, clue);
     final account = BankAccount(
       id: id,
       bankName: bankName,
@@ -208,9 +239,10 @@ class LedgerStore {
       accountClue: clue ?? '',
       ledgerAccountId: 'ledger-$id',
       createdAtMillis: now,
+      lastSmsDateMillis: smsDateMillis,
     );
     final opening = LedgerDocument(
-      id: _newId('doc'),
+      id: openingDocIdFor(id),
       accountId: id,
       kind: 'opening',
       amountToman: openingBalance,
@@ -220,11 +252,21 @@ class LedgerStore {
       createdAtMillis: now,
     );
     final accounts = await loadAccounts();
+    // The id already exists when the account was created on another
+    // device and synced, or by a retried confirmation; linking to the
+    // same account (R-036) then means returning it unchanged.
+    if (accounts.any((a) => a.id == id)) {
+      return accounts.firstWhere((a) => a.id == id);
+    }
     accounts.add(account);
-    await saveAccounts(accounts);
+    if (!await saveAccounts(accounts)) {
+      throw StateError('bank account could not be persisted');
+    }
     final documents = await loadDocuments();
-    documents.add(opening);
-    await saveDocuments(documents);
+    _upsertDocById(documents, opening);
+    if (!await saveDocuments(documents)) {
+      throw StateError('opening document could not be persisted');
+    }
     return account;
   }
 
@@ -233,15 +275,29 @@ class LedgerStore {
     return sha256.convert(bytes).toString();
   }
 
-  /// Applies one bank SMS to an account. OTP and advertising messages
-  /// are ignored and never create a transaction or an account. A message
-  /// already processed (same sender, date and body) is skipped, so a
-  /// re-scan never records a transaction twice. A transaction document
-  /// carries the signed amount; when the stated bank balance differs
-  /// from the new ledger sum, an 'adjustment' document corrects the
-  /// difference so the ledger sum equals the bank balance (the bank
-  /// wins, R-037). Returns the account with its cached balance
-  /// refreshed to the new ledger sum.
+  /// Applies one bank SMS to an account. Reliability contract:
+  ///
+  /// - OTP and advertising messages are ignored and never create a
+  ///   transaction or an account.
+  /// - A message already processed (same sender, date and body) is
+  ///   skipped, so a re-scan never records a transaction twice.
+  /// - A message strictly older than the newest SMS already applied to
+  ///   this account ([BankAccount.lastSmsDateMillis]) is skipped: a
+  ///   late-arriving historical message must never create a stale
+  ///   transaction or drag the bank-wins adjustment back to an old
+  ///   balance.
+  /// - The ledger documents are saved FIRST and the processed mark is
+  ///   written only after the documents were persisted successfully:
+  ///   a failed storage operation never marks an SMS as successfully
+  ///   processed, so the message is applied again on the next scan
+  ///   instead of being lost. Document ids are deterministic, so a
+  ///   retried application can never create a duplicate document.
+  ///
+  /// A transaction document carries the signed amount; when the stated
+  /// bank balance differs from the new ledger sum, an 'adjustment'
+  /// document corrects the difference so the ledger sum equals the bank
+  /// balance (the bank wins, R-037). Returns the account with its
+  /// cached balance refreshed to the new ledger sum.
   Future<BankAccount> applyBankSms({
     required BankAccount account,
     required String sender,
@@ -255,20 +311,32 @@ class LedgerStore {
     if (processed.contains(hash)) {
       return account;
     }
-    processed.add(hash);
-    await _backend.saveStringList(processedSmsKey, processed);
+    // Stale-message guard: never apply anything older than the newest
+    // SMS already reflected in this account's ledger. The mark below
+    // keeps the skip cheap on later scans.
+    final lastApplied = account.lastSmsDateMillis;
+    if (lastApplied != null && smsDateMillis < lastApplied) {
+      processed.add(hash);
+      await _backend.saveStringList(processedSmsKey, processed);
+      return account;
+    }
     if (isOtpOrAd(body)) {
+      processed.add(hash);
+      await _backend.saveStringList(processedSmsKey, processed);
       return account;
     }
     if (parsedAmount == null && statedBalance == null) {
+      processed.add(hash);
+      await _backend.saveStringList(processedSmsKey, processed);
       return account;
     }
     final now = DateTime.now().millisecondsSinceEpoch;
     final documents = await loadDocuments();
     if (parsedAmount != null && parsedAmount != 0) {
-      documents.add(
+      _upsertDocById(
+        documents,
         LedgerDocument(
-          id: _newId('doc'),
+          id: transactionDocId(sender, smsDateMillis, body),
           accountId: account.id,
           kind: 'transaction',
           amountToman: parsedAmount,
@@ -281,9 +349,10 @@ class LedgerStore {
     }
     var sum = balanceOf(documents, account.id);
     if (statedBalance != null && statedBalance != sum) {
-      documents.add(
+      _upsertDocById(
+        documents,
         LedgerDocument(
-          id: _newId('doc'),
+          id: adjustmentDocId(sender, smsDateMillis, body),
           accountId: account.id,
           kind: 'adjustment',
           amountToman: statedBalance - sum,
@@ -295,7 +364,58 @@ class LedgerStore {
       );
       sum = statedBalance;
     }
-    await saveDocuments(documents);
+    // Persist the documents before anything is marked processed: a
+    // failed save leaves the SMS unmarked, so the next scan retries it
+    // and the deterministic ids keep the retry a no-op when the data
+    // did land despite the reported failure.
+    if (!await saveDocuments(documents)) {
+      return account;
+    }
+    processed.add(hash);
+    if (!await _backend.saveStringList(processedSmsKey, processed)) {
+      // The documents are stored but the dedup mark failed: retrying
+      // the same SMS is safe because document ids are deterministic
+      // (the retried application overwrites the same rows), so this is
+      // not a data-loss path.
+      return _refreshAccountCache(account, sum);
+    }
+    return _refreshAccountCache(account, sum,
+        newestAppliedSmsDate: smsDateMillis);
+  }
+
+  /// Replaces the document with the same id, or appends when the id is
+  /// new. Deterministic ids make a retried SMS application overwrite
+  /// the same document instead of adding a second copy, so retries and
+  /// multi-device sync can never double-count a transaction.
+  static void _upsertDocById(
+    List<LedgerDocument> documents,
+    LedgerDocument document,
+  ) {
+    final index = documents.indexWhere((d) => d.id == document.id);
+    if (index >= 0) {
+      documents[index] = document;
+    } else {
+      documents.add(document);
+    }
+  }
+
+  /// Updates the account's cached ledger sum and, when an SMS was
+  /// actually applied, its newest-applied-SMS marker.
+  Future<BankAccount> _refreshAccountCache(
+    BankAccount account,
+    int sum, {
+    int? newestAppliedSmsDate,
+  }) async {
+    final currentLast = account.lastSmsDateMillis ?? 0;
+    final nextLast = newestAppliedSmsDate != null
+        ? (newestAppliedSmsDate > currentLast
+            ? newestAppliedSmsDate
+            : currentLast)
+        : currentLast;
+    if (sum == account.balanceToman &&
+        nextLast == account.lastSmsDateMillis) {
+      return account;
+    }
     final updated = BankAccount(
       id: account.id,
       bankName: account.bankName,
@@ -307,6 +427,8 @@ class LedgerStore {
       accountClue: account.accountClue,
       ledgerAccountId: account.ledgerAccountId,
       createdAtMillis: account.createdAtMillis,
+      lastSmsDateMillis:
+          nextLast > 0 ? nextLast : account.lastSmsDateMillis,
     );
     final accounts = await loadAccounts();
     final index = accounts.indexWhere((a) => a.id == account.id);

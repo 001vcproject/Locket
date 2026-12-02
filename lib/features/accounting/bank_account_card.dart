@@ -21,6 +21,7 @@ class BankAccount {
     this.accountClue = '',
     this.ledgerAccountId = '',
     this.createdAtMillis = 0,
+    this.lastSmsDateMillis,
   });
 
   final String bankName;
@@ -34,6 +35,13 @@ class BankAccount {
   final String ledgerAccountId;
   final int createdAtMillis;
 
+  /// The newest SMS date that has actually been applied to this
+  /// account's ledger. Messages strictly older than this are skipped
+  /// (a late-arriving historical message must never create a stale
+  /// transaction or drag the bank-wins adjustment back to an old
+  /// balance). Null when no SMS has been applied yet.
+  final int? lastSmsDateMillis;
+
   factory BankAccount.fromJson(Map<String, dynamic> json) {
     return BankAccount(
       bankName: json['bankName'] as String? ?? '',
@@ -46,6 +54,7 @@ class BankAccount {
       accountClue: json['accountClue'] as String? ?? '',
       ledgerAccountId: json['ledgerAccountId'] as String? ?? '',
       createdAtMillis: (json['createdAtMillis'] as num?)?.toInt() ?? 0,
+      lastSmsDateMillis: (json['lastSmsDateMillis'] as num?)?.toInt(),
     );
   }
 
@@ -61,6 +70,7 @@ class BankAccount {
       'accountClue': accountClue,
       'ledgerAccountId': ledgerAccountId,
       'createdAtMillis': createdAtMillis,
+      if (lastSmsDateMillis != null) 'lastSmsDateMillis': lastSmsDateMillis,
     };
   }
 
@@ -77,6 +87,7 @@ class BankAccount {
     String? accountClue,
     String? ledgerAccountId,
     int? createdAtMillis,
+    int? lastSmsDateMillis,
   }) {
     return BankAccount(
       bankName: bankName ?? this.bankName,
@@ -89,6 +100,7 @@ class BankAccount {
       accountClue: accountClue ?? this.accountClue,
       ledgerAccountId: ledgerAccountId ?? this.ledgerAccountId,
       createdAtMillis: createdAtMillis ?? this.createdAtMillis,
+      lastSmsDateMillis: lastSmsDateMillis ?? this.lastSmsDateMillis,
     );
   }
 }
