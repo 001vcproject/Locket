@@ -9,11 +9,11 @@ Updated by: Muse
 
 ## In one line
 
-v0.3.0 is released. The approved Notebook model (R-053) and secure secret storage (R-054) are implemented and tested, legacy Notebook data is migrated safely, and the release was published through GitHub Actions with Android and Windows artifacts.
+v0.3.0 is released. On top of it, v0.4.0 is now implemented on main (not yet released): Supabase synchronization (R-026, D-030), Android fingerprint unlock plus lifecycle re-lock (R-024, D-029), and a hardening pass over the SMS-to-ledger pipeline (save-first processed marking, stale-message guard, Rial-to-Toman conversion, deterministic ids). `flutter analyze` is clean and all 294 tests pass locally; the release itself waits for the CI platform builds and the owner's device checks.
 
 ## Current phase
 
-Notebook email-profile model and encrypted secret storage shipped in v0.3.0; awaiting the owner's review
+v0.4.0 work implemented on main and locally verified (analyze + 294 tests); awaiting CI platform builds and the owner's manual device checklist before tagging the release
 
 ## Done
 
@@ -36,6 +36,7 @@ Notebook email-profile model and encrypted secret storage shipped in v0.3.0; awa
 - Recorded R-040 to R-047 (Vazirmatn font only, central Typography System, Persian writing rules).
 - Created the Flutter project scaffold (Flutter 3.50.1, Dart 3.14.0) at ~/workspace/goals/locket/app/locket, with Android and Windows platforms, Material Design 3, bilingual setup, and local Vazirmatn fonts. `flutter analyze` passes. No features built yet, and the code is not in GitHub yet.
 - Recorded R-048 and R-049 (initial release through GitHub Actions, version upgrades only on owner approval).
+- Implemented v0.4.0 work on main (2026-12-02): Supabase synchronization (R-026, D-030) with schema + RLS applied to the live project and a unit-tested offline-first engine; Android fingerprint unlock + lifecycle re-lock (R-024, D-029); SMS-to-ledger hardening (save-first processed marking, stale-message guard, Rial conversion, deterministic ids). `flutter analyze` clean, 294 tests pass locally. Commits 817c899, 4070106, 0caacc4.
 - Built v0.1.0: Flutter app with Dashboard, Accounting (Bank Accounts and Other Assets), Daftarche, PIN lock only, local-first storage, and a GitHub Actions release (Android APK and Windows zip). `flutter analyze` passes and all 12 tests pass. SMS reading, Supabase sync, and Daftarche encryption are not in v0.1.0.
 - The first v0.1.0 release run failed on the Windows build: the local_auth Windows plugin does not compile with MSVC 14.52 (error C2338, STL1011). Fingerprint unlock was removed from v0.1.0, leaving PIN only, and the tag was moved to the fixed commit for a new run.
 - The first v0.2.0 release run failed on the Android build: another_telephony compiles Kotlin at JVM target 1.8 while its Java target is 11, so Gradle's JVM-target validation failed (`:another_telephony:compileReleaseKotlin`). The Windows build succeeded. The first fix used the deprecated `kotlinOptions` API, which the Kotlin 2.4 script compiler rejects as an error; it was replaced with the `compilerOptions` DSL (D-022). The tag was moved to the fixed commit for a new run.
@@ -58,17 +59,21 @@ Wait for the owner's review of the v0.3.0 Notebook model, secret storage, and mi
 |---|---|---|
 | v0.3.0 awaits the owner's review | The implementation is tested, but only the owner can confirm the result feels right and mark requirements Verified | R-053, R-054 |
 | SMS reading has not been tested on a real phone | Inbox reading, live listening, and the background handler are unproven on a real device | R-013, R-015 |
-| Fingerprint unlock is not implemented | The local_auth Windows plugin fails to compile with MSVC 14.52 (error C2338, STL1011), so the lock is PIN only for now | R-024 |
-| Supabase sync is not implemented | Data is local only and is not shared between Android and Windows yet | R-026 |
+| Fingerprint unlock is Android-only | Implemented natively through Android's BiometricPrompt (D-029), which avoids the broken local_auth Windows plugin; Windows stays PIN-only and the UI never offers fingerprint there | R-024 |
+| Sync end-to-end device verification is pending | The sync engine, schema, and RLS are implemented and unit-tested against a fake transport (D-030), and the schema is live on the project; real Android-to-Windows verification against the same project is a manual step for the owner (`MANUAL_DEVICE_TESTING.md`) | R-026 |
 | Migration failure state is minimal | If secure storage is unavailable on first start, the Notebook shows a retry banner and keeps the legacy data untouched until the migration succeeds | R-054 |
 | The Android release "vital lint" pass is disabled | `lintVital` on release builds died twice on CI with OutOfMemoryError: Metaspace on runner memory variance (third-party plugin sources and the app module); the quality gate stays `flutter analyze` + `flutter test`, and explicit lint runs remain possible | R-048 |
-| A token-shaped string exists in the git history | The old screenshot seed data committed a GitHub-PAT-shaped string (removed from the code in v0.3.0, but still present in history); if it was a real token it should be revoked on GitHub | R-048 |
+| A token-shaped string exists in the git history | Investigated (2026-12-02): the string is `ghp_` + 25 characters, while real classic PATs are `ghp_` + 36; it is synthetic screenshot seed data (dummy card numbers, sample emails), so revocation is not required. No history rewrite was done (owner approval required for that) | R-048 |
 | Project name "Locket" is not confirmed yet | The name may need to change | R-001 |
 
 ## Waiting on the owner
 
+- Work through `MANUAL_DEVICE_TESTING.md` on a real phone and Windows
+  (SMS pipeline, fingerprint, sync between the two devices).
 - Confirm the project name "Locket" when convenient.
-- Approve any future version upgrade explicitly; no version prompt or release should be initiated by the assistant.
+- The v0.4.0 upgrade and release are part of the owner-approved task
+  ("update the version following the project's versioning convention");
+  no later version may be upgraded without explicit approval.
 
 ## How to run / test right now
 
@@ -81,6 +86,7 @@ Wait for the owner's review of the v0.3.0 Notebook model, secret storage, and mi
 
 Newest first, one short entry per session.
 
+- 2026-12-02: Implemented the remaining approved work for v0.4.0: Supabase synchronization (R-026, D-030) with schema + RLS applied to the live project, an offline-first sync engine (LWW, tombstones, interrupted-run safety), auth screen and status UI; Android fingerprint unlock through the native BiometricPrompt with PIN fallback and lifecycle re-lock (R-024, D-029); SMS-to-ledger hardening — documents are saved before an SMS is marked processed, stale messages are skipped, Rial-denominated messages are converted to Toman, SMS-derived rows use deterministic ids (fixes the lost-transaction, 10x-balance, and late-arrival risks). `flutter analyze` clean; 294 tests pass locally. Commit 0caacc4 on main.
 - 2026-12-02: Implemented R-053/R-054 (D-026, D-027): email-profile Notebook with Credentials and editable presets, encrypted secret storage through flutter_secure_storage, verified legacy migration with abort-on-failure, redesigned profile list/detail/forms; added a CI workflow that runs analyze, tests, and both platform builds on every push; bumped the version to 0.3.0+1 with the owner's approval, pushed to main, tagged v0.3.0, and published the GitHub Release built by GitHub Actions (Android APK and Windows zip).
 - 2026-12-02: Owner approved the new Notebook model. Added R-053/R-054 and updated the implementation brief, roadmap, and decision log. Documentation only; no application code or user data changed.
 - 2026-12-01: Implemented the full UI/UX redesign per `UI_UX_REDESIGN_BRIEF.md` (R-050, R-051, R-052, D-024, D-025): design system, responsive shell, all screens, forms and states; `flutter analyze` clean, 195 tests pass (96-render locale x theme x width matrix included), release APK built locally for arm64; Windows not built locally; no version bump, no release.

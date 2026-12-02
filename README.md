@@ -18,7 +18,7 @@ The owner only. This is a personal app for one user, not a public product.
 
 ## Current status
 
-The live status is in `STATUS.md`. v0.3.0 is released: the Notebook section now uses the approved email-profile model (Notebook → Email Profiles → Credentials) with an editable preset catalog, encrypted secret storage on Android and Windows, and a safe migration for the old entries. The app-wide UI/UX redesign under R-050 and R-052 is included. The third section is displayed as `دفترچه` in Persian and `Notebook` in English.
+The live status is in `STATUS.md`. v0.3.0 is released. On top of it, v0.4.0 is implemented on main: the app now synchronizes the accounting data (and the Notebook structure, never the secret values) through Supabase between Android and Windows with an offline-first engine, unlocks with fingerprint on Android (PIN stays the fallback everywhere and Windows stays PIN-only by design), and the SMS-to-ledger pipeline was hardened so a failed save can never lose a transaction. The third section is displayed as `دفترچه` in Persian and `Notebook` in English.
 
 ## How to run it
 
@@ -26,6 +26,10 @@ The live status is in `STATUS.md`. v0.3.0 is released: the Notebook section now 
 2. Run `flutter pub get` in the project root.
 3. Run `flutter run` with an Android or Windows target.
 4. Run `flutter analyze` and `flutter test` to check the code.
+5. Synchronization builds need the project's client configuration:
+   `--dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...`
+   (kept in GitHub Actions secrets; a build without them works fully
+   offline and the sync page says it is not configured).
 
 ## Project structure
 

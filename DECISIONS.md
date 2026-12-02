@@ -26,6 +26,24 @@ This file records the important technical and design decisions, with the reasons
 
 ## Decisions
 
+### D-029: Fingerprint unlock is implemented natively on Android only
+- Date: 2026-12-02
+- Status: Active
+- Decision: Fingerprint unlock is implemented directly on Android through androidx.biometric's BiometricPrompt over the `locket/android` method channel (MainActivity extends FlutterFragmentActivity). No third-party biometric plugin is used. The PIN keypad stays the reliable fallback on every platform; Windows reports no fingerprint capability and the UI never offers it there. The app also re-locks on lifecycle changes: on Android at the first step away from the foreground (inactive, hidden, paused), so the locked frame renders before the OS takes the recents snapshot; on desktop only when the window is actually hidden.
+- Reason: The previous local_auth attempt broke the Windows build (its Windows plugin does not compile with MSVC 14.52, error C2338 STL1011). A method channel over the platform API avoids any plugin on Windows entirely, so one codebase keeps compiling on both platforms while Android gets real fingerprint support. Re-locking at `inactive` on Android closes both the backgrounding bypass and the recents-snapshot leak: from `hidden` onwards the framework disables frames, so a re-lock that starts there could not render before the snapshot.
+- Alternatives considered: local_auth (rejected again: breaks Windows); local_auth Android-only (rejected: a plugin that is used on one platform still adds its Windows implementation to the build); locking only on `paused` (rejected: too late to render the locked frame before the snapshot).
+- Related requirements: R-024
+
+### D-030: Supabase synchronization design
+- Date: 2026-12-02
+- Status: Active
+- Decision: Data syncs through one table, `locket_sync_items` (id, entity, payload JSONB, updated_at, deleted tombstone), with Row Level Security binding every row to `auth.uid()`. The client uses only the anon key plus the owner's own session; build configuration travels via `--dart-define` (GitHub Actions secrets), and no service-role key ever ships. The engine does, per run: full pull, merge with last-write-wins on each row's modification time (ties keep the local row), mirror diff, push of dirty rows (upserts are idempotent), then bookkeeping — the mirror is written only after each step succeeds, so an interrupted run retries exactly the unfinished work and a failed push can never lose data. Deletions propagate as tombstones and are never resurrected, because the pre-pull mirror recognizes rows the server still has but this device deleted. Profiles merge by normalized e-mail and presets by lowercase title, so data that was migrated independently on two devices converges instead of duplicating. Notebook secret values, profile passwords, cached balances and SMS processing marks are device-local and are never synchronized; account balances are recomputed from the replicated ledger documents. Financial records (ledger documents) are append-only with deterministic ids, so they cannot conflict.
+- Reason: One owner with two devices and possibly offline use needs an offline-first store with safe retries, not a realtime database dependency. The generic-row table keeps the schema stable as features grow; the mirror-diff design needs no schema changes to the existing local stores. A full pull per run is deliberately chosen over incremental cursors: the data volume is one person's records (dozens of rows), and a simple, robust protocol beats a cursor that can be lost.
+- Alternatives considered: supabase_flutter (rejected: pulls many platform plugins; the pure-Dart client behaves identically on Android and Windows and the session is stored in the app's own encrypted storage); per-entity tables (rejected: more schema churn for no benefit at this scale); syncing secret values with a password-derived key (rejected: needs an approved key-recovery design first — deferred); incremental pull cursors (rejected: saves nothing at this data size and adds failure modes).
+- Known caveats: last-write-wins orders by each device's clock, so a large clock skew could pick an unexpected winner for metadata edits; the owner's financial data is immune (append-only). Sync is unit-tested against a fake transport; end-to-end Android + Windows verification against the live project is a manual step (`MANUAL_DEVICE_TESTING.md`).
+- Related requirements: R-026
+
+
 ### D-001: All project content is written in English only
 - Date: 2026-12-01
 - Status: Active

@@ -76,6 +76,11 @@ Goal: Replace the old generic Notebook list with the owner-approved email-profil
 ### Phase 3: Expansion
 Goal: Add new features, one at a time, without changing what already works.
 
+- [x] Harden the SMS-to-ledger pipeline: save-first processed marking, stale-message guard, Rial-to-Toman conversion, deterministic ids (R-032, R-037)
+- [x] Implement Android fingerprint unlock with PIN fallback and lifecycle re-lock (R-024, D-029)
+- [x] Implement Supabase synchronization: schema + RLS on the live project, offline-first engine, auth and status UI, device-local secrets (R-026, D-030)
+- [ ] Owner runs the manual device checklist (`MANUAL_DEVICE_TESTING.md`) on a real phone and Windows (R-013, R-015, R-024, R-026)
+- [ ] Publish v0.4.0 through GitHub Actions after CI platform builds pass (R-049)
 - [ ] Add a new feature as a separate module, when the owner asks for it (R-003)
 - [ ] Update `REQUIREMENTS.md`, `STATUS.md`, and `DECISIONS.md` after each feature (R-003)
 
