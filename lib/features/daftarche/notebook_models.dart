@@ -22,6 +22,7 @@ class EmailProfile {
     this.description = '',
     this.hasPassword = false,
     this.updatedAtMillis = 0,
+    this.secretUpdatedAtMillis = 0,
   });
 
   final String id;
@@ -41,6 +42,15 @@ class EmailProfile {
   /// synchronization merges (R-026).
   final int updatedAtMillis;
 
+  /// Last local change of the email password itself (R-070): the
+  /// ordering key for the separate `profile_secret` sync row. It is
+  /// kept apart from [updatedAtMillis] because a description edit
+  /// must not make an old password look newer than a password edited
+  /// on another device. Zero means the password was never set or
+  /// removed on this device (for example data migrated before R-070);
+  /// the sync then falls back to [updatedAtMillis].
+  final int secretUpdatedAtMillis;
+
   /// The normalized form used to detect duplicate profiles: trimmed
   /// and lowercased, so "Me@Example.com " and "me@example.com" are the
   /// same profile email.
@@ -53,6 +63,8 @@ class EmailProfile {
       description: json['description'] as String? ?? '',
       hasPassword: json['hasPassword'] as bool? ?? false,
       updatedAtMillis: (json['updatedAtMillis'] as num?)?.toInt() ?? 0,
+      secretUpdatedAtMillis:
+          (json['secretUpdatedAtMillis'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -63,6 +75,7 @@ class EmailProfile {
       'description': description,
       'hasPassword': hasPassword,
       'updatedAtMillis': updatedAtMillis,
+      'secretUpdatedAtMillis': secretUpdatedAtMillis,
     };
   }
 
@@ -71,6 +84,7 @@ class EmailProfile {
     String? description,
     bool? hasPassword,
     int? updatedAtMillis,
+    int? secretUpdatedAtMillis,
   }) {
     return EmailProfile(
       id: id,
@@ -78,6 +92,8 @@ class EmailProfile {
       description: description ?? this.description,
       hasPassword: hasPassword ?? this.hasPassword,
       updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
+      secretUpdatedAtMillis:
+          secretUpdatedAtMillis ?? this.secretUpdatedAtMillis,
     );
   }
 }
@@ -94,6 +110,7 @@ class NotebookCredential {
     required this.title,
     this.hasValue = true,
     this.updatedAtMillis = 0,
+    this.secretUpdatedAtMillis = 0,
   });
 
   final String id;
@@ -108,10 +125,20 @@ class NotebookCredential {
   final bool hasValue;
 
   /// Last local modification, the ordering key for last-write-wins
-  /// synchronization merges (R-026). The secret value itself is never
-  /// part of any synced payload: values live only in each device's
-  /// encrypted storage (D-030).
+  /// synchronization merges (R-026). Since R-070 the secret value
+  /// itself travels in a separate `credential_secret` sync row with
+  /// this same timestamp, so a value edited on one device replaces
+  /// the value on the other when it is newer.
   final int updatedAtMillis;
+
+  /// Last local change of the credential value itself (R-070): the
+  /// ordering key for the `credential_secret` sync row, kept apart
+  /// from [updatedAtMillis] so a title edit must not make an old
+  /// value look newer than a value edited on another device. Zero
+  /// means the value was never changed on this device (for example
+  /// data migrated before R-070); the sync then falls back to
+  /// [updatedAtMillis].
+  final int secretUpdatedAtMillis;
 
   factory NotebookCredential.fromJson(Map<String, dynamic> json) {
     return NotebookCredential(
@@ -120,6 +147,8 @@ class NotebookCredential {
       title: json['title'] as String? ?? '',
       hasValue: json['hasValue'] as bool? ?? true,
       updatedAtMillis: (json['updatedAtMillis'] as num?)?.toInt() ?? 0,
+      secretUpdatedAtMillis:
+          (json['secretUpdatedAtMillis'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -130,6 +159,7 @@ class NotebookCredential {
       'title': title,
       'hasValue': hasValue,
       'updatedAtMillis': updatedAtMillis,
+      'secretUpdatedAtMillis': secretUpdatedAtMillis,
     };
   }
 
@@ -138,6 +168,7 @@ class NotebookCredential {
     String? title,
     bool? hasValue,
     int? updatedAtMillis,
+    int? secretUpdatedAtMillis,
   }) {
     return NotebookCredential(
       id: id,
@@ -145,6 +176,8 @@ class NotebookCredential {
       title: title ?? this.title,
       hasValue: hasValue ?? this.hasValue,
       updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
+      secretUpdatedAtMillis:
+          secretUpdatedAtMillis ?? this.secretUpdatedAtMillis,
     );
   }
 }

@@ -11,8 +11,9 @@ import 'memory_backend.dart';
 import 'notebook_fakes.dart';
 
 /// Authenticator storage (R-059): accounts in the JSON structure
-/// store, secrets only in the vault, and nothing about the
-/// Authenticator in any sync payload.
+/// store, secrets only in the vault. Since R-070 the accounts and
+/// their secrets ARE synchronized (D-044 supersedes D-037): the sync
+/// repository reads both the structure key and the vault.
 void main() {
   const secret = 'JBSWY3DPEHPK3PXP';
 
@@ -169,12 +170,12 @@ void main() {
   });
 
   group('Authenticator and sync', () {
-    test('collectLocal never includes authenticator data or secrets',
+    test('collectLocal includes authenticator rows and the secret row',
         () async {
       final backend = MemoryBackend();
       final vault = InMemorySecretVault();
       final store = AuthenticatorStore(backend: backend, vault: vault);
-      await store.addAccount(
+      final account = await store.addAccount(
         issuer: 'GitHub',
         accountName: 'meelad@example.com',
         secretText: secret,
@@ -182,10 +183,10 @@ void main() {
         digits: 8,
         period: 60,
       );
-      // A Notebook profile is present too, so the test proves the
-      // sync still collects its own entities while skipping the
-      // Authenticator entirely. The sync repository reads stored
-      // lists as JSON strings, so the profile is seeded that way.
+      // A Notebook profile with a password is present too, so the
+      // test proves the sync collects the Notebook secrets as well.
+      // The sync repository reads stored lists as JSON strings, so
+      // the profile is seeded that way.
       backend.strings[NotebookStore.profilesKey] = jsonEncode([
         {
           'id': 'p1',
@@ -195,15 +196,45 @@ void main() {
           'updatedAtMillis': 1,
         },
       ]);
+      vault.values['${NotebookStore.profileSecretPrefix}p1'] =
+          'profile-pw';
 
-      final repository = SyncRepository(backend: backend);
+      // R-070 supersedes D-037: Authenticator accounts and their
+      // secrets ARE synchronized now, through the same engine as the
+      // rest of the owner's data.
+      final repository = SyncRepository(backend: backend, vault: vault);
       final collected = await repository.collectLocal();
 
-      expect(collected.keys, isNot(contains('authenticator')));
+      final structureRows = collected[SyncEntities.authenticator]!;
+      expect(structureRows, hasLength(1));
+      expect(structureRows.single.id, account.id);
+      expect(structureRows.single.payload['issuer'], 'GitHub');
+      expect(structureRows.single.payload['accountName'],
+          'meelad@example.com');
+      expect(structureRows.single.payload['algorithm'], 'SHA256');
+      expect(structureRows.single.payload['digits'], 8);
+      expect(structureRows.single.payload['period'], 60);
+      // The secret never appears in the structure row.
       expect(
-        collected.keys,
-        isNot(contains(AuthenticatorStore.accountsKey)),
+        structureRows.single.payload.keys,
+        isNot(contains('secret')),
       );
+      expect(jsonEncode(structureRows.single.payload),
+          isNot(contains(secret)));
+
+      // The secret rides in its own row, keyed by the account id.
+      final secretRows = collected[SyncEntities.authenticatorSecret]!;
+      expect(secretRows, hasLength(1));
+      expect(secretRows.single.id, account.id);
+      expect(secretRows.single.payload['secret'], secret);
+
+      // The Notebook profile password rides in its own row too.
+      final profileSecretRows = collected[SyncEntities.profileSecret]!;
+      expect(profileSecretRows, hasLength(1));
+      expect(profileSecretRows.single.payload['password'], 'profile-pw');
+
+      // The vault key itself (a storage address) never appears in
+      // any payload.
       final payloadJson = jsonEncode(
         collected.map(
           (entity, rows) => MapEntry(
@@ -214,11 +245,30 @@ void main() {
           ),
         ),
       );
-      expect(payloadJson, isNot(contains(secret)));
-      expect(payloadJson, isNot(contains('JBSWY3DPEHPK3PXP')));
       expect(payloadJson, isNot(contains('locket_authenticator_')));
       // The Notebook profile still syncs.
       expect(collected[SyncEntities.profile], hasLength(1));
+    });
+
+    test('without a vault no secret row is collected', () async {
+      final backend = MemoryBackend();
+      final vault = InMemorySecretVault();
+      final store = AuthenticatorStore(backend: backend, vault: vault);
+      await store.addAccount(
+        issuer: 'GitHub',
+        accountName: 'meelad@example.com',
+        secretText: secret,
+      );
+
+      // A repository built without vault access cannot sync secrets:
+      // it collects nothing about the Authenticator at all.
+      final repository = SyncRepository(backend: backend);
+      final collected = await repository.collectLocal();
+
+      // collectLocal always returns every entity key; without a
+      // vault the Authenticator ones are empty.
+      expect(collected[SyncEntities.authenticator], isEmpty);
+      expect(collected[SyncEntities.authenticatorSecret], isEmpty);
     });
   });
 }

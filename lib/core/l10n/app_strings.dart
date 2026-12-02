@@ -250,7 +250,7 @@ class AppStrings {
       'authenticator': 'Authenticator',
       'authenticatorSubtitle': 'One-time codes for your accounts',
       'authenticatorPrivacyNote':
-          'Authenticator secrets stay on this device and are never synchronized.',
+          'Authenticator accounts sync with your other devices through your private sync.',
       'noAccounts': 'No authenticator accounts yet.',
       'authenticatorEmptyHint':
           'Scan the QR code a service shows you, or enter its secret by hand, to see its codes here.',
@@ -528,7 +528,7 @@ class AppStrings {
       'authenticator': 'احراز هویت',
       'authenticatorSubtitle': 'کدهای یک‌بارمصرف حساب‌های شما',
       'authenticatorPrivacyNote':
-          'کلیدهای احراز هویت فقط روی این دستگاه می‌مانند و هرگز همگام نمی‌شوند.',
+          'حساب‌های احراز هویت از طریق همگام‌سازی خصوصی شما با دستگاه‌های دیگرتان همگام می‌شوند.',
       'noAccounts': 'هنوز حسابی برای احراز هویت ثبت نشده است.',
       'authenticatorEmptyHint':
           'کد QR نمایش‌داده‌شده توسط سرویس را اسکن کنید یا کلید آن را به‌صورت دستی وارد کنید تا کدهای آن اینجا نمایش داده شود.',

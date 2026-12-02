@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/daftarche/secret_vault.dart';
 import '../storage/local_store.dart';
 import 'realtime_source.dart';
 import 'sync_engine.dart';
@@ -31,7 +32,15 @@ class SyncController extends ChangeNotifier {
     bool? connectivityEnabled,
     RealtimeSyncSource? realtimeSource,
     Duration realtimeDebounce = const Duration(milliseconds: 800),
-  })  : _engine = SyncEngine(transport: transport, backend: backend),
+    // The secret vault (R-070): without it the engine cannot sync
+    // Authenticator secrets or Notebook secret values, so the app
+    // always passes its real vault here.
+    SecretVault? vault,
+  })  : _engine = SyncEngine(
+          transport: transport,
+          backend: backend,
+          vault: vault,
+        ),
         _transport = transport,
         _realtimeSource = realtimeSource ?? transport.realtimeSource,
         _realtimeDebounceDuration = realtimeDebounce {

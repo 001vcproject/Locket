@@ -1,12 +1,17 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 
 import '../../features/accounting/bank_account_card.dart';
 import '../../features/accounting/ledger_store.dart';
 import '../../features/accounting/other_assets_page.dart';
+import '../../features/authenticator/authenticator_models.dart';
+import '../../features/authenticator/authenticator_store.dart';
+import '../../features/authenticator/totp.dart';
 import '../../features/daftarche/notebook_models.dart';
 import '../../features/daftarche/notebook_store.dart';
+import '../../features/daftarche/secret_vault.dart';
 import '../storage/local_store.dart';
 import '../utils/ids.dart';
 import 'sync_models.dart';
@@ -43,6 +48,19 @@ abstract final class SyncEntities {
   static const String asset = 'asset';
   static const String monitoredSender = 'monitored_sender';
   static const String ignoredSender = 'ignored_sender';
+
+  /// Authenticator accounts (R-070): the structure row holds the
+  /// non-secret account fields; the secret row holds the TOTP secret.
+  static const String authenticator = 'authenticator';
+  static const String authenticatorSecret = 'authenticator_secret';
+
+  /// Notebook secret rows (R-070): the secret value of a profile
+  /// password or a credential, kept apart from the structure row so
+  /// a device that already holds the structure (from a pre-R-070
+  /// sync) still adopts the secret as a fresh row instead of losing
+  /// the merge on a last-write-wins tie with the structure row.
+  static const String profileSecret = 'profile_secret';
+  static const String credentialSecret = 'credential_secret';
 }
 
 /// The local side of the synchronization (R-026): reads the existing
@@ -53,26 +71,45 @@ abstract final class SyncEntities {
 /// - Profiles are identified by the normalized email address, so data
 ///   that was migrated independently on two devices (both devices ran
 ///   the v0.3.0 migration with their own random ids) merges into one
-///   profile instead of duplicating.
+///   profile instead of duplicating. Profile secrets use the same
+///   shared id, so a password set on one device attaches to the same
+///   profile on the other.
 /// - Presets are identified by their lowercase title for the same
 ///   reason (both devices seed the same initial catalog).
-/// - Accounts, documents and credentials use their local ids, which
-///   are already stable: accounts and documents are derived
-///   deterministically from the SMS content, credentials are created
-///   on one device and then replicated.
+/// - Accounts, documents, credentials and Authenticator accounts use
+///   their local ids, which are already stable: accounts and
+///   documents are derived deterministically from the SMS content,
+///   credentials and Authenticator accounts are created on one device
+///   and then replicated. Two Authenticator accounts for the same
+///   issuer and account name created independently on two devices
+///   therefore appear as two rows (issuer + account name is not a
+///   unique key — one service can hold two accounts under the same
+///   name — so merging on it could delete a real account); the owner
+///   deletes the duplicate. The same row id on both devices merges
+///   by last-write-wins, exactly like every other entity.
+///
+/// Secrets ARE synchronized since R-070 (D-044): Authenticator
+/// secrets travel in `authenticator_secret` rows, profile passwords
+/// in `profile_secret` rows and credential values in
+/// `credential_secret` rows, through the same offline-first engine.
+/// They are still stored only in the secret vault on each device —
+/// sync is an additional path, not a replacement — and they are
+/// never logged. The vault is optional here only so tests can build
+/// a repository without one; without a vault no secret row is
+/// collected or applied.
 ///
 /// What is NOT synchronized (device-local by design):
-/// - Notebook secret VALUES and profile passwords: they live only in
-///   each device's encrypted storage (D-030). A replicated credential
-///   starts without a value on a new device; hasValue/hasPassword are
-///   display flags of the local vault only.
 /// - Cached account balances and SMS processing marks: balances are
 ///   recomputed from the ledger documents on every apply, and
 ///   processed-SMS bookkeeping is a device-local dedup cache.
 class SyncRepository {
-  SyncRepository({required this.backend});
+  SyncRepository({required this.backend, this._vault});
 
   final LedgerBackend backend;
+
+  /// The secret vault, or null when this repository has no access to
+  /// one: secret rows are then neither collected nor applied.
+  final SecretVault? _vault;
 
   static const String mirrorKey = 'sync_mirror';
   static const String deletedHash = 'DELETED';
@@ -115,6 +152,13 @@ class SyncRepository {
       );
     }).toList();
 
+    // Profile passwords (R-070) ride in their own rows: a device
+    // that already holds the profile structure from a pre-R-070 sync
+    // adopts the password as a fresh row, with no last-write-wins
+    // tie against the structure row's timestamp.
+    result[SyncEntities.profileSecret] =
+        await _collectProfileSecrets(profiles);
+
     final profilesLive = profiles.map(EmailProfile.fromJson).toList();
     String profileKeyFor(String profileId) {
       final match = profilesLive
@@ -142,6 +186,11 @@ class SyncRepository {
         updatedAtMs: credential.updatedAtMillis,
       );
     }).toList();
+
+    // Credential values (R-070), in their own rows, for the same
+    // reason as profile passwords above.
+    result[SyncEntities.credentialSecret] =
+        await _collectCredentialSecrets(credentials);
 
     final presets = await _loadJsonList(NotebookStore.presetsKey);
     result[SyncEntities.preset] = presets.map((json) {
@@ -209,6 +258,39 @@ class SyncRepository {
       );
     }).toList();
 
+    // Authenticator accounts (R-070): the structure row holds the
+    // non-secret fields; the TOTP secret rides in its own row, so a
+    // device that has never seen the account adopts both as fresh
+    // rows. Without a vault neither is collected: a structure row
+    // without its secret would create a dead account on the other
+    // device, and that device would then fail every sync trying to
+    // read the secret it does not have.
+    final authAccounts =
+        await _loadJsonList(AuthenticatorStore.accountsKey);
+    if (_vault == null) {
+      result[SyncEntities.authenticator] = [];
+      result[SyncEntities.authenticatorSecret] = [];
+    } else {
+      result[SyncEntities.authenticator] = authAccounts.map((json) {
+        final account = AuthenticatorAccount.fromJson(json);
+        return SyncRow(
+          entity: SyncEntities.authenticator,
+          id: account.id,
+          payload: {
+            'issuer': account.issuer,
+            'accountName': account.accountName,
+            'algorithm': account.algorithm.uriName,
+            'digits': account.digits,
+            'period': account.period,
+            'updatedAtMillis': account.updatedAtMillis,
+          },
+          updatedAtMs: account.updatedAtMillis,
+        );
+      }).toList();
+      result[SyncEntities.authenticatorSecret] =
+          await _collectAuthenticatorSecrets(authAccounts);
+    }
+
     final monitored = await backend.loadStringList(
       LedgerStore.monitoredSendersKey,
     );
@@ -236,6 +318,125 @@ class SyncRepository {
     return result;
   }
 
+  /// Reads a secret the structure says this device holds. A claimed
+  /// secret that cannot be read is corruption, not an absent secret:
+  /// returning "no secret" here would make the engine read "row in
+  /// the mirror but absent locally" as a deletion and push a
+  /// tombstone for a secret another device still holds. It throws
+  /// [SyncLocalException] instead, so the run aborts with no push
+  /// and no mirror write — the pull step already ran, so a copy the
+  /// server holds heals the local vault before the next collect.
+  Future<String> _readClaimedSecret(String vaultKey) async {
+    final vault = _vault;
+    final value = vault == null ? null : await vault.read(vaultKey);
+    if (value == null) {
+      throw SyncLocalException(
+        'a stored secret could not be read',
+        failure: SyncLocalFailure.unreadable,
+      );
+    }
+    return value;
+  }
+
+  /// The ordering key of a secret: its own change time when the
+  /// device recorded one, otherwise the parent row's change time
+  /// (data created before R-070 never recorded a separate one).
+  static int _secretTimestamp(
+    int secretUpdatedAtMillis,
+    int updatedAtMillis,
+  ) {
+    return secretUpdatedAtMillis != 0
+        ? secretUpdatedAtMillis
+        : updatedAtMillis;
+  }
+
+  /// Secret rows for profiles that hold a password. Without a vault
+  /// no secret row is collected at all.
+  Future<List<SyncRow>> _collectProfileSecrets(
+    List<Map<String, dynamic>> profileJson,
+  ) async {
+    if (_vault == null) {
+      return [];
+    }
+    final rows = <SyncRow>[];
+    for (final json in profileJson) {
+      final profile = EmailProfile.fromJson(json);
+      if (!profile.hasPassword) {
+        continue;
+      }
+      final password = await _readClaimedSecret(
+        NotebookStore.profileSecretPrefix + profile.id,
+      );
+      rows.add(SyncRow(
+        entity: SyncEntities.profileSecret,
+        id: profileSyncId(profile.normalizedEmail),
+        payload: {'password': password},
+        updatedAtMs: _secretTimestamp(
+          profile.secretUpdatedAtMillis,
+          profile.updatedAtMillis,
+        ),
+      ));
+    }
+    return rows;
+  }
+
+  /// Secret rows for credentials that hold a value.
+  Future<List<SyncRow>> _collectCredentialSecrets(
+    List<Map<String, dynamic>> credentialJson,
+  ) async {
+    if (_vault == null) {
+      return [];
+    }
+    final rows = <SyncRow>[];
+    for (final json in credentialJson) {
+      final credential = NotebookCredential.fromJson(json);
+      if (!credential.hasValue) {
+        continue;
+      }
+      final value = await _readClaimedSecret(
+        NotebookStore.credentialSecretPrefix + credential.id,
+      );
+      rows.add(SyncRow(
+        entity: SyncEntities.credentialSecret,
+        id: credential.id,
+        payload: {'value': value},
+        updatedAtMs: _secretTimestamp(
+          credential.secretUpdatedAtMillis,
+          credential.updatedAtMillis,
+        ),
+      ));
+    }
+    return rows;
+  }
+
+  /// Secret rows for Authenticator accounts. Every stored account
+  /// holds a secret: one that cannot be read aborts the run (see
+  /// [_readClaimedSecret]) instead of tombstoning it everywhere.
+  Future<List<SyncRow>> _collectAuthenticatorSecrets(
+    List<Map<String, dynamic>> accountJson,
+  ) async {
+    if (_vault == null) {
+      return [];
+    }
+    final rows = <SyncRow>[];
+    for (final json in accountJson) {
+      final account = AuthenticatorAccount.fromJson(json);
+      final secret = await _readClaimedSecret(
+        AuthenticatorStore.accountSecretPrefix + account.id,
+      );
+      rows.add(SyncRow(
+        entity: SyncEntities.authenticatorSecret,
+        id: account.id,
+        payload: {'secret': secret},
+        updatedAtMs: _secretTimestamp(
+          account.secretUpdatedAtMillis,
+          account.updatedAtMillis,
+        ),
+      ));
+    }
+    return rows;
+  }
+
   // ---------- Apply ----------
 
   /// Applies remote rows into the local stores, in dependency order
@@ -258,8 +459,18 @@ class SyncRepository {
       mirrorUpdates,
       knownMirror,
     );
+    await _applyProfileSecrets(
+      byEntity[SyncEntities.profileSecret] ?? [],
+      mirrorUpdates,
+      knownMirror,
+    );
     await _applyCredentials(
       byEntity[SyncEntities.credential] ?? [],
+      mirrorUpdates,
+      knownMirror,
+    );
+    await _applyCredentialSecrets(
+      byEntity[SyncEntities.credentialSecret] ?? [],
       mirrorUpdates,
       knownMirror,
     );
@@ -294,6 +505,16 @@ class SyncRepository {
       byEntity[SyncEntities.ignoredSender] ?? [],
       SyncEntities.ignoredSender,
       LedgerStore.ignoredSendersKey,
+      mirrorUpdates,
+      knownMirror,
+    );
+    await _applyAuthenticators(
+      byEntity[SyncEntities.authenticator] ?? [],
+      mirrorUpdates,
+      knownMirror,
+    );
+    await _applyAuthenticatorSecrets(
+      byEntity[SyncEntities.authenticatorSecret] ?? [],
       mirrorUpdates,
       knownMirror,
     );
@@ -398,6 +619,148 @@ class SyncRepository {
     }
   }
 
+  /// Writes a synchronized secret into the vault and reads it back,
+  /// exactly like the stores do on a save: a secret that cannot be
+  /// verified is a failed run, not a silent loss — the mirror is not
+  /// updated, so the next run retries the same row.
+  Future<void> _writeSecretVerified(
+    SecretVault vault,
+    String key,
+    String value,
+  ) async {
+    try {
+      await vault.write(key, value);
+      final readBack = await vault.read(key);
+      if (readBack != value) {
+        throw SyncLocalException(
+          'a synchronized secret could not be verified',
+          failure: SyncLocalFailure.unwritable,
+        );
+      }
+    } on SyncLocalException {
+      rethrow;
+    } catch (_) {
+      throw SyncLocalException(
+        'a synchronized secret could not be stored',
+        failure: SyncLocalFailure.unwritable,
+      );
+    }
+  }
+
+  /// Applies profile password rows (R-070).
+  ///
+  /// Merge rules, on the secret's own change time (see
+  /// [_secretTimestamp]), never the parent's: a description edit
+  /// must not make an old password look newer than a password edited
+  /// on another device.
+  ///
+  /// A live row writes the password into this device's vault and
+  /// marks the profile as holding one when it is strictly newer than
+  /// everything this device knows about the secret (its own change
+  /// time and the last synced version in the mirror). One exception:
+  /// a profile that never held or changed a password on this device
+  /// and never saw the row adopts it outright — the equal-timestamp
+  /// tie of a structure row replicated before R-070 must not block
+  /// the first sync of its password. A row whose profile is not on
+  /// this device yet is an orphan: it is skipped without a mirror
+  /// update, so the next run attaches it once the profile arrives
+  /// (same pattern as orphaned credentials).
+  ///
+  /// A tombstone deletes the vault entry and clears the flag, again
+  /// only when newer than the local secret; the losing tombstone is
+  /// still recorded in the mirror, so the diff step pushes the
+  /// surviving local secret.
+  Future<void> _applyProfileSecrets(
+    List<SyncRow> rows,
+    List<SyncRow> mirrorUpdates,
+    Map<String, Map<String, dynamic>> knownMirror,
+  ) async {
+    if (rows.isEmpty || _vault == null) {
+      return;
+    }
+    final vault = _vault;
+    final list = (await _loadJsonList(NotebookStore.profilesKey))
+        .map(EmailProfile.fromJson)
+        .toList();
+    var changed = false;
+    for (final row in rows) {
+      final index = list.indexWhere(
+        (p) => profileSyncId(p.normalizedEmail) == row.id,
+      );
+      final known = knownMirror['${row.entity}|${row.id}'];
+      final knownMs = known == null ? 0 : (known['u'] as int? ?? 0);
+      if (row.deleted) {
+        if (index >= 0) {
+          final localSecretTs = _secretTimestamp(
+            list[index].secretUpdatedAtMillis,
+            list[index].updatedAtMillis,
+          );
+          if (row.updatedAtMs > localSecretTs) {
+            await vault.delete(
+              NotebookStore.profileSecretPrefix + list[index].id,
+            );
+            list[index] = list[index].copyWith(
+              hasPassword: false,
+              secretUpdatedAtMillis: row.updatedAtMs,
+              updatedAtMillis:
+                  max(list[index].updatedAtMillis, row.updatedAtMs),
+            );
+            changed = true;
+          }
+        }
+        mirrorUpdates.add(row);
+        continue;
+      }
+      if (index < 0) {
+        // Orphaned secret: the profile is not on this device yet.
+        continue;
+      }
+      if (_knownRowPendingDeletion(knownMirror, row)) {
+        // A pending local removal: skip the insert; the tombstone
+        // is pushed by the diff step.
+        mirrorUpdates.add(row);
+        continue;
+      }
+      final password = row.payload['password'] as String? ?? '';
+      if (password.isEmpty) {
+        continue;
+      }
+      final local = list[index];
+      final localSecretTs = _secretTimestamp(
+        local.secretUpdatedAtMillis,
+        local.updatedAtMillis,
+      );
+      // Fresh adoption: this device never held or changed a password
+      // for the profile and never saw the row, so there is nothing
+      // a tie could protect.
+      final freshAdoption = !local.hasPassword &&
+          local.secretUpdatedAtMillis == 0 &&
+          known == null;
+      if (freshAdoption ||
+          row.updatedAtMs > max(localSecretTs, knownMs)) {
+        await _writeSecretVerified(
+          vault,
+          NotebookStore.profileSecretPrefix + local.id,
+          password,
+        );
+        list[index] = local.copyWith(
+          hasPassword: true,
+          secretUpdatedAtMillis: row.updatedAtMs,
+          updatedAtMillis:
+              max(local.updatedAtMillis, row.updatedAtMs),
+        );
+        changed = true;
+      }
+      mirrorUpdates.add(row);
+    }
+    if (changed) {
+      await _saveJsonList(
+        NotebookStore.profilesKey,
+        list.map((p) => p.toJson()).toList(),
+      );
+    }
+  }
+
   Future<void> _applyCredentials(
     List<SyncRow> rows,
     List<SyncRow> mirrorUpdates,
@@ -467,6 +830,107 @@ class SyncRepository {
           );
           changed = true;
         }
+      }
+      mirrorUpdates.add(row);
+    }
+    if (changed) {
+      await _saveJsonList(
+        NotebookStore.credentialsKey,
+        list.map((c) => c.toJson()).toList(),
+      );
+    }
+  }
+
+  /// Applies credential value rows (R-070). Same merge rules as
+  /// [_applyProfileSecrets]: a live row writes the value into the
+  /// vault and marks the credential as holding one only when newer
+  /// than everything this device knows about the value (its own
+  /// change time and the last synced version), except for the fresh
+  /// adoption of a value this device never held or changed and never
+  /// saw; a tombstone deletes the vault entry and clears the flag
+  /// only when newer; an orphaned row (its credential is not on
+  /// this device yet) is skipped without a mirror update. A
+  /// credential deleted locally is handled by the credential
+  /// tombstone; a secret tombstone whose credential is already gone
+  /// still deletes the vault entry, because the vault key is derived
+  /// from the credential id itself.
+  Future<void> _applyCredentialSecrets(
+    List<SyncRow> rows,
+    List<SyncRow> mirrorUpdates,
+    Map<String, Map<String, dynamic>> knownMirror,
+  ) async {
+    if (rows.isEmpty || _vault == null) {
+      return;
+    }
+    final vault = _vault;
+    final list = (await _loadJsonList(NotebookStore.credentialsKey))
+        .map(NotebookCredential.fromJson)
+        .toList();
+    var changed = false;
+    for (final row in rows) {
+      final index = list.indexWhere((c) => c.id == row.id);
+      final known = knownMirror['${row.entity}|${row.id}'];
+      final knownMs = known == null ? 0 : (known['u'] as int? ?? 0);
+      if (row.deleted) {
+        // The vault key is the credential id itself, so the entry
+        // is removed even when the credential row is already gone.
+        await vault.delete(
+          NotebookStore.credentialSecretPrefix + row.id,
+        );
+        if (index >= 0) {
+          final localSecretTs = _secretTimestamp(
+            list[index].secretUpdatedAtMillis,
+            list[index].updatedAtMillis,
+          );
+          if (row.updatedAtMs > localSecretTs) {
+            list[index] = list[index].copyWith(
+              hasValue: false,
+              secretUpdatedAtMillis: row.updatedAtMs,
+              updatedAtMillis:
+                  max(list[index].updatedAtMillis, row.updatedAtMs),
+            );
+            changed = true;
+          }
+        }
+        mirrorUpdates.add(row);
+        continue;
+      }
+      if (index < 0) {
+        // Orphaned secret: the credential is not on this device yet.
+        continue;
+      }
+      if (_knownRowPendingDeletion(knownMirror, row)) {
+        // A pending local removal: skip the insert; the tombstone
+        // is pushed by the diff step.
+        mirrorUpdates.add(row);
+        continue;
+      }
+      final value = row.payload['value'] as String? ?? '';
+      if (value.isEmpty) {
+        continue;
+      }
+      final local = list[index];
+      final localSecretTs = _secretTimestamp(
+        local.secretUpdatedAtMillis,
+        local.updatedAtMillis,
+      );
+      final freshAdoption = !local.hasValue &&
+          local.secretUpdatedAtMillis == 0 &&
+          known == null;
+      if (freshAdoption ||
+          row.updatedAtMs > max(localSecretTs, knownMs)) {
+        await _writeSecretVerified(
+          vault,
+          NotebookStore.credentialSecretPrefix + local.id,
+          value,
+        );
+        list[index] = local.copyWith(
+          hasValue: true,
+          secretUpdatedAtMillis: row.updatedAtMs,
+          updatedAtMillis:
+              max(local.updatedAtMillis, row.updatedAtMs),
+        );
+        changed = true;
       }
       mirrorUpdates.add(row);
     }
@@ -805,6 +1269,176 @@ class SyncRepository {
       if (!await backend.saveStringList(listKey, senders)) {
         throw SyncLocalException('sender list could not be persisted');
       }
+    }
+  }
+
+  /// Applies Authenticator structure rows (R-070). Same merge rules
+  /// as accounts: a live row inserts or replaces by last-write-wins
+  /// on updatedAtMillis (a tie keeps the local row); a tombstone
+  /// deletes the local account only when newer. The secret itself
+  /// rides in the separate `authenticator_secret` row applied next,
+  /// so a deleted account's vault entry is removed by that row; an
+  /// account that arrives without its secret yet (a realtime batch
+  /// that carried only the structure row) simply has no secret until
+  /// the secret row arrives with the next full sync.
+  Future<void> _applyAuthenticators(
+    List<SyncRow> rows,
+    List<SyncRow> mirrorUpdates,
+    Map<String, Map<String, dynamic>> knownMirror,
+  ) async {
+    if (rows.isEmpty) {
+      return;
+    }
+    final list = (await _loadJsonList(AuthenticatorStore.accountsKey))
+        .map(AuthenticatorAccount.fromJson)
+        .toList();
+    var changed = false;
+    for (final row in rows) {
+      final index = list.indexWhere((a) => a.id == row.id);
+      if (row.deleted) {
+        if (index >= 0 &&
+            row.updatedAtMs > list[index].updatedAtMillis) {
+          list.removeAt(index);
+          changed = true;
+        }
+        mirrorUpdates.add(row);
+        continue;
+      }
+      if (index < 0 && _knownRowPendingDeletion(knownMirror, row)) {
+        // A pending local deletion: skip the insert; the tombstone
+        // is pushed by the diff step.
+        mirrorUpdates.add(row);
+        continue;
+      }
+      final next = AuthenticatorAccount(
+        id: row.id,
+        issuer: row.payload['issuer'] as String? ?? '',
+        accountName: row.payload['accountName'] as String? ?? '',
+        algorithm:
+            TotpAlgorithm.parse(row.payload['algorithm'] as String?),
+        digits: (row.payload['digits'] as num?)?.toInt() ?? 6,
+        period: (row.payload['period'] as num?)?.toInt() ?? 30,
+        updatedAtMillis: row.updatedAtMs,
+        // The structure row carries no secret time: the local one is
+        // kept, so a metadata edit never resets the secret's own
+        // change time (R-070).
+        secretUpdatedAtMillis:
+            index >= 0 ? list[index].secretUpdatedAtMillis : 0,
+      );
+      if (index < 0) {
+        list.add(next);
+        changed = true;
+      } else if (row.updatedAtMs > list[index].updatedAtMillis) {
+        list[index] = next;
+        changed = true;
+      }
+      mirrorUpdates.add(row);
+    }
+    if (changed) {
+      await _saveJsonList(
+        AuthenticatorStore.accountsKey,
+        list.map((a) => a.toJson()).toList(),
+      );
+    }
+  }
+
+  /// Applies Authenticator secret rows (R-070). Same merge rules as
+  /// [_applyProfileSecrets]: a live row writes the TOTP secret into
+  /// the vault only when newer than everything this device knows
+  /// about the secret (its own change time and the last synced
+  /// version), except for the fresh adoption of a secret this device
+  /// never held or changed and never saw; a tombstone deletes the
+  /// vault entry only when newer, and deletes it even when the
+  /// account row is already gone, because the vault key is derived
+  /// from the account id itself. An orphaned row (its account is
+  /// not on this device yet) is skipped without a mirror update, so
+  /// the next run attaches it once the account arrives.
+  Future<void> _applyAuthenticatorSecrets(
+    List<SyncRow> rows,
+    List<SyncRow> mirrorUpdates,
+    Map<String, Map<String, dynamic>> knownMirror,
+  ) async {
+    if (rows.isEmpty || _vault == null) {
+      return;
+    }
+    final vault = _vault;
+    final list = (await _loadJsonList(AuthenticatorStore.accountsKey))
+        .map(AuthenticatorAccount.fromJson)
+        .toList();
+    var changed = false;
+    for (final row in rows) {
+      final index = list.indexWhere((a) => a.id == row.id);
+      final known = knownMirror['${row.entity}|${row.id}'];
+      final knownMs = known == null ? 0 : (known['u'] as int? ?? 0);
+      if (row.deleted) {
+        // The vault key is the account id itself, so the entry is
+        // removed even when the account row is already gone.
+        await vault.delete(
+          AuthenticatorStore.accountSecretPrefix + row.id,
+        );
+        if (index >= 0) {
+          final localSecretTs = _secretTimestamp(
+            list[index].secretUpdatedAtMillis,
+            list[index].updatedAtMillis,
+          );
+          if (row.updatedAtMs > localSecretTs) {
+            list[index] = list[index].copyWith(
+              secretUpdatedAtMillis: row.updatedAtMs,
+              updatedAtMillis:
+                  max(list[index].updatedAtMillis, row.updatedAtMs),
+            );
+            changed = true;
+          }
+        }
+        mirrorUpdates.add(row);
+        continue;
+      }
+      if (index < 0) {
+        // Orphaned secret: the account is not on this device yet.
+        continue;
+      }
+      if (_knownRowPendingDeletion(knownMirror, row)) {
+        // A pending local removal: skip the insert; the tombstone
+        // is pushed by the diff step.
+        mirrorUpdates.add(row);
+        continue;
+      }
+      final secret = row.payload['secret'] as String? ?? '';
+      if (secret.isEmpty) {
+        continue;
+      }
+      final local = list[index];
+      final localSecretTs = _secretTimestamp(
+        local.secretUpdatedAtMillis,
+        local.updatedAtMillis,
+      );
+      // Fresh adoption: this device never held or changed a secret
+      // for the account and never saw the row. (An account always
+      // holds a secret once created, so this covers accounts that
+      // arrived as structure rows before their secret row did.)
+      final freshAdoption =
+          local.secretUpdatedAtMillis == 0 && known == null;
+      if (freshAdoption ||
+          row.updatedAtMs > max(localSecretTs, knownMs)) {
+        await _writeSecretVerified(
+          vault,
+          AuthenticatorStore.accountSecretPrefix + local.id,
+          secret,
+        );
+        list[index] = local.copyWith(
+          secretUpdatedAtMillis: row.updatedAtMs,
+          updatedAtMillis:
+              max(local.updatedAtMillis, row.updatedAtMs),
+        );
+        changed = true;
+      }
+      mirrorUpdates.add(row);
+    }
+    if (changed) {
+      await _saveJsonList(
+        AuthenticatorStore.accountsKey,
+        list.map((a) => a.toJson()).toList(),
+      );
     }
   }
 

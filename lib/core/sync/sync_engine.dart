@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../features/daftarche/secret_vault.dart';
 import '../storage/local_store.dart';
 import 'sync_models.dart';
 import 'sync_repository.dart';
@@ -33,7 +34,9 @@ class SyncEngine {
     required this.transport,
     required this.backend,
     SyncRepository? repository,
-  })  : repository = repository ?? SyncRepository(backend: backend);
+    SecretVault? vault,
+  })  : repository = repository ??
+            SyncRepository(backend: backend, vault: vault);
 
   final SyncTransport transport;
   final LedgerBackend backend;

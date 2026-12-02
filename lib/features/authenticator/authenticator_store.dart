@@ -15,12 +15,13 @@ import 'totp.dart';
 ///    rest by the platform (Android Keystore, Windows Credential
 ///    Manager/DPAPI) and are read only when a code must be generated.
 ///
-/// Authenticator accounts are never synchronized (D-037): the sync
-/// repository never reads the authenticator structure key, so neither
-/// the account list nor any secret value can reach a sync payload. A
-/// TOTP account without its secret cannot produce codes, so syncing
-/// the structure alone would only create dead entries on the other
-/// device. Each device holds its own accounts and secrets.
+/// Authenticator accounts are synchronized since R-070 (D-044):
+/// the sync repository reads the authenticator structure key and the
+/// account secrets from the vault, and replicates both through the
+/// same offline-first engine as the rest of the owner's data, so an
+/// account added on the phone appears on Windows after sync. The
+/// secrets stay in the vault on each device too — sync is an
+/// additional path, not a replacement — and they are never logged.
 class AuthenticatorStore {
   AuthenticatorStore({LedgerBackend? backend, SecretVault? vault})
       : _backend = backend ?? JsonStore(),
@@ -67,6 +68,7 @@ class AuthenticatorStore {
     // Validate the secret before anything is written.
     decodeBase32(secretText);
     final accounts = await loadAccounts();
+    final now = DateTime.now().millisecondsSinceEpoch;
     final account = AuthenticatorAccount(
       id: newAuthenticatorId(),
       issuer: issuer.trim(),
@@ -74,7 +76,11 @@ class AuthenticatorStore {
       algorithm: algorithm,
       digits: digits,
       period: period,
-      updatedAtMillis: DateTime.now().millisecondsSinceEpoch,
+      updatedAtMillis: now,
+      // The secret is set now: record its own change time so the
+      // sync can order secret edits apart from metadata edits
+      // (R-070).
+      secretUpdatedAtMillis: now,
     );
     final key = accountSecretKey(account.id);
     await _writeSecret(account.id, secretText.trim());
@@ -143,6 +149,11 @@ class AuthenticatorStore {
     }
     if (secretText != null && secretText.trim().isNotEmpty) {
       await _writeSecret(id, secretText.trim());
+      // The secret changed now: record its own change time, apart
+      // from the metadata edit time (R-070).
+      updated = updated.copyWith(
+        secretUpdatedAtMillis: DateTime.now().millisecondsSinceEpoch,
+      );
     }
     updated = updated.copyWith(
       updatedAtMillis: DateTime.now().millisecondsSinceEpoch,

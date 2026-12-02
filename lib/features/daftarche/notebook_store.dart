@@ -165,7 +165,13 @@ class NotebookStore {
     );
     if (password.isNotEmpty) {
       await _writeProfileSecret(profile.id, password);
-      profile = profile.copyWith(hasPassword: true);
+      profile = profile.copyWith(
+        hasPassword: true,
+        // The password was set now: record its own change time so
+        // the sync can order password edits apart from description
+        // edits (R-070).
+        secretUpdatedAtMillis: profile.updatedAtMillis,
+      );
     }
     try {
       await _saveProfiles([...profiles, profile]);
@@ -222,6 +228,11 @@ class NotebookStore {
         await _writeProfileSecret(id, password);
         updated = updated.copyWith(hasPassword: true);
       }
+      // The password changed (set or removed): record its own change
+      // time, apart from the description/email edit time (R-070).
+      updated = updated.copyWith(
+        secretUpdatedAtMillis: DateTime.now().millisecondsSinceEpoch,
+      );
     }
     updated = updated.copyWith(
       updatedAtMillis: DateTime.now().millisecondsSinceEpoch,
@@ -275,11 +286,15 @@ class NotebookStore {
     required String value,
   }) async {
     final credentials = await loadCredentials();
+    final now = DateTime.now().millisecondsSinceEpoch;
     final credential = NotebookCredential(
       id: newNotebookId(),
       profileId: profileId,
       title: title.trim(),
-      updatedAtMillis: DateTime.now().millisecondsSinceEpoch,
+      updatedAtMillis: now,
+      // The value is set now: record its own change time so the sync
+      // can order value edits apart from title edits (R-070).
+      secretUpdatedAtMillis: now,
     );
     final key = credentialSecretKey(credential.id);
     await _vault.write(key, value);
@@ -321,7 +336,12 @@ class NotebookStore {
     }
     if (value != null) {
       await _writeCredentialSecret(id, value);
-      updated = updated.copyWith(hasValue: true);
+      updated = updated.copyWith(
+        hasValue: true,
+        // The value changed now: record its own change time, apart
+        // from the title edit time (R-070).
+        secretUpdatedAtMillis: DateTime.now().millisecondsSinceEpoch,
+      );
     }
     updated = updated.copyWith(
       updatedAtMillis: DateTime.now().millisecondsSinceEpoch,

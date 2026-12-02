@@ -7,9 +7,11 @@ import 'package:crypto/crypto.dart';
 /// (for most entities the local row id; for profiles and presets a
 /// stable id derived from the normalized email or title, so data that
 /// was created independently on two devices merges instead of
-/// duplicating). [payload] holds the row's synced fields and never any
-/// secret value: Notebook credential values and profile passwords live
-/// only in each device's encrypted storage and are not synchronized.
+/// duplicating). [payload] holds the row's synced fields. Since R-070
+/// the `*_secret` entities carry secret values in their payloads
+/// (Authenticator secrets, profile passwords, credential values):
+/// they travel through the same sync channel as the rest of the
+/// owner's data, and they are never logged.
 class SyncRow {
   const SyncRow({
     required this.entity,

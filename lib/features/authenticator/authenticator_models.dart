@@ -23,6 +23,7 @@ class AuthenticatorAccount {
     this.digits = 6,
     this.period = 30,
     this.updatedAtMillis = 0,
+    this.secretUpdatedAtMillis = 0,
   });
 
   final String id;
@@ -46,6 +47,15 @@ class AuthenticatorAccount {
   /// Last local modification, the ordering key for display order.
   final int updatedAtMillis;
 
+  /// Last local change of the TOTP secret itself (R-070): the
+  /// ordering key for the separate `authenticator_secret` sync row,
+  /// kept apart from [updatedAtMillis] so a metadata edit must not
+  /// make an old secret look newer than a secret edited on another
+  /// device. Zero means the secret was never changed on this device
+  /// (for example data created before R-070); the sync then falls
+  /// back to [updatedAtMillis].
+  final int secretUpdatedAtMillis;
+
   /// The TOTP settings for code generation. The secret bytes come
   /// from the vault, never from this model.
   TotpConfig toConfig(List<int> secretBytes) {
@@ -66,6 +76,8 @@ class AuthenticatorAccount {
       digits: (json['digits'] as num?)?.toInt() ?? 6,
       period: (json['period'] as num?)?.toInt() ?? 30,
       updatedAtMillis: (json['updatedAtMillis'] as num?)?.toInt() ?? 0,
+      secretUpdatedAtMillis:
+          (json['secretUpdatedAtMillis'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -78,6 +90,7 @@ class AuthenticatorAccount {
       'digits': digits,
       'period': period,
       'updatedAtMillis': updatedAtMillis,
+      'secretUpdatedAtMillis': secretUpdatedAtMillis,
     };
   }
 
@@ -88,6 +101,7 @@ class AuthenticatorAccount {
     int? digits,
     int? period,
     int? updatedAtMillis,
+    int? secretUpdatedAtMillis,
   }) {
     return AuthenticatorAccount(
       id: id,
@@ -97,6 +111,8 @@ class AuthenticatorAccount {
       digits: digits ?? this.digits,
       period: period ?? this.period,
       updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
+      secretUpdatedAtMillis:
+          secretUpdatedAtMillis ?? this.secretUpdatedAtMillis,
     );
   }
 }

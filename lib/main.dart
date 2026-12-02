@@ -9,6 +9,7 @@ import 'core/storage/local_store.dart';
 import 'core/sync/supabase_transport.dart';
 import 'core/sync/sync_controller.dart';
 import 'core/theme/app_theme.dart';
+import 'features/daftarche/secret_vault.dart';
 
 /// SharedPreferences key for the saved locale choice (R-055). The
 /// language toggle writes here so a cold start restores the last
@@ -90,6 +91,9 @@ class _MyAppState extends State<MyApp> {
         transport: transport,
         backend: JsonStore(),
         realtimeSource: transport.realtimeSource,
+        // The real secret vault (R-070): without it the engine could
+        // not sync Authenticator secrets or Notebook secret values.
+        vault: SecureSecretVault(),
       );
       // First sign-in state check plus one initial sync; failures are
       // shown in the sync page, never as a crash.

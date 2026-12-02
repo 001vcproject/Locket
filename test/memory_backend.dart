@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:locket/core/storage/local_store.dart';
 
 /// In-memory fake of [LedgerBackend] for ledger tests. No
@@ -7,6 +9,14 @@ import 'package:locket/core/storage/local_store.dart';
 /// must never be marked processed after a failed storage write) is
 /// testable. Tests can inject failures per storage key through
 /// [failingKeys] or fail every save with [failAllSaves].
+///
+/// The fake mirrors the production store: a list and its JSON string
+/// are the same value under one key, so a list saved with [saveList]
+/// is readable with [loadString] and a JSON string saved with
+/// [saveString] is readable with [loadList]. Tests may still poke
+/// [lists] and [strings] directly; the accessors keep both views in
+/// sync, so a direct assignment is visible through the other view
+/// too.
 class MemoryBackend implements LedgerBackend {
   final Map<String, List<Map<String, dynamic>>> lists = {};
   final Map<String, String> strings = {};
@@ -21,9 +31,31 @@ class MemoryBackend implements LedgerBackend {
 
   bool _shouldFail(String key) => failAllSaves || failingKeys.contains(key);
 
+  List<Map<String, dynamic>>? _decodeList(String raw) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) {
+        return null;
+      }
+      return decoded
+          .map((item) => Map<String, dynamic>.from(item as Map))
+          .toList();
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Future<List<Map<String, dynamic>>> loadList(String key) async {
-    return List<Map<String, dynamic>>.of(lists[key] ?? []);
+    final stored = lists[key];
+    if (stored != null) {
+      return List<Map<String, dynamic>>.of(stored);
+    }
+    final raw = strings[key];
+    if (raw != null) {
+      return _decodeList(raw) ?? [];
+    }
+    return [];
   }
 
   @override
@@ -32,12 +64,21 @@ class MemoryBackend implements LedgerBackend {
       return false;
     }
     lists[key] = List<Map<String, dynamic>>.of(value);
+    strings[key] = jsonEncode(value);
     return true;
   }
 
   @override
   Future<String?> loadString(String key) async {
-    return strings[key];
+    final stored = strings[key];
+    if (stored != null) {
+      return stored;
+    }
+    final list = lists[key];
+    if (list != null) {
+      return jsonEncode(list);
+    }
+    return null;
   }
 
   @override
@@ -46,6 +87,12 @@ class MemoryBackend implements LedgerBackend {
       return false;
     }
     strings[key] = value;
+    final decoded = _decodeList(value);
+    if (decoded != null) {
+      lists[key] = decoded;
+    } else {
+      lists.remove(key);
+    }
     return true;
   }
 
