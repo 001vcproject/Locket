@@ -4,6 +4,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../storage/local_store.dart';
+import 'realtime_source.dart';
 import 'sync_engine.dart';
 import 'sync_models.dart';
 import 'sync_transport.dart';
@@ -16,23 +17,43 @@ import 'sync_transport.dart';
 /// sync page. It never runs two synchronizations at once, and it
 /// exposes only safe, human-readable state for the UI — no payloads,
 /// no tokens.
+///
+/// Real-time updates (R-057): while signed in, the controller also
+/// runs the transport's realtime source. Rows pushed by the server
+/// are buffered and applied in one debounced batch through the same
+/// merge path a full run uses; a batch the engine cannot handle falls
+/// back to a full synchronization, so local data is never lost on a
+/// realtime failure.
 class SyncController extends ChangeNotifier {
   SyncController({
     required SyncTransport transport,
     required LedgerBackend backend,
     bool? connectivityEnabled,
+    RealtimeSyncSource? realtimeSource,
+    Duration realtimeDebounce = const Duration(milliseconds: 800),
   })  : _engine = SyncEngine(transport: transport, backend: backend),
-        _transport = transport {
+        _transport = transport,
+        _realtimeSource = realtimeSource ?? transport.realtimeSource,
+        _realtimeDebounceDuration = realtimeDebounce {
     if (connectivityEnabled ?? true) {
       _connectivitySubscription = Connectivity()
           .onConnectivityChanged
           .listen(_onConnectivityChanged);
     }
+    final source = _realtimeSource;
+    if (source != null) {
+      _rowsSubscription = source.rows.listen(_onRealtimeRows);
+      _statesSubscription = source.states.listen(_onRealtimeState);
+    }
   }
 
   final SyncEngine _engine;
   final SyncTransport _transport;
+  final RealtimeSyncSource? _realtimeSource;
+  final Duration _realtimeDebounceDuration;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
+  StreamSubscription<SyncRow>? _rowsSubscription;
+  StreamSubscription<RealtimeState>? _statesSubscription;
 
   bool _syncing = false;
   String? _error;
@@ -41,12 +62,26 @@ class SyncController extends ChangeNotifier {
   bool _signedIn = false;
   bool _initialized = false;
 
+  RealtimeState _realtimeState = RealtimeState.disconnected;
+  int _remoteRevision = 0;
+  bool _realtimeStarted = false;
+  bool _applyingRealtime = false;
+  final List<SyncRow> _pendingRealtimeRows = [];
+  Timer? _realtimeDebounce;
+
   bool get syncing => _syncing;
   String? get error => _error;
   int? get lastSyncMs => _lastSyncMs;
   String? get email => _email;
   bool get signedIn => _signedIn;
   bool get initialized => _initialized;
+
+  /// The realtime channel state (R-057).
+  RealtimeState get realtimeState => _realtimeState;
+
+  /// Counts successful realtime applies: the UI (or a test) can tell
+  /// a remote change arrived without polling the last-sync marker.
+  int get remoteRevision => _remoteRevision;
 
   SyncStatus status() {
     return SyncStatus(
@@ -60,6 +95,7 @@ class SyncController extends ChangeNotifier {
       lastSyncMs: _lastSyncMs,
       error: _error,
       signedInEmail: _email,
+      realtimeState: _realtimeState.name,
     );
   }
 
@@ -73,6 +109,7 @@ class SyncController extends ChangeNotifier {
     notifyListeners();
     if (_signedIn) {
       await synchronize();
+      await _startRealtime();
     }
   }
 
@@ -83,6 +120,7 @@ class SyncController extends ChangeNotifier {
     _email = await _transport.currentUserEmail();
     notifyListeners();
     await synchronize();
+    await _startRealtime();
   }
 
   Future<void> signUp(String emailText, String password) async {
@@ -92,9 +130,11 @@ class SyncController extends ChangeNotifier {
     _email = await _transport.currentUserEmail();
     notifyListeners();
     await synchronize();
+    await _startRealtime();
   }
 
   Future<void> signOut() async {
+    await _stopRealtime();
     await _transport.signOut();
     _signedIn = false;
     _email = null;
@@ -104,7 +144,7 @@ class SyncController extends ChangeNotifier {
 
   /// Runs one synchronization unless one is already running.
   Future<void> synchronize() async {
-    if (_syncing) {
+    if (_syncing || _applyingRealtime) {
       return;
     }
     if (!_signedIn) {
@@ -131,19 +171,145 @@ class SyncController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Starts the realtime source once; later calls are no-ops until
+  /// the source is stopped (sign-out or restart).
+  Future<void> _startRealtime() async {
+    final source = _realtimeSource;
+    if (_realtimeStarted || source == null || !_signedIn) {
+      return;
+    }
+    _realtimeStarted = true;
+    try {
+      await source.start();
+    } catch (_) {
+      // A failed start leaves the offline-first sync untouched; the
+      // next sign-in or connectivity regain tries again.
+      _realtimeStarted = false;
+    }
+  }
+
+  /// Stops the realtime source, drops any rows buffered for it and
+  /// reports disconnected. Never throws.
+  Future<void> _stopRealtime() async {
+    _realtimeDebounce?.cancel();
+    _realtimeDebounce = null;
+    _pendingRealtimeRows.clear();
+    final source = _realtimeSource;
+    if (!_realtimeStarted || source == null) {
+      _realtimeState = RealtimeState.disconnected;
+      return;
+    }
+    _realtimeStarted = false;
+    try {
+      await source.stop();
+    } catch (_) {
+      // Stopping must never fail visibly.
+    }
+    _realtimeState = RealtimeState.disconnected;
+    notifyListeners();
+  }
+
+  /// Restarts the source (stop, then start) and runs a full sync to
+  /// catch up on anything that changed while the channel was down:
+  /// realtime never replays missed events.
+  Future<void> _restartRealtime() async {
+    await _stopRealtime();
+    await _startRealtime();
+    await synchronize();
+  }
+
+  void _onRealtimeRows(SyncRow row) {
+    _pendingRealtimeRows.add(row);
+    _scheduleRealtimeFlush();
+  }
+
+  void _onRealtimeState(RealtimeState state) {
+    if (_realtimeState == state) {
+      return;
+    }
+    _realtimeState = state;
+    notifyListeners();
+  }
+
+  void _scheduleRealtimeFlush() {
+    _realtimeDebounce?.cancel();
+    _realtimeDebounce =
+        Timer(_realtimeDebounceDuration, _flushRealtimeRows);
+  }
+
+  /// Applies the buffered realtime rows through the engine. On
+  /// success the last-sync marker refreshes and the remote revision
+  /// counts up; when the engine reports it could not handle the batch
+  /// (unknown deletion, storage failure) a full synchronization runs
+  /// instead, so nothing is ever lost on a realtime failure.
+  Future<void> _flushRealtimeRows() async {
+    _realtimeDebounce = null;
+    if (_pendingRealtimeRows.isEmpty) {
+      return;
+    }
+    if (_syncing || _applyingRealtime || !_signedIn) {
+      // A sync is running (or the user signed out mid-batch): try
+      // again shortly instead of dropping rows or overlapping work.
+      // Rows already buffered while signed out are cleared by
+      // sign-out, so this re-arm only runs while signed in.
+      if (_signedIn) {
+        _scheduleRealtimeFlush();
+      }
+      return;
+    }
+    final rows = List<SyncRow>.of(_pendingRealtimeRows);
+    _pendingRealtimeRows.clear();
+    _applyingRealtime = true;
+    bool handled;
+    try {
+      handled = await _engine.applyRealtimeRows(rows);
+    } finally {
+      // Clear the flag before any fallback: synchronize() refuses to
+      // run while an apply is marked in progress.
+      _applyingRealtime = false;
+    }
+    if (handled) {
+      _lastSyncMs = await _engine.lastSyncMs();
+      _remoteRevision++;
+      notifyListeners();
+    } else {
+      await synchronize();
+    }
+  }
+
   /// When the network comes back, any deferred work retries once.
   /// A disappearing network is ignored (a running sync fails on its
-  /// own and reports through [error]).
+  /// own and reports through [error]). When the realtime channel is
+  /// down, the channel is restarted (and a full sync catches up on
+  /// missed events); the realtime client's own rejoin covers most
+  /// drops, this is the explicit safety net.
   void _onConnectivityChanged(List<ConnectivityResult> results) {
     final online = results.any((r) => r != ConnectivityResult.none);
-    if (online && _signedIn && !_syncing && _error != null) {
+    if (!online || !_signedIn) {
+      return;
+    }
+    if (_realtimeState == RealtimeState.offline) {
+      _restartRealtime();
+      return;
+    }
+    if (!_syncing && _error != null) {
       synchronize();
     }
   }
 
   @override
   void dispose() {
+    _realtimeDebounce?.cancel();
+    _rowsSubscription?.cancel();
+    _statesSubscription?.cancel();
     _connectivitySubscription?.cancel();
+    final source = _realtimeSource;
+    if (_realtimeStarted && source != null) {
+      _realtimeStarted = false;
+      // Dispose cannot wait: the channel is dropped in the
+      // background and the controller is gone either way.
+      unawaited(source.stop());
+    }
     super.dispose();
   }
 }

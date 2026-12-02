@@ -53,3 +53,31 @@ drop policy if exists "owner deletes own rows" on public.locket_sync_items;
 create policy "owner deletes own rows" on public.locket_sync_items
   for delete to authenticated
   using (auth.uid() = user_id);
+
+-- Real-time updates (R-057, D-033).
+--
+-- The app subscribes to row changes on this table through Supabase
+-- Realtime, so an edit on one device reaches the other shortly after
+-- it is saved, without waiting for the next app start or manual sync.
+-- The table must belong to the supabase_realtime publication; the DO
+-- block adds it only when it is not there yet, so this file stays safe
+-- to run more than once. Apply this file in the Supabase SQL editor;
+-- the app itself never changes the database schema.
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'locket_sync_items'
+  ) then
+    alter publication supabase_realtime
+      add table public.locket_sync_items;
+  end if;
+end $$;
+
+-- REPLICA IDENTITY FULL makes DELETE events carry the whole old row
+-- (including the entity), so the app can turn a deletion into a
+-- tombstone. Without it a DELETE event carries only the primary key
+-- columns (user_id, id) and the app cannot tell which row was deleted.
+alter table public.locket_sync_items replica identity full;

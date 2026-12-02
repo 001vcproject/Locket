@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
+import '../../core/sync/realtime_source.dart';
 import '../../core/sync/sync_controller.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
@@ -102,6 +103,21 @@ class _SyncPageState extends State<SyncPage> {
       return AppStrings.t('syncNever', widget.locale);
     }
     return formatDateTimeMillis(ms, widget.locale);
+  }
+
+  /// The realtime status text. Disconnected is never shown: the row
+  /// itself is hidden when the user is signed out.
+  String _realtimeLabel(RealtimeState state, String locale) {
+    switch (state) {
+      case RealtimeState.connected:
+        return AppStrings.t('syncRealtimeLive', locale);
+      case RealtimeState.connecting:
+        return AppStrings.t('syncRealtimeConnecting', locale);
+      case RealtimeState.offline:
+        return AppStrings.t('syncRealtimeOffline', locale);
+      case RealtimeState.disconnected:
+        return '';
+    }
   }
 
   @override
@@ -223,6 +239,23 @@ class _SyncPageState extends State<SyncPage> {
                 ),
               ],
             ),
+            if (controller.realtimeState != RealtimeState.disconnected) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Row(
+                children: [
+                  Text(
+                    '${AppStrings.t('syncRealtime', locale)}: ',
+                    style: AppTypography.bodyMedium.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  Text(
+                    _realtimeLabel(controller.realtimeState, locale),
+                    style: AppTypography.bodyMedium,
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: AppSpacing.lg),
             Row(
               children: [

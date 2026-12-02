@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:locket/core/sync/realtime_source.dart';
 import 'package:locket/core/sync/sync_engine.dart';
 import 'package:locket/core/sync/sync_models.dart';
 import 'package:locket/core/sync/sync_repository.dart';
@@ -21,6 +22,10 @@ class FakeTransport implements SyncTransport {
   bool signedIn = true;
   bool failUpserts = false;
   int upsertCalls = 0;
+  int fetchCalls = 0;
+
+  @override
+  RealtimeSyncSource? get realtimeSource => null;
 
   @override
   Future<bool> isSignedIn() async => signedIn && initiallySignedIn;
@@ -45,6 +50,7 @@ class FakeTransport implements SyncTransport {
 
   @override
   Future<List<SyncRow>> fetchAll() async {
+    fetchCalls++;
     if (!signedIn) {
       throw SyncTransportException('not signed in');
     }

@@ -211,6 +211,80 @@ class SyncEngine {
     }
   }
 
+  /// Applies a batch of rows pushed by the realtime channel (R-057).
+  /// Never throws. Returns true when the batch was handled — rows
+  /// applied, or every row safely skipped as an echo or duplicate.
+  /// Returns false only when the caller must fall back to a full
+  /// [synchronize] instead:
+  /// - a DELETE event without an entity cannot identify its row, so
+  ///   it is never guessed at — the full run resolves it correctly;
+  /// - a storage failure means the mirror could not be updated, so
+  ///   the full run retries the same work.
+  ///
+  /// The batch goes through the SAME merge path as a full run's pull
+  /// step ([SyncRepository.applyRemote] with the pre-apply mirror, so
+  /// the pending-deletion guard still applies), and only the mirror
+  /// and the last-synced marker are updated — nothing is pushed.
+  /// Rows the mirror already knows with the same timestamp and the
+  /// same content hash are echoes of this device's own pushes or
+  /// redeliveries and are skipped, so a realtime event can never
+  /// duplicate a row or cause an extra push.
+  Future<bool> applyRealtimeRows(List<SyncRow> rows) async {
+    try {
+      if (rows.isEmpty) {
+        return true;
+      }
+      // A tombstone without an entity identifies nothing: resync.
+      if (rows.any((row) => row.deleted && row.entity.isEmpty)) {
+        return false;
+      }
+      final mirror = await _loadMirror();
+
+      // Echo / duplicate guard, then dedupe keeping the latest edit.
+      final fresh = <SyncRow>[];
+      final seen = <String, SyncRow>{};
+      for (final row in rows) {
+        final key = _mirrorKeyOf(row);
+        final known = mirror[key];
+        final hash =
+            row.deleted ? SyncRepository.deletedHash : payloadHash(row.payload);
+        if (known != null &&
+            known['u'] == row.updatedAtMs &&
+            known['h'] == hash) {
+          continue;
+        }
+        final previous = seen[key];
+        if (previous == null || row.updatedAtMs > previous.updatedAtMs) {
+          seen[key] = row;
+        }
+      }
+      fresh.addAll(seen.values);
+      if (fresh.isEmpty) {
+        // Every row was an echo or a redelivery the mirror already
+        // knows: handled, nothing to do, no resync needed.
+        return true;
+      }
+
+      final updates =
+          await repository.applyRemote(fresh, knownMirror: mirror);
+      for (final row in updates) {
+        mirror[_mirrorKeyOf(row)] = _mirrorEntry(row);
+      }
+      if (updates.isNotEmpty && !await _saveMirror(mirror)) {
+        return false;
+      }
+      if (!await backend.saveString(
+        'sync_last_sync',
+        DateTime.now().millisecondsSinceEpoch.toString(),
+      )) {
+        return false;
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// The last successful synchronization time, or null.
   Future<int?> lastSyncMs() async {
     final raw = await backend.loadString('sync_last_sync');

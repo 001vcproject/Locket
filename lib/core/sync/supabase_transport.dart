@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase/supabase.dart';
 
+import 'realtime_source.dart';
 import 'sync_models.dart';
 import 'sync_transport.dart';
 
@@ -51,6 +52,13 @@ class SupabaseSyncTransport implements SyncTransport {
 
   final SupabaseClient _client;
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
+
+  /// The single realtime source for this transport (R-057). Created
+  /// lazily, once: the controller starts and stops this same instance
+  /// across sign-ins, never a fresh one per access.
+  @override
+  late final RealtimeSyncSource realtimeSource =
+      SupabaseRealtimeSource(_client);
 
   /// Restores the persisted session if there is one. Failures leave
   /// the transport signed out; the owner just signs in again.
@@ -236,19 +244,6 @@ class SupabaseSyncTransport implements SyncTransport {
     };
   }
 
-  SyncRow _rowFromDb(Map<String, dynamic> json) {
-    final updatedAt = DateTime.tryParse(
-          json['updated_at'] as String? ?? '',
-        )?.millisecondsSinceEpoch ??
-        0;
-    return SyncRow(
-      entity: json['entity'] as String? ?? '',
-      id: json['id'] as String? ?? '',
-      payload: json['payload'] is Map
-          ? Map<String, dynamic>.from(json['payload'] as Map)
-          : <String, dynamic>{},
-      updatedAtMs: updatedAt,
-      deleted: json['deleted'] == true,
-    );
-  }
+  SyncRow _rowFromDb(Map<String, dynamic> json) =>
+      SyncRow.fromDbJson(json);
 }

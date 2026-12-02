@@ -60,6 +60,7 @@ Goal: Turn the existing functional screens into a coherent, polished personal-fi
 - [ ] Owner review of the redesign, then any owner-approved version bump (R-049)
 - [x] Fix app-wide language direction, RTL/LTR, and number localization through a central locale-aware formatting layer (R-055, D-031) — Persian mode RTL with Persian digits, English mode LTR with English digits, identifiers kept Latin/LTR, Persian/Arabic/Latin digit input parsed correctly; 313 tests pass locally; owner review pending
 - [x] Add a More section (Persian: بیشتر) as a fourth main destination holding Settings, and move the language toggle, lock settings, and synchronization out of the top app bar into it (R-056, D-032); 320 tests pass locally; owner review pending
+- [x] Make Supabase synchronization real-time: a private channel with a user filter, debounced batch apply through the existing merge path, echo guard, offline fallback, and live status on the sync page (R-057, D-033); 334 tests pass locally; the Realtime publication SQL is in `supabase/schema.sql` only and still has to be applied by the owner in the Supabase SQL editor; two-device behaviour awaits the owner's device check
 
 ### Phase 2.2: Notebook email profiles and secure Credentials
 Goal: Replace the old generic Notebook list with the owner-approved email-profile model while protecting existing data and secrets.

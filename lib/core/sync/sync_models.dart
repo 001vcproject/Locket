@@ -51,6 +51,27 @@ class SyncRow {
       deleted: json['deleted'] == true,
     );
   }
+
+  /// One shared converter from a database row (the `locket_sync_items`
+  /// table shape) to a [SyncRow]. Used both by the REST transport and
+  /// by the realtime source, so the two paths can never drift apart:
+  /// `updated_at` is an ISO string, `payload` is the JSONB map and
+  /// `deleted` is the tombstone flag.
+  static SyncRow fromDbJson(Map<String, dynamic> json) {
+    final updatedAt = DateTime.tryParse(
+          json['updated_at'] as String? ?? '',
+        )?.millisecondsSinceEpoch ??
+        0;
+    return SyncRow(
+      entity: json['entity'] as String? ?? '',
+      id: json['id'] as String? ?? '',
+      payload: json['payload'] is Map
+          ? Map<String, dynamic>.from(json['payload'] as Map)
+          : <String, dynamic>{},
+      updatedAtMs: updatedAt,
+      deleted: json['deleted'] == true,
+    );
+  }
 }
 
 /// Canonical JSON text of [value]: object keys sorted, no whitespace.
@@ -110,6 +131,7 @@ class SyncStatus {
     this.lastSyncMs,
     this.error,
     this.signedInEmail,
+    this.realtimeState,
   });
 
   /// idle | syncing | error | signedOut | notConfigured
@@ -117,4 +139,8 @@ class SyncStatus {
   final int? lastSyncMs;
   final String? error;
   final String? signedInEmail;
+
+  /// Realtime channel state name (R-057): disconnected | connecting |
+  /// connected | offline. Null when the app has no realtime source.
+  final String? realtimeState;
 }

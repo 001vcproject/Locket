@@ -1,3 +1,4 @@
+import 'realtime_source.dart';
 import 'sync_models.dart';
 
 /// The remote side of the synchronization (R-026). The engine talks
@@ -32,6 +33,12 @@ abstract class SyncTransport {
   /// push of the same rows is a no-op — retries after interrupted
   /// synchronizations are always safe.
   Future<void> upsert(List<SyncRow> rows);
+
+  /// The realtime source for this transport, or null when the
+  /// transport has none (fakes and offline-only builds). The engine
+  /// and the controller never create a realtime source themselves:
+  /// they use this one when it exists.
+  RealtimeSyncSource? get realtimeSource => null;
 }
 
 /// Authentication or network failure with a safe message for the UI.

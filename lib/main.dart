@@ -34,9 +34,11 @@ class _MyAppState extends State<MyApp> {
     super.initState();
     final config = SyncConfig.fromEnvironment();
     if (config.isConfigured) {
+      final transport = SupabaseSyncTransport(config: config);
       _syncController = SyncController(
-        transport: SupabaseSyncTransport(config: config),
+        transport: transport,
         backend: JsonStore(),
+        realtimeSource: transport.realtimeSource,
       );
       // First sign-in state check plus one initial sync; failures are
       // shown in the sync page, never as a crash.
