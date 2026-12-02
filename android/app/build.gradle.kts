@@ -62,3 +62,11 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Fingerprint unlock (R-024, D-029): the native BiometricPrompt used
+    // through the locket/android method channel in MainActivity. No
+    // third-party plugin is involved, so the Windows build is unaffected
+    // by this Android-only dependency.
+    implementation("androidx.biometric:biometric:1.1.0")
+}

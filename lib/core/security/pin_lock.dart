@@ -9,13 +9,18 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_strings.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
+import 'biometric_service.dart';
 
-/// Stores a SHA-256 hash of a 4-6 digit PIN in secure storage.
+/// Stores a SHA-256 hash of a 4-6 digit PIN in secure storage, plus the
+/// fingerprint-unlock preference. Fingerprint unlock itself is only a
+/// faster alternative to the PIN on Android (D-029); disabling it or
+/// failing the sensor always falls back to the PIN keypad.
 class PinLock {
   PinLock({FlutterSecureStorage? storage})
       : _storage = storage ?? const FlutterSecureStorage();
 
   static const String _pinKey = 'locket_pin_hash';
+  static const String _biometricKey = 'locket_biometric_enabled';
 
   final FlutterSecureStorage _storage;
 
@@ -61,16 +66,52 @@ class PinLock {
   Future<void> clearPin() async {
     try {
       await _storage.delete(key: _pinKey);
+      // A removed PIN must not leave fingerprint unlock active: the
+      // fingerprint path unlocks the app and would have no PIN behind
+      // it any more.
+      await _storage.delete(key: _biometricKey);
     } catch (_) {
       // Best effort only.
     }
   }
+
+  /// Whether fingerprint unlock is enabled by the user. Defaults to
+  /// false; the switch is only offered when the device reports a usable
+  /// fingerprint authenticator (see BiometricService).
+  Future<bool> isBiometricEnabled() async {
+    try {
+      final value = await _storage.read(key: _biometricKey).timeout(
+            const Duration(seconds: 5),
+            onTimeout: () => null,
+          );
+      return value == '1';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> setBiometricEnabled(bool enabled) async {
+    try {
+      if (enabled) {
+        await _storage.write(key: _biometricKey, value: '1');
+      } else {
+        await _storage.delete(key: _biometricKey);
+      }
+    } catch (_) {
+      // Best effort: the preference failing to persist keeps the
+      // safe default (disabled).
+    }
+  }
 }
 
-/// Fingerprint unlock is a next step, not in v0.1.0: the local_auth
-/// Windows plugin fails to compile with MSVC 14.52 (error C2338, STL1011,
-/// deprecated experimental coroutine header), so the dependency was removed.
-/// PIN unlock is the only lock in v0.1.0.
+/// Fingerprint unlock (R-024, D-029): on Android, when the device has
+/// enrolled fingerprints and the user enabled the setting, the system
+/// BiometricPrompt unlocks the app; the prompt is shown once when the
+/// lock screen appears and can be retried with a dedicated button. PIN
+/// unlock stays the reliable fallback on every platform and is never
+/// bypassed: a cancelled or failed fingerprint attempt leaves the PIN
+/// keypad as the only other path. Windows reports no fingerprint
+/// capability, so the UI never offers it there.
 
 /// Full-screen PIN entry shown before the app shell when a PIN is set.
 /// A numeric keypad, PIN dots, and a clear error state for a wrong PIN.
@@ -85,10 +126,14 @@ class LockScreen extends StatefulWidget {
     super.key,
     required this.locale,
     required this.onUnlocked,
+    this.biometricService,
   });
 
   final String locale;
   final VoidCallback onUnlocked;
+
+  /// Injectable for tests; defaults to the real Android-only service.
+  final BiometricService? biometricService;
 
   @override
   State<LockScreen> createState() => _LockScreenState();
@@ -96,10 +141,80 @@ class LockScreen extends StatefulWidget {
 
 class _LockScreenState extends State<LockScreen> {
   final PinLock _pinLock = PinLock();
+  late final BiometricService _biometric =
+      widget.biometricService ?? BiometricService();
   final FocusNode _keyboardFocus = FocusNode();
   String _pin = '';
   String? _error;
   bool _verifying = false;
+  bool _fingerprintAvailable = false;
+  bool _promptingBiometric = false;
+  bool _autoPrompted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _prepareBiometric();
+  }
+
+  /// Offers fingerprint unlock only when the device supports it AND the
+  /// user enabled the setting. Auto-prompts once per lock screen
+  /// appearance; the manual button handles later retries.
+  Future<void> _prepareBiometric() async {
+    try {
+      final enabled = await _pinLock.isBiometricEnabled();
+      final capability = await _biometric.capability();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _fingerprintAvailable = enabled &&
+            capability == BiometricCapability.available;
+      });
+      if (_fingerprintAvailable && !_autoPrompted) {
+        _autoPrompted = true;
+        _promptBiometric();
+      }
+    } catch (_) {
+      // Any failure keeps the safe default: PIN only.
+      if (mounted) {
+        setState(() {
+          _fingerprintAvailable = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _promptBiometric() async {
+    if (_promptingBiometric) {
+      return;
+    }
+    setState(() {
+      _promptingBiometric = true;
+      _error = null;
+    });
+    final attempt = await _biometric.authenticate(
+      title: AppStrings.t('appTitle', widget.locale),
+      subtitle: AppStrings.t('fingerprintDialogSubtitle', widget.locale),
+      negativeLabel: AppStrings.t('fingerprintUsePin', widget.locale),
+    );
+    if (!mounted) {
+      return;
+    }
+    if (attempt.success) {
+      widget.onUnlocked();
+      return;
+    }
+    setState(() {
+      _promptingBiometric = false;
+      // A user cancellation is an expected path and shows no error; a
+      // failed match does.
+      _error = attempt.userCanceled ? null : AppStrings.t(
+        'fingerprintFailed',
+        widget.locale,
+      );
+    });
+  }
 
   @override
   void dispose() {
@@ -395,6 +510,30 @@ class _LockScreenState extends State<LockScreen> {
                               : Text(AppStrings.t('unlock', locale)),
                         ),
                       ),
+                      // Fingerprint unlock: only on supported Android
+                      // devices with the setting enabled. The prompt is
+                      // cancelled or fails -> the PIN keypad above stays
+                      // the fallback (R-024).
+                      if (_fingerprintAvailable) ...[
+                        const SizedBox(height: AppSpacing.lg),
+                        _promptingBiometric
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : IconButton.filledTonal(
+                                onPressed: _promptBiometric,
+                                tooltip: AppStrings.t(
+                                  'unlockWithFingerprint',
+                                  locale,
+                                ),
+                                icon: const Icon(Icons.fingerprint),
+                                iconSize: 30,
+                              ),
+                      ],
                     ],
                   );
                 },
@@ -410,9 +549,12 @@ class _LockScreenState extends State<LockScreen> {
 /// Screen to set a new PIN or change an existing one. When a PIN already
 /// exists the current PIN must be verified first.
 class PinSetupScreen extends StatefulWidget {
-  const PinSetupScreen({super.key, required this.locale});
+  const PinSetupScreen({super.key, required this.locale, this.biometricService});
 
   final String locale;
+
+  /// Injectable for tests; defaults to the real Android-only service.
+  final BiometricService? biometricService;
 
   @override
   State<PinSetupScreen> createState() => _PinSetupScreenState();
@@ -423,21 +565,45 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
   final TextEditingController _pinController = TextEditingController();
   final TextEditingController _confirmController = TextEditingController();
   final PinLock _pinLock = PinLock();
+  late final BiometricService _biometric =
+      widget.biometricService ?? BiometricService();
   bool _hasPin = false;
   bool _loadingHasPin = true;
+  bool _fingerprintCapable = false;
+  bool _biometricEnabled = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _pinLock.hasPin().then((value) {
-      if (mounted) {
-        setState(() {
-          _hasPin = value;
-          _loadingHasPin = false;
-        });
-      }
-    });
+    _load();
+  }
+
+  Future<void> _load() async {
+    final hasPin = await _pinLock.hasPin();
+    // The fingerprint switch is offered only where the device really
+    // supports it (Android with enrolled fingerprints) and only when a
+    // PIN exists: fingerprint unlock is an alternative to the PIN, so
+    // without a PIN there is nothing to switch on.
+    final capability = await _biometric.capability();
+    final biometricEnabled = await _pinLock.isBiometricEnabled();
+    if (mounted) {
+      setState(() {
+        _hasPin = hasPin;
+        _fingerprintCapable = capability == BiometricCapability.available;
+        _biometricEnabled = biometricEnabled;
+        _loadingHasPin = false;
+      });
+    }
+  }
+
+  Future<void> _toggleBiometric(bool value) async {
+    await _pinLock.setBiometricEnabled(value);
+    if (mounted) {
+      setState(() {
+        _biometricEnabled = value;
+      });
+    }
   }
 
   @override
@@ -596,6 +762,22 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                           const Icon(Icons.repeat, size: 20),
                     ),
                   ),
+                  // Fingerprint unlock (R-024, D-029): offered only on
+                  // Android devices with enrolled fingerprints and an
+                  // existing PIN. On Windows the switch never appears;
+                  // the lock stays PIN only there, honestly.
+                  if (_hasPin && _fingerprintCapable) ...[
+                    const SizedBox(height: AppSpacing.lg),
+                    SwitchListTile(
+                      value: _biometricEnabled,
+                      onChanged: _toggleBiometric,
+                      title: Text(
+                        AppStrings.t('fingerprintUnlockSetting', locale),
+                        style: AppTypography.bodyLarge,
+                      ),
+                      secondary: const Icon(Icons.fingerprint),
+                    ),
+                  ],
                   const SizedBox(height: AppSpacing.xxl),
                   FilledButton(
                     onPressed: _save,

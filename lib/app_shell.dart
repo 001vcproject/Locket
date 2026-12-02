@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'core/l10n/app_strings.dart';
+import 'core/security/biometric_service.dart';
 import 'core/security/pin_lock.dart';
 import 'core/theme/app_spacing.dart';
 import 'core/theme/app_typography.dart';
@@ -10,6 +13,13 @@ import 'features/dashboard/dashboard_page.dart';
 
 /// App shell: PIN lock first when a PIN is set, then the main
 /// navigation. Three destinations: Dashboard, Accounting, Notebook.
+///
+/// Lock behaviour: the shell observes the app lifecycle and re-locks
+/// when the app leaves the foreground, so the lock screen can never be
+/// bypassed by backgrounding the app (R-024). On Android the app
+/// re-locks when paused or hidden; on desktop windows only when the
+/// window is actually hidden (minimized) — a mere focus loss would lock
+/// the app whenever the owner clicks another window.
 ///
 /// Responsive navigation (R-052, section A): a bottom navigation bar on
 /// compact phones (width < 600), a labelled NavigationRail on medium
@@ -32,17 +42,49 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   int _index = 0;
   late String _locale;
   bool _checkingPin = true;
   bool _locked = false;
+  bool _hasPin = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _locale = widget.locale;
     _checkPin();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Backgrounding must never leave the shell unlocked when a PIN is
+    // set. The platform-specific decision lives in
+    // shouldRelockOnLifecycle (biometric_service.dart) so it is unit
+    // testable on every host.
+    if (shouldRelockOnLifecycle(state, Platform.isAndroid)) {
+      _relockIfPinned();
+    }
+  }
+
+  Future<void> _relockIfPinned() async {
+    if (!_hasPin || _checkingPin || _locked) {
+      return;
+    }
+    if (await PinLock().hasPin()) {
+      if (mounted) {
+        setState(() {
+          _locked = true;
+        });
+      }
+    }
   }
 
   @override
@@ -57,6 +99,7 @@ class _AppShellState extends State<AppShell> {
     final hasPin = await PinLock().hasPin();
     if (mounted) {
       setState(() {
+        _hasPin = hasPin;
         _locked = hasPin;
         _checkingPin = false;
       });

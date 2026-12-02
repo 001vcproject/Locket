@@ -1,0 +1,161 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
+
+/// Android fingerprint authentication through the native BiometricPrompt
+/// (R-024, D-029).
+///
+/// The app talks to Android's BiometricPrompt through the
+/// `locket/android` method channel implemented in MainActivity (which
+/// extends FlutterFragmentActivity so BiometricPrompt can attach to it).
+/// No third-party plugin is involved: the previous local_auth attempt
+/// broke the Windows build (its Windows plugin does not compile with
+/// MSVC 14.52), so fingerprint authentication is implemented
+/// Android-only, exactly as the owner-approved plan allows, and the
+/// PIN keypad stays the reliable fallback on every platform.
+///
+/// On Windows and in tests [capability] reports unsupported, so the UI
+/// never advertises fingerprint unlock where it cannot really work.
+class BiometricService {
+  BiometricService({MethodChannel? channel, bool? androidOverride})
+      : _channel = channel ?? const MethodChannel('locket/android'),
+        _androidPlatformValue = androidOverride;
+
+  final MethodChannel _channel;
+
+  /// Null in production (the real platform check); tests override it so
+  /// the Android-only gate is decidable without the host platform.
+  final bool? _androidPlatformValue;
+
+  bool get _isAndroid => _androidPlatformValue ?? Platform.isAndroid;
+
+  /// Result of one authentication attempt.
+  /// [success] is true only when the sensor accepted the user.
+  /// [userCanceled] is true when the user backed out of the dialog
+  /// (cancel, or the negative button) — an expected, non-error outcome.
+  /// [errorCode] carries the native error code on a failure.
+  BiometricAttempt decodeAttempt(Map<Object?, Object?>? result) {
+    return BiometricAttempt(
+      success: result?['success'] == true,
+      userCanceled: result?['canceled'] == true,
+      errorCode: (result?['code'] as num?)?.toInt(),
+    );
+  }
+
+  /// Maps a BiometricManager.canAuthenticate result code to the
+  /// capability the UI may rely on.
+  BiometricCapability decodeCapability(int? code) {
+    switch (code) {
+      case 0: // BiometricManager.BIOMETRIC_SUCCESS
+        return BiometricCapability.available;
+      case 11: // BIOMETRIC_ERROR_NONE_ENROLLED
+        return BiometricCapability.notEnrolled;
+      default: // no hardware / hardware unavailable / others
+        return BiometricCapability.unsupported;
+    }
+  }
+
+  Future<BiometricCapability> capability() async {
+    if (!_isAndroid) {
+      return BiometricCapability.unsupported;
+    }
+    try {
+      final code = await _channel.invokeMethod<int>('canAuthenticate');
+      return decodeCapability(code);
+    } on MissingPluginException {
+      return BiometricCapability.unsupported;
+    } catch (_) {
+      return BiometricCapability.unsupported;
+    }
+  }
+
+  /// Shows the system biometric dialog. Returns success on a accepted
+  /// fingerprint; a cancellation is reported through
+  /// [BiometricAttempt.userCanceled]; every other error is a plain
+  /// failure with its native code.
+  Future<BiometricAttempt> authenticate({
+    required String title,
+    required String subtitle,
+    required String negativeLabel,
+  }) async {
+    if (!_isAndroid) {
+      return BiometricAttempt(
+        success: false,
+        userCanceled: false,
+        errorCode: null,
+      );
+    }
+    try {
+      final result = await _channel
+          .invokeMethod<Map<Object?, Object?>>('authenticate', <String, String>{
+        'title': title,
+        'subtitle': subtitle,
+        'negativeLabel': negativeLabel,
+      });
+      return decodeAttempt(result);
+    } on MissingPluginException {
+      return BiometricAttempt(
+        success: false,
+        userCanceled: false,
+        errorCode: null,
+      );
+    } on PlatformException catch (error) {
+      // A native crash inside the dialog is surfaced as a plain
+      // failure; the message is never shown to the user (it may name
+      // internals) — the generic retry state is used instead.
+      return BiometricAttempt(
+        success: false,
+        userCanceled: error.code == 'user_cancel',
+        errorCode: (error.details as num?)?.toInt(),
+      );
+    } catch (_) {
+      return BiometricAttempt(
+        success: false,
+        userCanceled: false,
+        errorCode: null,
+      );
+    }
+  }
+}
+
+/// Whether the device can offer fingerprint unlock.
+enum BiometricCapability {
+  /// Fingerprint hardware with enrolled fingerprints (or the OS
+  /// reports the authenticator combination is ready).
+  available,
+
+  /// Hardware exists but no fingerprint is enrolled.
+  notEnrolled,
+
+  /// No usable biometric hardware, or the platform does not support
+  /// the implementation (Windows, tests).
+  unsupported,
+}
+
+/// One authentication attempt's outcome.
+class BiometricAttempt {
+  const BiometricAttempt({
+    required this.success,
+    required this.userCanceled,
+    this.errorCode,
+  });
+
+  final bool success;
+  final bool userCanceled;
+  final int? errorCode;
+}
+
+/// Pure decision helper for the lifecycle re-lock. Extracted from the
+/// shell so both platform behaviours are unit-testable without the
+/// host platform: Android re-locks when the app is paused or hidden
+/// (backgrounded); desktop windows re-lock only when actually hidden
+/// (minimized) — locking on a mere focus loss would lock the app
+/// whenever the owner clicks another window.
+bool shouldRelockOnLifecycle(AppLifecycleState state, bool isAndroid) {
+  if (isAndroid) {
+    return state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden;
+  }
+  return state == AppLifecycleState.hidden;
+}

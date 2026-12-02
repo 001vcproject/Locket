@@ -54,6 +54,12 @@ class AppStrings {
       'invalidIban': 'Invalid IBAN. It must be "IR" followed by 24 digits.',
       'unlock': 'Unlock',
       'unlockWithFingerprint': 'Unlock with fingerprint',
+      'fingerprintFailed':
+          'Fingerprint not recognized. Try again or use your PIN.',
+      'fingerprintDialogSubtitle':
+          'Confirm your fingerprint to unlock Locket.',
+      'fingerprintUsePin': 'Use PIN',
+      'fingerprintUnlockSetting': 'Fingerprint unlock',
       'changePin': 'Change PIN',
       'removePin': 'Remove PIN',
       'pinSet': 'PIN saved.',
@@ -231,6 +237,12 @@ class AppStrings {
       'invalidIban': 'شبا نامعتبر است. باید با «IR» شروع شود و ۲۴ رقم بعد از آن باشد.',
       'unlock': 'باز کردن',
       'unlockWithFingerprint': 'باز کردن با اثر انگشت',
+      'fingerprintFailed':
+          'اثر انگشت شناسایی نشد. دوباره تلاش کنید یا از رمز استفاده کنید.',
+      'fingerprintDialogSubtitle':
+          'برای باز کردن لاکت اثر انگشت خود را تأیید کنید.',
+      'fingerprintUsePin': 'استفاده از رمز',
+      'fingerprintUnlockSetting': 'باز کردن با اثر انگشت',
       'changePin': 'تغییر رمز',
       'removePin': 'حذف رمز',
       'pinSet': 'رمز ذخیره شد.',
