@@ -51,4 +51,36 @@ void main() {
     expect(find.byIcon(Icons.refresh), findsOneWidget);
     expect(find.text('No bank accounts yet.'), findsNothing);
   });
+
+  testWidgets('pager dots stay capped on a narrow phone with 12 accounts',
+      (WidgetTester tester) async {
+    // A 360px-wide phone: one dot per account plus the label used to
+    // overflow once there were ~10+ accounts.
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final accountsJson = List.generate(
+      12,
+      (i) =>
+          '{"bankName":"Bank ${i + 1}","cardNumber":"","accountNumber":"","iban":"","balanceToman":${1000 * (i + 1)}}',
+    ).join(',');
+    SharedPreferences.setMockInitialValues({
+      'bank_accounts': '[$accountsJson]',
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const Scaffold(
+          body: BankAccountsPage(locale: 'en'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 / 12'), findsOneWidget);
+    // Only a window of dots is shown, never one per account.
+    expect(find.byType(AnimatedContainer).evaluate().length, lessThan(12));
+    expect(tester.takeException(), isNull);
+  });
 }

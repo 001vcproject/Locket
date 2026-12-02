@@ -11,13 +11,23 @@ import '../storage/local_store.dart';
 import '../utils/ids.dart';
 import 'sync_models.dart';
 
+/// What failed locally: the stored data could not be read
+/// ([unreadable], for example corrupted JSON) or could not be written
+/// ([unwritable]). The engine maps the two to different messages, so
+/// the owner can tell damaged local data from a failed save.
+enum SyncLocalFailure { unreadable, unwritable }
+
 /// Thrown when applying remote rows (or collecting local rows) could
 /// not be persisted locally. The engine treats this as a failed run:
 /// the mirror is not updated, so the next run retries the same work.
 class SyncLocalException implements Exception {
-  SyncLocalException(this.message);
+  SyncLocalException(
+    this.message, {
+    this.failure = SyncLocalFailure.unwritable,
+  });
 
   final String message;
+  final SyncLocalFailure failure;
 
   @override
   String toString() => 'SyncLocalException: $message';
@@ -275,12 +285,14 @@ class SyncRepository {
     );
     await _applySenders(
       byEntity[SyncEntities.monitoredSender] ?? [],
+      SyncEntities.monitoredSender,
       LedgerStore.monitoredSendersKey,
       mirrorUpdates,
       knownMirror,
     );
     await _applySenders(
       byEntity[SyncEntities.ignoredSender] ?? [],
+      SyncEntities.ignoredSender,
       LedgerStore.ignoredSendersKey,
       mirrorUpdates,
       knownMirror,
@@ -292,12 +304,22 @@ class SyncRepository {
   /// local row is missing: the mirror (state of the last sync) still
   /// knows the row, so this device deleted it in the meantime and the
   /// deletion must win — the engine pushes a tombstone for it.
+  ///
+  /// The deletion wins only when the remote row is unchanged since
+  /// the last sync. A remote row edited after that sync (its
+  /// timestamp is newer than the mirror's) is a newer edit than the
+  /// local deletion — the deletion carries no timestamp of its own —
+  /// so the edit is kept and applied instead of being tombstoned.
   static bool _knownRowPendingDeletion(
     Map<String, Map<String, dynamic>> knownMirror,
     SyncRow row,
   ) {
     final known = knownMirror['${row.entity}|${row.id}'];
-    return known != null && known['h'] != deletedHash && !row.deleted;
+    if (known == null || known['h'] == deletedHash || row.deleted) {
+      return false;
+    }
+    final lastSyncedMs = known['u'] as int? ?? 0;
+    return row.updatedAtMs <= lastSyncedMs;
   }
 
   Future<void> _applyProfiles(
@@ -313,6 +335,27 @@ class SyncRepository {
         .toList();
     var changed = false;
     for (final row in rows) {
+      if (row.deleted) {
+        // A tombstone carries no payload, so the profile it names
+        // is found by its shared id (derived from the normalized
+        // email), not by the email in the payload — an empty-payload
+        // check here would silently drop every profile deletion.
+        // The tombstone deletes the local row only when it is newer
+        // than the local edit: the same last-write-wins rule as for
+        // live rows, where a tie keeps the local row. The losing
+        // tombstone is still recorded in the mirror (below), so the
+        // diff step pushes the surviving local edit.
+        final tombstoneIndex = list.indexWhere(
+          (p) => profileSyncId(p.normalizedEmail) == row.id,
+        );
+        if (tombstoneIndex >= 0 &&
+            row.updatedAtMs > list[tombstoneIndex].updatedAtMillis) {
+          list.removeAt(tombstoneIndex);
+          changed = true;
+        }
+        mirrorUpdates.add(row);
+        continue;
+      }
       final email = row.payload['email'] as String? ?? '';
       if (email.isEmpty) {
         continue;
@@ -320,12 +363,7 @@ class SyncRepository {
       final normalized = normalizeEmail(email);
       final index = list
           .indexWhere((p) => p.normalizedEmail == normalized);
-      if (row.deleted) {
-        if (index >= 0) {
-          list.removeAt(index);
-          changed = true;
-        }
-      } else if (index < 0 &&
+      if (index < 0 &&
           _knownRowPendingDeletion(knownMirror, row)) {
         // A pending local deletion: skip the insert; the tombstone is
         // pushed by the diff step.
@@ -378,7 +416,11 @@ class SyncRepository {
     for (final row in rows) {
       final index = list.indexWhere((c) => c.id == row.id);
       if (row.deleted) {
-        if (index >= 0) {
+        // A tombstone deletes the local row only when it is newer
+        // than the local edit: the same last-write-wins rule as for
+        // live rows, where a tie keeps the local row.
+        if (index >= 0 &&
+            row.updatedAtMs > list[index].updatedAtMillis) {
           list.removeAt(index);
           changed = true;
         }
@@ -453,7 +495,11 @@ class SyncRepository {
       final index = list
           .indexWhere((p) => presetSyncId(p.title) == row.id);
       if (row.deleted) {
-        if (index >= 0) {
+        // A tombstone deletes the local row only when it is newer
+        // than the local edit: the same last-write-wins rule as for
+        // live rows, where a tie keeps the local row.
+        if (index >= 0 &&
+            row.updatedAtMs > list[index].updatedAtMillis) {
           list.removeAt(index);
           changed = true;
         }
@@ -502,7 +548,11 @@ class SyncRepository {
     for (final row in rows) {
       final index = list.indexWhere((a) => a.id == row.id);
       if (row.deleted) {
-        if (index >= 0) {
+        // A tombstone deletes the local row only when it is newer
+        // than the local edit: the same last-write-wins rule as for
+        // live rows, where a tie keeps the local row.
+        if (index >= 0 &&
+            row.updatedAtMs > list[index].updatedAtMillis) {
           list.removeAt(index);
           changed = true;
         }
@@ -668,7 +718,11 @@ class SyncRepository {
     for (final row in rows) {
       final index = list.indexWhere((a) => a.id == row.id);
       if (row.deleted) {
-        if (index >= 0) {
+        // A tombstone deletes the local row only when it is newer
+        // than the local edit: the same last-write-wins rule as for
+        // live rows, where a tie keeps the local row.
+        if (index >= 0 &&
+            row.updatedAtMs > list[index].updatedAtMillis) {
           list.removeAt(index);
           changed = true;
         }
@@ -706,6 +760,7 @@ class SyncRepository {
 
   Future<void> _applySenders(
     List<SyncRow> rows,
+    String entity,
     String listKey,
     List<SyncRow> mirrorUpdates,
     Map<String, Map<String, dynamic>> knownMirror,
@@ -716,15 +771,30 @@ class SyncRepository {
     final senders = await backend.loadStringList(listKey);
     var changed = false;
     for (final row in rows) {
+      if (row.deleted) {
+        // A tombstone carries no payload, so the sender it names is
+        // found by hashing the local senders: the row id is derived
+        // from the sender string. An empty-payload check here would
+        // silently drop every sender deletion. Sender rows carry no
+        // edit time (their updatedAtMs is always 0), so there is no
+        // last-write-wins comparison to make: a tombstone removes
+        // the sender. The pending-deletion guard below still keeps a
+        // locally removed sender from being re-added by an unchanged
+        // remote row.
+        final match = senders
+            .where((s) => _senderSyncId(s, entity) == row.id)
+            .toList();
+        if (match.isNotEmpty && senders.remove(match.first)) {
+          changed = true;
+        }
+        mirrorUpdates.add(row);
+        continue;
+      }
       final sender = row.payload['sender'] as String? ?? '';
       if (sender.isEmpty) {
         continue;
       }
-      if (row.deleted) {
-        if (senders.remove(sender)) {
-          changed = true;
-        }
-      } else if (!senders.contains(sender) &&
+      if (!senders.contains(sender) &&
           !_knownRowPendingDeletion(knownMirror, row)) {
         senders.add(sender);
         changed = true;
@@ -740,6 +810,13 @@ class SyncRepository {
 
   // ---------- Storage helpers ----------
 
+  /// Reads one stored JSON list. An absent or empty list is empty.
+  /// A stored value that cannot be parsed, or parses to the wrong
+  /// shape, is corruption — not an empty list: treating it as empty
+  /// would make the engine read "row in the mirror but absent
+  /// locally" as a deletion and push a tombstone for every mirrored
+  /// row of that entity. It throws [SyncLocalException] instead, so
+  /// the engine aborts the run with no push and no mirror write.
   Future<List<Map<String, dynamic>>> _loadJsonList(String key) async {
     final raw = await backend.loadString(key);
     if (raw == null || raw.isEmpty) {
@@ -754,10 +831,18 @@ class SyncRepository {
             .toList();
       }
     } catch (_) {
-      // A corrupted list behaves like an empty one; the app never
-      // crashes on its own storage.
+      // A list that cannot be parsed is corruption, not an empty
+      // list; see the doc comment above.
+      throw SyncLocalException(
+        'stored list $key could not be parsed',
+        failure: SyncLocalFailure.unreadable,
+      );
     }
-    return [];
+    // Parsed, but the wrong shape (not a list): same corruption.
+    throw SyncLocalException(
+      'stored list $key has an unexpected shape',
+      failure: SyncLocalFailure.unreadable,
+    );
   }
 
   Future<void> _saveJsonList(

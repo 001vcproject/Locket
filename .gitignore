@@ -49,6 +49,10 @@ app.*.map.json
 
 # Secrets
 .env
+key.properties
+*.p12
+*.jks
+*.keystore
 
 # Local screenshot renders (environment-dependent; not committed)
 test/goldens/

@@ -72,6 +72,72 @@ void main() {
       expect((await store.loadAccounts()).length, 2);
     });
 
+    test('a failed opening-document save is healed by retrying', () async {
+      final backend = MemoryBackend();
+      final store = LedgerStore(backend: backend);
+      backend.failingKeys.add(LedgerStore.documentsKey);
+      // The account is saved, then the opening document fails: the
+      // creation throws and the account is left with no documents.
+      await expectLater(
+        store.createAccountFromSender(
+          sender: 'Mellat',
+          bankName: 'Mellat',
+          clue: '1234567890',
+          openingBalance: 100000,
+          smsDateMillis: 1000,
+        ),
+        throwsA(isA<StateError>()),
+      );
+      expect((await store.loadAccounts()).length, 1);
+      expect(await store.loadDocuments(), isEmpty);
+      // Recovery: storage works again and the confirmation is
+      // retried. The same account is returned, now with its opening
+      // document backfilled instead of a balance of 0 forever.
+      backend.failingKeys.clear();
+      final retried = await store.createAccountFromSender(
+        sender: 'Mellat',
+        bankName: 'Mellat',
+        clue: '1234567890',
+        openingBalance: 100000,
+        smsDateMillis: 1000,
+      );
+      final docs = await store.loadDocuments();
+      expect(docs.length, 1);
+      expect(docs.first.kind, 'opening');
+      expect(docs.first.amountToman, 100000);
+      expect(await store.accountBalance(retried.id), 100000);
+    });
+
+    test('an existing account without an opening document gets one',
+        () async {
+      final store = await _store();
+      final account = await store.createAccountFromSender(
+        sender: 'Mellat',
+        bankName: 'Mellat',
+        clue: '1234567890',
+        openingBalance: 100000,
+        smsDateMillis: 1000,
+      );
+      // Simulate the half-created state: the opening document is
+      // gone while the account (with its cached balance) remains.
+      await store.saveDocuments([]);
+      final linked = await store.createAccountFromSender(
+        sender: 'Mellat',
+        bankName: 'Mellat',
+        clue: '1234567890',
+        openingBalance: 999999,
+        smsDateMillis: 2000,
+      );
+      expect(linked.id, account.id);
+      final docs = await store.loadDocuments();
+      expect(docs.length, 1);
+      expect(docs.first.kind, 'opening');
+      // The backfill restores the account's own cached balance, not
+      // the retry's opening balance.
+      expect(docs.first.amountToman, 100000);
+      expect(await store.accountBalance(account.id), 100000);
+    });
+
     test('findAccountByBankAndClue finds the linked account', () async {
       final store = await _store();
       final created = await store.createAccountFromSender(
@@ -88,6 +154,88 @@ void main() {
       expect(found?.id, created.id);
       expect(await store.findAccountByBankAndClue('Melli', '0000000000'),
           isNull);
+    });
+  });
+
+  group('findAccountForSms routes by account clue', () {
+    Future<LedgerStore> twoAccountStore() async {
+      final store = await _store();
+      await store.createAccountFromSender(
+        sender: 'Mellat',
+        bankName: 'Mellat',
+        clue: '6037991111111111',
+        openingBalance: 100000,
+        smsDateMillis: 1000,
+      );
+      await store.createAccountFromSender(
+        sender: 'Mellat',
+        bankName: 'Mellat',
+        clue: '6037992222222222',
+        openingBalance: 200000,
+        smsDateMillis: 1000,
+      );
+      return store;
+    }
+
+    test('a message for the second account routes to the second account',
+        () async {
+      final store = await twoAccountStore();
+      final accounts = await store.loadAccounts();
+      final second = accounts.firstWhere(
+        (a) => a.accountClue == '6037992222222222',
+      );
+      final routed = await store.findAccountForSms(
+        sender: 'Mellat',
+        body: 'برداشت ۱۰٬۰۰۰ تومان، مانده: ۱۹۰٬۰۰۰ تومان، '
+            'کارت 6037992222222222',
+      );
+      expect(routed?.id, second.id);
+      final first = accounts.firstWhere(
+        (a) => a.accountClue == '6037991111111111',
+      );
+      final routedFirst = await store.findAccountForSms(
+        sender: 'Mellat',
+        body: 'واریز ۵٬۰۰۰ تومان، مانده: ۱۰۵٬۰۰۰ تومان، '
+            'کارت 6037991111111111',
+      );
+      expect(routedFirst?.id, first.id);
+    });
+
+    test('a message with no clue does not guess between two accounts',
+        () async {
+      final store = await twoAccountStore();
+      final routed = await store.findAccountForSms(
+        sender: 'Mellat',
+        body: 'برداشت ۱۰٬۰۰۰ تومان، مانده: ۱۹۰٬۰۰۰ تومان',
+      );
+      expect(routed, isNull);
+    });
+
+    test('a message with an unknown clue routes nowhere', () async {
+      final store = await twoAccountStore();
+      final routed = await store.findAccountForSms(
+        sender: 'Mellat',
+        body: 'برداشت ۱۰٬۰۰۰ تومان، مانده: ۱۹۰٬۰۰۰ تومان، '
+            'کارت 6037993333333333',
+      );
+      expect(routed, isNull);
+    });
+
+    test('a message with no clue falls back to the only account',
+        () async {
+      final store = await _store();
+      final account = await store.createAccountFromSender(
+        sender: 'Mellat',
+        bankName: 'Mellat',
+        clue: '6037991111111111',
+        openingBalance: 100000,
+        smsDateMillis: 1000,
+      );
+      final routed = await store.findAccountForSms(
+        sender: 'Mellat',
+        body: 'برداشت ۱۰٬۰۰۰ تومان، مانده: ۹۰٬۰۰۰ تومان',
+      );
+      expect(routed?.id, account.id);
     });
   });
 
@@ -349,6 +497,34 @@ void main() {
       expect(recovered.balanceToman, 105000);
       final docs = await store.loadDocuments();
       expect(docs.where((d) => d.kind == 'transaction').length, 1);
+    });
+
+    test('concurrent applies are serialised and none is lost', () async {
+      final store = await _store();
+      final account = await store.createAccountFromSender(
+        sender: 'Mellat',
+        bankName: 'Mellat',
+        clue: '1234567890',
+        openingBalance: 100000,
+        smsDateMillis: 1000,
+      );
+      // Five live SMS arriving at once: without serialisation each
+      // apply would read the same documents and overwrite the
+      // others' transactions.
+      final results = await Future.wait([
+        for (var i = 0; i < 5; i++)
+          store.applyBankSms(
+            account: account,
+            sender: 'Mellat',
+            body: 'واریز ۱٬۰۰۰ تومان #$i',
+            smsDateMillis: 2000 + i * 1000,
+            parsedAmount: 1000,
+          ),
+      ]);
+      expect(results.last.balanceToman, 105000);
+      final docs = await store.documentsForAccount(account.id);
+      expect(docs.where((d) => d.kind == 'transaction').length, 5);
+      expect(await store.accountBalance(account.id), 105000);
     });
 
     test('document ids are deterministic across repeated applications',

@@ -6,6 +6,7 @@ import 'package:locket/core/sync/sync_engine.dart';
 import 'package:locket/core/sync/sync_models.dart';
 import 'package:locket/core/sync/sync_repository.dart';
 import 'package:locket/core/sync/sync_transport.dart';
+import 'package:locket/features/accounting/ledger_store.dart';
 import 'package:locket/features/daftarche/notebook_models.dart';
 import 'package:locket/features/daftarche/notebook_store.dart';
 
@@ -26,6 +27,12 @@ class FakeTransport implements SyncTransport {
 
   @override
   RealtimeSyncSource? get realtimeSource => null;
+
+  /// The session is already restored for this fake; tests that need
+  /// a delayed restore use their own transport (see the controller
+  /// tests).
+  @override
+  Future<void> get ready => Future<void>.value();
 
   @override
   Future<bool> isSignedIn() async => signedIn && initiallySignedIn;
@@ -330,6 +337,330 @@ void main() {
       final second = await runSync(backend, transport);
       expect(second.pushed, 0);
     });
+
+    test('an older remote tombstone does not delete a newer local edit',
+        () async {
+      final backend = MemoryBackend();
+      await seedList(backend, 'other_assets', [
+        {
+          'id': 'a1',
+          'kind': 'cash',
+          'name': 'Keep',
+          'amount': 1,
+          'updatedAtMillis': 500,
+        },
+      ]);
+      final transport = FakeTransport();
+      await runSync(backend, transport);
+
+      // The other device deleted the row before this device's newer
+      // edit: last-write-wins keeps the edit.
+      transport.rows['asset|a1'] = SyncRow(
+        entity: 'asset',
+        id: 'a1',
+        payload: const {},
+        updatedAtMs: 300,
+        deleted: true,
+      );
+      final result = await runSync(backend, transport);
+      expect(result.ok, isTrue);
+      final assets = await readList(backend, 'other_assets');
+      expect(assets.single['name'], 'Keep');
+      // The surviving edit is pushed back as a live row, overwriting
+      // the tombstone on the server.
+      expect(result.pushed, 1);
+      expect(transport.rows['asset|a1']!.deleted, isFalse);
+      // Converged: the next run changes nothing.
+      final second = await runSync(backend, transport);
+      expect(second.pushed, 0);
+    });
+
+    test('a tombstone tied with the local edit keeps the local row',
+        () async {
+      final backend = MemoryBackend();
+      await seedList(backend, 'other_assets', [
+        {
+          'id': 'a1',
+          'kind': 'cash',
+          'name': 'Keep',
+          'amount': 1,
+          'updatedAtMillis': 500,
+        },
+      ]);
+      final transport = FakeTransport();
+      await runSync(backend, transport);
+
+      transport.rows['asset|a1'] = SyncRow(
+        entity: 'asset',
+        id: 'a1',
+        payload: const {},
+        updatedAtMs: 500,
+        deleted: true,
+      );
+      final result = await runSync(backend, transport);
+      expect(result.ok, isTrue);
+      final assets = await readList(backend, 'other_assets');
+      expect(assets.single['name'], 'Keep');
+      expect(result.pushed, 1);
+      expect(transport.rows['asset|a1']!.deleted, isFalse);
+    });
+
+    test('an older tombstone does not delete a newer profile edit',
+        () async {
+      final backend = MemoryBackend();
+      await seedList(backend, NotebookStore.profilesKey, [
+        {
+          'id': 'p1',
+          'email': 'me@example.com',
+          'description': 'Mine',
+          'hasPassword': false,
+          'updatedAtMillis': 500,
+        },
+      ]);
+      final transport = FakeTransport();
+      await runSync(backend, transport);
+
+      final repository = SyncRepository(backend: backend);
+      transport.rows['profile|${repository.profileSyncId(
+        'me@example.com',
+      )}'] = SyncRow(
+        entity: 'profile',
+        id: repository.profileSyncId('me@example.com'),
+        payload: const {},
+        updatedAtMs: 300,
+        deleted: true,
+      );
+      final result = await runSync(backend, transport);
+      expect(result.ok, isTrue);
+      final profiles =
+          await readList(backend, NotebookStore.profilesKey);
+      expect(profiles.single['description'], 'Mine');
+      expect(result.pushed, 1);
+    });
+
+    test('a newer remote tombstone removes the local profile', () async {
+      final backend = MemoryBackend();
+      await seedList(backend, NotebookStore.profilesKey, [
+        {
+          'id': 'p1',
+          'email': 'me@example.com',
+          'description': 'Mine',
+          'hasPassword': false,
+          'updatedAtMillis': 100,
+        },
+      ]);
+      final transport = FakeTransport();
+      await runSync(backend, transport);
+
+      // A tombstone carries no payload: it is matched by its shared
+      // id, not by the email in the payload.
+      final repository = SyncRepository(backend: backend);
+      transport.rows['profile|${repository.profileSyncId(
+        'me@example.com',
+      )}'] = SyncRow(
+        entity: 'profile',
+        id: repository.profileSyncId('me@example.com'),
+        payload: const {},
+        updatedAtMs: 500,
+        deleted: true,
+      );
+      final result = await runSync(backend, transport);
+      expect(result.ok, isTrue);
+      expect(
+        await readList(backend, NotebookStore.profilesKey),
+        isEmpty,
+      );
+      expect(result.pushed, 0);
+      // The tombstone is mirrored, so the profile is not resurrected
+      // by a later run.
+      final second = await runSync(backend, transport);
+      expect(second.pushed, 0);
+    });
+
+    test('a remote tombstone removes a monitored sender', () async {
+      final backend = MemoryBackend();
+      await backend.saveStringList(
+        LedgerStore.monitoredSendersKey,
+        ['Mellat'],
+      );
+      final transport = FakeTransport();
+      await runSync(backend, transport);
+      expect(transport.rows.values.where(
+        (r) => r.entity == SyncEntities.monitoredSender,
+      ), hasLength(1));
+
+      // A tombstone carries no payload: it is matched by hashing the
+      // local senders against the row id.
+      final senderRow = transport.rows.values.singleWhere(
+        (r) => r.entity == SyncEntities.monitoredSender,
+      );
+      transport.rows['${senderRow.entity}|${senderRow.id}'] = SyncRow(
+        entity: senderRow.entity,
+        id: senderRow.id,
+        payload: const {},
+        updatedAtMs: 500,
+        deleted: true,
+      );
+      final result = await runSync(backend, transport);
+      expect(result.ok, isTrue);
+      expect(
+        await backend.loadStringList(LedgerStore.monitoredSendersKey),
+        isEmpty,
+      );
+      expect(result.pushed, 0);
+    });
+
+    test('a newer remote edit beats a pending local deletion', () async {
+      final backend = MemoryBackend();
+      await seedList(backend, 'other_assets', [
+        {
+          'id': 'a1',
+          'kind': 'cash',
+          'name': 'Old',
+          'amount': 1,
+          'updatedAtMillis': 100,
+        },
+      ]);
+      final transport = FakeTransport();
+      await runSync(backend, transport);
+
+      // This device deleted the row, but the other device edited it
+      // after the last sync: the edit wins, no tombstone is pushed.
+      await backend.saveString('other_assets', jsonEncode([]));
+      transport.rows['asset|a1'] = SyncRow(
+        entity: 'asset',
+        id: 'a1',
+        payload: {
+          'kind': 'cash',
+          'name': 'Remote',
+          'amount': 1.0,
+          'updatedAtMillis': 200,
+        },
+        updatedAtMs: 200,
+      );
+      final result = await runSync(backend, transport);
+      expect(result.ok, isTrue);
+      final assets = await readList(backend, 'other_assets');
+      expect(assets.single['name'], 'Remote');
+      expect(result.pushed, 0);
+      expect(transport.rows['asset|a1']!.deleted, isFalse);
+      // Converged: the next run changes nothing.
+      final second = await runSync(backend, transport);
+      expect(second.pushed, 0);
+    });
+  });
+
+  group('corrupt local data', () {
+    test('a corrupt stored list aborts the run without pushing '
+        'tombstones', () async {
+      final backend = MemoryBackend();
+      await seedList(backend, 'other_assets', [
+        {
+          'id': 'a1',
+          'kind': 'cash',
+          'name': 'Wallet',
+          'amount': 1,
+          'updatedAtMillis': 100,
+        },
+      ]);
+      final transport = FakeTransport();
+      await runSync(backend, transport);
+      final mirrorBefore =
+          await backend.loadString(SyncRepository.mirrorKey);
+      expect(mirrorBefore, isNotNull);
+
+      // The stored list is damaged: it must not read as "empty".
+      await backend.saveString('other_assets', '{not valid json');
+      final result = await runSync(backend, transport);
+      expect(result.outcome, SyncRunOutcome.failed);
+      expect(result.errorKey, 'syncErrorLocalRead');
+      // Nothing was pushed: no tombstone for the mirrored row, and
+      // the mirror was left untouched for the next run.
+      expect(transport.upsertCalls, 1);
+      expect(transport.rows['asset|a1']!.deleted, isFalse);
+      expect(
+        await backend.loadString(SyncRepository.mirrorKey),
+        mirrorBefore,
+      );
+
+      // Once the list is readable again the run succeeds.
+      await seedList(backend, 'other_assets', [
+        {
+          'id': 'a1',
+          'kind': 'cash',
+          'name': 'Wallet',
+          'amount': 1,
+          'updatedAtMillis': 100,
+        },
+      ]);
+      final retry = await runSync(backend, transport);
+      expect(retry.ok, isTrue);
+      expect(retry.pushed, 0);
+    });
+
+    test('a corrupt list in the collect step aborts the run too',
+        () async {
+      final backend = MemoryBackend();
+      await seedList(backend, 'other_assets', [
+        {
+          'id': 'a1',
+          'kind': 'cash',
+          'name': 'Wallet',
+          'amount': 1,
+          'updatedAtMillis': 100,
+        },
+      ]);
+      await seedList(backend, NotebookStore.profilesKey, [
+        {
+          'id': 'p1',
+          'email': 'me@example.com',
+          'description': '',
+          'hasPassword': false,
+          'updatedAtMillis': 100,
+        },
+      ]);
+      final transport = FakeTransport();
+      await runSync(backend, transport);
+      final mirrorBefore =
+          await backend.loadString(SyncRepository.mirrorKey);
+
+      // No remote profile rows arrive, so the profiles list is only
+      // read while collecting local rows — the run must still abort.
+      await backend.saveString(
+        NotebookStore.profilesKey,
+        '[broken',
+      );
+      final result = await runSync(backend, transport);
+      expect(result.outcome, SyncRunOutcome.failed);
+      expect(result.errorKey, 'syncErrorLocalRead');
+      expect(transport.upsertCalls, 1);
+      expect(
+        await backend.loadString(SyncRepository.mirrorKey),
+        mirrorBefore,
+      );
+    });
+
+    test('a stored list with the wrong shape aborts the run', () async {
+      final backend = MemoryBackend();
+      await seedList(backend, 'other_assets', [
+        {
+          'id': 'a1',
+          'kind': 'cash',
+          'name': 'Wallet',
+          'amount': 1,
+          'updatedAtMillis': 100,
+        },
+      ]);
+      final transport = FakeTransport();
+      await runSync(backend, transport);
+
+      // Valid JSON, but an object instead of a list.
+      await backend.saveString('other_assets', '{"id": "a1"}');
+      final result = await runSync(backend, transport);
+      expect(result.outcome, SyncRunOutcome.failed);
+      expect(result.errorKey, 'syncErrorLocalRead');
+      expect(transport.upsertCalls, 1);
+    });
   });
 
   group('interrupted synchronization', () {
@@ -349,6 +680,9 @@ void main() {
       final failed = await runSync(backend, transport);
       expect(failed.outcome, SyncRunOutcome.failed);
       expect(failed.error, isNotNull);
+      // The UI shows the localized message for this key, never the
+      // raw English text in [error].
+      expect(failed.errorKey, 'syncErrorNetwork');
       expect(transport.rows, isEmpty);
 
       // The network is back: the same work succeeds.

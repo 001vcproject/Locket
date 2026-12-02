@@ -83,6 +83,11 @@ class SyncEngine {
   /// reported through the result with a short, safe message.
   Future<SyncResult> synchronize() async {
     try {
+      // Session restore may still be running (the transport starts
+      // it in its constructor): never decide "signed out" before it
+      // finished, or the run would skip the sync it was supposed
+      // to do.
+      await transport.ready;
       if (!await transport.isSignedIn()) {
         return const SyncResult(outcome: SyncRunOutcome.notSignedIn);
       }
@@ -90,6 +95,7 @@ class SyncEngine {
       return const SyncResult(
         outcome: SyncRunOutcome.failed,
         error: 'Could not reach the sync service.',
+        errorKey: 'syncErrorNetwork',
       );
     }
 
@@ -177,6 +183,7 @@ class SyncEngine {
         return const SyncResult(
           outcome: SyncRunOutcome.failed,
           error: 'Synchronization data could not be stored locally.',
+          errorKey: 'syncErrorLocalSave',
         );
       }
       await backend.saveString(
@@ -192,21 +199,31 @@ class SyncEngine {
       return SyncResult(
         outcome: SyncRunOutcome.failed,
         error: error.message,
+        errorKey: 'syncErrorAuth',
       );
     } on SyncTransportException catch (error) {
       return SyncResult(
         outcome: SyncRunOutcome.failed,
         error: error.message,
+        errorKey: 'syncErrorNetwork',
       );
-    } on SyncLocalException {
-      return const SyncResult(
+    } on SyncLocalException catch (error) {
+      // A stored list that could not be read (corruption) is
+      // reported differently from a save that failed: the first
+      // means the local data is damaged, the second that the device
+      // refused to store the result.
+      return SyncResult(
         outcome: SyncRunOutcome.failed,
         error: 'Local storage refused the synchronized data.',
+        errorKey: error.failure == SyncLocalFailure.unreadable
+            ? 'syncErrorLocalRead'
+            : 'syncErrorLocalSave',
       );
     } catch (_) {
       return const SyncResult(
         outcome: SyncRunOutcome.failed,
         error: 'Synchronization failed. It will retry later.',
+        errorKey: 'syncErrorGeneric',
       );
     }
   }

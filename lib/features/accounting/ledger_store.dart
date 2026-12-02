@@ -176,6 +176,11 @@ class LedgerStore {
     return null;
   }
 
+  Future<List<BankAccount>> findAccountsBySender(String sender) async {
+    final accounts = await loadAccounts();
+    return accounts.where((a) => a.sender == sender).toList();
+  }
+
   Future<BankAccount?> findAccountBySender(String sender) async {
     final accounts = await loadAccounts();
     for (final account in accounts) {
@@ -184,6 +189,43 @@ class LedgerStore {
       }
     }
     return null;
+  }
+
+  /// Routes one SMS to its account (R-036). The clue is extracted
+  /// from the message and matched by bank and clue, so one sender
+  /// with two accounts never routes every SMS to the first account.
+  /// When the message carries no clue, the single account for the
+  /// sender is used — but only when exactly one exists. A clue that
+  /// matches no known account routes nowhere: the message belongs to
+  /// an account that has not been confirmed yet, and guessing would
+  /// corrupt another account's balance.
+  Future<BankAccount?> findAccountForSms({
+    required String sender,
+    required String body,
+  }) async {
+    final sameSender = await findAccountsBySender(sender);
+    if (sameSender.isEmpty) {
+      return null;
+    }
+    final clue = extractAccountClue(body);
+    if (clue != null) {
+      final byClue = await findAccountByBankAndClue(
+        sameSender.first.bankName,
+        clue,
+      );
+      if (byClue != null) {
+        return byClue;
+      }
+      // The bank name may have been edited after the account was
+      // created; a clue match within the same sender still counts.
+      for (final account in sameSender) {
+        if (account.accountClue == clue) {
+          return account;
+        }
+      }
+      return null;
+    }
+    return sameSender.length == 1 ? sameSender.first : null;
   }
 
   Future<List<String>> loadMonitoredSenders() async {
@@ -224,6 +266,13 @@ class LedgerStore {
   }) async {
     final existing = await findAccountByBankAndClue(bankName, clue);
     if (existing != null) {
+      // The account already exists — but a previous creation may have
+      // saved the account and then failed to save its opening
+      // document, leaving a balance of 0 forever. Backfill the
+      // missing opening document now (its deterministic id makes the
+      // retry safe); a retry of the same confirmation heals the
+      // half-created account instead of returning it broken.
+      await _ensureOpeningDocument(existing, smsDateMillis: smsDateMillis);
       return existing;
     }
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -255,9 +304,12 @@ class LedgerStore {
     final accounts = await loadAccounts();
     // The id already exists when the account was created on another
     // device and synced, or by a retried confirmation; linking to the
-    // same account (R-036) then means returning it unchanged.
+    // same account (R-036) then means returning it unchanged — after
+    // backfilling a missing opening document, as above.
     if (accounts.any((a) => a.id == id)) {
-      return accounts.firstWhere((a) => a.id == id);
+      final linked = accounts.firstWhere((a) => a.id == id);
+      await _ensureOpeningDocument(linked, smsDateMillis: smsDateMillis);
+      return linked;
     }
     accounts.add(account);
     if (!await saveAccounts(accounts)) {
@@ -269,6 +321,43 @@ class LedgerStore {
       throw StateError('opening document could not be persisted');
     }
     return account;
+  }
+
+  /// Adds the opening document of [account] when it is missing.
+  /// The amount restores the account's cached balance: the opening
+  /// document is the difference between that balance and whatever
+  /// documents already exist, so an account with no documents gets
+  /// its full opening balance back, and an account whose later
+  /// documents already sum to the cached balance gets a zero opening
+  /// document that changes nothing. The deterministic id makes the
+  /// backfill idempotent. Throws when the document cannot be
+  /// persisted, so the caller can report the failure and retry.
+  Future<void> _ensureOpeningDocument(
+    BankAccount account, {
+    required int smsDateMillis,
+  }) async {
+    final documents = await loadDocuments();
+    final openingId = openingDocIdFor(account.id);
+    if (documents.any((d) => d.id == openingId)) {
+      return;
+    }
+    final now = DateTime.now().millisecondsSinceEpoch;
+    _upsertDocById(
+      documents,
+      LedgerDocument(
+        id: openingId,
+        accountId: account.id,
+        kind: 'opening',
+        amountToman: account.balanceToman - balanceOf(documents, account.id),
+        statedBalanceToman: account.balanceToman,
+        smsDateMillis: account.lastSmsDateMillis ?? smsDateMillis,
+        description: 'Opening balance from SMS',
+        createdAtMillis: now,
+      ),
+    );
+    if (!await saveDocuments(documents)) {
+      throw StateError('opening document could not be persisted');
+    }
   }
 
   String _smsHash(String sender, int smsDateMillis, String body) {
@@ -299,7 +388,39 @@ class LedgerStore {
   /// document corrects the difference so the ledger sum equals the bank
   /// balance (the bank wins, R-037). Returns the account with its
   /// cached balance refreshed to the new ledger sum.
+  /// Serialises SMS applications: at most one [applyBankSms] runs at
+  /// a time. The application is a read-modify-write over the whole
+  /// documents list and the processed-SMS list, so two concurrent
+  /// applies (live incoming SMS racing a re-scan, or two live SMS
+  /// arriving together) could each read the same documents and one
+  /// of them would overwrite — and lose — the other's transaction.
+  /// Calls are queued in arrival order; a failed application never
+  /// blocks the queue.
+  Future<void> _applyQueue = Future<void>.value();
+
   Future<BankAccount> applyBankSms({
+    required BankAccount account,
+    required String sender,
+    required String body,
+    required int smsDateMillis,
+    int? parsedAmount,
+    int? statedBalance,
+  }) {
+    final task = _applyQueue.then(
+      (_) => _applyBankSmsLocked(
+        account: account,
+        sender: sender,
+        body: body,
+        smsDateMillis: smsDateMillis,
+        parsedAmount: parsedAmount,
+        statedBalance: statedBalance,
+      ),
+    );
+    _applyQueue = task.then<void>((_) {}, onError: (_) {});
+    return task;
+  }
+
+  Future<BankAccount> _applyBankSmsLocked({
     required BankAccount account,
     required String sender,
     required String body,

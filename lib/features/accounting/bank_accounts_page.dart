@@ -158,13 +158,20 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
   }
 
   /// Applies one SMS to its account through the ledger. Returns true
-  /// when the account balance may have changed.
+  /// when the account balance may have changed. The SMS is routed by
+  /// its account clue (R-036), so one sender with two accounts no
+  /// longer sends every message to the first account; applications
+  /// are serialised inside the ledger store, so a live SMS racing a
+  /// re-scan cannot lose a transaction.
   Future<bool> _applyMessage(SmsRecord message) async {
     final monitored = await _ledger.loadMonitoredSenders();
     if (!monitored.contains(message.sender)) {
       return false;
     }
-    final account = await _ledger.findAccountBySender(message.sender);
+    final account = await _ledger.findAccountForSms(
+      sender: message.sender,
+      body: message.body,
+    );
     if (account == null) {
       return false;
     }
@@ -224,10 +231,25 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
     final pageLabel =
         '${formatNumber(_pageIndex + 1, locale)}'
         ' / ${formatNumber(_accounts.length, locale)}';
+    // One dot per account overflows a narrow phone once there are
+    // ~10+ accounts, so only a window of dots around the current page
+    // is shown; the n / N label still shows the full count.
+    const maxVisibleDots = 7;
+    final total = _accounts.length;
+    final visibleCount =
+        total <= maxVisibleDots ? total : maxVisibleDots;
+    var start = _pageIndex - visibleCount ~/ 2;
+    if (start < 0) {
+      start = 0;
+    }
+    if (start + visibleCount > total) {
+      start = total - visibleCount;
+    }
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        ...List.generate(_accounts.length, (index) {
+        ...List.generate(visibleCount, (offset) {
+          final index = start + offset;
           final active = index == _pageIndex;
           return AnimatedContainer(
             duration: const Duration(milliseconds: 200),

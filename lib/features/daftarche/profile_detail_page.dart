@@ -407,6 +407,8 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
                                 style: AppTypography.cardTitle.copyWith(
                                   color: scheme.onSurface,
                                 ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                             if (profile.description.isNotEmpty) ...[
@@ -559,6 +561,11 @@ Widget revealedSecretText({
     child: Text(
       value,
       style: AppTypography.numberText.copyWith(color: scheme.onSurface),
+      // A long unbroken token or API key ellipsizes instead of
+      // overflowing the row; the copy action still copies the whole
+      // value.
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
     ),
   );
 }

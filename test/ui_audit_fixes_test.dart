@@ -1,0 +1,299 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:locket/core/theme/app_theme.dart';
+import 'package:locket/features/accounting/account_history_page.dart';
+import 'package:locket/features/accounting/accounting_page.dart';
+import 'package:locket/features/accounting/bank_account_card.dart';
+import 'package:locket/features/accounting/ledger_store.dart';
+import 'package:locket/features/accounting/other_assets_page.dart';
+import 'package:locket/features/daftarche/profile_detail_page.dart';
+import 'package:locket/features/dashboard/dashboard_page.dart';
+import 'package:locket/main.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'memory_backend.dart';
+
+/// Regression tests for the UI audit fixes: locale persistence across
+/// cold starts, overflow protection for large balances and long
+/// secrets, two-line chart labels on phones, stacked summary cards
+/// below ~360px, and the capped Accounting header on wide windows.
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    // flutter_secure_storage has no test implementation; answer its
+    // method channel so PinLock.hasPin() resolves to "no PIN set"
+    // and the shell gets past its PIN check.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'),
+      (MethodCall call) async => null,
+    );
+  });
+
+  Future<void> pumpPage(WidgetTester tester, Widget page) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(body: page),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  void setSurface(WidgetTester tester, Size size) {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  }
+
+  group('locale persistence', () {
+    testWidgets('saved fa locale restores RTL on a cold start',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(const MyApp(initialLocale: 'fa'));
+      await tester.pumpAndSettle();
+      expect(find.text('داشبورد'), findsWidgets);
+      expect(find.text('Dashboard'), findsNothing);
+      expect(
+        Directionality.of(tester.element(find.byType(DashboardPage))),
+        TextDirection.rtl,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('no saved locale defaults to English',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(const MyApp());
+      await tester.pumpAndSettle();
+      expect(find.text('Dashboard'), findsWidgets);
+      expect(find.text('داشبورد'), findsNothing);
+      expect(
+        Directionality.of(tester.element(find.byType(DashboardPage))),
+        TextDirection.ltr,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('an unknown saved locale defaults to English',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(const MyApp(initialLocale: 'xx'));
+      await tester.pumpAndSettle();
+      expect(find.text('Dashboard'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('switching language saves the choice',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(const MyApp());
+      await tester.pumpAndSettle();
+
+      // The language row in More -> Settings toggles en <-> fa.
+      await tester.tap(find.text('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('FA'));
+      await tester.pumpAndSettle();
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('locale'), 'fa');
+      // The Settings page itself is now Persian.
+      expect(find.text('تنظیمات'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('large balances do not overflow', () {
+    testWidgets('dashboard hero and summary cards at 320px width',
+        (WidgetTester tester) async {
+      setSurface(tester, const Size(320, 900));
+      SharedPreferences.setMockInitialValues({
+        'bank_accounts': jsonEncode([
+          {
+            'bankName': 'Mellat',
+            'cardNumber': '6037991123456789',
+            'accountNumber': '',
+            'iban': 'IR123456789012345678901234',
+            'balanceToman': 9876543210123,
+            'id': 'a1',
+          },
+        ]),
+        'other_assets': jsonEncode([
+          {'kind': 'cash', 'name': 'Wallet', 'amount': 5000000000000},
+        ]),
+      });
+      await pumpPage(
+        tester,
+        DashboardPage(locale: 'en', onNavigate: (_) {}),
+      );
+
+      // The huge hero total renders instead of overflowing.
+      expect(find.textContaining('Toman'), findsWidgets);
+      // Below ~360px the summary cards stack: the second card's
+      // label sits below the first card, not beside it.
+      final firstTop =
+          tester.getTopLeft(find.text('Bank total')).dy;
+      final firstBottom =
+          tester.getBottomRight(find.text('Bank total')).dy;
+      final secondTop =
+          tester.getTopLeft(find.text('Assets Count')).dy;
+      expect(firstTop, lessThan(firstBottom));
+      expect(secondTop, greaterThan(firstBottom));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('dashboard summary cards stay side by side at 400px',
+        (WidgetTester tester) async {
+      setSurface(tester, const Size(400, 900));
+      await pumpPage(
+        tester,
+        DashboardPage(locale: 'en', onNavigate: (_) {}),
+      );
+
+      // Same height band: the two labels share a row.
+      final firstTop = tester.getTopLeft(find.text('Bank total')).dy;
+      final secondTop = tester.getTopLeft(find.text('Assets Count')).dy;
+      expect(secondTop, moreOrLessEquals(firstTop, epsilon: 1.0));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('bank card with a very large balance',
+        (WidgetTester tester) async {
+      setSurface(tester, const Size(320, 800));
+      await pumpPage(
+        tester,
+        BankAccountCard(
+          account: BankAccount(
+            bankName: 'Mellat',
+            cardNumber: '6037991123456789',
+            accountNumber: '',
+            iban: 'IR123456789012345678901234',
+            balanceToman: 123456789012345,
+            id: 'a1',
+          ),
+          locale: 'en',
+          onChanged: (_) {},
+        ),
+      );
+
+      expect(find.textContaining('Toman'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('history rows and header with very large amounts',
+        (WidgetTester tester) async {
+      setSurface(tester, const Size(360, 900));
+      final backend = MemoryBackend();
+      backend.lists[LedgerStore.documentsKey] = [
+        LedgerDocument(
+          id: 'd1',
+          accountId: 'a1',
+          kind: 'transaction',
+          amountToman: 12345678901234,
+          statedBalanceToman: 12345678901234,
+          description: '',
+          createdAtMillis: 1796227200000,
+        ).toJson(),
+      ];
+      await pumpPage(
+        tester,
+        AccountHistoryPage(
+          account: BankAccount(
+            bankName: 'Mellat',
+            cardNumber: '6037991123456789',
+            accountNumber: '',
+            iban: 'IR123456789012345678901234',
+            balanceToman: 12345678901234,
+            id: 'a1',
+          ),
+          locale: 'en',
+          ledgerStore: LedgerStore(backend: backend),
+        ),
+      );
+
+      expect(find.textContaining('Toman'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('other assets totals card with a very large total',
+        (WidgetTester tester) async {
+      setSurface(tester, const Size(320, 900));
+      SharedPreferences.setMockInitialValues({
+        'other_assets': jsonEncode([
+          {'kind': 'cash', 'name': 'Wallet', 'amount': 1234567890123},
+          {'kind': 'dollar', 'name': 'USD', 'amount': 987654321},
+        ]),
+      });
+      await pumpPage(tester, const OtherAssetsPage(locale: 'en'));
+
+      expect(find.text('Total Assets'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('chart labels on phones', () {
+    testWidgets('Persian category names render at 360px without overflow',
+        (WidgetTester tester) async {
+      setSurface(tester, const Size(360, 900));
+      SharedPreferences.setMockInitialValues({
+        'other_assets': jsonEncode([
+          {'kind': 'cash', 'name': 'Wallet', 'amount': 123456789},
+          {'kind': 'dollar', 'name': 'USD', 'amount': 1234},
+          {'kind': 'gold', 'name': 'Gold', 'amount': 12},
+          {'kind': 'cryptocurrency', 'name': 'BTC', 'amount': 0.5},
+        ]),
+      });
+      await pumpPage(
+        tester,
+        DashboardPage(locale: 'fa', onNavigate: (_) {}),
+      );
+
+      // The longest Persian category name is present in full.
+      expect(find.text('ارز دیجیتال'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('long secrets', () {
+    testWidgets('a revealed long token ellipsizes instead of overflowing',
+        (WidgetTester tester) async {
+      const token = 'sk-live-abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH';
+      setSurface(tester, const Size(320, 200));
+      await pumpPage(
+        tester,
+        Builder(
+          builder: (context) => revealedSecretText(
+            context: context,
+            value: token,
+            locale: 'en',
+          ),
+        ),
+      );
+
+      final text = tester.widget<Text>(find.text(token));
+      expect(text.maxLines, 1);
+      expect(text.overflow, TextOverflow.ellipsis);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('accounting header on wide windows', () {
+    testWidgets('header and switcher stay capped at 760px',
+        (WidgetTester tester) async {
+      setSurface(tester, const Size(1400, 900));
+      await pumpPage(tester, const AccountingPage(locale: 'en'));
+
+      final switcher = find.byType(SegmentedButton<int>);
+      expect(switcher, findsOneWidget);
+      final size = tester.getSize(switcher);
+      expect(size.width, lessThanOrEqualTo(760));
+      // Centred in the 1400px window: (1400 - 760) / 2 + 16 padding.
+      final left = tester.getTopLeft(switcher).dx;
+      expect(left, moreOrLessEquals(336, epsilon: 1.0));
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

@@ -137,6 +137,24 @@ class AppTypography {
     fontFeatures: _numberFeatures,
   );
 
+  /// The value of a dashboard summary card: smaller than a main
+  /// balance so two cards fit side by side on a phone.
+  static const TextStyle balanceSmall = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 20,
+    fontWeight: FontWeight.w700,
+    fontFeatures: _numberFeatures,
+  );
+
+  /// The most compact balance, for example the balance in the history
+  /// header, where it shares a row with the account identity.
+  static const TextStyle balanceCompact = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 16,
+    fontWeight: FontWeight.w700,
+    fontFeatures: _numberFeatures,
+  );
+
   /// Small supporting text under a label or value.
   static const TextStyle caption = TextStyle(
     fontFamily: fontFamily,

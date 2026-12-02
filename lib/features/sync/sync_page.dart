@@ -154,7 +154,13 @@ class _SyncPageState extends State<SyncPage> {
                   ] else ...[
                     if (controller.error != null) ...[
                       InfoBanner(
-                        message: controller.error!,
+                        // The localized message for the failure: the
+                        // raw error text is debug detail only and is
+                        // never shown to the user.
+                        message: AppStrings.t(
+                          controller.errorKey ?? 'syncErrorGeneric',
+                          locale,
+                        ),
                         severity: BannerSeverity.error,
                         actionLabel: AppStrings.t('syncRetry', locale),
                         onAction: controller.synchronize,

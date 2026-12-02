@@ -81,6 +81,7 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
       child: Text(
         '$sign$digits',
         style: AppTypography.signedAmount.copyWith(color: color),
+        maxLines: 1,
       ),
     );
   }
@@ -171,25 +172,39 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                                   ],
                                 ),
                               ),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    AppStrings.t('currentBalance', locale),
-                                    style: AppTypography.caption.copyWith(
-                                      color: scheme.onSurfaceVariant,
+                              // Flexible + FittedBox: a large balance
+                              // scales down instead of squeezing the
+                              // account identity out of the row.
+                              Flexible(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      AppStrings.t(
+                                          'currentBalance', locale),
+                                      style:
+                                          AppTypography.caption.copyWith(
+                                        color: scheme.onSurfaceVariant,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    formatToman(
-                                      widget.account.balanceToman,
-                                      locale,
+                                    const SizedBox(height: 2),
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: AlignmentDirectional
+                                          .centerEnd,
+                                      child: Text(
+                                        formatToman(
+                                          widget.account.balanceToman,
+                                          locale,
+                                        ),
+                                        style:
+                                            AppTypography.balanceCompact,
+                                        maxLines: 1,
+                                      ),
                                     ),
-                                    style: AppTypography.balanceMedium
-                                        .copyWith(fontSize: 16),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ],
                           ),
@@ -237,7 +252,18 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                               ),
                           ],
                         ),
-                        trailing: _amountText(doc.amountToman, scheme),
+                        // ConstrainedBox + FittedBox: a large amount
+                        // scales down instead of overflowing the row.
+                        trailing: ConstrainedBox(
+                          constraints:
+                              const BoxConstraints(maxWidth: 180),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment:
+                                AlignmentDirectional.centerEnd,
+                            child: _amountText(doc.amountToman, scheme),
+                          ),
+                        ),
                       ),
                     );
                   },

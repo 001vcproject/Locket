@@ -6,6 +6,16 @@ import 'sync_models.dart';
 /// against a fake and the real transport (Supabase) stays a thin
 /// adapter over the REST client.
 abstract class SyncTransport {
+  /// Completes when the transport has finished restoring any
+  /// persisted session. Sign-in state is reliable only after this:
+  /// a transport that restores its session asynchronously (the real
+  /// Supabase transport reads the stored session on construction)
+  /// must not be asked "are we signed in?" before [ready]
+  /// completes, or it answers "signed out" while the restore is
+  /// still running. Transports without session restore complete
+  /// immediately.
+  Future<void> get ready => Future<void>.value();
+
   /// True when a user session exists (after sign-in or sign-up).
   Future<bool> isSignedIn();
 

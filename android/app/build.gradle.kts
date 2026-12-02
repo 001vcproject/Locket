@@ -11,6 +11,26 @@ android {
     // no native C/C++ sources, so AGP never needs an NDK and the build
     // works on machines without the large NDK download.
 
+    // Release signing (D-034): android/app/key.properties holds the
+    // permanent release keystore details. It is gitignored and only
+    // exists on the release builder; without it the debug keys are used.
+    val keystoreProperties = java.util.Properties()
+    val keystorePropertiesFile = rootProject.file("app/key.properties")
+    if (keystorePropertiesFile.exists()) {
+        keystoreProperties.load(java.io.FileInputStream(keystorePropertiesFile))
+    }
+
+    if (keystorePropertiesFile.exists()) {
+        signingConfigs {
+            create("release") {
+                keyAlias = keystoreProperties["keyAlias"] as String?
+                keyPassword = keystoreProperties["keyPassword"] as String?
+                storeFile = keystoreProperties["storeFile"]?.let { file(it) }
+                storePassword = keystoreProperties["storePassword"] as String?
+            }
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -33,9 +53,15 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // The release build signs with the permanent release keystore
+            // when android/app/key.properties exists (GitHub Actions writes
+            // it from the LOCKET_KEYSTORE_* secrets, D-034). Local dev
+            // builds without key.properties fall back to the debug keys.
+            signingConfig = if (keystorePropertiesFile.exists()) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 

@@ -56,7 +56,15 @@ class SyncController extends ChangeNotifier {
   StreamSubscription<RealtimeState>? _statesSubscription;
 
   bool _syncing = false;
+
+  /// The raw failure detail from the last failed run, for logs and
+  /// debugging only. It is never shown to the user: the UI displays
+  /// the localized message for [_errorKey] instead.
   String? _error;
+
+  /// AppStrings key of the localized message for [_error]; null when
+  /// there is no error.
+  String? _errorKey;
   int? _lastSyncMs;
   String? _email;
   bool _signedIn = false;
@@ -71,6 +79,10 @@ class SyncController extends ChangeNotifier {
 
   bool get syncing => _syncing;
   String? get error => _error;
+
+  /// AppStrings key for the localized error message the UI shows.
+  /// Null when there is no error.
+  String? get errorKey => _errorKey;
   int? get lastSyncMs => _lastSyncMs;
   String? get email => _email;
   bool get signedIn => _signedIn;
@@ -94,6 +106,7 @@ class SyncController extends ChangeNotifier {
                   : 'signedOut',
       lastSyncMs: _lastSyncMs,
       error: _error,
+      errorKey: _errorKey,
       signedInEmail: _email,
       realtimeState: _realtimeState.name,
     );
@@ -102,6 +115,11 @@ class SyncController extends ChangeNotifier {
   /// Loads the session state and the last-synced marker, then syncs
   /// once when a session already exists (the normal app start).
   Future<void> initialize() async {
+    // Wait for the transport's session restore first: checking
+    // isSignedIn() before it finishes reads "signed out" and skips
+    // both the initial sync and the realtime start, with nothing
+    // re-checking afterwards.
+    await _transport.ready;
     _signedIn = await _transport.isSignedIn();
     _email = _signedIn ? await _transport.currentUserEmail() : null;
     _lastSyncMs = await _engine.lastSyncMs();
@@ -115,6 +133,7 @@ class SyncController extends ChangeNotifier {
 
   Future<void> signIn(String emailText, String password) async {
     _error = null;
+    _errorKey = null;
     await _transport.signIn(emailText, password);
     _signedIn = true;
     _email = await _transport.currentUserEmail();
@@ -125,6 +144,7 @@ class SyncController extends ChangeNotifier {
 
   Future<void> signUp(String emailText, String password) async {
     _error = null;
+    _errorKey = null;
     await _transport.signUp(emailText, password);
     _signedIn = true;
     _email = await _transport.currentUserEmail();
@@ -139,6 +159,7 @@ class SyncController extends ChangeNotifier {
     _signedIn = false;
     _email = null;
     _error = null;
+    _errorKey = null;
     notifyListeners();
   }
 
@@ -152,6 +173,7 @@ class SyncController extends ChangeNotifier {
     }
     _syncing = true;
     _error = null;
+    _errorKey = null;
     notifyListeners();
     final result = await _engine.synchronize();
     _syncing = false;
@@ -159,6 +181,7 @@ class SyncController extends ChangeNotifier {
       _lastSyncMs = await _engine.lastSyncMs();
     } else if (result.outcome == SyncRunOutcome.failed) {
       _error = result.error;
+      _errorKey = result.errorKey;
     } else if (result.outcome == SyncRunOutcome.notSignedIn) {
       _signedIn = false;
       _email = null;
@@ -168,6 +191,7 @@ class SyncController extends ChangeNotifier {
 
   void clearError() {
     _error = null;
+    _errorKey = null;
     notifyListeners();
   }
 

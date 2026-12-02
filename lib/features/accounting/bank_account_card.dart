@@ -313,9 +313,16 @@ class _BankAccountCardState extends State<BankAccountCard> {
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
-            Text(
-              formatToman(account.balanceToman, locale),
-              style: AppTypography.balanceLarge,
+            // FittedBox: a very large balance scales down instead of
+            // overflowing the card.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                formatToman(account.balanceToman, locale),
+                style: AppTypography.balanceLarge,
+                maxLines: 1,
+              ),
             ),
             const SizedBox(height: AppSpacing.md),
             const Divider(),

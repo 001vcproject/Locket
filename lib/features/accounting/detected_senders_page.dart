@@ -96,10 +96,42 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
     final inbox = await _smsService.readInbox(limit: 500);
     final ignored = await _ledgerStore.loadIgnoredSenders();
     final monitored = await _ledgerStore.loadMonitoredSenders();
-    final candidates = buildCandidates(inbox)
-        .where((c) => !ignored.contains(c.sender))
-        .where((c) => !monitored.contains(c.sender))
-        .toList();
+    final accounts = await _ledgerStore.loadAccounts();
+    final candidates = <DetectedSender>[];
+    for (final candidate in buildCandidates(inbox)) {
+      if (ignored.contains(candidate.sender)) {
+        continue;
+      }
+      if (!monitored.contains(candidate.sender)) {
+        candidates.add(candidate);
+        continue;
+      }
+      // Already monitored: show the sender again only when a NEW
+      // clue is seen — a message for an account that does not exist
+      // yet — so a second account for the same sender can be created.
+      // Messages with no clue, or with a clue that already has an
+      // account, do not re-open the candidate.
+      var hasNewClue = false;
+      for (final message in inbox) {
+        if (message.sender != candidate.sender) {
+          continue;
+        }
+        final clue = extractAccountClue(message.body);
+        if (clue == null) {
+          continue;
+        }
+        final known = accounts.any(
+          (a) => a.bankName == candidate.bankName && a.accountClue == clue,
+        );
+        if (!known) {
+          hasNewClue = true;
+          break;
+        }
+      }
+      if (hasNewClue) {
+        candidates.add(candidate);
+      }
+    }
     if (!mounted) {
       return;
     }
@@ -133,56 +165,118 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
     if (group.isEmpty) {
       return;
     }
-    // Opening balance: the newest stated balance across this sender's
-    // messages (R-037). Older transactions are never recorded.
-    int? newestBalance;
-    for (final message in group) {
-      newestBalance = parseBalance(message.body);
-      if (newestBalance != null) {
-        break;
+    try {
+      final accounts = await _ledgerStore.loadAccounts();
+      bool hasAccount(String? clue) {
+        return clue != null &&
+            accounts.any(
+              (a) =>
+                  a.bankName == candidate.bankName &&
+                  a.accountClue == clue,
+            );
       }
-    }
-    String? clue;
-    for (final message in group) {
-      clue = extractAccountClue(message.body);
-      if (clue != null) {
-        break;
+      // The clue for this confirmation: the newest message whose
+      // clue has no account yet (a second account for an
+      // already-monitored sender). When every clue already has an
+      // account, fall back to the newest clue: this is a link to the
+      // existing account, not a new one.
+      String? clue;
+      for (final message in group) {
+        final messageClue = extractAccountClue(message.body);
+        if (messageClue != null && !hasAccount(messageClue)) {
+          clue = messageClue;
+          break;
+        }
       }
-    }
-    final alreadyExists = await _ledgerStore.findAccountByBankAndClue(
-      candidate.bankName,
-      clue,
-    );
-    await _ledgerStore.createAccountFromSender(
-      sender: candidate.sender,
-      bankName: candidate.bankName,
-      clue: clue,
-      cardNumber: clue != null && clue.length == 16 ? clue : null,
-      accountNumber: clue != null && clue.length != 16 ? clue : null,
-      openingBalance: newestBalance ?? 0,
-      smsDateMillis: group.first.dateMillis,
-    );
-    final monitored = await _ledgerStore.loadMonitoredSenders();
-    if (!monitored.contains(candidate.sender)) {
-      monitored.add(candidate.sender);
-      await _ledgerStore.saveMonitoredSenders(monitored);
-    }
-    if (!mounted) {
-      return;
-    }
-    setState(() {
-      _candidates.removeWhere((c) => c.sender == candidate.sender);
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          AppStrings.t(
-            alreadyExists != null ? 'accountLinked' : 'accountCreated',
-            widget.locale,
+      clue ??= () {
+        for (final message in group) {
+          final messageClue = extractAccountClue(message.body);
+          if (messageClue != null) {
+            return messageClue;
+          }
+        }
+        return null;
+      }();
+      // Opening balance: the newest stated balance among this
+      // account's own messages — the ones carrying the same clue —
+      // taken from the message that states it (R-037). The clue and
+      // the balance are never taken from two different accounts'
+      // messages: a newer message for another account cannot lend
+      // this account its balance.
+      int? newestBalance;
+      var balanceDateMillis = group.first.dateMillis;
+      for (final message in group) {
+        if (clue != null && extractAccountClue(message.body) != clue) {
+          continue;
+        }
+        final balance = parseBalance(message.body);
+        if (balance != null) {
+          newestBalance = balance;
+          balanceDateMillis = message.dateMillis;
+          break;
+        }
+      }
+      if (newestBalance == null) {
+        // None of this account's messages states a balance: date the
+        // opening from its newest message, not another account's.
+        final own = group.where(
+          (m) => clue == null || extractAccountClue(m.body) == clue,
+        );
+        if (own.isNotEmpty) {
+          balanceDateMillis = own.first.dateMillis;
+        }
+      }
+      final alreadyExists = await _ledgerStore.findAccountByBankAndClue(
+        candidate.bankName,
+        clue,
+      );
+      await _ledgerStore.createAccountFromSender(
+        sender: candidate.sender,
+        bankName: candidate.bankName,
+        clue: clue,
+        cardNumber: clue != null && clue.length == 16 ? clue : null,
+        accountNumber: clue != null && clue.length != 16 ? clue : null,
+        openingBalance: newestBalance ?? 0,
+        smsDateMillis: balanceDateMillis,
+      );
+      final monitored = await _ledgerStore.loadMonitoredSenders();
+      if (!monitored.contains(candidate.sender)) {
+        monitored.add(candidate.sender);
+        await _ledgerStore.saveMonitoredSenders(monitored);
+      }
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _candidates.removeWhere((c) => c.sender == candidate.sender);
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.t(
+              alreadyExists != null ? 'accountLinked' : 'accountCreated',
+              widget.locale,
+            ),
           ),
         ),
-      ),
-    );
+      );
+    } catch (_) {
+      // A failed save (for example the opening document could not be
+      // persisted) must not leave the sender silently unmonitored
+      // while a half-created account exists: the error is shown and
+      // the candidate stays, so confirming again retries — and the
+      // retry backfills the missing opening document.
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.t('accountSaveFailed', widget.locale),
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _ignore(DetectedSender candidate) async {

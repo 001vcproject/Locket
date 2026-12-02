@@ -45,6 +45,26 @@ void installVaultMock() {
 
 String pinHash(String pin) => sha256.convert(utf8.encode(pin)).toString();
 
+/// A biometric service that throws from authenticate(), so the lock
+/// screen must prove it never turns a biometric error into an
+/// uncaught async error.
+class _ThrowingBiometricService extends BiometricService {
+  _ThrowingBiometricService() : super(androidOverride: true);
+
+  @override
+  Future<BiometricCapability> capability() async =>
+      BiometricCapability.available;
+
+  @override
+  Future<BiometricAttempt> authenticate({
+    required String title,
+    required String subtitle,
+    required String negativeLabel,
+  }) async {
+    throw StateError('sensor crashed');
+  }
+}
+
 void main() {
   setUp(() {
     fakeVault.clear();
@@ -174,6 +194,50 @@ void main() {
       expect(attempt.success, isFalse);
       expect(attempt.userCanceled, isFalse);
     });
+
+    test('a String in the native error details never throws', () async {
+      final service = BiometricService(androidOverride: true);
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+        androidChannel,
+        (MethodCall call) async {
+          throw PlatformException(
+            code: 'ERROR_HW_UNAVAILABLE',
+            message: 'sensor unavailable',
+            details: 'a string, not a number',
+          );
+        },
+      );
+      final attempt = await service.authenticate(
+        title: 'Locket',
+        subtitle: 'Confirm',
+        negativeLabel: 'Use PIN',
+      );
+      expect(attempt.success, isFalse);
+      expect(attempt.userCanceled, isFalse);
+      expect(attempt.errorCode, isNull);
+    });
+
+    test('a numeric native error detail still surfaces its code', () async {
+      final service = BiometricService(androidOverride: true);
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+        androidChannel,
+        (MethodCall call) async {
+          throw PlatformException(
+            code: 'ERROR_LOCKOUT',
+            details: 7,
+          );
+        },
+      );
+      final attempt = await service.authenticate(
+        title: 'Locket',
+        subtitle: 'Confirm',
+        negativeLabel: 'Use PIN',
+      );
+      expect(attempt.success, isFalse);
+      expect(attempt.errorCode, 7);
+    });
   });
 
   group('LockScreen fingerprint unlock', () {
@@ -293,6 +357,32 @@ void main() {
         service: BiometricService(androidOverride: false),
       );
       expect(find.byIcon(Icons.fingerprint), findsNothing);
+      expect(find.text('Enter PIN'), findsOneWidget);
+    });
+
+    testWidgets('a throwing biometric service never crashes the lock screen',
+        (tester) async {
+      fakeVault['locket_biometric_enabled'] = '1';
+      var unlocked = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: LockScreen(
+            locale: 'en',
+            onUnlocked: () => unlocked = true,
+            biometricService: _ThrowingBiometricService(),
+          ),
+        ),
+      );
+      // The auto-prompt throws inside _promptBiometric; the screen
+      // must settle with the generic fingerprint error and the PIN
+      // keypad still usable — no unhandled async error.
+      await tester.pumpAndSettle();
+      expect(unlocked, isFalse);
+      expect(
+        find.text('Fingerprint not recognized. Try again or use your PIN.'),
+        findsOneWidget,
+      );
       expect(find.text('Enter PIN'), findsOneWidget);
     });
   });

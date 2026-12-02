@@ -44,7 +44,11 @@ class SyncConfig {
 class SupabaseSyncTransport implements SyncTransport {
   SupabaseSyncTransport({required SyncConfig config, SupabaseClient? client})
       : _client = client ?? SupabaseClient(config.url, config.anonKey) {
-    _restoreSession();
+    // The restore starts at construction but is awaited through
+    // [ready]: the controller must not check the sign-in state before
+    // it finishes, or it reads "signed out" while the session is
+    // still being restored and skips the initial sync.
+    _ready = _restoreSession();
   }
 
   static const String _sessionKey = 'locket_sync_session_json';
@@ -52,6 +56,11 @@ class SupabaseSyncTransport implements SyncTransport {
 
   final SupabaseClient _client;
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
+
+  late final Future<void> _ready;
+
+  @override
+  Future<void> get ready => _ready;
 
   /// The single realtime source for this transport (R-057). Created
   /// lazily, once: the controller starts and stops this same instance

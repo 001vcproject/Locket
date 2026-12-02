@@ -26,6 +26,22 @@ This file records the important technical and design decisions, with the reasons
 
 ## Decisions
 
+### D-034: Permanent release keystore for the Android APK (R-058)
+- Date: 2026-12-02
+- Status: Active
+- Decision: The Android release APK is signed with one permanent release keystore (RSA 2048, self-signed, 30-year validity, alias `locket`, PKCS#12), used for v0.5.0 and every future release. The keystore is stored as GitHub Actions secrets (`LOCKET_KEYSTORE_BASE64`, `LOCKET_KEYSTORE_PASSWORD`, `LOCKET_KEY_ALIAS`, `LOCKET_KEY_PASSWORD`); the release workflow decodes it and writes `android/app/key.properties` (gitignored, never committed) before `flutter build apk --release`. `android/app/build.gradle.kts` uses the release signing config only when `key.properties` exists and falls back to the debug keys for local development. A backup copy of the keystore file plus its credentials lives in the owner's private workspace (`~/workspace/goals/locket/`), never in the repo. Past releases (v0.1.0–v0.4.0) were signed with a fresh per-run debug key, so their signatures differ and the original keys are gone with the ephemeral CI runners; v0.5.0 therefore cannot install over the currently installed app — the owner must uninstall once and install v0.5.0 fresh, after copying out Notebook secrets (device-local, never synced). From v0.5.0 onward, updates install over each other.
+- Reason: Android refuses an update whose signature differs from the installed app. A single stable key is the only way updates can install over each other; the debug-key setup made every release uninstallable over the previous one.
+- Alternatives considered: Keeping the debug-key signing (rejected: a new debug key per CI run means no two releases ever share a signature); generating the keystore with keytool (rejected: no Java/keytool on this VM — the Python `cryptography` library produces an equivalent PKCS#12).
+- Related requirements: R-058, R-048
+
+### D-035: Audit fixes shipped in v0.5.0 (R-058)
+- Date: 2026-12-02
+- Status: Active
+- Decision: The pre-release audit (code: all 43 Dart files; UI: 24 files/screens) found 9 code and 10 UI must-fix items, all fixed in v0.5.0 with regression tests: sync tombstones now respect last-write-wins (a tombstone deletes a local row only when strictly newer; a tie keeps the local edit, matching the live-row rule; a pending local deletion yields to a newer remote edit); a corrupt local JSON list aborts the sync run instead of being read as a mass deletion; the session restore is awaited before the first sync decision; sync errors are shown through localized AppStrings keys; SMS routing matches by bank+clue with a second account creatable for an already-monitored sender; a failed opening-document save is backfilled on retry; all SMS applies are serialized through one queue in the ledger store; Notebook structure saves throw on failure (and delete a just-written vault secret on failed add); the PIN lock fails closed on storage errors, stores a salted iterated HMAC-SHA-256 hash (legacy bare hashes verify once and upgrade), and locks out after 5 wrong PINs with a growing delay; the biometric error path parses defensively and never throws on the lock screen; the locale choice is persisted across cold starts; large balances, history amounts, and revealed secrets are overflow-protected; the Accounting header respects the wide-screen content cap; chart labels allow two lines on phones. One audit claim was refuted: `Icons.chevron_right` already mirrors in RTL (`matchTextDirection: true`), so no chevron change was needed.
+- Reason: Each fix closes a real data-loss, security, or usability hole found by reading the code; the audit's severity ranking (must-fix before release vs later) kept the release scope to real defects, with smaller polish deferred to the roadmap.
+- Alternatives considered: Shipping v0.5.0 without the audit fixes (rejected: the tombstone, corrupt-JSON, PIN fail-open, and SMS routing defects could lose user data or unlock the app); fixing every later/polish item too (rejected: scope creep before a release — deferred items are in ROADMAP.md).
+- Related requirements: R-058, R-026, R-024, R-032, R-036, R-054, R-055, R-057
+
 ### D-031: Central locale-aware formatting, direction and identifiers (R-055)
 - Date: 2026-12-02
 - Status: Active

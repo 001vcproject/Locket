@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
 import 'package:flutter_test/flutter_test.dart';
@@ -350,6 +351,16 @@ void main() {
   group('language switching', () {
     setUp(() {
       SharedPreferences.setMockInitialValues({});
+      // flutter_secure_storage has no test implementation; answer its
+      // method channel so PinLock.hasPin() resolves to "no PIN set"
+      // and the shell gets past its PIN check. Without this the
+      // harness stays on the PIN spinner and no page ever renders.
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+        const MethodChannel(
+            'plugins.it_nomads.com/flutter_secure_storage'),
+        (MethodCall call) async => null,
+      );
     });
 
     testWidgets('switching locale updates direction and digits at once',

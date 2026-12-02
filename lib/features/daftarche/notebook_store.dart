@@ -39,6 +39,20 @@ class NotebookMigrationException implements Exception {
   String toString() => 'NotebookMigrationException: $message';
 }
 
+/// Thrown when a Notebook structure write did not reach storage. The
+/// caller must report the failure (the UI shows the secret-save error)
+/// instead of acting as if the profile, credential or preset was
+/// saved: a discarded write result used to look like a success while
+/// the entry vanished on restart.
+class NotebookStructureException implements Exception {
+  NotebookStructureException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => 'NotebookStructureException: $message';
+}
+
 /// Storage for the redesigned Notebook model (R-053, R-054).
 ///
 /// Two layers:
@@ -153,7 +167,20 @@ class NotebookStore {
       await _writeProfileSecret(profile.id, password);
       profile = profile.copyWith(hasPassword: true);
     }
-    await _saveProfiles([...profiles, profile]);
+    try {
+      await _saveProfiles([...profiles, profile]);
+    } catch (_) {
+      // The structure never landed: drop the orphaned secret so a
+      // retry starts clean, then report the failure.
+      if (password.isNotEmpty) {
+        try {
+          await _vault.delete(profileSecretKey(profile.id));
+        } catch (_) {
+          // Best effort; the orphan is unreachable without a profile.
+        }
+      }
+      rethrow;
+    }
     return profile;
   }
 
@@ -229,10 +256,13 @@ class NotebookStore {
   }
 
   Future<void> _saveProfiles(List<EmailProfile> profiles) async {
-    await _backend.saveList(
+    final saved = await _backend.saveList(
       profilesKey,
       profiles.map((p) => p.toJson()).toList(),
     );
+    if (!saved) {
+      throw NotebookStructureException('profiles could not be saved');
+    }
   }
 
   // ---------- Credentials ----------
@@ -257,7 +287,18 @@ class NotebookStore {
     if (readBack != value) {
       throw SecretStorageException('verify write', key);
     }
-    await _saveCredentials([...credentials, credential]);
+    try {
+      await _saveCredentials([...credentials, credential]);
+    } catch (_) {
+      // The structure never landed: drop the orphaned secret so a
+      // retry starts clean, then report the failure.
+      try {
+        await _vault.delete(key);
+      } catch (_) {
+        // Best effort; the orphan is unreachable without a credential.
+      }
+      rethrow;
+    }
     return credential;
   }
 
@@ -307,10 +348,13 @@ class NotebookStore {
   }
 
   Future<void> _saveCredentials(List<NotebookCredential> credentials) async {
-    await _backend.saveList(
+    final saved = await _backend.saveList(
       credentialsKey,
       credentials.map((c) => c.toJson()).toList(),
     );
+    if (!saved) {
+      throw NotebookStructureException('credentials could not be saved');
+    }
   }
 
   // ---------- Preset catalog ----------
@@ -333,7 +377,12 @@ class NotebookStore {
           .toList();
       await _savePresets(presets);
     }
-    await _backend.saveString(presetsSeededKey, '1');
+    final flagSaved = await _backend.saveString(presetsSeededKey, '1');
+    if (!flagSaved) {
+      throw NotebookStructureException(
+        'preset seed flag could not be saved',
+      );
+    }
   }
 
   /// Adds a preset. Titles are unique in the catalog (case
@@ -390,10 +439,13 @@ class NotebookStore {
   }
 
   Future<void> _savePresets(List<CredentialPreset> presets) async {
-    await _backend.saveList(
+    final saved = await _backend.saveList(
       presetsKey,
       presets.map((p) => p.toJson()).toList(),
     );
+    if (!saved) {
+      throw NotebookStructureException('presets could not be saved');
+    }
   }
 
   // ---------- Legacy migration ----------
@@ -412,7 +464,12 @@ class NotebookStore {
       // Nothing to migrate; mark the model as current and seed the
       // catalog for a fresh install.
       await ensurePresetsSeeded();
-      await _backend.saveString(modelFlagKey, '1');
+      final flagSaved = await _backend.saveString(modelFlagKey, '1');
+      if (!flagSaved) {
+        throw NotebookMigrationException(
+          'model flag could not be saved',
+        );
+      }
       return false;
     }
 
@@ -516,7 +573,12 @@ class NotebookStore {
               ))
           .toList(),
     );
-    await _backend.saveString(presetsSeededKey, '1');
+    final seededSaved = await _backend.saveString(presetsSeededKey, '1');
+    if (!seededSaved) {
+      throw NotebookMigrationException(
+        'preset seed flag could not be saved during migration',
+      );
+    }
     await _saveProfiles(profiles);
     await _saveCredentials(credentials);
 
@@ -561,7 +623,12 @@ class NotebookStore {
     // 6. Success: mark the model as current, clean orphaned secrets
     //    from earlier aborted attempts, and only now remove the
     //    legacy records.
-    await _backend.saveString(modelFlagKey, '1');
+    final flagSaved = await _backend.saveString(modelFlagKey, '1');
+    if (!flagSaved) {
+      throw NotebookMigrationException(
+        'model flag could not be saved after migration',
+      );
+    }
     await _cleanupOrphanSecrets(
       activeKeys: pendingSecrets.keys.toSet(),
     );

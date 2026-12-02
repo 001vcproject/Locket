@@ -69,6 +69,10 @@ class AppStrings {
       'pinSet': 'PIN saved.',
       'pinsDoNotMatch': 'PINs do not match.',
       'pinMustBeDigits': 'PIN must be 4 to 6 digits.',
+      'pinLockedOut':
+          'Too many wrong PINs. Try again in {seconds} seconds.',
+      'pinCheckFailed':
+          'The lock could not be checked. Please try again.',
       'currentPin': 'Current PIN',
       'language': 'Language',
       'sync': 'Synchronization',
@@ -96,6 +100,16 @@ class AppStrings {
           'never leave this device.',
       'syncRetry': 'Retry',
       'syncSignInFailed': 'Sign-in failed. Please try again.',
+      'syncErrorNetwork':
+          'Could not reach the sync service. Check your connection and try again.',
+      'syncErrorAuth':
+          'Your sign-in has expired. Please sign in again.',
+      'syncErrorLocalRead':
+          'The saved data on this device could not be read. Sync stopped so nothing is lost.',
+      'syncErrorLocalSave':
+          'Sync data could not be saved on this device.',
+      'syncErrorGeneric':
+          'Synchronization failed. It will retry later.',
       'syncPasswordTooShort':
           'The password must be at least 6 characters.',
       'totalAssets': 'Total Assets',
@@ -130,6 +144,8 @@ class AppStrings {
       'statedBalance': 'Stated balance',
       'accountCreated': 'Bank account created.',
       'accountLinked': 'Linked to the existing account.',
+      'accountSaveFailed':
+          'Could not save the bank account. Please try again.',
       'messages': 'Messages',
       'date': 'Date',
       'sender': 'Sender',
@@ -283,6 +299,9 @@ class AppStrings {
       'pinSet': 'رمز ذخیره شد.',
       'pinsDoNotMatch': 'رمزها با هم مطابقت ندارند.',
       'pinMustBeDigits': 'رمز باید ۴ تا ۶ رقم باشد.',
+      'pinLockedOut':
+          'رمز اشتباه را چند بار وارد کردید. {seconds} ثانیه‌ی دیگر دوباره تلاش کنید.',
+      'pinCheckFailed': 'بررسی قفل ناموفق بود؛ لطفاً دوباره تلاش کنید.',
       'currentPin': 'رمز فعلی',
       'language': 'زبان',
       'sync': 'همگام‌سازی',
@@ -309,6 +328,16 @@ class AppStrings {
           'هرگز از این دستگاه خارج نمی‌شوند.',
       'syncRetry': 'تلاش دوباره',
       'syncSignInFailed': 'ورود ناموفق بود. دوباره تلاش کنید.',
+      'syncErrorNetwork':
+          'دسترسی به سرویس همگام‌سازی ممکن نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.',
+      'syncErrorAuth':
+          'ورود شما منقضی شده است. لطفاً دوباره وارد شوید.',
+      'syncErrorLocalRead':
+          'خواندن داده‌های ذخیره‌شده روی این دستگاه ممکن نشد. همگام‌سازی متوقف شد تا چیزی از دست نرود.',
+      'syncErrorLocalSave':
+          'ذخیره داده‌های همگام‌سازی روی این دستگاه ممکن نشد.',
+      'syncErrorGeneric':
+          'همگام‌سازی ناموفق بود. بعداً دوباره تلاش می‌شود.',
       'syncPasswordTooShort': 'گذرواژه باید دست‌کم ۶ نویسه باشد.',
       'totalAssets': 'مجموع دارایی‌ها',
       'showPassword': 'نمایش رمز عبور',
@@ -341,6 +370,8 @@ class AppStrings {
       'statedBalance': 'موجودی اعلام‌شده',
       'accountCreated': 'حساب بانکی ساخته شد.',
       'accountLinked': 'به حساب موجود متصل شد.',
+      'accountSaveFailed':
+          'ذخیره حساب بانکی ممکن نشد. دوباره تلاش کنید.',
       'messages': 'پیامک‌ها',
       'date': 'تاریخ',
       'sender': 'فرستنده',

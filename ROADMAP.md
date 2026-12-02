@@ -60,7 +60,9 @@ Goal: Turn the existing functional screens into a coherent, polished personal-fi
 - [ ] Owner review of the redesign, then any owner-approved version bump (R-049)
 - [x] Fix app-wide language direction, RTL/LTR, and number localization through a central locale-aware formatting layer (R-055, D-031) — Persian mode RTL with Persian digits, English mode LTR with English digits, identifiers kept Latin/LTR, Persian/Arabic/Latin digit input parsed correctly; 313 tests pass locally; owner review pending
 - [x] Add a More section (Persian: بیشتر) as a fourth main destination holding Settings, and move the language toggle, lock settings, and synchronization out of the top app bar into it (R-056, D-032); 320 tests pass locally; owner review pending
-- [x] Make Supabase synchronization real-time: a private channel with a user filter, debounced batch apply through the existing merge path, echo guard, offline fallback, and live status on the sync page (R-057, D-033); 334 tests pass locally; the Realtime publication SQL is in `supabase/schema.sql` only and still has to be applied by the owner in the Supabase SQL editor; two-device behaviour awaits the owner's device check
+- [x] Make Supabase synchronization real-time: a private channel with a user filter, debounced batch apply through the existing merge path, echo guard, offline fallback, and live status on the sync page (R-057, D-033); 334 tests pass locally; the Realtime publication SQL was applied to the live project on 2026-12-02 through the Management API and verified; two-device behaviour awaits the owner's device check
+- [x] Audit the app before the next release and fix what the audit found (R-058, D-035): code audit (9 must-fix) and UI audit (10 must-fix) — sync tombstone last-write-wins, corrupt-JSON abort, session-restore wait, localized sync errors, SMS bank+clue routing, opening-document backfill, serialized SMS applies, Notebook save-failure throws, PIN fail-closed with salted iterated hash and lockout, biometric error handling, persisted locale, overflow protection; 396 tests pass locally
+- [x] Sign the Android APK with one permanent release keystore (R-058, D-034): RSA 2048, 30-year validity, stored as GitHub Actions secrets; backup copy plus credentials in the owner's private workspace, never in the repo
 
 ### Phase 2.2: Notebook email profiles and secure Credentials
 Goal: Replace the old generic Notebook list with the owner-approved email-profile model while protecting existing data and secrets.
@@ -83,7 +85,7 @@ Goal: Add new features, one at a time, without changing what already works.
 - [x] Implement Android fingerprint unlock with PIN fallback and lifecycle re-lock (R-024, D-029)
 - [x] Implement Supabase synchronization: schema + RLS on the live project, offline-first engine, auth and status UI, device-local secrets (R-026, D-030)
 - [ ] Owner runs the manual device checklist (`MANUAL_DEVICE_TESTING.md`) on a real phone and Windows (R-013, R-015, R-024, R-026)
-- [ ] Publish v0.4.0 through GitHub Actions after CI platform builds pass (R-049)
+- [x] Publish v0.5.0 through GitHub Actions after CI platform builds pass (R-058, R-049): audit fixes, real-time sync, More section, localization fix — Android APK signed with the permanent release key, Windows zip
 - [ ] Add a new feature as a separate module, when the owner asks for it (R-003)
 - [ ] Update `REQUIREMENTS.md`, `STATUS.md`, and `DECISIONS.md` after each feature (R-003)
 

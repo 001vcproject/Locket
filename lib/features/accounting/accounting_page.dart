@@ -29,43 +29,53 @@ class _AccountingPageState extends State<AccountingPage> {
     final locale = widget.locale;
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.pagePadding,
-            AppSpacing.pagePadding,
-            AppSpacing.pagePadding,
-            AppSpacing.sm,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              PageHeader(
-                title: AppStrings.t('accounting', locale),
-                subtitle: AppStrings.t('accountingSubtitle', locale),
+        // Capped like Dashboard and More, so the header and the
+        // segmented switcher line up with the content below on wide
+        // windows instead of stretching across the whole window.
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppLayout.maxContentWidth,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.pagePadding,
+                AppSpacing.pagePadding,
+                AppSpacing.pagePadding,
+                AppSpacing.sm,
               ),
-              const SizedBox(height: AppSpacing.md),
-              SegmentedButton<int>(
-                segments: [
-                  ButtonSegment(
-                    value: 0,
-                    icon: const Icon(Icons.account_balance_outlined),
-                    label: Text(AppStrings.t('bankAccounts', locale)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  PageHeader(
+                    title: AppStrings.t('accounting', locale),
+                    subtitle: AppStrings.t('accountingSubtitle', locale),
                   ),
-                  ButtonSegment(
-                    value: 1,
-                    icon: const Icon(Icons.pie_chart_outline),
-                    label: Text(AppStrings.t('otherAssets', locale)),
+                  const SizedBox(height: AppSpacing.md),
+                  SegmentedButton<int>(
+                    segments: [
+                      ButtonSegment(
+                        value: 0,
+                        icon: const Icon(Icons.account_balance_outlined),
+                        label: Text(AppStrings.t('bankAccounts', locale)),
+                      ),
+                      ButtonSegment(
+                        value: 1,
+                        icon: const Icon(Icons.pie_chart_outline),
+                        label: Text(AppStrings.t('otherAssets', locale)),
+                      ),
+                    ],
+                    selected: {_section},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (selection) {
+                      setState(() {
+                        _section = selection.first;
+                      });
+                    },
                   ),
                 ],
-                selected: {_section},
-                showSelectedIcon: false,
-                onSelectionChanged: (selection) {
-                  setState(() {
-                    _section = selection.first;
-                  });
-                },
               ),
-            ],
+            ),
           ),
         ),
         Expanded(

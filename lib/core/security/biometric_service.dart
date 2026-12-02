@@ -104,10 +104,14 @@ class BiometricService {
       // A native crash inside the dialog is surfaced as a plain
       // failure; the message is never shown to the user (it may name
       // internals) — the generic retry state is used instead.
+      // details is untyped platform data: it may be a String, so
+      // only a num is read as the error code (a blind cast threw a
+      // TypeError on the lock screen).
       return BiometricAttempt(
         success: false,
         userCanceled: error.code == 'user_cancel',
-        errorCode: (error.details as num?)?.toInt(),
+        errorCode:
+            error.details is num ? (error.details as num).toInt() : null,
       );
     } catch (_) {
       return BiometricAttempt(

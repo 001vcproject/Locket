@@ -10,19 +10,34 @@ import 'core/sync/supabase_transport.dart';
 import 'core/sync/sync_controller.dart';
 import 'core/theme/app_theme.dart';
 
-void main() {
-  runApp(const MyApp());
+/// SharedPreferences key for the saved locale choice (R-055). The
+/// language toggle writes here so a cold start restores the last
+/// choice instead of falling back to English.
+const String _savedLocaleKey = 'locale';
+
+Future<void> main() async {
+  // The saved locale is read before the first frame, so the app never
+  // paints once in English and then flips to the saved language. A
+  // missing or unreadable value falls back to English.
+  WidgetsFlutterBinding.ensureInitialized();
+  final savedLocale = await JsonStore().loadString(_savedLocaleKey);
+  runApp(MyApp(initialLocale: savedLocale));
 }
 
 class MyApp extends StatefulWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, this.initialLocale});
+
+  /// Locale restored before the first frame, or null when nothing was
+  /// saved yet; the state defaults to English then.
+  final String? initialLocale;
 
   @override
   State<MyApp> createState() => _MyAppState();
 }
 
 class _MyAppState extends State<MyApp> {
-  String _locale = 'en';
+  late String _locale;
+  final JsonStore _store = JsonStore();
 
   /// The sync controller exists only when the build carries a Supabase
   /// configuration (--dart-define). Without it the app works fully
@@ -32,6 +47,8 @@ class _MyAppState extends State<MyApp> {
   @override
   void initState() {
     super.initState();
+    final initial = widget.initialLocale;
+    _locale = initial == 'fa' || initial == 'en' ? initial! : 'en';
     final config = SyncConfig.fromEnvironment();
     if (config.isConfigured) {
       final transport = SupabaseSyncTransport(config: config);
@@ -84,6 +101,9 @@ class _MyAppState extends State<MyApp> {
           setState(() {
             _locale = locale;
           });
+          // Best effort: a failed write only means the next cold start
+          // falls back to English; the in-memory locale is unaffected.
+          _store.saveString(_savedLocaleKey, locale);
         },
         syncController: _syncController,
       ),

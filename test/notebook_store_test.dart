@@ -311,6 +311,147 @@ void main() {
     });
   });
 
+  group('structure save failures', () {
+    test('a failed profile save throws and leaves nothing behind',
+        () async {
+      backend.failAllSaves = true;
+      await expectLater(
+        store.addProfile(
+          email: 'meelad@example.com',
+          password: 'email-secret',
+        ),
+        throwsA(isA<NotebookStructureException>()),
+      );
+      expect(await store.loadProfiles(), isEmpty);
+      // The secret written before the failed save is cleaned up, so
+      // no orphaned secret stays in the vault.
+      expect(vault.values, isEmpty);
+    });
+
+    test('a failed profile save without a password throws too', () async {
+      backend.failAllSaves = true;
+      await expectLater(
+        store.addProfile(email: 'meelad@example.com'),
+        throwsA(isA<NotebookStructureException>()),
+      );
+      expect(await store.loadProfiles(), isEmpty);
+    });
+
+    test('a failed credential save throws and leaves nothing behind',
+        () async {
+      final profile = await store.addProfile(email: 'meelad@example.com');
+      backend.failAllSaves = true;
+      await expectLater(
+        store.addCredential(
+          profileId: profile.id,
+          title: 'GitHub PAT',
+          value: 'cred-secret',
+        ),
+        throwsA(isA<NotebookStructureException>()),
+      );
+      expect(await store.credentialsOf(profile.id), isEmpty);
+      expect(vault.values, isEmpty);
+    });
+
+    test('a failed profile update throws instead of looking saved',
+        () async {
+      final profile = await store.addProfile(email: 'meelad@example.com');
+      backend.failAllSaves = true;
+      await expectLater(
+        store.updateProfile(id: profile.id, description: 'new note'),
+        throwsA(isA<NotebookStructureException>()),
+      );
+      expect(
+        (await store.loadProfiles()).first.description,
+        isNot('new note'),
+      );
+    });
+
+    test('a failed credential update throws instead of looking saved',
+        () async {
+      final profile = await store.addProfile(email: 'meelad@example.com');
+      final credential = await store.addCredential(
+        profileId: profile.id,
+        title: 'GitHub PAT',
+        value: 'one',
+      );
+      backend.failAllSaves = true;
+      await expectLater(
+        store.updateCredential(id: credential.id, title: 'Renamed'),
+        throwsA(isA<NotebookStructureException>()),
+      );
+      expect(
+        (await store.credentialsOf(profile.id)).first.title,
+        'GitHub PAT',
+      );
+    });
+
+    test('a failed preset save throws', () async {
+      backend.failingKeys.add(NotebookStore.presetsKey);
+      await expectLater(
+        store.addPreset('OpenAI API Key'),
+        throwsA(isA<NotebookStructureException>()),
+      );
+      expect(await store.loadPresets(), isEmpty);
+    });
+
+    test('a failed preset seed flag write throws', () async {
+      backend.failingKeys.add(NotebookStore.presetsSeededKey);
+      await expectLater(
+        store.ensurePresetsSeeded(),
+        throwsA(isA<NotebookStructureException>()),
+      );
+      // The flag was not recorded, so a later start retries seeding.
+      expect(backend.strings[NotebookStore.presetsSeededKey], isNull);
+    });
+
+    test('a failed migration flag write aborts and keeps legacy data',
+        () async {
+      final legacy = [
+        {
+          'service': 'Gmail',
+          'username': 'meelad@example.com',
+          'password': 'email-pass-1',
+          'token': 'tok_1234567890',
+          'notes': 'keep me',
+        },
+      ];
+      backend.lists[NotebookStore.legacyKey] = legacy;
+      backend.failingKeys.add(NotebookStore.modelFlagKey);
+
+      await expectLater(
+        store.migrateLegacyIfNeeded(),
+        throwsA(isA<NotebookMigrationException>()),
+      );
+
+      expect(backend.lists[NotebookStore.legacyKey], legacy);
+      expect(backend.strings[NotebookStore.modelFlagKey], isNull);
+    });
+
+    test('a failed migration seed flag write aborts and keeps legacy data',
+        () async {
+      final legacy = [
+        {
+          'service': 'Gmail',
+          'username': 'meelad@example.com',
+          'password': 'email-pass-1',
+          'token': '',
+          'notes': '',
+        },
+      ];
+      backend.lists[NotebookStore.legacyKey] = legacy;
+      backend.failingKeys.add(NotebookStore.presetsSeededKey);
+
+      await expectLater(
+        store.migrateLegacyIfNeeded(),
+        throwsA(isA<NotebookMigrationException>()),
+      );
+
+      expect(backend.lists[NotebookStore.legacyKey], legacy);
+      expect(backend.strings[NotebookStore.modelFlagKey], isNull);
+    });
+  });
+
   group('secret storage boundaries', () {
     test('a failed secret write aborts the profile save', () async {
       vault.failWrites = true;

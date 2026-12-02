@@ -125,10 +125,15 @@ class _DashboardPageState extends State<DashboardPage> {
               ],
             ),
             const SizedBox(height: AppSpacing.md),
-            Text(
-              value,
-              style: AppTypography.balanceMedium.copyWith(
-                fontSize: 20,
+            // FittedBox: a long value scales down instead of
+            // overflowing the narrow card.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                value,
+                style: AppTypography.balanceSmall,
+                maxLines: 1,
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -241,10 +246,17 @@ class _DashboardPageState extends State<DashboardPage> {
                       ],
                     ),
                     const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      formatToman(_totalBalance, locale),
-                      style: AppTypography.balanceHero.copyWith(
-                        color: scheme.onPrimaryContainer,
+                    // FittedBox: a very large total scales down instead
+                    // of overflowing the hero panel.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        formatToman(_totalBalance, locale),
+                        style: AppTypography.balanceHero.copyWith(
+                          color: scheme.onPrimaryContainer,
+                        ),
+                        maxLines: 1,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.sm),
@@ -284,35 +296,56 @@ class _DashboardPageState extends State<DashboardPage> {
                 style: AppTypography.sectionTitle,
               ),
               const SizedBox(height: AppSpacing.md),
-              // IntrinsicHeight keeps the two summary cards equal in
-              // height; the unbounded ListView height itself is never
-              // imposed on them.
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      child: _summaryCard(
-                        icon: Icons.account_balance,
-                        label: AppStrings.t('bankTotal', locale),
-                        value: formatToman(_bankTotal, locale),
-                        support:
-                            '${formatNumber(_accounts.length, locale)} '
-                            '${AppStrings.t('bankAccounts', locale)}',
+              // Below ~360px the two cards would each be under 140px
+              // wide, so they stack full-width instead of sitting
+              // side by side. IntrinsicHeight keeps the side-by-side
+              // cards equal in height; the unbounded ListView height
+              // itself is never imposed on them.
+              if (width < 360)
+                ...[
+                  _summaryCard(
+                    icon: Icons.account_balance,
+                    label: AppStrings.t('bankTotal', locale),
+                    value: formatToman(_bankTotal, locale),
+                    support:
+                        '${formatNumber(_accounts.length, locale)} '
+                        '${AppStrings.t('bankAccounts', locale)}',
+                  ),
+                  const SizedBox(height: AppSpacing.cardGap),
+                  _summaryCard(
+                    icon: Icons.pie_chart,
+                    label: AppStrings.t('assetsCount', locale),
+                    value: formatNumber(_assets.length, locale),
+                    support: AppStrings.t('multipleUnits', locale),
+                  ),
+                ]
+              else
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _summaryCard(
+                          icon: Icons.account_balance,
+                          label: AppStrings.t('bankTotal', locale),
+                          value: formatToman(_bankTotal, locale),
+                          support:
+                              '${formatNumber(_accounts.length, locale)} '
+                              '${AppStrings.t('bankAccounts', locale)}',
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: AppSpacing.cardGap),
-                    Expanded(
-                      child: _summaryCard(
-                        icon: Icons.pie_chart,
-                        label: AppStrings.t('assetsCount', locale),
-                        value: formatNumber(_assets.length, locale),
-                        support: AppStrings.t('multipleUnits', locale),
+                      const SizedBox(width: AppSpacing.cardGap),
+                      Expanded(
+                        child: _summaryCard(
+                          icon: Icons.pie_chart,
+                          label: AppStrings.t('assetsCount', locale),
+                          value: formatNumber(_assets.length, locale),
+                          support: AppStrings.t('multipleUnits', locale),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
               const SizedBox(height: AppSpacing.sectionGap),
               Text(
                 AppStrings.t('shortcuts', locale),
@@ -461,7 +494,9 @@ class AssetBarChart extends StatelessWidget {
                   Text(
                     _valueLabel(kind, totals[kind] ?? 0),
                     textAlign: TextAlign.center,
-                    maxLines: 1,
+                    // Two lines: on a phone each column is only ~80px
+                    // wide, so a long value wraps instead of clipping.
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.labelMedium.copyWith(
                       color: scheme.onSurface,
@@ -506,7 +541,9 @@ class AssetBarChart extends StatelessWidget {
               child: Text(
                 assetKindLabel(kind, locale),
                 textAlign: TextAlign.center,
-                maxLines: 1,
+                // Two lines: Persian names such as "ارز دیجیتال" need
+                // the room on a phone-width chart.
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.labelMedium.copyWith(
                   color: scheme.onSurfaceVariant,

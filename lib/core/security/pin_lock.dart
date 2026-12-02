@@ -12,36 +12,207 @@ import '../theme/app_typography.dart';
 import '../utils/format.dart';
 import 'biometric_service.dart';
 
-/// Stores a SHA-256 hash of a 4-6 digit PIN in secure storage, plus the
-/// fingerprint-unlock preference. Fingerprint unlock itself is only a
-/// faster alternative to the PIN on Android (D-029); disabling it or
-/// failing the sensor always falls back to the PIN keypad.
+/// Thrown when the secure storage holding the PIN cannot be read or
+/// written. Callers must treat this as "PIN state unknown" and stay
+/// locked: never as "no PIN set" (D-027). A storage failure must never
+/// open the app unlocked.
+class PinStorageException implements Exception {
+  PinStorageException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => 'PinStorageException: $message';
+}
+
+/// Stores a salted, iterated hash of a 4-6 digit PIN in secure storage,
+/// plus the fingerprint-unlock preference. Fingerprint unlock itself is
+/// only a faster alternative to the PIN on Android (D-029); disabling
+/// it or failing the sensor always falls back to the PIN keypad.
+///
+/// Hash format (v2): the literal `v2`, then the base64url salt, the
+/// iteration count and the base64url derived key, joined by `$`.
+/// The derived key is an iterated HMAC-SHA-256 over the PIN. A bare unsalted SHA-256 of a 4-6 digit PIN is
+/// instantly crackable if extracted, so new PINs are stored only in
+/// the v2 format. A stored bare hash (v1, from before this change) is
+/// still accepted exactly once and then re-stored in the v2 format, so
+/// existing users are never locked out by the upgrade.
+///
+/// Failed attempts are counted in secure storage too: after
+/// [maxAttemptsBeforeLockout] consecutive wrong PINs the lock screen
+/// refuses further attempts for a growing delay (30s, doubling up to
+/// 5 minutes). A correct PIN resets the counter.
 class PinLock {
   PinLock({FlutterSecureStorage? storage})
       : _storage = storage ?? const FlutterSecureStorage();
 
   static const String _pinKey = 'locket_pin_hash';
   static const String _biometricKey = 'locket_biometric_enabled';
+  static const String _attemptsKey = 'locket_pin_attempts';
+  static const String _lockoutUntilKey = 'locket_pin_lockout_until';
+
+  /// Wrong PINs in a row before the lockout starts.
+  static const int maxAttemptsBeforeLockout = 5;
+
+  /// First lockout length; each further failure doubles it.
+  static const int _firstLockoutSeconds = 30;
+
+  /// Longest lockout, however many failures pile up.
+  static const int maxLockoutSeconds = 300;
+
+  static const int _hashIterations = 10000;
+  static const int _saltBytes = 16;
 
   final FlutterSecureStorage _storage;
 
+  List<int> _derive(String pin, List<int> salt, int iterations) {
+    final hmac = Hmac(sha256, salt);
+    var derived = hmac.convert(utf8.encode(pin)).bytes;
+    for (var i = 1; i < iterations; i++) {
+      derived = hmac.convert(derived).bytes;
+    }
+    return derived;
+  }
+
   String _hash(String pin) {
-    return sha256.convert(utf8.encode(pin)).toString();
+    final salt = List<int>.generate(
+      _saltBytes,
+      (_) => math.Random.secure().nextInt(256),
+    );
+    final derived = _derive(pin, salt, _hashIterations);
+    return 'v2\$${base64Url.encode(salt)}\$$_hashIterations\$${base64Url.encode(derived)}';
+  }
+
+  bool _isV2Format(String stored) => stored.startsWith('v2\$');
+
+  bool _constantTimeEquals(List<int> a, List<int> b) {
+    if (a.length != b.length) {
+      return false;
+    }
+    var diff = 0;
+    for (var i = 0; i < a.length; i++) {
+      diff |= a[i] ^ b[i];
+    }
+    return diff == 0;
+  }
+
+  /// Checks [pin] against [stored] without ever revealing which
+  /// format or step failed. Returns false for any malformed value.
+  bool _matchesStored(String pin, String stored) {
+    if (_isV2Format(stored)) {
+      try {
+        final parts = stored.split('\$');
+        if (parts.length != 4) {
+          return false;
+        }
+        final salt = base64Url.decode(parts[1]);
+        final iterations = int.tryParse(parts[2]);
+        if (iterations == null || iterations < 1) {
+          return false;
+        }
+        final expected = base64Url.decode(parts[3]);
+        final derived = _derive(pin, salt, iterations);
+        return _constantTimeEquals(derived, expected);
+      } catch (_) {
+        return false;
+      }
+    }
+    // Legacy format: a bare hex SHA-256. Accepted once so existing
+    // users are not locked out; verifyPin re-stores it as v2.
+    if (RegExp(r'^[0-9a-f]{64}$').hasMatch(stored)) {
+      return stored == sha256.convert(utf8.encode(pin)).toString();
+    }
+    return false;
+  }
+
+  /// How long the current lockout still lasts, or zero when attempts
+  /// are allowed. A storage read failure returns zero: the PIN
+  /// verification itself fails closed anyway when storage is broken.
+  Future<Duration> lockoutRemaining() async {
+    try {
+      final raw = await _storage.read(key: _lockoutUntilKey);
+      final until = int.tryParse(raw ?? '');
+      if (until == null) {
+        return Duration.zero;
+      }
+      final remaining =
+          until - DateTime.now().millisecondsSinceEpoch;
+      return remaining > 0
+          ? Duration(milliseconds: remaining)
+          : Duration.zero;
+    } catch (_) {
+      return Duration.zero;
+    }
+  }
+
+  Future<int> _failedAttempts() async {
+    try {
+      final raw = await _storage.read(key: _attemptsKey);
+      return int.tryParse(raw ?? '') ?? 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  Duration _lockoutDelayFor(int failures) {
+    var seconds = _firstLockoutSeconds;
+    for (var i = maxAttemptsBeforeLockout; i < failures; i++) {
+      seconds *= 2;
+    }
+    return Duration(seconds: math.min(seconds, maxLockoutSeconds));
+  }
+
+  Future<void> _recordFailedAttempt() async {
+    try {
+      final failures = await _failedAttempts() + 1;
+      await _storage.write(
+        key: _attemptsKey,
+        value: failures.toString(),
+      );
+      if (failures >= maxAttemptsBeforeLockout) {
+        final until = DateTime.now()
+            .add(_lockoutDelayFor(failures))
+            .millisecondsSinceEpoch;
+        await _storage.write(
+          key: _lockoutUntilKey,
+          value: until.toString(),
+        );
+      }
+    } catch (_) {
+      // Best effort: a broken storage already fails every
+      // verification closed, so a lost counter changes nothing.
+    }
+  }
+
+  Future<void> _resetAttempts() async {
+    try {
+      await _storage.delete(key: _attemptsKey);
+      await _storage.delete(key: _lockoutUntilKey);
+    } catch (_) {
+      // Best effort only.
+    }
   }
 
   bool _isValidPin(String pin) {
     return RegExp(r'^\d{4,6}$').hasMatch(pin);
   }
 
+  /// Whether a PIN is set. Throws [PinStorageException] when secure
+  /// storage cannot answer (error or timeout): the caller must treat
+  /// that as "PIN state unknown, stay locked", never as "no PIN".
   Future<bool> hasPin() async {
     try {
       final value = await _storage.read(key: _pinKey).timeout(
             const Duration(seconds: 5),
-            onTimeout: () => null,
+            onTimeout: () => throw PinStorageException(
+              'secure storage timed out while checking the PIN',
+            ),
           );
       return value != null;
+    } on PinStorageException {
+      rethrow;
     } catch (_) {
-      return false;
+      throw PinStorageException('secure storage could not be read');
     }
   }
 
@@ -50,15 +221,37 @@ class PinLock {
       throw ArgumentError('PIN must be 4 to 6 digits.');
     }
     await _storage.write(key: _pinKey, value: _hash(pin));
+    await _resetAttempts();
   }
 
+  /// Verifies [pin]. Returns false on a wrong PIN, on a lockout, and
+  /// on any storage failure: verification never unlocks on an error.
+  /// A correct PIN resets the failed-attempt counter; a legacy bare
+  /// hash that verifies is re-stored in the salted v2 format.
   Future<bool> verifyPin(String pin) async {
+    if (await lockoutRemaining() > Duration.zero) {
+      return false;
+    }
     try {
       final stored = await _storage.read(key: _pinKey);
       if (stored == null) {
         return false;
       }
-      return stored == _hash(pin);
+      final ok = _matchesStored(pin, stored);
+      if (ok) {
+        if (!_isV2Format(stored)) {
+          try {
+            await _storage.write(key: _pinKey, value: _hash(pin));
+          } catch (_) {
+            // Best effort: the PIN already verified, so a failed
+            // upgrade must not lock the user out.
+          }
+        }
+        await _resetAttempts();
+        return true;
+      }
+      await _recordFailedAttempt();
+      return false;
     } catch (_) {
       return false;
     }
@@ -71,6 +264,7 @@ class PinLock {
       // fingerprint path unlocks the app and would have no PIN behind
       // it any more.
       await _storage.delete(key: _biometricKey);
+      await _resetAttempts();
     } catch (_) {
       // Best effort only.
     }
@@ -194,11 +388,23 @@ class _LockScreenState extends State<LockScreen> {
       _promptingBiometric = true;
       _error = null;
     });
-    final attempt = await _biometric.authenticate(
-      title: AppStrings.t('appTitle', widget.locale),
-      subtitle: AppStrings.t('fingerprintDialogSubtitle', widget.locale),
-      negativeLabel: AppStrings.t('fingerprintUsePin', widget.locale),
-    );
+    // authenticate() reports failures as attempts, but never let an
+    // unexpected throw escape: this is called fire-and-forget from
+    // _prepareBiometric, so an uncaught error here would surface as
+    // an unhandled async error on the lock screen.
+    BiometricAttempt attempt;
+    try {
+      attempt = await _biometric.authenticate(
+        title: AppStrings.t('appTitle', widget.locale),
+        subtitle: AppStrings.t('fingerprintDialogSubtitle', widget.locale),
+        negativeLabel: AppStrings.t('fingerprintUsePin', widget.locale),
+      );
+    } catch (_) {
+      attempt = const BiometricAttempt(
+        success: false,
+        userCanceled: false,
+      );
+    }
     if (!mounted) {
       return;
     }
@@ -254,6 +460,19 @@ class _LockScreenState extends State<LockScreen> {
     });
   }
 
+  /// The lockout message for [locale], with the remaining seconds
+  /// filled in. Shows the wrong-PIN message when not locked out.
+  Future<String> _failedAttemptMessage() async {
+    final remaining = await _pinLock.lockoutRemaining();
+    if (remaining <= Duration.zero) {
+      return AppStrings.t('wrongPin', widget.locale);
+    }
+    return AppStrings.t('pinLockedOut', widget.locale).replaceFirst(
+      '{seconds}',
+      '${remaining.inSeconds + 1}',
+    );
+  }
+
   Future<void> _unlock() async {
     if (_pin.length < 4 || _verifying) {
       return;
@@ -261,6 +480,21 @@ class _LockScreenState extends State<LockScreen> {
     setState(() {
       _verifying = true;
     });
+    // A lockout refuses the attempt outright instead of burning
+    // another verification against the counter.
+    final remaining = await _pinLock.lockoutRemaining();
+    if (remaining > Duration.zero) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _error = AppStrings.t('pinLockedOut', widget.locale)
+            .replaceFirst('{seconds}', '${remaining.inSeconds + 1}');
+        _pin = '';
+        _verifying = false;
+      });
+      return;
+    }
     final ok = await _pinLock.verifyPin(_pin);
     if (!mounted) {
       return;
@@ -268,8 +502,12 @@ class _LockScreenState extends State<LockScreen> {
     if (ok) {
       widget.onUnlocked();
     } else {
+      final message = await _failedAttemptMessage();
+      if (!mounted) {
+        return;
+      }
       setState(() {
-        _error = AppStrings.t('wrongPin', widget.locale);
+        _error = message;
         _pin = '';
         _verifying = false;
       });
@@ -581,6 +819,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
       widget.biometricService ?? BiometricService();
   bool _hasPin = false;
   bool _loadingHasPin = true;
+  bool _loadError = false;
   bool _fingerprintCapable = false;
   bool _biometricEnabled = false;
   String? _error;
@@ -592,7 +831,21 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
   }
 
   Future<void> _load() async {
-    final hasPin = await _pinLock.hasPin();
+    bool hasPin;
+    try {
+      hasPin = await _pinLock.hasPin();
+    } on PinStorageException {
+      // Fail closed: when storage cannot answer, the screen must not
+      // pretend no PIN exists (that would let a new PIN overwrite the
+      // old one without knowing it). Show the error instead.
+      if (mounted) {
+        setState(() {
+          _loadError = true;
+          _loadingHasPin = false;
+        });
+      }
+      return;
+    }
     // The fingerprint switch is offered only where the device really
     // supports it (Android with enrolled fingerprints) and only when a
     // PIN exists: fingerprint unlock is an alternative to the PIN, so
@@ -604,6 +857,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
         _hasPin = hasPin;
         _fingerprintCapable = capability == BiometricCapability.available;
         _biometricEnabled = biometricEnabled;
+        _loadError = false;
         _loadingHasPin = false;
       });
     }
@@ -643,6 +897,18 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
       return;
     }
     if (_hasPin) {
+      final remaining = await _pinLock.lockoutRemaining();
+      if (remaining > Duration.zero) {
+        if (mounted) {
+          setState(() {
+            _error = AppStrings.t('pinLockedOut', locale).replaceFirst(
+              '{seconds}',
+              '${remaining.inSeconds + 1}',
+            );
+          });
+        }
+        return;
+      }
       final ok = await _pinLock.verifyPin(
         toLatinDigits(_currentController.text.trim()),
       );
@@ -691,18 +957,20 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: scheme.primaryContainer,
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(
-                    Icons.password,
-                    size: 30,
-                    color: scheme.onPrimaryContainer,
+                Center(
+                  child: Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      Icons.password,
+                      size: 30,
+                      color: scheme.onPrimaryContainer,
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
@@ -738,7 +1006,39 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                 const SizedBox(height: AppSpacing.xxl),
                 if (_loadingHasPin)
                   const Center(child: CircularProgressIndicator())
-                else ...[
+                else if (_loadError) ...[
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.error_outline,
+                        size: 18,
+                        color: scheme.error,
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Flexible(
+                        child: Text(
+                          AppStrings.t('pinCheckFailed', locale),
+                          style: AppTypography.bodyMedium.copyWith(
+                            color: scheme.error,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.xxl),
+                  FilledButton(
+                    onPressed: () {
+                      setState(() {
+                        _loadingHasPin = true;
+                        _loadError = false;
+                      });
+                      _load();
+                    },
+                    child: Text(AppStrings.t('tryAgain', locale)),
+                  ),
+                ] else ...[
                   if (_hasPin) ...[
                     TextField(
                       controller: _currentController,

@@ -56,6 +56,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   bool _checkingPin = true;
   bool _locked = false;
   bool _hasPin = false;
+  bool _pinCheckError = false;
 
   @override
   void initState() {
@@ -86,7 +87,17 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (!_hasPin || _checkingPin || _locked) {
       return;
     }
-    if (await PinLock().hasPin()) {
+    try {
+      if (await PinLock().hasPin()) {
+        if (mounted) {
+          setState(() {
+            _locked = true;
+          });
+        }
+      }
+    } on PinStorageException {
+      // Fail closed: storage cannot confirm the PIN is gone, so lock
+      // rather than risk leaving the app open.
       if (mounted) {
         setState(() {
           _locked = true;
@@ -104,14 +115,36 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   Future<void> _checkPin() async {
-    final hasPin = await PinLock().hasPin();
-    if (mounted) {
-      setState(() {
-        _hasPin = hasPin;
-        _locked = hasPin;
-        _checkingPin = false;
-      });
+    try {
+      final hasPin = await PinLock().hasPin();
+      if (mounted) {
+        setState(() {
+          _hasPin = hasPin;
+          _locked = hasPin;
+          _checkingPin = false;
+          _pinCheckError = false;
+        });
+      }
+    } on PinStorageException {
+      // Fail closed: storage could not answer, so assume a PIN is set
+      // and show the error state instead of opening the app unlocked.
+      if (mounted) {
+        setState(() {
+          _hasPin = true;
+          _locked = true;
+          _checkingPin = false;
+          _pinCheckError = true;
+        });
+      }
     }
+  }
+
+  void _retryPinCheck() {
+    setState(() {
+      _checkingPin = true;
+      _pinCheckError = false;
+    });
+    _checkPin();
   }
 
   void _handleLocaleChanged(String next) {
@@ -179,6 +212,41 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (_checkingPin) {
       return const Scaffold(
         body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (_pinCheckError) {
+      // Secure storage could not answer whether a PIN is set. The
+      // app stays locked behind this error screen; retry re-checks.
+      final scheme = Theme.of(context).colorScheme;
+      return Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.xxl),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.error_outline,
+                  size: 40,
+                  color: scheme.error,
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                Text(
+                  AppStrings.t('pinCheckFailed', _locale),
+                  style: AppTypography.bodyLarge.copyWith(
+                    color: scheme.error,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: AppSpacing.xxl),
+                FilledButton(
+                  onPressed: _retryPinCheck,
+                  child: Text(AppStrings.t('tryAgain', _locale)),
+                ),
+              ],
+            ),
+          ),
+        ),
       );
     }
     if (_locked) {

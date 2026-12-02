@@ -106,19 +106,24 @@ enum SyncRunOutcome { success, notSignedIn, notConfigured, failed }
 
 /// The result of one synchronize() run. Counts are for the status UI;
 /// [error] is a short, human-readable message that never contains
-/// tokens, row payloads or other sensitive material.
+/// tokens, row payloads or other sensitive material. [error] is the
+/// raw detail for logs and debugging only and is never shown to the
+/// user; [errorKey] is the AppStrings key of the localized message
+/// the UI displays instead.
 class SyncResult {
   const SyncResult({
     required this.outcome,
     this.pushed = 0,
     this.appliedRemote = 0,
     this.error,
+    this.errorKey,
   });
 
   final SyncRunOutcome outcome;
   final int pushed;
   final int appliedRemote;
   final String? error;
+  final String? errorKey;
 
   bool get ok => outcome == SyncRunOutcome.success;
 }
@@ -130,6 +135,7 @@ class SyncStatus {
     required this.state,
     this.lastSyncMs,
     this.error,
+    this.errorKey,
     this.signedInEmail,
     this.realtimeState,
   });
@@ -138,6 +144,11 @@ class SyncStatus {
   final String state;
   final int? lastSyncMs;
   final String? error;
+
+  /// AppStrings key of the localized message for [error]; null when
+  /// there is no error. The raw [error] text is debug detail only and
+  /// is never shown to the user.
+  final String? errorKey;
   final String? signedInEmail;
 
   /// Realtime channel state name (R-057): disconnected | connecting |

@@ -395,15 +395,24 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                           style: AppTypography.bodyMedium,
                         ),
                       ),
-                      Text(
-                        _formatAmount(
-                          OtherAsset(
-                            kind: kind,
-                            name: '',
-                            amount: totals[kind]!,
+                      // Flexible + FittedBox, like the asset rows: a
+                      // long total scales down instead of overflowing.
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: Text(
+                            _formatAmount(
+                              OtherAsset(
+                                kind: kind,
+                                name: '',
+                                amount: totals[kind]!,
+                              ),
+                            ),
+                            style: AppTypography.numberText,
+                            maxLines: 1,
                           ),
                         ),
-                        style: AppTypography.numberText,
                       ),
                     ],
                   ),

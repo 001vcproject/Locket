@@ -24,6 +24,15 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+      - name: Decode release keystore
+        run: |
+          echo "${{ secrets.LOCKET_KEYSTORE_BASE64 }}" | base64 --decode > android/app/locket-release-keystore.p12
+          cat > android/app/key.properties <<'EOF'
+          storePassword=${{ secrets.LOCKET_KEYSTORE_PASSWORD }}
+          keyPassword=${{ secrets.LOCKET_KEY_PASSWORD }}
+          keyAlias=${{ secrets.LOCKET_KEY_ALIAS }}
+          storeFile=locket-release-keystore.p12
+          EOF
       - name: Build release APK
         run: |
           flutter build apk --release \
