@@ -26,6 +26,14 @@ This file records the important technical and design decisions, with the reasons
 
 ## Decisions
 
+### D-044: QR scanner starts only after the page is shown, camera errors show retry (R-069)
+- Date: 2026-12-03
+- Status: Active
+- Decision: QrScannerPage no longer creates the MobileScanner widget in its first build. It shows a loading placeholder and creates the scanner only 350 ms after the first frame (via a post-frame callback plus Future.delayed; the delay is an injectable constructor parameter, default 350 ms, so tests pass Duration.zero), once the route transition has settled. The likely cause of the first-scan crash is that mobile_scanner 7.5.0 starts the camera in the widget's initState — while the route transition was still running and right after the camera permission dialog had been dismissed — and that first start crashes on some phones (the owner's Xiaomi 12T). A camera that fails to start is now non-fatal: MobileScanner's errorBuilder shows a retry screen (localized message, Try again, Enter manually) instead of crashing. Retry rebuilds the scanner with a fresh controller key, which starts the camera again now that the page is fully shown; Enter manually pops back to the add form. Valid QR codes still pop with the parsed account, invalid ones still show a notice and keep scanning, and Windows still offers manual entry only. No new dependency.
+- Reason: The owner reported the first scan crashed the app and the second worked; delaying the camera start removes the transition/permission race, and the retry screen covers any remaining start failure without killing the app.
+- Alternatives considered: Owning a MobileScannerController with autoStart false and calling start() later (rejected: more code and the page would have to own lifecycle handling the widget currently does itself); upgrading mobile_scanner (rejected: no newer version is known to fix this race); requesting the permission again inside the scanner page (rejected: the caller already requests it before pushing the page).
+- Related requirements: R-069, R-059
+
 ### D-042: App icon from the owner's L logo (R-066)
 - Date: 2026-12-02
 - Status: Active
