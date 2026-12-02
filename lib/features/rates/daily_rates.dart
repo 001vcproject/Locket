@@ -1,0 +1,288 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import '../../core/storage/local_store.dart';
+
+/// Daily market rates for the Dashboard card (R-065).
+///
+/// Source: the TGJU website's own read-only JSON endpoint, the same one
+/// the tgju.org pages use for their live prices — no credentials, no
+/// third-party proxy, one plain GET per rate:
+///
+///   GET https://api.tgju.org/v1/market/indicator/profile/{slug}
+///
+/// Each response carries `response.summary.price.plain` (the current
+/// price as a string) and `response.info.datetime`. Gold, dollar and
+/// coin prices come in Rials and are converted to Toman (divided by
+/// 10); Bitcoin and Solana come in US dollars and are shown as TGJU
+/// shows them, with a dollar sign and no Toman conversion.
+///
+/// The fetch is all-or-nothing: when any of the five rates cannot be
+/// read, the whole fetch fails and the caller falls back to the cached
+/// rates. Fetches are rare by design — once when the Dashboard opens
+/// and once per manual refresh tap — never on a timer and never
+/// retried in a loop.
+
+/// One fetched set of daily rates.
+class DailyRates {
+  DailyRates({
+    required this.goldPerGramToman,
+    required this.dollarToman,
+    required this.emamiCoinToman,
+    required this.bitcoinUsd,
+    required this.solanaUsd,
+    required this.fetchedAtMillis,
+  });
+
+  /// 18-karat gold, one gram, in Toman.
+  final int goldPerGramToman;
+
+  /// US dollar, in Toman.
+  final int dollarToman;
+
+  /// Emami coin, in Toman.
+  final int emamiCoinToman;
+
+  /// Bitcoin, in US dollars, as TGJU lists it.
+  final double bitcoinUsd;
+
+  /// Solana, in US dollars, as TGJU lists it.
+  final double solanaUsd;
+
+  /// When this set was fetched, epoch milliseconds, local time.
+  final int fetchedAtMillis;
+
+  Map<String, dynamic> toJson() {
+    return {
+      'goldPerGramToman': goldPerGramToman,
+      'dollarToman': dollarToman,
+      'emamiCoinToman': emamiCoinToman,
+      'bitcoinUsd': bitcoinUsd,
+      'solanaUsd': solanaUsd,
+      'fetchedAtMillis': fetchedAtMillis,
+    };
+  }
+
+  factory DailyRates.fromJson(Map<String, dynamic> json) {
+    return DailyRates(
+      goldPerGramToman: (json['goldPerGramToman'] as num).toInt(),
+      dollarToman: (json['dollarToman'] as num).toInt(),
+      emamiCoinToman: (json['emamiCoinToman'] as num).toInt(),
+      bitcoinUsd: (json['bitcoinUsd'] as num).toDouble(),
+      solanaUsd: (json['solanaUsd'] as num).toDouble(),
+      fetchedAtMillis: (json['fetchedAtMillis'] as num).toInt(),
+    );
+  }
+}
+
+/// A single TGJU profile fetch: the raw response body for one URL.
+/// Injectable so tests use canned responses instead of the network.
+typedef RatesFetcher = Future<String> Function(Uri uri);
+
+/// Thrown when the rates could not be fetched or parsed. The message
+/// never contains response bodies or prices.
+class RatesFetchException implements Exception {
+  RatesFetchException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => 'RatesFetchException: $message';
+}
+
+class DailyRatesService {
+  DailyRatesService({
+    RatesFetcher? fetcher,
+    LedgerBackend? backend,
+  })  : _fetcher = fetcher ?? _defaultFetcher,
+        _backend = backend ?? JsonStore();
+
+  final RatesFetcher _fetcher;
+  final LedgerBackend _backend;
+
+  /// Local cache key (plain device cache, never synchronized: the sync
+  /// engine only syncs its own entities, and this key is not one).
+  static const String cacheKey = 'daily_rates';
+
+  static const String _profileBase =
+      'https://api.tgju.org/v1/market/indicator/profile';
+
+  /// TGJU profile slugs for the five rates. Note the coin slug: on
+  /// TGJU "sekee" is the Emami coin and "sekeb" is the Bahar Azadi
+  /// coin — the names are the other way round from the English labels.
+  static const Map<String, String> _slugs = {
+    'gold': 'geram18',
+    'dollar': 'price_dollar_rl',
+    'coin': 'sekee',
+    'bitcoin': 'crypto-bitcoin',
+    'solana': 'crypto-solana',
+  };
+
+  static const Duration _timeout = Duration(seconds: 10);
+
+  static const Map<String, String> _headers = {
+    'User-Agent':
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+            '(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+    'Accept': 'application/json',
+    'Accept-Language': 'fa,en;q=0.9',
+  };
+
+  static Future<String> _defaultFetcher(Uri uri) async {
+    final client = HttpClient();
+    client.connectionTimeout = _timeout;
+    try {
+      final request = await client.getUrl(uri);
+      _headers.forEach(request.headers.set);
+      final response =
+          await request.close().timeout(_timeout);
+      final body = await response.transform(utf8.decoder).join().timeout(
+            _timeout,
+          );
+      if (response.statusCode != HttpStatus.ok) {
+        throw RatesFetchException('HTTP ${response.statusCode}');
+      }
+      return body;
+    } on TimeoutException {
+      throw RatesFetchException('request timed out');
+    } finally {
+      client.close();
+    }
+  }
+
+  /// Parses one TGJU profile response body into its current price.
+  /// Returns null when the body is not a readable profile response.
+  /// Pure and fully unit-testable: [parseProfilePrice] is the whole
+  /// parsing contract.
+  static double? parseProfilePrice(String body) {
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is! Map<String, dynamic>) {
+        return null;
+      }
+      final response = decoded['response'];
+      if (response is! Map<String, dynamic>) {
+        return null;
+      }
+      final summary = response['summary'];
+      if (summary is! Map<String, dynamic>) {
+        return null;
+      }
+      final price = summary['price'];
+      if (price is! Map<String, dynamic>) {
+        return null;
+      }
+      final plain = price['plain'];
+      if (plain is num) {
+        return plain.toDouble();
+      }
+      if (plain is String) {
+        final cleaned = plain.replaceAll(RegExp(r'[\s,]'), '');
+        return double.tryParse(cleaned);
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Builds a [DailyRates] set from the five fetched profile bodies,
+  /// keyed by rate id ('gold', 'dollar', 'coin', 'bitcoin', 'solana').
+  /// Returns null when any rate is missing or unreadable.
+  /// Rial prices are converted to Toman (divided by 10, rounded down);
+  /// crypto prices stay in US dollars.
+  static DailyRates? parseRates(
+    Map<String, String> bodies, {
+    required int fetchedAtMillis,
+  }) {
+    final values = <String, double>{};
+    for (final entry in bodies.entries) {
+      final value = parseProfilePrice(entry.value);
+      if (value == null || value <= 0) {
+        return null;
+      }
+      values[entry.key] = value;
+    }
+    final gold = values['gold'];
+    final dollar = values['dollar'];
+    final coin = values['coin'];
+    final bitcoin = values['bitcoin'];
+    final solana = values['solana'];
+    if (gold == null ||
+        dollar == null ||
+        coin == null ||
+        bitcoin == null ||
+        solana == null) {
+      return null;
+    }
+    return DailyRates(
+      goldPerGramToman: (gold / 10).floor(),
+      dollarToman: (dollar / 10).floor(),
+      emamiCoinToman: (coin / 10).floor(),
+      bitcoinUsd: bitcoin,
+      solanaUsd: solana,
+      fetchedAtMillis: fetchedAtMillis,
+    );
+  }
+
+  /// Fetches all five rates from TGJU. Throws [RatesFetchException]
+  /// when the network fails or any rate cannot be read. The caller
+  /// decides what to show then (cached rates, or the empty state).
+  Future<DailyRates> fetch() async {
+    final bodies = <String, String>{};
+    try {
+      final results = await Future.wait(
+        _slugs.entries.map((entry) async {
+          final uri = Uri.parse('$_profileBase/${entry.value}');
+          final body = await _fetcher(uri);
+          return MapEntry(entry.key, body);
+        }),
+      );
+      for (final result in results) {
+        bodies[result.key] = result.value;
+      }
+    } on RatesFetchException {
+      rethrow;
+    } catch (_) {
+      throw RatesFetchException('fetch failed');
+    }
+    final rates = parseRates(
+      bodies,
+      fetchedAtMillis: DateTime.now().millisecondsSinceEpoch,
+    );
+    if (rates == null) {
+      throw RatesFetchException('unreadable response');
+    }
+    return rates;
+  }
+
+  /// Loads the last fetched rates from the device cache, or null when
+  /// nothing was ever cached or the cache is unreadable.
+  Future<DailyRates?> loadCached() async {
+    final raw = await _backend.loadString(cacheKey);
+    if (raw == null || raw.isEmpty) {
+      return null;
+    }
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) {
+        return null;
+      }
+      return DailyRates.fromJson(decoded);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Saves a fetched set to the device cache. A cache failure never
+  /// throws: the rates are already on screen, and a lost cache only
+  /// means the next cold start shows the empty state instead.
+  Future<void> saveCached(DailyRates rates) async {
+    try {
+      await _backend.saveString(cacheKey, jsonEncode(rates.toJson()));
+    } catch (_) {
+      // Cache failures are silent by design; see above.
+    }
+  }
+}

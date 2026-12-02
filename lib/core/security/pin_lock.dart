@@ -469,7 +469,7 @@ class _LockScreenState extends State<LockScreen> {
     }
     return AppStrings.t('pinLockedOut', widget.locale).replaceFirst(
       '{seconds}',
-      '${remaining.inSeconds + 1}',
+      toLocalizedDigits('${remaining.inSeconds + 1}', widget.locale),
     );
   }
 
@@ -489,7 +489,10 @@ class _LockScreenState extends State<LockScreen> {
       }
       setState(() {
         _error = AppStrings.t('pinLockedOut', widget.locale)
-            .replaceFirst('{seconds}', '${remaining.inSeconds + 1}');
+            .replaceFirst(
+          '{seconds}',
+          toLocalizedDigits('${remaining.inSeconds + 1}', widget.locale),
+        );
         _pin = '';
         _verifying = false;
       });
@@ -903,7 +906,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
           setState(() {
             _error = AppStrings.t('pinLockedOut', locale).replaceFirst(
               '{seconds}',
-              '${remaining.inSeconds + 1}',
+              toLocalizedDigits('${remaining.inSeconds + 1}', locale),
             );
           });
         }

@@ -12,10 +12,14 @@
 //   ',', decimal separator '.', currency word 'Toman'.
 // - Formatting is presentation only: it never changes a stored
 //   value, a calculation, a ledger entry or a sync payload.
-// - Technical identifiers (card/account numbers, IBANs, emails,
-//   URLs, API keys, tokens, UUIDs) are never digit-converted: they
-//   stay Latin and are laid out LTR at the call site. The grouping
-//   and masking helpers below therefore keep Latin digits on purpose.
+// - Technical identifiers (emails, URLs, API keys, tokens, UUIDs)
+//   are never digit-converted: they stay Latin and are laid out LTR
+//   at the call site. The one exception is a bank card (R-060,
+//   D-038): the card/account numbers and IBAN shown on a saved bank
+//   card follow the card locale, and the bank name is shown in
+//   Persian in Persian mode. The grouping and masking helpers below
+//   therefore take a locale and default to Latin ('en') so every
+//   other caller keeps the R-055 behaviour.
 
 const Map<String, String> _latinToPersianDigits = {
   '0': '۰',
@@ -198,8 +202,12 @@ int? parseLocalizedInt(String input) {
 }
 
 /// Groups the digits of [input] in fours separated by spaces.
-/// Identifiers keep Latin digits in every locale (R-055).
-String groupCardNumber(String input) {
+/// In Persian mode the digits are Persian digits, in English mode
+/// Latin digits (R-060, D-038): bank card and account numbers on a
+/// bank card follow the card locale. Other identifiers still stay
+/// Latin in every locale (R-055); this helper is only for bank
+/// numbers, never for emails, URLs, API keys or UUIDs.
+String groupCardNumber(String input, [String locale = 'en']) {
   final digits = toLatinDigits(input).replaceAll(RegExp(r'\D'), '');
   final buffer = StringBuffer();
   for (var i = 0; i < digits.length; i++) {
@@ -208,15 +216,18 @@ String groupCardNumber(String input) {
     }
     buffer.write(digits[i]);
   }
-  return buffer.toString();
+  final grouped = buffer.toString();
+  return isFaLocale(locale) ? toPersianDigits(grouped) : grouped;
 }
 
 /// Shows only the last 4 digits, masking the rest in groups of four,
-/// for example "•••• •••• •••• 1234". Digits stay Latin (R-055).
-String maskNumber(String input) {
+/// for example "•••• •••• •••• 1234" in English and
+/// "•••• •••• •••• ۱۲۳۴" in Persian. The digits follow [locale]
+/// (R-060, D-038); see [groupCardNumber].
+String maskNumber(String input, [String locale = 'en']) {
   final digits = toLatinDigits(input).replaceAll(RegExp(r'\D'), '');
   if (digits.length <= 4) {
-    return digits;
+    return isFaLocale(locale) ? toPersianDigits(digits) : digits;
   }
   final last4 = digits.substring(digits.length - 4);
   final maskedCount = digits.length - 4;
@@ -230,7 +241,8 @@ String maskNumber(String input) {
     parts.add('•' * remainder);
   }
   parts.add(last4);
-  return parts.join(' ');
+  final masked = parts.join(' ');
+  return isFaLocale(locale) ? toPersianDigits(masked) : masked;
 }
 
 /// Returns true when [iban] is exactly "IR" followed by 24 digits.
@@ -240,26 +252,43 @@ bool isValidIban(String iban) {
   return RegExp(r'^IR\d{24}$').hasMatch(toLatinDigits(iban).trim());
 }
 
+/// Returns true when [expiry] is a card expiry date in MM/YY form
+/// with a valid month (01-12). Persian digits are normalized to Latin
+/// first, so a typed Persian-digit date validates the same way.
+bool isValidExpiry(String expiry) {
+  final latin = toLatinDigits(expiry).trim();
+  final match = RegExp(r'^(\d{2})/(\d{2})$').firstMatch(latin);
+  if (match == null) {
+    return false;
+  }
+  final month = int.tryParse(match.group(1)!);
+  return month != null && month >= 1 && month <= 12;
+}
+
 /// Groups an IBAN in fours, keeping the "IR" prefix,
-/// for example "IR12 3456 7890 1234 5678 9012 3456".
-/// The prefix and digits stay Latin in every locale (R-055).
-String groupIban(String iban) {
+/// for example "IR12 3456 7890 1234 5678 9012 3456" in English and
+/// "IR ۱۲۳۴ ۵۶۷۸ ۹۰۱۲ ۳۴۵۶ ۷۸۹۰ ۱۲۳۴" in Persian.
+/// The "IR" prefix stays Latin in every locale; only the digits
+/// follow [locale] (R-060, D-038).
+String groupIban(String iban, [String locale = 'en']) {
   final trimmed = toLatinDigits(iban).trim();
   if (!trimmed.startsWith('IR')) {
-    return groupCardNumber(trimmed);
+    return groupCardNumber(trimmed, locale);
   }
   final digits = trimmed.substring(2).replaceAll(RegExp(r'\D'), '');
-  final grouped = groupCardNumber(digits);
+  final grouped = groupCardNumber(digits, locale);
   return grouped.isEmpty ? 'IR' : 'IR $grouped';
 }
 
 /// Masks an IBAN, keeping the "IR" prefix and showing only the last
-/// 4 digits, for example "IR •••• •••• •••• •••• •••• 1234".
-/// The prefix and digits stay Latin in every locale (R-055).
-String maskIban(String iban) {
+/// 4 digits, for example "IR •••• •••• •••• •••• •••• 1234" in
+/// English and "IR •••• •••• •••• •••• •••• ۱۲۳۴" in Persian.
+/// The "IR" prefix stays Latin; the digits follow [locale]
+/// (R-060, D-038).
+String maskIban(String iban, [String locale = 'en']) {
   final trimmed = toLatinDigits(iban).trim();
   if (!trimmed.startsWith('IR')) {
-    return maskNumber(trimmed);
+    return maskNumber(trimmed, locale);
   }
   final digits = trimmed.substring(2).replaceAll(RegExp(r'\D'), '');
   if (digits.length <= 4) {
@@ -277,5 +306,6 @@ String maskIban(String iban) {
     parts.add('•' * remainder);
   }
   parts.add(last4);
-  return parts.join(' ');
+  final masked = parts.join(' ');
+  return isFaLocale(locale) ? toPersianDigits(masked) : masked;
 }

@@ -37,11 +37,17 @@ class AppShell extends StatefulWidget {
     super.key,
     required this.locale,
     required this.onLocaleChanged,
+    required this.themeMode,
+    required this.onThemeModeChanged,
     this.syncController,
   });
 
   final String locale;
   final ValueChanged<String> onLocaleChanged;
+
+  /// The current theme choice; ThemeMode.system follows the device.
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
 
   /// Present when the build has a sync configuration; null in tests
   /// and unconfigured builds, where the sync page explains itself.
@@ -54,6 +60,7 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   int _index = 0;
   late String _locale;
+  late ThemeMode _themeMode;
   bool _checkingPin = true;
   bool _locked = false;
   bool _hasPin = false;
@@ -64,6 +71,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _locale = widget.locale;
+    _themeMode = widget.themeMode;
     _checkPin();
   }
 
@@ -113,6 +121,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (widget.locale != oldWidget.locale) {
       _locale = widget.locale;
     }
+    if (widget.themeMode != oldWidget.themeMode) {
+      _themeMode = widget.themeMode;
+    }
   }
 
   Future<void> _checkPin() async {
@@ -155,6 +166,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     widget.onLocaleChanged(next);
   }
 
+  void _handleThemeModeChanged(ThemeMode next) {
+    setState(() {
+      _themeMode = next;
+    });
+    widget.onThemeModeChanged(next);
+  }
+
   void _select(int index) {
     setState(() {
       _index = index;
@@ -185,6 +203,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         key: const ValueKey('more'),
         locale: _locale,
         onLocaleChanged: _handleLocaleChanged,
+        themeMode: _themeMode,
+        onThemeModeChanged: _handleThemeModeChanged,
         syncController: widget.syncController,
       ),
     ];

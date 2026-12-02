@@ -12,17 +12,24 @@ import '../sync/sync_page.dart';
 /// reached from the More section. Nothing was removed, only moved:
 /// the language toggle still switches en <-> fa, the lock row opens
 /// the same PIN/fingerprint settings screen, and the sync row opens
-/// the same sync page.
+/// the same sync page. The theme switch (R-061) lives here too:
+/// dark or light, applied immediately and remembered across restarts.
 class SettingsPage extends StatefulWidget {
   const SettingsPage({
     super.key,
     required this.locale,
     required this.onLocaleChanged,
+    required this.themeMode,
+    required this.onThemeModeChanged,
     this.syncController,
   });
 
   final String locale;
   final ValueChanged<String> onLocaleChanged;
+
+  /// The current theme choice; ThemeMode.system follows the device.
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
 
   /// Present when the build has a sync configuration; null in tests
   /// and unconfigured builds, where the sync page explains itself.
@@ -34,11 +41,13 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   late String _locale;
+  late ThemeMode _themeMode;
 
   @override
   void initState() {
     super.initState();
     _locale = widget.locale;
+    _themeMode = widget.themeMode;
   }
 
   @override
@@ -46,6 +55,9 @@ class _SettingsPageState extends State<SettingsPage> {
     super.didUpdateWidget(oldWidget);
     if (widget.locale != oldWidget.locale) {
       _locale = widget.locale;
+    }
+    if (widget.themeMode != oldWidget.themeMode) {
+      _themeMode = widget.themeMode;
     }
   }
 
@@ -55,6 +67,26 @@ class _SettingsPageState extends State<SettingsPage> {
       _locale = next;
     });
     widget.onLocaleChanged(next);
+  }
+
+  /// Whether the dark theme is in effect right now: an explicit dark
+  /// choice, or the system theme when no choice was saved yet.
+  bool get _isDark {
+    if (_themeMode == ThemeMode.dark) {
+      return true;
+    }
+    if (_themeMode == ThemeMode.light) {
+      return false;
+    }
+    return MediaQuery.of(context).platformBrightness == Brightness.dark;
+  }
+
+  void _toggleTheme(bool dark) {
+    final next = dark ? ThemeMode.dark : ThemeMode.light;
+    setState(() {
+      _themeMode = next;
+    });
+    widget.onThemeModeChanged(next);
   }
 
   void _openLockSettings() {
@@ -107,6 +139,16 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                       ),
                       onTap: _toggleLocale,
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.dark_mode_outlined),
+                      title: Text(AppStrings.t('darkTheme', _locale)),
+                      trailing: Switch(
+                        value: _isDark,
+                        onChanged: _toggleTheme,
+                      ),
+                      onTap: () => _toggleTheme(!_isDark),
                     ),
                     const Divider(height: 1),
                     ListTile(

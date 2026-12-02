@@ -1,0 +1,293 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:locket/core/theme/app_theme.dart';
+import 'package:locket/features/dashboard/daily_rates_card.dart';
+import 'package:locket/features/rates/daily_rates.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'memory_backend.dart';
+
+/// Daily rates card (R-065): TGJU parsing, Rial-to-Toman conversion,
+/// crypto in US dollars, cache fallback, empty state, refresh, and
+/// locale digits. All network responses are canned fakes — the real
+/// TGJU endpoint is never touched from tests.
+void main() {
+  const goldPlain = '263505000';
+  const dollarPlain = '2950000';
+  const coinPlain = '2655300000';
+  const bitcoinPlain = '59572.49';
+  const solanaPlain = '72.34';
+
+  String profileBody(String plain) {
+    return jsonEncode({
+      'response': {
+        'summary': {
+          'price': {'title': 'x', 'value': plain, 'plain': plain},
+        },
+        'info': {'datetime': '2026-12-02 21:09:00'},
+      },
+    });
+  }
+
+  Map<String, String> cannedBodies() {
+    return {
+      'gold': profileBody(goldPlain),
+      'dollar': profileBody(dollarPlain),
+      'coin': profileBody(coinPlain),
+      'bitcoin': profileBody(bitcoinPlain),
+      'solana': profileBody(solanaPlain),
+    };
+  }
+
+  group('parseProfilePrice', () {
+    test('reads the plain price string', () {
+      expect(DailyRatesService.parseProfilePrice(profileBody('12345')),
+          12345.0);
+    });
+
+    test('reads a numeric plain price', () {
+      final body = jsonEncode({
+        'response': {
+          'summary': {
+            'price': {'plain': 59572.49},
+          },
+        },
+      });
+      expect(DailyRatesService.parseProfilePrice(body), 59572.49);
+    });
+
+    test('returns null for unreadable bodies', () {
+      expect(DailyRatesService.parseProfilePrice('not json'), isNull);
+      expect(DailyRatesService.parseProfilePrice('{}'), isNull);
+      expect(
+        DailyRatesService.parseProfilePrice(
+          jsonEncode({
+            'response': {
+              'summary': {
+                'price': {'plain': 'abc'},
+              },
+            },
+          }),
+        ),
+        isNull,
+      );
+    });
+  });
+
+  group('parseRates', () {
+    test('converts Rial prices to Toman and keeps crypto in USD', () {
+      final rates = DailyRatesService.parseRates(
+        cannedBodies(),
+        fetchedAtMillis: 1000,
+      );
+      expect(rates, isNotNull);
+      expect(rates!.goldPerGramToman, 26350500);
+      expect(rates.dollarToman, 295000);
+      expect(rates.emamiCoinToman, 265530000);
+      expect(rates.bitcoinUsd, 59572.49);
+      expect(rates.solanaUsd, 72.34);
+    });
+
+    test('returns null when any rate is missing or unreadable', () {
+      final bodies = cannedBodies()..remove('coin');
+      expect(
+        DailyRatesService.parseRates(bodies, fetchedAtMillis: 1000),
+        isNull,
+      );
+      final bad = cannedBodies()..['gold'] = 'garbage';
+      expect(
+        DailyRatesService.parseRates(bad, fetchedAtMillis: 1000),
+        isNull,
+      );
+    });
+  });
+
+  group('DailyRatesService fetch and cache', () {
+    test('fetch reads all five profiles', () async {
+      var calls = 0;
+      final service = DailyRatesService(
+        backend: MemoryBackend(),
+        fetcher: (uri) async {
+          calls++;
+          final slug = uri.pathSegments.last;
+          const bySlug = {
+            'geram18': goldPlain,
+            'price_dollar_rl': dollarPlain,
+            'sekee': coinPlain,
+            'crypto-bitcoin': bitcoinPlain,
+            'crypto-solana': solanaPlain,
+          };
+          return profileBody(bySlug[slug]!);
+        },
+      );
+      final rates = await service.fetch();
+      expect(calls, 5);
+      expect(rates.goldPerGramToman, 26350500);
+      expect(rates.bitcoinUsd, 59572.49);
+    });
+
+    test('fetch throws when the network fails', () async {
+      final service = DailyRatesService(
+        backend: MemoryBackend(),
+        fetcher: (_) async => throw Exception('offline'),
+      );
+      expect(
+        service.fetch(),
+        throwsA(isA<RatesFetchException>()),
+      );
+    });
+
+    test('cache round-trips and survives corrupt data', () async {
+      final backend = MemoryBackend();
+      final service = DailyRatesService(backend: backend);
+      expect(await service.loadCached(), isNull);
+
+      final rates = DailyRatesService.parseRates(
+        cannedBodies(),
+        fetchedAtMillis: 1700000000000,
+      )!;
+      await service.saveCached(rates);
+      final loaded = await service.loadCached();
+      expect(loaded, isNotNull);
+      expect(loaded!.goldPerGramToman, 26350500);
+      expect(loaded.fetchedAtMillis, 1700000000000);
+
+      backend.strings[DailyRatesService.cacheKey] = 'corrupt{';
+      expect(await service.loadCached(), isNull);
+    });
+  });
+
+  group('DailyRatesCard widget', () {
+    Future<DailyRatesService> serviceWithFakeNetwork({
+      required MemoryBackend backend,
+      bool Function()? fail,
+      int Function()? onCall,
+    }) async {
+      return DailyRatesService(
+        backend: backend,
+        fetcher: (uri) async {
+          onCall?.call();
+          if (fail != null && fail()) {
+            throw Exception('offline');
+          }
+          final slug = uri.pathSegments.last;
+          const bySlug = {
+            'geram18': goldPlain,
+            'price_dollar_rl': dollarPlain,
+            'sekee': coinPlain,
+            'crypto-bitcoin': bitcoinPlain,
+            'crypto-solana': solanaPlain,
+          };
+          return profileBody(bySlug[slug]!);
+        },
+      );
+    }
+
+    Future<void> pumpCard(
+      WidgetTester tester,
+      String locale,
+      DailyRatesService service,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: DailyRatesCard(locale: locale, service: service),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('shows all five rates in Persian digits in fa mode',
+        (WidgetTester tester) async {
+      final service = await serviceWithFakeNetwork(
+        backend: MemoryBackend(),
+      );
+      await pumpCard(tester, 'fa', service);
+
+      expect(find.text('نرخ روز'), findsOneWidget);
+      expect(find.textContaining('ساعت'), findsOneWidget);
+      expect(find.text('۲۶٬۳۵۰٬۵۰۰ تومان'), findsOneWidget);
+      expect(find.text('۲۹۵٬۰۰۰ تومان'), findsOneWidget);
+      expect(find.text('۲۶۵٬۵۳۰٬۰۰۰ تومان'), findsOneWidget);
+      expect(find.text('\$۵۹٬۵۷۲٫۴۹'), findsOneWidget);
+      expect(find.text('\$۷۲٫۳۴'), findsOneWidget);
+      expect(find.text('26,350,500 Toman'), findsNothing);
+    });
+
+    testWidgets('shows Latin digits and Toman in en mode',
+        (WidgetTester tester) async {
+      final service = await serviceWithFakeNetwork(
+        backend: MemoryBackend(),
+      );
+      await pumpCard(tester, 'en', service);
+
+      expect(find.text('Daily rates'), findsOneWidget);
+      expect(find.text('26,350,500 Toman'), findsOneWidget);
+      expect(find.text('295,000 Toman'), findsOneWidget);
+      expect(find.text('\$59,572.49'), findsOneWidget);
+      expect(find.text('\$72.34'), findsOneWidget);
+    });
+
+    testWidgets('offline with a cache shows cached rates and a note',
+        (WidgetTester tester) async {
+      final backend = MemoryBackend();
+      final seeder = DailyRatesService(backend: backend);
+      final cached = DailyRatesService.parseRates(
+        cannedBodies(),
+        fetchedAtMillis: 1700000000000,
+      )!;
+      await seeder.saveCached(cached);
+
+      final service = await serviceWithFakeNetwork(
+        backend: backend,
+        fail: () => true,
+      );
+      await pumpCard(tester, 'fa', service);
+
+      // Cached rates are still on screen, with the update-failed note.
+      expect(find.text('۲۶٬۳۵۰٬۵۰۰ تومان'), findsOneWidget);
+      expect(find.text('به‌روز نشد'), findsOneWidget);
+    });
+
+    testWidgets('offline with no cache shows the empty state and retries',
+        (WidgetTester tester) async {
+      final backend = MemoryBackend();
+      var offline = true;
+      final service = await serviceWithFakeNetwork(
+        backend: backend,
+        fail: () => offline,
+      );
+      await pumpCard(tester, 'fa', service);
+
+      expect(find.text('هنوز نرخی نیست'), findsOneWidget);
+      expect(find.textContaining('نرخ‌ها بارگذاری نشدند'), findsOneWidget);
+
+      offline = false;
+      await tester.tap(find.byType(FilledButton));
+      await tester.pumpAndSettle();
+      expect(find.text('۲۶٬۳۵۰٬۵۰۰ تومان'), findsOneWidget);
+      expect(find.text('هنوز نرخی نیست'), findsNothing);
+    });
+
+    testWidgets('refresh fetches again', (WidgetTester tester) async {
+      final backend = MemoryBackend();
+      var calls = 0;
+      final service = await serviceWithFakeNetwork(
+        backend: backend,
+        onCall: () => calls++,
+      );
+      await pumpCard(tester, 'en', service);
+      expect(calls, 5);
+
+      await tester.tap(find.byIcon(Icons.refresh));
+      await tester.pumpAndSettle();
+      expect(calls, 10);
+      expect(find.text('26,350,500 Toman'), findsOneWidget);
+    });
+  });
+}

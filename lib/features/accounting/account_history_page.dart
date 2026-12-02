@@ -5,6 +5,7 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/empty_state.dart';
+import '../sms/bank_detector.dart';
 import 'bank_account_card.dart';
 import 'ledger_store.dart';
 
@@ -149,7 +150,10 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                                     Text(
                                       widget.account.bankName.isEmpty
                                           ? '··· ${AppStrings.t('notRegistered', locale)}'
-                                          : widget.account.bankName,
+                                          : bankDisplayName(
+                                              widget.account.bankName,
+                                              locale,
+                                            ),
                                       style: AppTypography.cardTitle,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -160,6 +164,7 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                                           ? '··· ${AppStrings.t('notRegistered', locale)}'
                                           : maskNumber(
                                               widget.account.cardNumber,
+                                              locale,
                                             ),
                                       style: AppTypography.caption
                                           .copyWith(

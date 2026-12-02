@@ -11,6 +11,8 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/page_header.dart';
 import '../accounting/bank_account_card.dart';
 import '../accounting/other_assets_page.dart';
+import '../rates/daily_rates.dart';
+import 'daily_rates_card.dart';
 
 /// Dashboard overview: a prominent scoped total-balance panel, summary
 /// cards, shortcut tiles, and a bar chart of asset totals per category.
@@ -25,10 +27,16 @@ class DashboardPage extends StatefulWidget {
     super.key,
     required this.locale,
     required this.onNavigate,
+    this.ratesService,
   });
 
   final String locale;
   final ValueChanged<int> onNavigate;
+
+  /// Injectable so tests use a fake rates fetcher instead of the
+  /// live TGJU endpoint; production passes nothing and the card
+  /// creates the real service.
+  final DailyRatesService? ratesService;
 
   @override
   State<DashboardPage> createState() => _DashboardPageState();
@@ -289,6 +297,14 @@ class _DashboardPageState extends State<DashboardPage> {
                     ),
                   ],
                 ),
+              ),
+              const SizedBox(height: AppSpacing.sectionGap),
+              // Daily market rates (R-065): fetched from TGJU when the
+              // Dashboard opens and on manual refresh; the card handles
+              // its own loading, cache and error states.
+              DailyRatesCard(
+                locale: locale,
+                service: widget.ratesService,
               ),
               const SizedBox(height: AppSpacing.sectionGap),
               Text(

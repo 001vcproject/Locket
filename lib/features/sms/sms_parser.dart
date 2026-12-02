@@ -100,8 +100,13 @@ int? _parseNumberToken(String token) {
   final start = index + keyword.length;
   final tail = latin.substring(start);
   final window = tail.length > 60 ? tail.substring(0, 60) : tail;
-  for (final match in RegExp(r'[0-9][0-9\s,٬،]*').allMatches(window)) {
-    final token = match.group(0)!;
+  for (final match in RegExp(r'[-+]?[0-9][0-9 ,٬،]*').allMatches(window)) {
+    // A sign (+/-) in front of the amount counts for the distance
+    // (Refah writes "واریز +1,000,000": without it the account number
+    // on the line above looks closer than the amount), but never for
+    // the value: the keyword decides the direction, so the sign is
+    // stripped before parsing.
+    final token = match.group(0)!.replaceFirst(RegExp(r'^[-+]'), '');
     if (token.replaceAll(RegExp(r'\D'), '').length > 12) {
       continue;
     }
@@ -114,18 +119,23 @@ int? _parseNumberToken(String token) {
 }
 
 /// Amount and its distance in characters from [keyword], searching
-/// before the keyword.
+/// before the keyword. The [window] bounds how far back the search
+/// looks; the default 60 characters keeps nearby numbers (the amount)
+/// in and distant numbers (an account number, a date) out. Callers
+/// with a longer fixed phrase between the amount and the keyword pass
+/// a wider window.
 ({int amount, int distance})? _amountBeforeKeyword(
   String latin,
-  String keyword,
-) {
+  String keyword, {
+  int window = 60,
+}) {
   final index = latin.indexOf(keyword);
   if (index < 0) {
     return null;
   }
-  final start = index - 60 < 0 ? 0 : index - 60;
+  final start = index - window < 0 ? 0 : index - window;
   final head = latin.substring(start, index);
-  final matches = RegExp(r'[0-9][0-9\s,٬،]*').allMatches(head).toList();
+  final matches = RegExp(r'[0-9][0-9 ,٬،]*').allMatches(head).toList();
   for (final match in matches.reversed) {
     final token = match.group(0)!;
     if (token.replaceAll(RegExp(r'\D'), '').length > 12) {
@@ -155,13 +165,16 @@ int? _amountNearKeyword(String latin, String keyword) {
 
 /// Finds the stated balance after مانده or موجودی. Handles thousand
 /// separators (commas, Persian/Arabic separators ٬ ،), spaces, and
-/// Persian/Arabic digits. When several balances appear, the last one
-/// wins, because it is the newest statement in the message.
+/// Persian/Arabic digits. A number token never spans a line break:
+/// Refah messages put a date on the line after the balance, and a
+/// token that swallowed newlines glued the date's digits onto the
+/// balance. When several balances appear, the last one wins, because
+/// it is the newest statement in the message.
 int? parseBalance(String body) {
   final latin = toLatinDigits(body);
   final rial = isRialDenominated(latin);
   final matches = RegExp(
-    r'(?:مانده|موجودی)[^0-9]{0,40}?([0-9][0-9\s,٬،]*)',
+    r'(?:مانده|موجودی)[^0-9]{0,40}?([0-9][0-9 ,٬،]*)',
   ).allMatches(latin);
   int? result;
   for (final match in matches) {
@@ -184,13 +197,24 @@ class ParsedTransaction {
 
 /// Parses the transaction amount from a bank SMS. The amount after
 /// برداشت is a withdrawal (negative), after واریز a deposit (positive),
-/// and after مبلغ it takes its sign from برداشت / واریز elsewhere in
-/// the text, defaulting to positive. Returns null when no amount
-/// keyword is present.
+/// after خرید a purchase (negative: the amount always follows the word,
+/// so only the following text is searched — the account number sits
+/// right before خرید and must never be mistaken for the amount), and
+/// after نشست a deposit (money that "landed" in the account, as in
+/// Blu referral rewards that state no واریز; the amount precedes the
+/// word behind a long phrase, so it is searched before it with a wide
+/// window). After مبلغ it takes its sign from برداشت / خرید / واریز
+/// elsewhere in the text, defaulting to positive. A dynamic-password
+/// (رمز پویا) message is never a transaction, even though it quotes a
+/// purchase amount. Returns null when no amount keyword is present.
 ParsedTransaction? parseTransaction(String body) {
   final latin = toLatinDigits(body);
   final rial = isRialDenominated(latin);
+  if (_strongOtpKeywords.any(latin.contains)) {
+    return null;
+  }
   final hasWithdrawal = latin.contains('برداشت');
+  final hasPurchase = latin.contains('خرید');
   final hasDeposit = latin.contains('واریز');
 
   // The amount usually follows the keyword; in messages such as
@@ -200,12 +224,18 @@ ParsedTransaction? parseTransaction(String body) {
   if (hasWithdrawal) {
     amount = _amountNearKeyword(latin, 'برداشت');
     isDeposit = false;
+  } else if (hasPurchase) {
+    amount = _amountAfterKeyword(latin, 'خرید')?.amount;
+    isDeposit = false;
   } else if (hasDeposit) {
     amount = _amountNearKeyword(latin, 'واریز');
     isDeposit = true;
+  } else if (latin.contains('نشست')) {
+    amount = _amountBeforeKeyword(latin, 'نشست', window: 100)?.amount;
+    isDeposit = true;
   } else if (latin.contains('مبلغ')) {
     amount = _amountNearKeyword(latin, 'مبلغ');
-    isDeposit = !hasWithdrawal;
+    isDeposit = !hasWithdrawal && !hasPurchase;
   } else {
     return null;
   }
@@ -264,12 +294,46 @@ const List<String> _adKeywords = [
   'قرعه کشی',
   'فروش ویژه',
   'حراج',
+  'مسابقه',
+  'برنده',
+];
+
+/// Markers that identify a one-time-code message even when it also
+/// quotes an amount or a balance. A dynamic-password (رمز پویا) message
+/// states the purchase amount and the code together, so the plain
+/// transaction-keyword check below cannot be trusted for it: these
+/// markers win first.
+const List<String> _strongOtpKeywords = [
+  'رمز پویا',
+  'رمز:',
+  'رمز یکبار مصرف',
+  'رمز یکبارمصرف',
+  'رمز یک بار مصرف',
+  'کد تایید',
+  'کد فعالسازی',
+  'verification code',
+  'OTP',
+  'otp',
 ];
 
 /// Returns true when the body looks like a one-time code or an
 /// advertisement/promo and carries no balance or transaction keyword.
 /// Such messages must never create a transaction or an account.
+/// A message carrying a strong one-time-code marker is OTP even when
+/// it also quotes an amount (dynamic-password messages do). A message
+/// carrying a promo word is an ad when nothing in it parses as a
+/// transaction or a balance: the word مانده also means "remains"
+/// ("۳ روز تا پایان مسابقه مانده است"), so a promo sentence can
+/// contain it without stating any balance.
 bool isOtpOrAd(String body) {
+  if (_strongOtpKeywords.any(body.contains)) {
+    return true;
+  }
+  if (_adKeywords.any(body.contains) &&
+      parseTransaction(body) == null &&
+      parseBalance(body) == null) {
+    return true;
+  }
   if (_hasTransactionKeyword(body)) {
     return false;
   }

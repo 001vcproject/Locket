@@ -8,6 +8,7 @@ import 'package:locket/core/theme/app_theme.dart';
 import 'package:locket/core/utils/format.dart';
 import 'package:locket/features/accounting/bank_account_card.dart';
 import 'package:locket/features/accounting/bank_accounts_page.dart';
+import 'package:locket/features/accounting/cvv_store.dart';
 import 'package:locket/features/accounting/detected_senders_page.dart';
 import 'package:locket/features/daftarche/daftarche_page.dart';
 import 'package:locket/features/daftarche/profile_detail_page.dart';
@@ -17,6 +18,7 @@ import 'package:locket/features/sync/sync_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fake_rates_service.dart';
 import 'memory_backend.dart';
 import 'notebook_fakes.dart';
 
@@ -132,7 +134,7 @@ void main() {
       await tester.pumpWidget(
         testApp(
           locale: 'fa',
-          home: const DashboardPage(locale: 'fa', onNavigate: _noop),
+          home: DashboardPage(locale: 'fa', onNavigate: _noop, ratesService: offlineRatesService()),
         ),
       );
       await tester.pumpAndSettle();
@@ -144,7 +146,7 @@ void main() {
       await tester.pumpWidget(
         testApp(
           locale: 'en',
-          home: const DashboardPage(locale: 'en', onNavigate: _noop),
+          home: DashboardPage(locale: 'en', onNavigate: _noop, ratesService: offlineRatesService()),
         ),
       );
       await tester.pumpAndSettle();
@@ -169,8 +171,8 @@ void main() {
         MaterialApp(
           theme: AppTheme.lightTheme,
           locale: const Locale('fa'),
-          home: const Scaffold(
-            body: DashboardPage(locale: 'fa', onNavigate: _noop),
+          home: Scaffold(
+            body: DashboardPage(locale: 'fa', onNavigate: _noop, ratesService: offlineRatesService()),
           ),
         ),
       );
@@ -182,8 +184,8 @@ void main() {
         MaterialApp(
           theme: AppTheme.lightTheme,
           locale: const Locale('en'),
-          home: const Scaffold(
-            body: DashboardPage(locale: 'en', onNavigate: _noop),
+          home: Scaffold(
+            body: DashboardPage(locale: 'en', onNavigate: _noop, ratesService: offlineRatesService()),
           ),
         ),
       );
@@ -192,7 +194,7 @@ void main() {
       expect(find.text('۱٬۲۵۰٬۰۰۰ تومان'), findsNothing);
     });
 
-    testWidgets('Bank account card keeps identifiers Latin in fa',
+    testWidgets('Bank account card localizes numbers in fa, IR stays Latin',
         (tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -208,15 +210,17 @@ void main() {
                 balanceToman: 1200000,
               ),
               locale: 'fa',
+              cvvStore: CvvStore(vault: InMemorySecretVault()),
               onChanged: (_) {},
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
-      // Balance is localized; masked identifiers stay Latin.
+      // Balance and card number are localized (R-060/R-063); the IBAN
+      // keeps its Latin IR prefix.
       expect(find.text('۱٬۲۰۰٬۰۰۰ تومان'), findsOneWidget);
-      expect(find.text('•••• •••• •••• 6789'), findsOneWidget);
+      expect(find.text('۶۰۳۷ ۹۹۱۱ ۲۳۴۵ ۶۷۸۹'), findsOneWidget);
       expect(find.textContaining('IR'), findsOneWidget);
     });
 
@@ -226,7 +230,11 @@ void main() {
         MaterialApp(
           theme: AppTheme.lightTheme,
           locale: const Locale('fa'),
-          home: const Scaffold(body: BankAccountsPage(locale: 'fa')),
+          home: Scaffold(
+              body: BankAccountsPage(
+            locale: 'fa',
+            cvvStore: CvvStore(vault: InMemorySecretVault()),
+          )),
         ),
       );
       await tester.pumpAndSettle();
@@ -467,6 +475,8 @@ class _SwitchingHarnessState extends State<_SwitchingHarness> {
             _locale = next;
           });
         },
+        themeMode: ThemeMode.system,
+        onThemeModeChanged: (_) {},
       ),
     );
   }

@@ -15,21 +15,53 @@ import 'core/theme/app_theme.dart';
 /// choice instead of falling back to English.
 const String _savedLocaleKey = 'locale';
 
+/// SharedPreferences key for the saved theme choice (R-061). The
+/// theme switch in Settings writes here so a cold start restores the
+/// last choice instead of following the system theme.
+const String _savedThemeModeKey = 'themeMode';
+
+/// The theme choice saved under [_savedThemeModeKey]: 'dark', 'light',
+/// or anything else (including a missing value) meaning "follow the
+/// system theme", which is the behaviour before the switch existed.
+ThemeMode themeModeFromSaved(String? saved) {
+  if (saved == 'dark') {
+    return ThemeMode.dark;
+  }
+  if (saved == 'light') {
+    return ThemeMode.light;
+  }
+  return ThemeMode.system;
+}
+
+/// The value stored for a [ThemeMode] choice: 'dark' or 'light'.
+/// ThemeMode.system is never stored; it is the absence of a choice.
+String themeModeToSaved(ThemeMode mode) {
+  return mode == ThemeMode.dark ? 'dark' : 'light';
+}
+
 Future<void> main() async {
   // The saved locale is read before the first frame, so the app never
   // paints once in English and then flips to the saved language. A
   // missing or unreadable value falls back to English.
   WidgetsFlutterBinding.ensureInitialized();
   final savedLocale = await JsonStore().loadString(_savedLocaleKey);
-  runApp(MyApp(initialLocale: savedLocale));
+  final savedThemeMode = await JsonStore().loadString(_savedThemeModeKey);
+  runApp(MyApp(
+    initialLocale: savedLocale,
+    initialThemeMode: themeModeFromSaved(savedThemeMode),
+  ));
 }
 
 class MyApp extends StatefulWidget {
-  const MyApp({super.key, this.initialLocale});
+  const MyApp({super.key, this.initialLocale, this.initialThemeMode});
 
   /// Locale restored before the first frame, or null when nothing was
   /// saved yet; the state defaults to English then.
   final String? initialLocale;
+
+  /// Theme restored before the first frame, or null when nothing was
+  /// saved yet; the state defaults to following the system theme then.
+  final ThemeMode? initialThemeMode;
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -37,6 +69,7 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   late String _locale;
+  late ThemeMode _themeMode;
   final JsonStore _store = JsonStore();
 
   /// The sync controller exists only when the build carries a Supabase
@@ -49,6 +82,7 @@ class _MyAppState extends State<MyApp> {
     super.initState();
     final initial = widget.initialLocale;
     _locale = initial == 'fa' || initial == 'en' ? initial! : 'en';
+    _themeMode = widget.initialThemeMode ?? ThemeMode.system;
     final config = SyncConfig.fromEnvironment();
     if (config.isConfigured) {
       final transport = SupabaseSyncTransport(config: config);
@@ -75,6 +109,7 @@ class _MyAppState extends State<MyApp> {
       title: AppStrings.t('appTitle', _locale),
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
+      themeMode: _themeMode,
       locale: Locale(_locale),
       supportedLocales: const [
         Locale('en'),
@@ -104,6 +139,15 @@ class _MyAppState extends State<MyApp> {
           // Best effort: a failed write only means the next cold start
           // falls back to English; the in-memory locale is unaffected.
           _store.saveString(_savedLocaleKey, locale);
+        },
+        themeMode: _themeMode,
+        onThemeModeChanged: (mode) {
+          setState(() {
+            _themeMode = mode;
+          });
+          // Best effort, same as the locale above: a failed write
+          // only means the next cold start follows the system theme.
+          _store.saveString(_savedThemeModeKey, themeModeToSaved(mode));
         },
         syncController: _syncController,
       ),

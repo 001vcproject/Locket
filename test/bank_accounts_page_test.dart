@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/theme/app_theme.dart';
 import 'package:locket/features/accounting/bank_accounts_page.dart';
+import 'package:locket/features/accounting/cvv_store.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'notebook_fakes.dart';
 
 void main() {
   setUp(() {
@@ -12,9 +15,9 @@ void main() {
   testWidgets('empty state explains SMS detection and offers Check SMS',
       (WidgetTester tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         home: Scaffold(
-          body: BankAccountsPage(locale: 'en'),
+          body: BankAccountsPage(locale: 'en', cvvStore: CvvStore(vault: InMemorySecretVault())),
         ),
       ),
     );
@@ -39,8 +42,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.lightTheme,
-        home: const Scaffold(
-          body: BankAccountsPage(locale: 'en'),
+        home: Scaffold(
+          body: BankAccountsPage(locale: 'en', cvvStore: CvvStore(vault: InMemorySecretVault())),
         ),
       ),
     );
@@ -71,8 +74,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.lightTheme,
-        home: const Scaffold(
-          body: BankAccountsPage(locale: 'en'),
+        home: Scaffold(
+          body: BankAccountsPage(locale: 'en', cvvStore: CvvStore(vault: InMemorySecretVault())),
         ),
       ),
     );

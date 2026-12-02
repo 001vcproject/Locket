@@ -9,12 +9,16 @@ import 'package:locket/core/theme/app_theme.dart';
 import 'package:locket/features/accounting/detected_senders_page.dart';
 import 'package:locket/features/daftarche/daftarche_page.dart';
 import 'package:locket/features/accounting/bank_accounts_page.dart';
+import 'package:locket/features/accounting/cvv_store.dart';
 import 'package:locket/features/accounting/other_assets_page.dart';
 import 'package:locket/features/dashboard/dashboard_page.dart';
 import 'package:locket/core/security/pin_lock.dart';
 import 'package:locket/main.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fake_rates_service.dart';
+import 'notebook_fakes.dart';
 
 /// Screenshot generator for the redesign review. This test only runs
 /// when the LOCKET_SCREENSHOTS environment variable is set:
@@ -198,13 +202,16 @@ void main() {
     for (final locale in ['en', 'fa']) {
       await phoneShots(
         tester,
-        DashboardPage(locale: locale, onNavigate: (_) {}),
+        DashboardPage(locale: locale, onNavigate: (_) {}, ratesService: offlineRatesService()),
         'dashboard_$locale',
         locale,
       );
       await phoneShots(
         tester,
-        BankAccountsPage(locale: locale),
+        BankAccountsPage(
+          locale: locale,
+          cvvStore: CvvStore(vault: InMemorySecretVault()),
+        ),
         'bank_$locale',
         locale,
       );
@@ -231,7 +238,7 @@ void main() {
     // Desktop renders: Persian dashboard and English Notebook.
     await screenshot(
       tester,
-      DashboardPage(locale: 'fa', onNavigate: (_) {}),
+      DashboardPage(locale: 'fa', onNavigate: (_) {}, ratesService: offlineRatesService()),
       size: const Size(1280, 800),
       pixelRatio: 1,
       brightness: Brightness.light,

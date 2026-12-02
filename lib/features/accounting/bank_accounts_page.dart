@@ -11,6 +11,7 @@ import '../sms/sms_parser.dart';
 import '../sms/sms_service.dart';
 import 'account_history_page.dart';
 import 'bank_account_card.dart';
+import 'cvv_store.dart';
 import 'detected_senders_page.dart';
 import 'ledger_store.dart';
 
@@ -31,9 +32,13 @@ import 'ledger_store.dart';
 /// card stays at a readable maximum width, centred, so it is never
 /// stretched across a desktop window.
 class BankAccountsPage extends StatefulWidget {
-  const BankAccountsPage({super.key, required this.locale});
+  const BankAccountsPage({super.key, required this.locale, this.cvvStore});
 
   final String locale;
+
+  /// Injectable so tests use an in-memory vault instead of the real
+  /// secure-storage channel, which never answers in widget tests.
+  final CvvStore? cvvStore;
 
   @override
   State<BankAccountsPage> createState() => _BankAccountsPageState();
@@ -387,6 +392,7 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
                               child: BankAccountCard(
                                 account: _accounts[index],
                                 locale: locale,
+                                cvvStore: widget.cvvStore,
                                 onChanged: (updated) =>
                                     _updateAccount(index, updated),
                                 onViewHistory: () =>

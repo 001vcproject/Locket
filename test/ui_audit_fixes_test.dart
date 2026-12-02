@@ -6,6 +6,7 @@ import 'package:locket/core/theme/app_theme.dart';
 import 'package:locket/features/accounting/account_history_page.dart';
 import 'package:locket/features/accounting/accounting_page.dart';
 import 'package:locket/features/accounting/bank_account_card.dart';
+import 'package:locket/features/accounting/cvv_store.dart';
 import 'package:locket/features/accounting/ledger_store.dart';
 import 'package:locket/features/accounting/other_assets_page.dart';
 import 'package:locket/features/daftarche/profile_detail_page.dart';
@@ -14,7 +15,9 @@ import 'package:locket/main.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fake_rates_service.dart';
 import 'memory_backend.dart';
+import 'notebook_fakes.dart';
 
 /// Regression tests for the UI audit fixes: locale persistence across
 /// cold starts, overflow protection for large balances and long
@@ -127,7 +130,7 @@ void main() {
       });
       await pumpPage(
         tester,
-        DashboardPage(locale: 'en', onNavigate: (_) {}),
+        DashboardPage(locale: 'en', onNavigate: (_) {}, ratesService: offlineRatesService()),
       );
 
       // The huge hero total renders instead of overflowing.
@@ -150,7 +153,7 @@ void main() {
       setSurface(tester, const Size(400, 900));
       await pumpPage(
         tester,
-        DashboardPage(locale: 'en', onNavigate: (_) {}),
+        DashboardPage(locale: 'en', onNavigate: (_) {}, ratesService: offlineRatesService()),
       );
 
       // Same height band: the two labels share a row.
@@ -175,6 +178,7 @@ void main() {
             id: 'a1',
           ),
           locale: 'en',
+          cvvStore: CvvStore(vault: InMemorySecretVault()),
           onChanged: (_) {},
         ),
       );
@@ -248,8 +252,16 @@ void main() {
       });
       await pumpPage(
         tester,
-        DashboardPage(locale: 'fa', onNavigate: (_) {}),
+        DashboardPage(locale: 'fa', onNavigate: (_) {}, ratesService: offlineRatesService()),
       );
+
+      // The rates card lengthened the page, so the chart sits below
+      // the fold at this size: scroll it into view first.
+      await tester.scrollUntilVisible(
+        find.text('ارز دیجیتال'),
+        200,
+      );
+      await tester.pumpAndSettle();
 
       // The longest Persian category name is present in full.
       expect(find.text('ارز دیجیتال'), findsOneWidget);

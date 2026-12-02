@@ -2,7 +2,7 @@
 
 This is the plan for the future: what gets built, and in what order. `STATUS.md` looks at the present and `REQUIREMENTS.md` records what I asked for, while this file looks ahead. Every item here should trace back to a requirement. It's written in English only.
 
-Last updated: 2026-12-02 (v0.3.0: Notebook email profiles and secure Credential storage shipped)
+Last updated: 2026-12-02 (R-060 to R-065 implemented on main: Persian bank card, theme switch, wider SMS detection, global number rule, daily rates card — not released, no version change)
 
 ---
 
@@ -31,7 +31,7 @@ Goal: Build the first version of the personal accounting app, with the must-have
 - [x] Publish v0.2.0 as a GitHub Release, built by GitHub Actions (R-048, R-049): SMS reading plus the polished UI/UX, Android and Windows only
 - [ ] Upgrade the version only with the owner's approval, after each series of changes (R-049)
 - [x] Build SMS bank sender detection, admin confirmation, and balance from the latest SMS, Android only (R-013, R-014, R-015, R-016) — built and tested locally; not yet tested on a real phone
-- [x] Build the Bank Accounts cards: masked numbers, eye and gear icons, swipe pager, no edit-balance button (R-027, R-028, R-029, R-030, R-031)
+- [x] Build the Bank Accounts cards: masked numbers, eye and gear icons, swipe pager, no edit-balance button (R-027, R-028, R-029, R-030, R-031) — masking and the eye icon were later replaced by R-063 (full numbers, tap-to-copy, CVV2/expiry editable, bank name not editable), see Phase 3
 - [x] Build bank account creation only through SMS detection, with ledger account, no duplicates, opening balance from the newest SMS balance, and bank-wins adjustment (R-032, R-033, R-034, R-035, R-036, R-037) — built and tested locally; not yet tested on a real phone
 - [x] Validate IBAN as "IR" plus 24 digits (R-038)
 - [x] Show each account history from its ledger documents (R-039)
@@ -87,6 +87,10 @@ Goal: Add new features, one at a time, without changing what already works.
 - [ ] Owner runs the manual device checklist (`MANUAL_DEVICE_TESTING.md`) on a real phone and Windows (R-013, R-015, R-024, R-026)
 - [x] Publish v0.5.0 through GitHub Actions after CI platform builds pass (R-058, R-049): audit fixes, real-time sync, More section, localization fix — Android APK signed with the permanent release key, Windows zip
 - [x] Build the Authenticator section as a fifth main navigation destination (R-059, D-037): RFC 6238 TOTP (SHA1/SHA256/SHA512, otpauth:// parsing, 6/8 digits, any period) verified against the RFC Appendix B vectors, QR scanning on Android (mobile_scanner 7.5.0) with manual entry on both platforms, secrets only in flutter_secure_storage and never synchronized; 455 tests pass locally, `flutter analyze` clean; QR scanning and the release builds are not verified on a real phone or Windows yet
+- [x] Show Persian digits and the Persian bank name on bank cards in Persian mode, with Latin copy (R-060, D-038); add a theme switch in More → Settings, persisted across restarts (R-061); widen SMS bank detection from the owner's samples — Blu, Mellat 300033, خرید/نشست parsing, OTP precedence, two parser bugs fixed (R-062, D-039)
+- [x] Bank card without masking: full numbers, tap-to-copy as Latin, CVV2 in secure storage, expiry editable, bank name not editable (R-063, D-040); audit the global number rule across the app and fix the two gaps found (R-064, D-040)
+- [x] Daily rates card on the Dashboard from the TGJU site's own JSON endpoint, with a device-local cache and offline states (R-065, D-041); the endpoint was verified live from this machine, not from the app on a real device
+- [ ] Owner review of R-060 to R-065 on the next release he asks for (R-049: no version bump without approval)
 - [ ] Add a new feature as a separate module, when the owner asks for it (R-003)
 - [ ] Update `REQUIREMENTS.md`, `STATUS.md`, and `DECISIONS.md` after each feature (R-003)
 

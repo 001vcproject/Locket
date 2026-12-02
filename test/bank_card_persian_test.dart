@@ -1,0 +1,195 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:locket/core/theme/app_theme.dart';
+import 'package:locket/core/utils/format.dart';
+import 'package:locket/features/accounting/bank_account_card.dart';
+import 'package:locket/features/accounting/cvv_store.dart';
+import 'package:locket/features/sms/bank_detector.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'notebook_fakes.dart';
+
+/// Bank card localization (R-060, D-038): in Persian mode the card
+/// shows Persian digits and the Persian bank name; in English mode
+/// everything stays Latin/English. Stored values never change, and
+/// copying always copies the original Latin value.
+void main() {
+  group('bank card number formatting', () {
+    test('groups and masks card numbers in Persian digits in fa mode',
+        () {
+      expect(groupCardNumber('6037991123456789', 'fa'), '۶۰۳۷ ۹۹۱۱ ۲۳۴۵ ۶۷۸۹');
+      expect(groupCardNumber('6037991123456789', 'en'), '6037 9911 2345 6789');
+      expect(maskNumber('6037991123456789', 'fa'), '•••• •••• •••• ۶۷۸۹');
+      expect(maskNumber('6037991123456789', 'en'), '•••• •••• •••• 6789');
+      expect(maskNumber('1234567890', 'fa'), '•••• •• ۷۸۹۰');
+    });
+
+    test('groups and masks IBANs with a Latin IR prefix in both modes',
+        () {
+      expect(
+        groupIban('IR123456789012345678901234', 'fa'),
+        'IR ۱۲۳۴ ۵۶۷۸ ۹۰۱۲ ۳۴۵۶ ۷۸۹۰ ۱۲۳۴',
+      );
+      expect(
+        groupIban('IR123456789012345678901234', 'en'),
+        'IR 1234 5678 9012 3456 7890 1234',
+      );
+      expect(
+        maskIban('IR123456789012345678901234', 'fa'),
+        'IR •••• •••• •••• •••• •••• ۱۲۳۴',
+      );
+      expect(
+        maskIban('IR123456789012345678901234', 'en'),
+        'IR •••• •••• •••• •••• •••• 1234',
+      );
+    });
+
+    test('defaults to Latin digits, so older callers keep their output',
+        () {
+      expect(groupCardNumber('6037991123456789'), '6037 9911 2345 6789');
+      expect(maskNumber('6037991123456789'), '•••• •••• •••• 6789');
+      expect(
+        groupIban('IR123456789012345678901234'),
+        'IR 1234 5678 9012 3456 7890 1234',
+      );
+      expect(
+        maskIban('IR123456789012345678901234'),
+        'IR •••• •••• •••• •••• •••• 1234',
+      );
+    });
+  });
+
+  group('bankDisplayName', () {
+    test('every registry bank has a Persian display name', () {
+      expect(iranianBanks.length, 24);
+      for (final bank in iranianBanks) {
+        expect(bank.persianName.isNotEmpty, isTrue);
+        expect(
+          bankDisplayName(bank.englishName, 'fa'),
+          'بانک ${bank.persianName}',
+        );
+        expect(bankDisplayName(bank.englishName, 'en'), bank.englishName);
+      }
+    });
+
+    test('unknown and already-Persian names pass through unchanged', () {
+      expect(bankDisplayName('My Custom Bank', 'fa'), 'My Custom Bank');
+      expect(bankDisplayName('My Custom Bank', 'en'), 'My Custom Bank');
+      expect(bankDisplayName('تجارت', 'fa'), 'بانک تجارت');
+      expect(bankDisplayName('تجارت', 'en'), 'Tejarat');
+      expect(bankDisplayName('', 'fa'), '');
+    });
+  });
+
+  BankAccount account() {
+    return BankAccount(
+      bankName: 'Tejarat',
+      cardNumber: '6037999988776655',
+      accountNumber: '0123456789012',
+      iban: 'IR120180000000001234567890',
+      balanceToman: 1234567,
+      sender: 'TejaratBank',
+    );
+  }
+
+  Future<void> pumpCard(WidgetTester tester, String locale) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: BankAccountCard(
+              account: account(),
+              locale: locale,
+              // In-memory vault: the real secure-storage channel never
+              // answers in widget tests, so the card's CVV2 load would
+              // spin its loading indicator forever.
+              cvvStore: CvvStore(vault: InMemorySecretVault()),
+              onChanged: (_) {},
+              onViewHistory: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Persian mode shows the Persian bank name and digits',
+      (WidgetTester tester) async {
+    await pumpCard(tester, 'fa');
+
+    expect(find.text('بانک تجارت'), findsOneWidget);
+    expect(find.text('Tejarat'), findsNothing);
+    // R-063: numbers are shown in full, never masked.
+    expect(find.text('۶۰۳۷ ۹۹۹۹ ۸۸۷۷ ۶۶۵۵'), findsOneWidget);
+    expect(find.text('۰۱۲۳ ۴۵۶۷ ۸۹۰۱ ۲'), findsOneWidget);
+    expect(find.text('IR ۱۲۰۱ ۸۰۰۰ ۰۰۰۰ ۰۰۱۲ ۳۴۵۶ ۷۸۹۰'), findsOneWidget);
+    expect(find.text('•••• •••• •••• ۱۸۹۸'), findsNothing);
+    // Balance already followed the locale; it still does.
+    expect(find.text('۱٬۲۳۴٬۵۶۷ تومان'), findsOneWidget);
+    // CVV2 and expiry were never entered: both rows show the
+    // not-registered placeholder.
+    expect(find.textContaining('ثبت نشده'), findsWidgets);
+  });
+
+  testWidgets('there is no eye icon and no masking on the card',
+      (WidgetTester tester) async {
+    await pumpCard(tester, 'fa');
+
+    expect(find.byIcon(Icons.visibility_outlined), findsNothing);
+    expect(find.byIcon(Icons.visibility_off_outlined), findsNothing);
+    expect(find.text('۶۰۳۷ ۹۹۹۹ ۸۸۷۷ ۶۶۵۵'), findsOneWidget);
+    expect(find.text('IR ۱۲۰۱ ۸۰۰۰ ۰۰۰۰ ۰۰۱۲ ۳۴۵۶ ۷۸۹۰'), findsOneWidget);
+    expect(find.text('6037 9999 8877 6655'), findsNothing);
+  });
+
+  testWidgets('English mode still shows the English name and Latin digits',
+      (WidgetTester tester) async {
+    await pumpCard(tester, 'en');
+
+    expect(find.text('Tejarat'), findsWidgets);
+    expect(find.text('بانک تجارت'), findsNothing);
+    expect(find.text('6037 9999 8877 6655'), findsOneWidget);
+    expect(find.text('•••• •••• •••• 1898'), findsNothing);
+  });
+
+  testWidgets('identifiers other than bank numbers stay Latin in fa mode',
+      (WidgetTester tester) async {
+    await pumpCard(tester, 'fa');
+
+    // The SMS sender name is an identifier, not a bank number: it
+    // stays Latin even in Persian mode (R-055).
+    expect(find.text('TejaratBank'), findsOneWidget);
+  });
+
+  testWidgets('copy copies the original Latin value in Persian mode',
+      (WidgetTester tester) async {
+    String? copied;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      SystemChannels.platform,
+      (MethodCall call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null);
+    });
+
+    await pumpCard(tester, 'fa');
+
+    // The first copy button belongs to the card number row; the
+    // display shows Persian digits and the copy is the Latin value.
+    expect(find.text('۶۰۳۷ ۹۹۹۹ ۸۸۷۷ ۶۶۵۵'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.copy_outlined).first);
+    await tester.pumpAndSettle();
+
+    expect(copied, '6037 9999 8877 6655');
+    expect(find.text('کپی شد'), findsOneWidget);
+  });
+}

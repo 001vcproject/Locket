@@ -7,8 +7,12 @@ import 'package:locket/features/daftarche/daftarche_page.dart';
 import 'package:locket/features/accounting/other_assets_page.dart';
 import 'package:locket/features/dashboard/dashboard_page.dart';
 import 'package:locket/core/security/pin_lock.dart';
+import 'package:locket/features/accounting/cvv_store.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fake_rates_service.dart';
+import 'notebook_fakes.dart';
 
 /// Renders every main screen across the full language / theme / width
 /// matrix and asserts that nothing throws or overflows (R-052
@@ -90,7 +94,11 @@ void main() {
             schemeBrightness: schemeBrightness,
             size: size,
             builder: (_) => Scaffold(
-              body: DashboardPage(locale: locale, onNavigate: (_) {}),
+              body: DashboardPage(
+                locale: locale,
+                onNavigate: (_) {},
+                ratesService: offlineRatesService(),
+              ),
             ),
           );
           expect(tester.takeException(), isNull);
@@ -104,7 +112,11 @@ void main() {
             schemeBrightness: schemeBrightness,
             size: size,
             builder: (_) =>
-                Scaffold(body: BankAccountsPage(locale: locale)),
+                Scaffold(
+                    body: BankAccountsPage(
+                      locale: locale,
+                      cvvStore: CvvStore(vault: InMemorySecretVault()),
+                    )),
           );
           expect(tester.takeException(), isNull);
         });

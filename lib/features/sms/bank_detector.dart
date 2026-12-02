@@ -1,3 +1,4 @@
+import '../../core/utils/format.dart';
 import 'sms_models.dart';
 import 'sms_parser.dart';
 
@@ -25,7 +26,10 @@ const List<BankEntry> iranianBanks = [
   BankEntry(
     englishName: 'Mellat',
     persianName: 'ملت',
-    keywords: ['mellat', 'ملت'],
+    // 300033 is Mellat's SMS short code: the older Mellat format was
+    // sent from it with no bank name in the body at all, so sender
+    // matching is the only way to recognise those messages (R-062).
+    keywords: ['mellat', 'ملت', 'bankmellat', '300033'],
   ),
   BankEntry(
     englishName: 'Saderat',
@@ -132,6 +136,16 @@ const List<BankEntry> iranianBanks = [
     persianName: 'قوامین',
     keywords: ['ghavamin', 'قوامین'],
   ),
+  BankEntry(
+    englishName: 'Blu',
+    persianName: 'بلو',
+    // Blu (BluBank, Saman's digital bank) heads its messages with the
+    // bare name "بلو" and never writes the word "بانک", and its
+    // transaction messages carry no card or account number at all —
+    // detection relies on the sender or the first-line header, and
+    // routing relies on the single account for the sender (R-062).
+    keywords: ['blu', 'بلو', 'blubank'],
+  ),
 ];
 
 bool _mentionsBank(String text, BankEntry bank) {
@@ -144,8 +158,60 @@ bool _mentionsBank(String text, BankEntry bank) {
   });
 }
 
+/// The display name of a bank for a saved account, for the locale.
+/// In Persian mode the name is the Persian bank name with the word
+/// "bank" in front, for example "بانک تجارت" for a stored "Tejarat";
+/// in English mode the stored English name is shown. The stored name
+/// is never changed — this is display only, and it never affects SMS
+/// sender matching or parsing (R-060, D-038). A name that matches no
+/// registry entry (a hand-edited name, or a name already in Persian)
+/// is shown unchanged.
+String bankDisplayName(String storedName, String locale) {
+  final trimmed = storedName.trim();
+  if (trimmed.isEmpty) {
+    return trimmed;
+  }
+  if (isFaLocale(locale)) {
+    for (final bank in iranianBanks) {
+      if (bank.englishName.toLowerCase() == trimmed.toLowerCase()) {
+        return 'بانک ${bank.persianName}';
+      }
+      if (bank.persianName == trimmed) {
+        return 'بانک $trimmed';
+      }
+    }
+    return trimmed;
+  }
+  for (final bank in iranianBanks) {
+    if (bank.persianName == trimmed) {
+      return bank.englishName;
+    }
+  }
+  return trimmed;
+}
+
+/// True when the first line of the body is exactly the bank's name.
+/// Some banks head their messages with the bare bank name and never
+/// write the word "بانک" (Blu starts every message with "بلو"), so the
+/// بانک-plus-name rule cannot see them. A bare-name first line is a
+/// bank header, not a passing mention inside a sentence.
+bool _isBankHeader(String body, BankEntry bank) {
+  final firstLine = body
+      .split('\n')
+      .map((line) => line.trim())
+      .firstWhere((line) => line.isNotEmpty, orElse: () => '');
+  if (firstLine.isEmpty) {
+    return false;
+  }
+  if (firstLine == bank.persianName) {
+    return true;
+  }
+  return firstLine.toLowerCase() == bank.englishName.toLowerCase();
+}
+
 /// Detects the bank behind one SMS. A match needs a bank name or keyword
-/// in the sender, or بانک plus a bank name in the body, AND a transaction
+/// in the sender, or بانک plus a bank name in the body, or the bank's
+/// name as the first line of the body (a bank header), AND a transaction
 /// keyword (مانده، موجودی، برداشت، واریز، مبلغ، تراکنش) in the body.
 /// Messages without a transaction keyword — OTP codes, ads — never
 /// detect a bank. Returns null when no bank matches.
@@ -158,6 +224,9 @@ BankEntry? detectBank(String sender, String body) {
       return bank;
     }
     if (body.contains('بانک') && _mentionsBank(body, bank)) {
+      return bank;
+    }
+    if (_isBankHeader(body, bank)) {
       return bank;
     }
   }

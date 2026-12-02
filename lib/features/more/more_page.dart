@@ -15,11 +15,17 @@ class MorePage extends StatelessWidget {
     super.key,
     required this.locale,
     required this.onLocaleChanged,
+    required this.themeMode,
+    required this.onThemeModeChanged,
     this.syncController,
   });
 
   final String locale;
   final ValueChanged<String> onLocaleChanged;
+
+  /// The current theme choice; ThemeMode.system follows the device.
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
 
   /// Present when the build has a sync configuration; null in tests
   /// and unconfigured builds, where the sync page explains itself.
@@ -31,6 +37,8 @@ class MorePage extends StatelessWidget {
         builder: (_) => SettingsPage(
           locale: locale,
           onLocaleChanged: onLocaleChanged,
+          themeMode: themeMode,
+          onThemeModeChanged: onThemeModeChanged,
           syncController: syncController,
         ),
       ),

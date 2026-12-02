@@ -1,7 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/theme/app_theme.dart';
 import 'package:locket/features/accounting/bank_account_card.dart';
+import 'package:locket/features/accounting/cvv_store.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'notebook_fakes.dart';
 
 BankAccount _account() {
   return BankAccount(
@@ -24,6 +27,10 @@ void main() {
             child: BankAccountCard(
               account: _account(),
               locale: 'en',
+              // In-memory vault: the real secure-storage channel never
+              // answers in widget tests, so the card's CVV2 load would
+              // spin its loading indicator forever.
+              cvvStore: CvvStore(vault: InMemorySecretVault()),
               onChanged: (_) {},
               onViewHistory: onHistory,
             ),
@@ -34,32 +41,31 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('shows bank name, masked numbers and balance',
+  testWidgets('shows bank name, full numbers and balance',
       (WidgetTester tester) async {
     await pumpCard(tester);
 
     expect(find.text('Mellat'), findsWidgets);
-    // Card number masked, only the last 4 digits visible.
-    expect(find.text('•••• •••• •••• 6789'), findsOneWidget);
-    expect(find.text('6037 9911 2345 6789'), findsNothing);
-    // IBAN masked but keeps the IR prefix.
-    expect(
-      find.text('IR •••• •••• •••• •••• •••• 1234'),
-      findsOneWidget,
-    );
+    // R-063: the card shows every number in full — no masking and
+    // no eye icon anywhere on the card.
+    expect(find.text('6037 9911 2345 6789'), findsOneWidget);
+    expect(find.text('1234 5678 90'), findsOneWidget);
+    expect(find.text('IR 1234 5678 9012 3456 7890 1234'), findsOneWidget);
     expect(find.text('1,200,000 Toman'), findsOneWidget);
+    expect(find.textContaining('••'), findsNothing);
+    expect(find.byIcon(Icons.visibility_outlined), findsNothing);
+    expect(find.byIcon(Icons.visibility_off_outlined), findsNothing);
   });
 
-  testWidgets('eye icon reveals the full numbers',
+  testWidgets('the card never masks: every number stays fully visible',
       (WidgetTester tester) async {
     await pumpCard(tester);
 
-    await tester.tap(find.byIcon(Icons.visibility_outlined));
-    await tester.pumpAndSettle();
-
+    expect(find.byIcon(Icons.visibility_outlined), findsNothing);
+    expect(find.byIcon(Icons.visibility_off_outlined), findsNothing);
     expect(find.text('6037 9911 2345 6789'), findsOneWidget);
     expect(find.text('IR 1234 5678 9012 3456 7890 1234'), findsOneWidget);
-    expect(find.text('•••• •••• •••• 6789'), findsNothing);
+    expect(find.textContaining('••'), findsNothing);
   });
 
   testWidgets('gear icon opens the edit dialog, history button works',
@@ -94,6 +100,7 @@ void main() {
                 balanceToman: 0,
               ),
               locale: 'en',
+              cvvStore: CvvStore(vault: InMemorySecretVault()),
               onChanged: (_) {},
             ),
           ),

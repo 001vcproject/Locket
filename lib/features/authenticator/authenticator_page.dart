@@ -659,11 +659,15 @@ Future<AuthenticatorSheetResult?> showAuthenticatorSheet({
                 decoration: InputDecoration(
                   labelText: AppStrings.t('digits', locale),
                 ),
-                items: const [6, 8]
+                // The digit counts are numbers, so they follow the
+                // locale digits (R-064); the stored value stays the
+                // Latin int 6 or 8.
+                items: [6, 8]
                     .map(
                       (d) => DropdownMenuItem<int>(
                         value: d,
-                        child: Text(d.toString()),
+                        child:
+                            Text(toLocalizedDigits(d.toString(), locale)),
                       ),
                     )
                     .toList(),

@@ -6,6 +6,8 @@ import 'package:locket/features/dashboard/dashboard_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fake_rates_service.dart';
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -21,7 +23,11 @@ void main() {
       MaterialApp(
         theme: AppTheme.lightTheme,
         home: Scaffold(
-          body: DashboardPage(locale: 'en', onNavigate: (_) {}),
+          body: DashboardPage(
+            locale: 'en',
+            onNavigate: (_) {},
+            ratesService: offlineRatesService(),
+          ),
         ),
       ),
     );
@@ -88,6 +94,7 @@ void main() {
           body: DashboardPage(
             locale: 'en',
             onNavigate: (index) => navigatedTo = index,
+            ratesService: offlineRatesService(),
           ),
         ),
       ),

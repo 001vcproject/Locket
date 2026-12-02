@@ -1,9 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/theme/app_theme.dart';
 import 'package:locket/features/accounting/bank_accounts_page.dart';
+import 'package:locket/features/accounting/cvv_store.dart';
 import 'package:locket/core/theme/app_spacing.dart' show AppLayout;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'notebook_fakes.dart';
 
 /// Verifies that the bank account swipe pager is preserved and stays
 /// RTL-aware (R-030, R-052 section D), and that its pager indicator
@@ -30,7 +33,10 @@ void main() {
       MaterialApp(
         theme: AppTheme.lightTheme,
         home: Scaffold(
-          body: BankAccountsPage(locale: locale),
+          body: BankAccountsPage(
+            locale: locale,
+            cvvStore: CvvStore(vault: InMemorySecretVault()),
+          ),
         ),
       ),
     );

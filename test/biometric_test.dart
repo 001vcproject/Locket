@@ -491,7 +491,12 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.lightTheme,
-          home: AppShell(locale: 'en', onLocaleChanged: (_) {}),
+          home: AppShell(
+          locale: 'en',
+          onLocaleChanged: (_) {},
+          themeMode: ThemeMode.system,
+          onThemeModeChanged: (_) {},
+        ),
         ),
       );
       await tester.pumpAndSettle();
@@ -528,7 +533,12 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.lightTheme,
-          home: AppShell(locale: 'en', onLocaleChanged: (_) {}),
+          home: AppShell(
+          locale: 'en',
+          onLocaleChanged: (_) {},
+          themeMode: ThemeMode.system,
+          onThemeModeChanged: (_) {},
+        ),
         ),
       );
       await tester.pumpAndSettle();
