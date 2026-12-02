@@ -26,6 +26,22 @@ This file records the important technical and design decisions, with the reasons
 
 ## Decisions
 
+### D-047: Unified Design System colours — Electric Cobalt primary, one accent per module, independent semantic colours (R-072)
+- Date: 2026-12-03
+- Status: Active
+- Decision: The redesign's Design System (`lib/core/design_system/`) owns every colour. Brand base stays Charcoal #343A40 and Ivory #FEFBED from the owner's logo (D-042); they remain the surfaces and main text in both themes. Primary interactive colour is Electric Cobalt #536DFE (R-072). Raw cobalt clears only 4.06:1 on ivory, so normal text and filled primary surfaces use a darker cobalt `#3D4FE0` in light mode (white text on it is 6.19:1) and a lighter cobalt `#A5B4FC` in dark mode (5.77:1 on charcoal); raw cobalt is used only where the 3:1 bar applies (large display text, indicators, decorative marks). One accent per module, each with light and dark values that clear 4.5:1 as text on their theme's surface, plus a pale container tone whose text is the accent itself (also 4.5:1 or better): Dashboard sky `#0369A1` / `#38BDF8` (open, airy overview), Accounting teal `#0F766E` / `#2DD4BF` (money, calm), Notebook violet `#6D28D9` / `#C4B5FD` (notes, creativity), Authenticator rose `#BE185D` / `#F9A8D4` (security, deliberately the most distinct), More slate `#475569` / `#B6C2D2` (neutral, settings). Semantic colours are their own token family, independent of the module accents: success `#15803D` / `#4ADE80`, warning `#B45309` / `#FBBF24`, error `#B3261E` / `#F2B8B5` (kept from D-043), each with its own container. Surface/text/border roles are the D-043 charcoal/cream values. This supersedes the charcoal/cream-only theme colours of D-043 (that decision's colour scheme is replaced; its theme-switch and layout statements stand). All contrast pairs are asserted in `test/design_system_contrast_test.dart`.
+- Reason: R-072 asks for Electric Cobalt as the primary interactive colour, a controlled multi-colour module system, and semantic colours independent of module identity. The raw cobalt fails the 4.5:1 text bar, so the system keeps the exact brand colour for identity while using its darker/lighter steps where text must read. Module accents are all cool-family hues harmonious with cobalt except rose, which is deliberately warm so the security section stands out.
+- Alternatives considered: Using raw #536DFE for button fills and text (rejected: 4.21:1 with white text and 4.06:1 on ivory, both below WCAG AA 4.5:1); a seeded ColorScheme from cobalt (rejected: the same muddy-role problem D-043 found with a near-black seed); one accent colour for all modules (rejected: R-072 explicitly asks for a module system); reusing the semantic colours as module accents (rejected: R-072 requires them independent).
+- Related requirements: R-072, R-067, D-043, D-042
+
+### D-048: Design System lands unwired in Phase 1; the old theme stays live until Phase 2 (R-072)
+- Date: 2026-12-03
+- Status: Active
+- Decision: Phase 1 builds the unified Design System under `lib/core/design_system/` (tokens, typography, spacing, icons, `LocketTheme` ThemeData builder, reusable components) and tests it in isolation, but does NOT wire it into `main.dart`: the app keeps running on the old `AppTheme`, every existing screen stays exactly as it is, and no feature screen, business logic, data model, storage or security changes. Phase 2 wires `LocketTheme` into `main.dart` and migrates the screens onto the new components. The new components resolve their colours from `LocketTheme.colorsOf(context)` (by theme brightness), so they render the same tokens under either theme. `LocketTypography` keeps the previous Typography System's role names (pageTitle, sectionTitle, cardTitle, balanceHero/Large/Medium/Small/Compact, caption, overlineLabel, numberText, signedAmount) so the Phase 2 migration is mechanical.
+- Reason: Wiring a new theme into `main.dart` would restyle all screens at once; landing the system unwired keeps the tree green at every step and lets Phase 2 migrate screen by screen instead of in one risky cutover.
+- Alternatives considered: Wiring the new theme in immediately (rejected: it would restyle every screen before any of them is rebuilt on the new components, leaving a half-broken tree); building the system inside the existing `lib/core/theme/` files (rejected: mixing the new tokens into the live theme files risks changing the running app by accident — the new system lives in its own directory until Phase 2).
+- Related requirements: R-072, R-010, R-040, R-043
+
 ### D-046: Daily rates card matches the other Dashboard cards (R-071)
 - Date: 2026-12-03
 - Status: Active
@@ -60,7 +76,7 @@ This file records the important technical and design decisions, with the reasons
 
 ### D-043: Charcoal and cream theme colours (R-067)
 - Date: 2026-12-02
-- Status: Active
+- Status: Replaced by D-047 (colour scheme only; the theme switch, icon and layout statements stand)
 - Decision: The in-app theme uses the owner's two colours, charcoal #343A40 and cream #FEFBED, replacing the deep teal seed of D-021 (D-021's colours are superseded; its layout/typography/spacing rules stand). Light theme: #FEFBED surfaces, #343A40 primary and text. Dark theme: #343A40 surfaces (not pure black), #FEFBED primary and text. Both themes are explicit ColorSchemes (not ColorScheme.fromSeed — a near-black seed gives muddy, low-contrast roles); container tones are tints of the base colours, and error keeps the Material 3 default red. The daily rates card uses the theme primary/onPrimary instead of its fixed deep green, so it is a charcoal card with cream text in light mode and a cream card with charcoal text in dark mode. Layout, spacing, radii, elevation and Vazirmatn typography are unchanged; the theme switch still works and persists. Every checked contrast pair (text, buttons, navigation, chart bars) is 4.5:1 or better (WCAG, computed in test/theme_colours_test.dart).
 - Reason: The owner asked for the app theme to match the two colours of his new logo; explicit schemes keep contrast readable in both themes where a seeded scheme would not.
 - Alternatives considered: Keeping ColorScheme.fromSeed with a #343A40 seed (rejected: near-black seeds produce low-contrast roles); a single fixed green rates card (rejected: it would clash with the new scheme in both themes).

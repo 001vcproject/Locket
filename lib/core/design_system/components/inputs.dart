@@ -1,0 +1,127 @@
+/// Text inputs of the Design System (R-072).
+///
+/// One filled input style for every form in the app: filled with a
+/// pale container tone, 12 px corners, no border at rest, a 2 px
+/// primary border when focused, a 2 px error border on error. The
+/// label, hint, helper and error text all come from the Design System
+/// typography. Direction and digit handling stay with the caller and
+/// the central formatter (R-055, R-064); this widget never formats
+/// values itself.
+library;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../theme.dart';
+import '../typography.dart';
+
+class LocketTextField extends StatelessWidget {
+  const LocketTextField({
+    super.key,
+    this.controller,
+    this.label,
+    this.hint,
+    this.helper,
+    this.errorText,
+    this.keyboardType,
+    this.textInputAction,
+    this.obscureText = false,
+    this.enabled = true,
+    this.autofocus = false,
+    this.maxLines = 1,
+    this.prefixIcon,
+    this.suffixIcon,
+    this.validator,
+    this.onChanged,
+    this.onSubmitted,
+    this.textDirection,
+    this.autofillHints,
+  });
+
+  final TextEditingController? controller;
+  final String? label;
+  final String? hint;
+  final String? helper;
+  final String? errorText;
+  final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
+  final bool obscureText;
+  final bool enabled;
+  final bool autofocus;
+  final int maxLines;
+  final Widget? prefixIcon;
+  final Widget? suffixIcon;
+  final String? Function(String?)? validator;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final TextDirection? textDirection;
+  final Iterable<String>? autofillHints;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = LocketTheme.colorsOf(context);
+    return TextFormField(
+      controller: controller,
+      keyboardType: keyboardType,
+      textInputAction: textInputAction,
+      obscureText: obscureText,
+      enabled: enabled,
+      autofocus: autofocus,
+      maxLines: maxLines,
+      validator: validator,
+      onChanged: onChanged,
+      onFieldSubmitted: onSubmitted,
+      textDirection: textDirection,
+      autofillHints: autofillHints,
+      style: LocketTypography.bodyMedium.copyWith(
+        color: colors.onSurface,
+      ),
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        helperText: helper,
+        errorText: errorText,
+        prefixIcon: prefixIcon,
+        suffixIcon: suffixIcon,
+      ),
+    );
+  }
+}
+
+/// The search field used at the top of list pages: a filled input
+/// with a search prefix icon and a clear suffix button while text is
+/// present. The caller owns the controller and the filtering.
+class LocketSearchField extends StatelessWidget {
+  const LocketSearchField({
+    super.key,
+    required this.controller,
+    required this.hint,
+    this.onChanged,
+    this.onClear,
+  });
+
+  final TextEditingController controller;
+  final String hint;
+  final ValueChanged<String>? onChanged;
+  final VoidCallback? onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = LocketTheme.colorsOf(context);
+    return LocketTextField(
+      controller: controller,
+      hint: hint,
+      onChanged: onChanged,
+      prefixIcon: Icon(
+        Icons.search,
+        color: colors.onSurfaceVariant,
+      ),
+      suffixIcon: onClear == null
+          ? null
+          : IconButton(
+              icon: const Icon(Icons.clear),
+              tooltip: 'Clear',
+              onPressed: onClear,
+            ),
+    );
+  }
+}

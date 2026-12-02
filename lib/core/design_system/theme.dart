@@ -1,0 +1,385 @@
+/// Theme wiring for the Locket Design System (R-072, D-048).
+///
+/// [LocketTheme] builds a Material 3 [ThemeData] from the Design
+/// System tokens ([LocketColorScheme], [LocketTypography],
+/// [LocketSpacing]) and resolves the token set for the current theme
+/// brightness through [colorsOf].
+///
+/// Wiring decision (D-048): in Phase 1 the new theme is built and
+/// tested but NOT wired into `main.dart` — the app keeps running on
+/// the old `AppTheme` so every existing screen stays exactly as it is
+/// while the system lands. Phase 2 wires `LocketTheme` into `main.dart`
+/// and migrates the screens onto it.
+library;
+
+import 'package:material_ui/material_ui.dart';
+
+import 'colors.dart';
+import 'spacing.dart';
+import 'typography.dart';
+
+class LocketTheme {
+  /// The Design System colour set for the current theme brightness.
+  /// Components read their colours from here instead of
+  /// `Theme.of(context).colorScheme`, so they render the same tokens
+  /// in light and dark, RTL and LTR.
+  static LocketColorScheme colorsOf(BuildContext context) {
+    return LocketColors.scheme(Theme.of(context).brightness);
+  }
+
+  /// The light theme built from the Design System tokens.
+  static ThemeData get lightTheme => themeData(Brightness.light);
+
+  /// The dark theme built from the Design System tokens.
+  static ThemeData get darkTheme => themeData(Brightness.dark);
+
+  /// A [ThemeData] for one brightness, built from the tokens.
+  static ThemeData themeData(Brightness brightness) {
+    final colors = LocketColors.scheme(brightness);
+    final scheme = ColorScheme(
+      brightness: brightness,
+      primary: colors.primary,
+      onPrimary: colors.onPrimary,
+      primaryContainer: colors.primaryContainer,
+      onPrimaryContainer: colors.onPrimaryContainer,
+      secondary: colors.secondary,
+      onSecondary: colors.onSecondary,
+      secondaryContainer: colors.secondaryContainer,
+      onSecondaryContainer: colors.onSecondaryContainer,
+      tertiary: colors.module(LocketModule.notebook).accent,
+      onTertiary: colors.onSurface,
+      tertiaryContainer: colors.module(LocketModule.notebook).container,
+      onTertiaryContainer:
+          colors.module(LocketModule.notebook).onContainer,
+      error: colors.error.color,
+      onError: colors.onError,
+      errorContainer: colors.errorContainer,
+      onErrorContainer: colors.onErrorContainer,
+      surface: colors.surface,
+      onSurface: colors.onSurface,
+      onSurfaceVariant: colors.onSurfaceVariant,
+      surfaceContainerLowest: colors.surfaceContainerLowest,
+      surfaceContainerLow: colors.surfaceContainerLow,
+      surfaceContainer: colors.surfaceContainer,
+      surfaceContainerHigh: colors.surfaceContainerHigh,
+      surfaceContainerHighest: colors.surfaceContainerHighest,
+      outline: colors.outline,
+      outlineVariant: colors.outlineVariant,
+      inverseSurface: colors.inverseSurface,
+      onInverseSurface: colors.onInverseSurface,
+      surfaceTint: colors.primary,
+      shadow: const Color(0xFF000000),
+      scrim: const Color(0xFF000000),
+    );
+    final hairline = colors.outlineVariant.withValues(alpha: 0.55);
+    return ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: colors.surface,
+      fontFamily: LocketTypography.fontFamily,
+      textTheme: LocketTypography.textTheme,
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: colors.primary,
+        selectionColor: colors.primary.withValues(alpha: 0.25),
+        selectionHandleColor: colors.primary,
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: colors.surface,
+        foregroundColor: colors.onSurface,
+        surfaceTintColor: colors.surface,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        titleSpacing: LocketSpacing.pagePadding,
+        titleTextStyle: LocketTypography.cardTitle.copyWith(
+          color: colors.onSurface,
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: colors.surfaceContainerLowest,
+        surfaceTintColor: colors.surfaceContainerLowest,
+        elevation: 0,
+        shadowColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(LocketRadii.large),
+          side: BorderSide(color: hairline),
+        ),
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: colors.surfaceContainer,
+        indicatorColor: colors.primaryContainer,
+        height: 72,
+        elevation: 0,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return IconThemeData(color: colors.onPrimaryContainer);
+          }
+          return IconThemeData(color: colors.onSurfaceVariant);
+        }),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return LocketTypography.labelMedium.copyWith(
+              color: colors.onSurface,
+              fontWeight: FontWeight.w700,
+            );
+          }
+          return LocketTypography.labelMedium.copyWith(
+            color: colors.onSurfaceVariant,
+          );
+        }),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: colors.surface,
+        indicatorColor: colors.primaryContainer,
+        groupAlignment: -1.0,
+        useIndicator: true,
+        selectedIconTheme: IconThemeData(color: colors.onPrimaryContainer),
+        unselectedIconTheme:
+            IconThemeData(color: colors.onSurfaceVariant),
+        selectedLabelTextStyle: LocketTypography.labelMedium.copyWith(
+          color: colors.onSurface,
+          fontWeight: FontWeight.w700,
+        ),
+        unselectedLabelTextStyle: LocketTypography.labelMedium.copyWith(
+          color: colors.onSurfaceVariant,
+        ),
+      ),
+      tabBarTheme: TabBarThemeData(
+        labelColor: colors.primary,
+        unselectedLabelColor: colors.onSurfaceVariant,
+        labelStyle: LocketTypography.titleSmall,
+        unselectedLabelStyle: LocketTypography.titleSmall,
+        indicatorColor: colors.primary,
+        indicatorSize: TabBarIndicatorSize.tab,
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          side: WidgetStatePropertyAll(
+            BorderSide(color: colors.outlineVariant),
+          ),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(LocketRadii.medium),
+            ),
+          ),
+          textStyle: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) {
+              return LocketTypography.labelLarge.copyWith(
+                fontWeight: FontWeight.w700,
+                color: colors.onSecondaryContainer,
+              );
+            }
+            return LocketTypography.labelLarge.copyWith(
+              fontWeight: FontWeight.w500,
+              color: colors.onSurfaceVariant,
+            );
+          }),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor:
+            colors.surfaceContainerHighest.withValues(alpha: 0.55),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: LocketSpacing.lg,
+          vertical: LocketSpacing.md,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(LocketRadii.medium),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(LocketRadii.medium),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(LocketRadii.medium),
+          borderSide: BorderSide(color: colors.primary, width: 2),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(LocketRadii.medium),
+          borderSide: BorderSide(color: colors.error.color, width: 2),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(LocketRadii.medium),
+          borderSide: BorderSide(color: colors.error.color, width: 2),
+        ),
+        labelStyle: LocketTypography.bodyMedium.copyWith(
+          color: colors.onSurfaceVariant,
+        ),
+        hintStyle: LocketTypography.bodyMedium.copyWith(
+          color: colors.onSurfaceVariant,
+        ),
+        helperStyle: LocketTypography.caption.copyWith(
+          color: colors.onSurfaceVariant,
+        ),
+        errorStyle: LocketTypography.caption.copyWith(
+          color: colors.error.color,
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(
+            LocketSpacing.minTouchTarget,
+            LocketSpacing.minTouchTarget,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(LocketRadii.medium),
+          ),
+          textStyle: LocketTypography.labelLarge,
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          minimumSize: const Size(
+            LocketSpacing.minTouchTarget,
+            LocketSpacing.minTouchTarget,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(LocketRadii.medium),
+          ),
+          textStyle: LocketTypography.labelLarge,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(
+            LocketSpacing.minTouchTarget,
+            LocketSpacing.minTouchTarget,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(LocketRadii.medium),
+          ),
+          side: BorderSide(color: colors.outlineVariant),
+          textStyle: LocketTypography.labelLarge,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(
+            LocketSpacing.minTouchTarget,
+            LocketSpacing.minTouchTarget,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(LocketRadii.medium),
+          ),
+          textStyle: LocketTypography.labelLarge,
+        ),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: colors.primaryContainer,
+        foregroundColor: colors.onPrimaryContainer,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(LocketRadii.large),
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          minimumSize: const Size(
+            LocketSpacing.minTouchTarget,
+            LocketSpacing.minTouchTarget,
+          ),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: colors.surfaceContainerHigh,
+        surfaceTintColor: colors.surfaceContainerHigh,
+        showDragHandle: false,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(LocketRadii.extraLarge),
+          ),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: colors.surfaceContainerHigh,
+        surfaceTintColor: colors.surfaceContainerHigh,
+        titleTextStyle: LocketTypography.titleLarge.copyWith(
+          color: colors.onSurface,
+        ),
+        contentTextStyle: LocketTypography.bodyMedium.copyWith(
+          color: colors.onSurfaceVariant,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(LocketRadii.extraLarge),
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: colors.surfaceContainerHigh,
+        surfaceTintColor: colors.surfaceContainerHigh,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(LocketRadii.medium),
+          side: BorderSide(color: hairline),
+        ),
+        textStyle: LocketTypography.bodyMedium,
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: colors.inverseSurface,
+          borderRadius: BorderRadius.circular(LocketRadii.small),
+        ),
+        textStyle: LocketTypography.labelMedium.copyWith(
+          color: colors.onInverseSurface,
+        ),
+        waitDuration: const Duration(milliseconds: 400),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: colors.inverseSurface,
+        contentTextStyle: LocketTypography.bodyMedium.copyWith(
+          color: colors.onInverseSurface,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(LocketRadii.medium),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: colors.surfaceContainerHigh,
+        side: BorderSide.none,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(LocketRadii.small),
+        ),
+        labelStyle: LocketTypography.labelMedium.copyWith(
+          color: colors.onSurfaceVariant,
+        ),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: colors.primary,
+        linearTrackColor: colors.surfaceContainerHighest,
+        circularTrackColor: colors.surfaceContainerHighest,
+      ),
+      dividerTheme: DividerThemeData(
+        color: hairline,
+        space: 1,
+        thickness: 1,
+      ),
+      listTileTheme: ListTileThemeData(
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: LocketSpacing.lg,
+        ),
+        minVerticalPadding: LocketSpacing.sm,
+        iconColor: colors.onSurfaceVariant,
+        titleTextStyle: LocketTypography.bodyLarge.copyWith(
+          color: colors.onSurface,
+        ),
+        subtitleTextStyle: LocketTypography.bodySmall.copyWith(
+          color: colors.onSurfaceVariant,
+        ),
+      ),
+      dropdownMenuTheme: DropdownMenuThemeData(
+        textStyle: LocketTypography.bodyMedium,
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
+        },
+      ),
+    );
+  }
+}
