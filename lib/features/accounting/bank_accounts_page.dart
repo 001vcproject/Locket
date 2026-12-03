@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/design_system/design_system.dart';
 import '../../core/utils/format.dart';
+import '../../core/widgets/edit_sheet.dart';
 import '../sms/sms_models.dart';
 import '../sms/sms_parser.dart';
 import '../sms/sms_service.dart';
@@ -11,6 +12,7 @@ import 'bank_account_card.dart';
 import 'cvv_store.dart';
 import 'detected_senders_page.dart';
 import 'ledger_store.dart';
+import 'manual_transaction_sheet.dart';
 
 /// Bank accounts list. Accounts are created only through SMS detection
 /// (R-033); there is no manual "new account" button. The balance shown
@@ -310,6 +312,37 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
     );
   }
 
+  /// Manual transaction entry (R-089). The sheet opens on the
+  /// account currently visible in the pager; saving reloads the
+  /// accounts so the card shows the new balance at once.
+  Future<void> _openManualTransaction() async {
+    if (_accounts.isEmpty) {
+      return;
+    }
+    final updated = await showEditSheet<BankAccount>(
+      context: context,
+      builder: (_) => ManualTransactionSheet(
+        accounts: _accounts,
+        initialAccount: _accounts[_pageIndex.clamp(0, _accounts.length - 1)],
+        locale: widget.locale,
+      ),
+    );
+    if (updated == null) {
+      return;
+    }
+    final refreshed = await _ledger.loadAccounts();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _accounts = refreshed;
+    });
+    showLocketSnackBar(
+      context,
+      AppStrings.t('manualTransactionSaved', widget.locale),
+    );
+  }
+
   Widget _pagerDots() {
     final scheme = LocketTheme.colorsOf(context);
     final locale = widget.locale;
@@ -525,6 +558,17 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
           ),
           const SizedBox(height: LocketSpacing.lg),
           if (_accounts.length > 1) _pagerDots(),
+          const SizedBox(height: LocketSpacing.sm),
+          // R-089: manual transaction entry. A quiet secondary
+          // button under the pager, so it never competes with the
+          // "Check SMS" action at the top; it only exists when there
+          // is an account to record against.
+          LocketSecondaryButton(
+            label: AppStrings.t('addTransaction', locale),
+            icon: Icons.add,
+            expanded: true,
+            onPressed: _openManualTransaction,
+          ),
           const SizedBox(height: LocketSpacing.sm),
           Text(
             AppStrings.t('smsRescanNote', locale),

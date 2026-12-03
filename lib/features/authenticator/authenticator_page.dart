@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -8,8 +9,10 @@ import '../../core/l10n/app_strings.dart';
 import '../../core/design_system/design_system.dart';
 import '../../core/utils/clipboard.dart';
 import '../../core/utils/format.dart';
+import '../../core/utils/share_file.dart';
 import '../../core/widgets/edit_sheet.dart';
 import '../../core/widgets/page_header.dart';
+import 'authenticator_backup.dart';
 import 'authenticator_models.dart';
 import 'authenticator_store.dart';
 import 'qr_scanner_page.dart';
@@ -37,6 +40,17 @@ class AuthenticatorSheetResult {
   final int period;
 }
 
+/// A backup file the owner picked for restore: its name (shown
+/// back to the owner) and its bytes. The bytes are kept in memory
+/// only and are decrypted with the password the owner types next;
+/// they are never written to disk.
+class PickedBackupFile {
+  const PickedBackupFile({required this.name, required this.bytes});
+
+  final String name;
+  final List<int> bytes;
+}
+
 /// The Authenticator section (R-059): a list of TOTP accounts, each
 /// showing its current code with a countdown ring for the seconds left
 /// in the current period.
@@ -61,6 +75,9 @@ class AuthenticatorPage extends StatefulWidget {
     this.store,
     this.clock,
     this.isActive = true,
+    this.backupService = const AuthenticatorBackupService(),
+    this.shareFileFn,
+    this.pickBackupFileFn,
   });
 
   final String locale;
@@ -76,6 +93,21 @@ class AuthenticatorPage extends StatefulWidget {
   /// runs only then.
   final bool isActive;
 
+  /// Injectable for tests; defaults to the real backup service.
+  final AuthenticatorBackupService backupService;
+
+  /// Injectable for tests; defaults to [shareFile] (R-090). The
+  /// backup flow never shares by any other path.
+  final Future<bool> Function({
+    required String fileName,
+    required List<int> bytes,
+  })?
+  shareFileFn;
+
+  /// Injectable for tests; defaults to the native file picker
+  /// (R-091, D-089).
+  final Future<PickedBackupFile?> Function()? pickBackupFileFn;
+
   @override
   State<AuthenticatorPage> createState() => _AuthenticatorPageState();
 }
@@ -83,6 +115,16 @@ class AuthenticatorPage extends StatefulWidget {
 class _AuthenticatorPageState extends State<AuthenticatorPage> {
   late final AuthenticatorStore _store = widget.store ?? AuthenticatorStore();
   DateTime get _now => widget.clock?.call() ?? DateTime.now();
+
+  /// The share function for the backup file: the injected fake in
+  /// tests, the real [shareFile] (R-090) in production.
+  Future<bool> Function({required String fileName, required List<int> bytes})
+  get _shareFile => widget.shareFileFn ?? shareFile;
+
+  /// The file picker for restore: the injected fake in tests, the
+  /// native picker in production.
+  Future<PickedBackupFile?> Function() get _pickBackupFile =>
+      widget.pickBackupFileFn ?? _defaultPickBackupFile;
 
   List<AuthenticatorAccount> _accounts = [];
   final Map<String, String> _secrets = {};
@@ -330,6 +372,148 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
         }
       },
     );
+  }
+
+  /// Asks the owner to pick a backup file with the native picker:
+  /// the Storage Access Framework on Android, the system file
+  /// dialog on Windows (D-089). Only `.json` files are offered.
+  /// The bytes are read into memory through the picked file handle
+  /// — on Android the file may live behind a content URI with no
+  /// local path, so the bytes are read, never the path — and the app
+  /// never needs storage permission and never copies the file
+  /// anywhere.
+  static Future<PickedBackupFile?> _defaultPickBackupFile() async {
+    final file = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: ['json'],
+    );
+    if (file == null) {
+      return null;
+    }
+    final bytes = await file.readAsBytes();
+    return PickedBackupFile(name: file.name, bytes: bytes);
+  }
+
+  /// Back up (R-091): asks for a backup password (entered twice),
+  /// encrypts every account, and hands the file to the share sheet.
+  /// The password is never stored; it lives in the sheet's text
+  /// fields only until the file is made.
+  Future<void> _backup() async {
+    late final List<AuthenticatorBackupAccount> accounts;
+    try {
+      accounts = await _store.exportAccounts();
+    } catch (_) {
+      if (mounted) {
+        showLocketSnackBar(
+          context,
+          AppStrings.t('backupFailed', widget.locale),
+        );
+      }
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+    if (accounts.isEmpty) {
+      showLocketSnackBar(
+        context,
+        AppStrings.t('backupEmpty', widget.locale),
+      );
+      return;
+    }
+    final password = await showBackupPasswordSheet(
+      context: context,
+      locale: widget.locale,
+      isRestore: false,
+    );
+    if (password == null || !mounted) {
+      return;
+    }
+    try {
+      final bytes = widget.backupService.encryptBackup(
+        accounts: accounts,
+        password: password,
+      );
+      final shared = await _shareFile(
+        fileName: AuthenticatorBackupService.backupFileName(),
+        bytes: bytes,
+      );
+      if (!mounted) {
+        return;
+      }
+      showLocketSnackBar(
+        context,
+        AppStrings.t(
+          shared ? 'backupReady' : 'backupShareFailed',
+          widget.locale,
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        showLocketSnackBar(
+          context,
+          AppStrings.t('backupFailed', widget.locale),
+        );
+      }
+    }
+  }
+
+  /// Restore (R-091): asks for a backup file and its password, then
+  /// imports it. A wrong password or a damaged file restores
+  /// nothing: decryption fails before any account is written.
+  Future<void> _restore() async {
+    final picked = await _pickBackupFile();
+    if (picked == null || !mounted) {
+      return;
+    }
+    final password = await showBackupPasswordSheet(
+      context: context,
+      locale: widget.locale,
+      isRestore: true,
+      fileName: picked.name,
+    );
+    if (password == null || !mounted) {
+      return;
+    }
+    try {
+      final entries = widget.backupService.decryptBackup(
+        bytes: picked.bytes,
+        password: password,
+      );
+      final result = await _store.importAccounts(entries);
+      await _load();
+      if (!mounted) {
+        return;
+      }
+      if (result.added == 0) {
+        showLocketSnackBar(
+          context,
+          AppStrings.t('restoreNothingNew', widget.locale),
+        );
+      } else {
+        showLocketSnackBar(
+          context,
+          AppStrings.t('restoreDone', widget.locale).replaceFirst(
+            '{count}',
+            toLocalizedDigits(result.added.toString(), widget.locale),
+          ),
+        );
+      }
+    } on AuthenticatorBackupException {
+      if (mounted) {
+        showLocketSnackBar(
+          context,
+          AppStrings.t('restoreWrongPassword', widget.locale),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        showLocketSnackBar(
+          context,
+          AppStrings.t('restoreFailed', widget.locale),
+        );
+      }
+    }
   }
 
   Widget _countdownRing(AuthenticatorAccount account) {
@@ -582,6 +766,38 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                   ),
                   textAlign: TextAlign.center,
                 ),
+                const SizedBox(height: LocketSpacing.xl),
+                // R-091: encrypted backup and restore. The row sits
+                // below the privacy note so it is reachable with no
+                // accounts at all — restore is how a fresh device
+                // gets its accounts back.
+                Row(
+                  children: [
+                    Expanded(
+                      child: LocketSecondaryButton(
+                        label: AppStrings.t(
+                          'backupAuthenticator',
+                          widget.locale,
+                        ),
+                        icon: Icons.backup_outlined,
+                        expanded: true,
+                        onPressed: _backup,
+                      ),
+                    ),
+                    const SizedBox(width: LocketSpacing.md),
+                    Expanded(
+                      child: LocketSecondaryButton(
+                        label: AppStrings.t(
+                          'restoreAuthenticator',
+                          widget.locale,
+                        ),
+                        icon: Icons.restore_outlined,
+                        expanded: true,
+                        onPressed: _restore,
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -589,6 +805,111 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
       ),
     );
   }
+}
+
+/// The backup/restore password sheet (R-091): for a backup it asks
+/// for a new password twice and warns that the password is never
+/// stored and cannot be recovered; for a restore it asks for the
+/// password of the picked file. Returns the entered password, or
+/// null when the sheet was dismissed.
+Future<String?> showBackupPasswordSheet({
+  required BuildContext context,
+  required String locale,
+  required bool isRestore,
+  String? fileName,
+}) {
+  final passwordController = TextEditingController();
+  final repeatController = TextEditingController();
+  final formKey = GlobalKey<FormState>();
+
+  return showEditSheet<String>(
+    context: context,
+    builder: (sheetContext) {
+      return EditBottomSheet(
+        title: AppStrings.t(
+          isRestore ? 'restoreTitle' : 'backupTitle',
+          locale,
+        ),
+        formKey: formKey,
+        locale: locale,
+        onSave: () {
+          Navigator.of(sheetContext).pop(passwordController.text);
+        },
+        fields: [
+          if (!isRestore)
+            Text(
+              AppStrings.t('backupPasswordWarning', locale),
+              style: LocketTypography.bodyMedium.copyWith(
+                color: LocketTheme.colorsOf(context).onSurfaceVariant,
+              ),
+            ),
+          if (isRestore && fileName != null)
+            // The file name is an identifier: Latin characters,
+            // laid out left-to-right, in both locales.
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text(
+                fileName,
+                style: LocketTypography.bodyMedium.copyWith(
+                  color: LocketTheme.colorsOf(context).onSurfaceVariant,
+                ),
+              ),
+            ),
+          LocketTextField(
+            controller: passwordController,
+            label: AppStrings.t('backupPassword', locale),
+            obscureText: true,
+            enableSuggestions: false,
+            autocorrect: false,
+            textInputAction:
+                isRestore ? TextInputAction.done : TextInputAction.next,
+            validator: (value) {
+              final text = value ?? '';
+              if (text.isEmpty) {
+                return AppStrings.t('requiredField', locale);
+              }
+              if (!isRestore &&
+                  text.length <
+                      AuthenticatorBackupService.minPasswordLength) {
+                return AppStrings.t(
+                  'backupPasswordTooShort',
+                  locale,
+                ).replaceFirst(
+                  '{min}',
+                  toLocalizedDigits(
+                    AuthenticatorBackupService.minPasswordLength.toString(),
+                    locale,
+                  ),
+                );
+              }
+              return null;
+            },
+          ),
+          if (!isRestore)
+            LocketTextField(
+              controller: repeatController,
+              label: AppStrings.t('backupPasswordRepeat', locale),
+              obscureText: true,
+              enableSuggestions: false,
+              autocorrect: false,
+              validator: (value) {
+                final text = value ?? '';
+                if (text.isEmpty) {
+                  return AppStrings.t('requiredField', locale);
+                }
+                if (text != passwordController.text) {
+                  return AppStrings.t(
+                    'backupPasswordsDoNotMatch',
+                    locale,
+                  );
+                }
+                return null;
+              },
+            ),
+        ],
+      );
+    },
+  );
 }
 
 /// The add/edit account sheet: issuer, account name, secret,

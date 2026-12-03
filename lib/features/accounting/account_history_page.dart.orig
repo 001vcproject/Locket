@@ -1,0 +1,290 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/l10n/app_strings.dart';
+import '../../core/design_system/design_system.dart';import '../../core/utils/format.dart';
+import '../sms/bank_detector.dart';
+import 'bank_account_card.dart';
+import 'ledger_store.dart';
+
+/// History of one bank account, read only from its ledger documents
+/// (R-039). Newest first; each row shows the document kind, the signed
+/// amount, the stated bank balance when the document has one, and the
+/// date. Opening, transaction and adjustment documents are told apart
+/// by icon, label and tone — never by colour alone (R-052 section H).
+class AccountHistoryPage extends StatefulWidget {
+  const AccountHistoryPage({
+    super.key,
+    required this.account,
+    required this.locale,
+    this.ledgerStore,
+  });
+
+  final BankAccount account;
+  final String locale;
+
+  /// Injectable for tests; defaults to the real store.
+  final LedgerStore? ledgerStore;
+
+  @override
+  State<AccountHistoryPage> createState() => _AccountHistoryPageState();
+}
+
+class _AccountHistoryPageState extends State<AccountHistoryPage> {
+  List<LedgerDocument> _documents = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final store = widget.ledgerStore ?? LedgerStore();
+    try {
+      final docs = await store.documentsForAccount(widget.account.id);
+      if (mounted) {
+        setState(() {
+          _documents = docs;
+        });
+      }
+    } catch (_) {
+      // C-01: corrupt stored data throws; an empty history would
+      // hide real transactions.
+      if (mounted) {
+        showLocketSnackBar(
+          context,
+          AppStrings.t('syncErrorLocalRead', widget.locale),
+        );
+      }
+    }
+  }
+
+  String _formatDate(int millis) {
+    return formatDateTimeMillis(millis, widget.locale);
+  }
+
+  String _kindLabel(String kind) {
+    return AppStrings.t(kind, widget.locale);
+  }
+
+  IconData _kindIcon(String kind) {
+    switch (kind) {
+      case 'opening':
+        return Icons.flag_outlined;
+      case 'adjustment':
+        return Icons.tune;
+      case 'transaction':
+      default:
+        return Icons.receipt_long_outlined;
+    }
+  }
+
+  /// Signed amount: an explicit sign character plus the full Toman
+  /// formatting, so direction never depends on colour alone.
+  Widget _amountText(int amount, LocketColorScheme colors) {
+    // Semantic colours (D-052): a loss is the muted error colour, a
+    // gain the muted success colour — never a module colour.
+    final color = amount < 0 ? colors.error.color : colors.success.color;
+    final sign = amount < 0 ? '−' : '+';
+    final digits = formatToman(amount.abs(), widget.locale);
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Text(
+        '$sign$digits',
+        style: LocketTypography.signedAmount.copyWith(color: color),
+        maxLines: 1,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = widget.locale;
+    final scheme = LocketTheme.colorsOf(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(AppStrings.t('history', locale)),
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: LocketLayout.maxContentWidth,
+          ),
+          child: _documents.isEmpty
+              ? Center(
+                  child: SingleChildScrollView(
+                    child: LocketEmptyState(
+                      icon: Icons.receipt_long,
+                      tone: LocketEmptyStateTone.neutral,
+                      title: AppStrings.t('noHistory', locale),
+                    ),
+                  ),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.all(LocketSpacing.pagePadding),
+                  itemCount: _documents.length + 1,
+                  itemBuilder: (context, index) {
+                    if (index == 0) {
+                      // Account identity header: which account this
+                      // history belongs to, and its current balance.
+                      // A flat Design System card with a neutral icon
+                      // tile, like every other card in the app.
+                      return Padding(
+                        padding: const EdgeInsets.only(
+                          bottom: LocketSpacing.cardGap,
+                        ),
+                        child: LocketCard(
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: scheme.surfaceContainerHigh,
+                                  shape: BoxShape.circle,
+                                ),
+                                alignment: Alignment.center,
+                                child: Icon(
+                                  Icons.account_balance,
+                                  color: scheme.onSurfaceVariant,
+                                  size: 22,
+                                ),
+                              ),
+                              const SizedBox(width: LocketSpacing.md),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      widget.account.bankName.isEmpty
+                                          ? '··· ${AppStrings.t('notRegistered', locale)}'
+                                          : bankDisplayName(
+                                              widget.account.bankName,
+                                              locale,
+                                            ),
+                                      style: LocketTypography.cardTitle,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      widget.account.cardNumber.isEmpty
+                                          ? '··· ${AppStrings.t('notRegistered', locale)}'
+                                          : maskNumber(
+                                              widget.account.cardNumber,
+                                              locale,
+                                            ),
+                                      style: LocketTypography.caption
+                                          .copyWith(
+                                        color:
+                                            scheme.onSurfaceVariant,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              // Flexible + FittedBox: a large balance
+                              // scales down instead of squeezing the
+                              // account identity out of the row.
+                              Flexible(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      AppStrings.t(
+                                          'currentBalance', locale),
+                                      style:
+                                          LocketTypography.caption.copyWith(
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: AlignmentDirectional
+                                          .centerEnd,
+                                      child: Text(
+                                        formatToman(
+                                          widget.account.balanceToman,
+                                          locale,
+                                        ),
+                                        style:
+                                            LocketTypography.balanceCompact,
+                                        maxLines: 1,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
+                    final doc = _documents[index - 1];
+                    // One document row: the Design System list row with
+                    // a neutral icon tile. Opening, transaction and
+                    // adjustment documents are told apart by icon,
+                    // label and the signed amount — never by a coloured
+                    // avatar, so the kind never depends on colour.
+                    final subtitle = _formatDate(doc.createdAtMillis);
+                    // R-088: the stated balance and the reason share
+                    // the detail lines (two lines at most): the
+                    // reason is stored exactly as typed, so it is
+                    // shown verbatim, never reformatted.
+                    final detailLines = <String>[];
+                    if (doc.statedBalanceToman != null) {
+                      detailLines.add(
+                        '${AppStrings.t('statedBalance', locale)}: '
+                        '${formatToman(doc.statedBalanceToman!, locale)}',
+                      );
+                    }
+                    if (doc.reason.isNotEmpty) {
+                      detailLines.add(
+                        '${AppStrings.t('reason', locale)}: ${doc.reason}',
+                      );
+                    }
+                    final subtitleDetail = detailLines.isEmpty
+                        ? null
+                        : detailLines.join('\n');
+                    return Padding(
+                      padding: const EdgeInsets.only(
+                        bottom: LocketSpacing.cardGap,
+                      ),
+                      child: LocketCard(
+                        padding: EdgeInsets.zero,
+                        child: LocketListRow(
+                          icon: _kindIcon(doc.kind),
+                          title: _kindLabel(doc.kind),
+                          subtitle: subtitle,
+                          subtitleDetail: subtitleDetail,
+                          // U-M3: a 180 px amount slot left 12-40 px
+                          // for the title at 320 px wide, so the kind
+                          // label ellipsized to one or two characters.
+                          trailing: ConstrainedBox(
+                            constraints:
+                                const BoxConstraints(maxWidth: 110),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment:
+                                  AlignmentDirectional.centerEnd,
+                              child: _amountText(
+                                doc.amountToman,
+                                LocketTheme.colorsOf(context),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ),
+    );
+  }
+}

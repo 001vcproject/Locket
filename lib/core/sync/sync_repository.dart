@@ -104,6 +104,12 @@ abstract final class SyncEntities {
 /// - Cached account balances and SMS processing marks: balances are
 ///   recomputed from the ledger documents on every apply, and
 ///   processed-SMS bookkeeping is a device-local dedup cache.
+/// - The pending transaction-reason list (R-088, D-086): the
+///   'pending_transaction_reasons' key is never read by
+///   [collectLocal] and has no sync entity, so which SMS
+///   transactions still await a reason stays on this device only.
+///   The reason itself IS synced — it rides on the document row,
+///   like every other document field.
 class SyncRepository {
   SyncRepository({required this.backend, this._vault});
 

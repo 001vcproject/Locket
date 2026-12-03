@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../../core/design_system/design_system.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/security/pin_setup_screen.dart';
 import '../../core/sync/sync_controller.dart';
-import '../../core/design_system/design_system.dart';
+import '../../core/utils/share_file.dart';
 import '../sync/sync_page.dart';
+import 'data_export.dart';
 
 /// Settings area (R-056): everything that used to sit in the top app
 /// bar — language, lock settings, synchronization — now lives here,
@@ -22,6 +24,8 @@ class SettingsPage extends StatefulWidget {
     required this.themeMode,
     required this.onThemeModeChanged,
     this.syncController,
+    this.exporter,
+    this.shareFileFn,
   });
 
   final String locale;
@@ -35,6 +39,15 @@ class SettingsPage extends StatefulWidget {
   /// and unconfigured builds, where the sync page explains itself.
   final SyncController? syncController;
 
+  /// Builds the export file. Defaults to the real [DataExporter];
+  /// tests inject a fake to control the bytes (or the failure).
+  final DataExporter? exporter;
+
+  /// Hands the built file to the platform share sheet. Defaults to
+  /// [shareFile]; tests inject a recording fake so the real sheet is
+  /// never opened.
+  final ShareFileFunction? shareFileFn;
+
   @override
   State<SettingsPage> createState() => _SettingsPageState();
 }
@@ -42,6 +55,11 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   late String _locale;
   late ThemeMode _themeMode;
+
+  /// True while the export file is being built and shared. The
+  /// export button is replaced by a progress row, so a second tap
+  /// cannot start a second export while one is running.
+  bool _exporting = false;
 
   /// The installed version, e.g. "0.9.0 (1)" (U-N9): when the owner
   /// reports a bug from his phone, the first question ("which
@@ -113,6 +131,73 @@ class _SettingsPageState extends State<SettingsPage> {
             SyncPage(controller: widget.syncController, locale: _locale),
       ),
     );
+  }
+
+  /// Data export (R-090). The warning is shown in a confirmation
+  /// dialog BEFORE anything is built or shared, so the owner knows
+  /// exactly what the file contains before it exists. The file is
+  /// built only after the explicit confirm tap, and handed to the
+  /// platform share sheet — nothing is uploaded or saved anywhere by
+  /// the app itself.
+  Future<void> _exportData() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: Icon(
+          Icons.file_download_outlined,
+          size: 28,
+          color: LocketTheme.colorsOf(context).onSurfaceVariant,
+        ),
+        title: Text(AppStrings.t('exportConfirmTitle', _locale)),
+        content: Text(AppStrings.t('exportWarning', _locale)),
+        actions: [
+          LocketTextButton(
+            label: AppStrings.t('cancel', _locale),
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+          LocketPrimaryButton(
+            label: AppStrings.t('exportConfirmAction', _locale),
+            onPressed: () => Navigator.of(context).pop(true),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+    setState(() {
+      _exporting = true;
+    });
+    try {
+      final bytes = await (widget.exporter ?? DataExporter()).build();
+      final shared = await (widget.shareFileFn ?? shareFile)(
+        fileName: DataExport.fileNameFor(DateTime.now()),
+        bytes: bytes,
+      );
+      if (!mounted) {
+        return;
+      }
+      showLocketSnackBar(
+        context,
+        AppStrings.t(shared ? 'exportShared' : 'exportFailed', _locale),
+      );
+    } catch (_) {
+      // A store read failed (corrupt data): no partial file is ever
+      // shared, and the owner is told the export did not happen.
+      if (!mounted) {
+        return;
+      }
+      showLocketSnackBar(
+        context,
+        AppStrings.t('exportLoadFailed', _locale),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _exporting = false;
+        });
+      }
+    }
   }
 
   @override
@@ -230,6 +315,88 @@ class _SettingsPageState extends State<SettingsPage> {
                                 .onSurfaceVariant,
                           ),
                           onTap: _openSyncPage,
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Data export (R-090): one explicit tap builds a
+                  // JSON copy of the owner's data and hands it to the
+                  // platform share sheet. The warning is repeated
+                  // here, on the page, and again in the confirmation
+                  // dialog before the file is created.
+                  const SizedBox(height: LocketSpacing.xl),
+                  LocketCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        LocketListRow(
+                          icon: Icons.file_download_outlined,
+                          title: AppStrings.t('exportData', _locale),
+                          subtitle:
+                              AppStrings.t('exportSubtitle', _locale),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            LocketSpacing.lg,
+                            0,
+                            LocketSpacing.lg,
+                            LocketSpacing.lg,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                AppStrings.t('exportWarning', _locale),
+                                style: LocketTypography.bodySmall.copyWith(
+                                  color: LocketTheme.colorsOf(
+                                    context,
+                                  ).onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: LocketSpacing.md),
+                              if (_exporting)
+                                Row(
+                                  children: [
+                                    SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: LocketTheme.colorsOf(
+                                          context,
+                                        ).primary,
+                                      ),
+                                    ),
+                                    const SizedBox(
+                                      width: LocketSpacing.md,
+                                    ),
+                                    Text(
+                                      AppStrings.t(
+                                        'exportPreparing',
+                                        _locale,
+                                      ),
+                                      style: LocketTypography.bodyMedium
+                                          .copyWith(
+                                        color: LocketTheme.colorsOf(
+                                          context,
+                                        ).onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              else
+                                LocketPrimaryButton(
+                                  label: AppStrings.t(
+                                    'exportData',
+                                    _locale,
+                                  ),
+                                  icon: Icons.ios_share_outlined,
+                                  expanded: true,
+                                  onPressed: _exportData,
+                                ),
+                            ],
+                          ),
                         ),
                       ],
                     ),

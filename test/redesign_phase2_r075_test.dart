@@ -188,7 +188,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(LocketListRow), findsNWidgets(4));
+      // Four settings rows plus the R-090 Export data row.
+      expect(find.byType(LocketListRow), findsNWidgets(5));
+      // The export title and its action button share the label.
+      expect(find.text('Export data'), findsNWidgets(2));
       expect(find.byType(ListTile), findsNothing);
       // U-S21: the current language by name, not the other one's code.
       final language = tester.widget<Text>(find.text('English'));

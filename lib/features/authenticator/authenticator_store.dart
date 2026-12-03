@@ -1,5 +1,6 @@
 import '../../core/storage/local_store.dart';
 import '../daftarche/secret_vault.dart';
+import 'authenticator_backup.dart';
 import 'authenticator_models.dart';
 import 'totp.dart';
 
@@ -168,6 +169,69 @@ class AuthenticatorStore {
         (await loadAccounts()).where((a) => a.id != id).toList();
     await _saveAccounts(accounts);
     await _vault.delete(accountSecretKey(id));
+  }
+
+  /// Loads every account together with its secret, for the encrypted
+  /// backup (R-091). An account whose secret cannot be read is left
+  /// out: a backup entry without a secret could never generate codes
+  /// after restore, so it is not backed up at all.
+  Future<List<AuthenticatorBackupAccount>> exportAccounts() async {
+    final accounts = await loadAccounts();
+    final out = <AuthenticatorBackupAccount>[];
+    for (final account in accounts) {
+      final secret = await readSecret(account.id);
+      if (secret != null && secret.isNotEmpty) {
+        out.add(AuthenticatorBackupAccount(account: account, secret: secret));
+      }
+    }
+    return out;
+  }
+
+  /// Imports backup entries, merging by account id (R-091, D-089):
+  /// entries whose id already exists on this device are skipped,
+  /// new ones are added with their backup id kept, so importing the
+  /// same backup twice is a no-op. Returns how many were added and
+  /// how many were skipped.
+  ///
+  /// All-or-nothing on validation: every new secret is validated
+  /// before anything is written, so one bad entry imports nothing.
+  /// When the structure save then fails, the just-written secrets
+  /// are deleted again, exactly like [addAccount].
+  Future<({int added, int skipped})> importAccounts(
+    List<AuthenticatorBackupAccount> entries,
+  ) async {
+    final accounts = await loadAccounts();
+    final existingIds = accounts.map((a) => a.id).toSet();
+    final fresh =
+        entries.where((e) => !existingIds.contains(e.account.id)).toList();
+    final skipped = entries.length - fresh.length;
+    for (final entry in fresh) {
+      // Validates before any write, so a bad entry aborts the
+      // whole import instead of a partial one.
+      decodeBase32(entry.secret);
+    }
+    final writtenKeys = <String>[];
+    try {
+      for (final entry in fresh) {
+        await _writeSecret(entry.account.id, entry.secret);
+        writtenKeys.add(accountSecretKey(entry.account.id));
+      }
+      await _saveAccounts([
+        ...accounts,
+        ...fresh.map((e) => e.account),
+      ]);
+    } catch (_) {
+      for (final key in writtenKeys) {
+        try {
+          await _vault.delete(key);
+        } catch (_) {
+          // Best effort; the orphan is unreachable without an
+          // account.
+        }
+      }
+      rethrow;
+    }
+    return (added: fresh.length, skipped: skipped);
   }
 
   Future<void> _writeSecret(String id, String value) async {

@@ -19,6 +19,8 @@ class LedgerDocument {
     this.smsDateMillis,
     required this.description,
     required this.createdAtMillis,
+    this.reason = '',
+    this.source = 'sms',
   });
 
   final String id;
@@ -30,6 +32,44 @@ class LedgerDocument {
   final String description;
   final int createdAtMillis;
 
+  /// Optional free-text reason for the transaction (R-088), '' when
+  /// none was given. Stored exactly as typed, never localized.
+  final String reason;
+
+  /// Where the document came from (R-088): 'sms' for a transaction
+  /// detected from a bank SMS, 'manual' for a hand-entered one
+  /// (R-089). Only SMS transactions ever raise a reason banner.
+  final String source;
+
+  /// A copy with the given fields replaced. [reason] and [source]
+  /// are covered so the reason flow (R-088) and manual entry
+  /// (R-089) never need to rebuild a document by hand.
+  LedgerDocument copyWith({
+    String? id,
+    String? accountId,
+    String? kind,
+    int? amountToman,
+    int? statedBalanceToman,
+    int? smsDateMillis,
+    String? description,
+    int? createdAtMillis,
+    String? reason,
+    String? source,
+  }) {
+    return LedgerDocument(
+      id: id ?? this.id,
+      accountId: accountId ?? this.accountId,
+      kind: kind ?? this.kind,
+      amountToman: amountToman ?? this.amountToman,
+      statedBalanceToman: statedBalanceToman ?? this.statedBalanceToman,
+      smsDateMillis: smsDateMillis ?? this.smsDateMillis,
+      description: description ?? this.description,
+      createdAtMillis: createdAtMillis ?? this.createdAtMillis,
+      reason: reason ?? this.reason,
+      source: source ?? this.source,
+    );
+  }
+
   factory LedgerDocument.fromJson(Map<String, dynamic> json) {
     return LedgerDocument(
       id: json['id'] as String? ?? '',
@@ -40,6 +80,8 @@ class LedgerDocument {
       smsDateMillis: (json['smsDateMillis'] as num?)?.toInt(),
       description: json['description'] as String? ?? '',
       createdAtMillis: (json['createdAtMillis'] as num?)?.toInt() ?? 0,
+      reason: json['reason'] as String? ?? '',
+      source: json['source'] as String? ?? 'sms',
     );
   }
 
@@ -53,6 +95,11 @@ class LedgerDocument {
       'smsDateMillis': smsDateMillis,
       'description': description,
       'createdAtMillis': createdAtMillis,
+      // Reason and source serialize only when they differ from the
+      // defaults, so documents with default values serialize exactly
+      // as before and legacy documents read back as '' / 'sms'.
+      if (reason.isNotEmpty) 'reason': reason,
+      if (source != 'sms') 'source': source,
     };
   }
 }
@@ -63,9 +110,10 @@ class LedgerDocument {
 /// Balance rule (R-032, R-037): the balance of an account is the sum of
 /// its ledger documents. It is never written directly. The only writes
 /// are: an 'opening' document when an account is created, a
-/// 'transaction' document per bank SMS, and an 'adjustment' document
-/// when the stated bank balance differs from the ledger sum — the bank
-/// balance wins. The account's balanceToman field is only a cached copy
+/// 'transaction' document per bank SMS, a 'transaction' document per
+/// manual entry (R-089), and an 'adjustment' document when the stated
+/// bank balance differs from the ledger sum — the bank balance wins.
+/// The account's balanceToman field is only a cached copy
 /// of that sum, refreshed by these functions for display.
 class LedgerStore {
   LedgerStore({LedgerBackend? backend})
@@ -78,6 +126,19 @@ class LedgerStore {
   static const String processedSmsKey = 'processed_sms';
   static const String monitoredSendersKey = 'monitored_sms_senders';
   static const String ignoredSendersKey = 'ignored_sms_senders';
+
+  /// Device-local list of newly detected SMS transaction document
+  /// ids still waiting for a reason (R-088, D-086). A plain list of
+  /// doc ids, resolved against the ledger at display time; it is
+  /// never synced (SyncRepository.collectLocal never reads this
+  /// key). Manual entries never appear here.
+  static const String pendingReasonsKey = 'pending_transaction_reasons';
+
+  /// Most pending reasons kept. The list only grows by one entry per
+  /// new SMS transaction and shrinks on every handled banner, so
+  /// this bound is a safety net, never a normal path; the oldest
+  /// unhandled entries are dropped first.
+  static const int maxPendingReasons = 100;
 
   /// Short stable hash used to build deterministic identifiers for
   /// entities derived from an SMS. Deterministic ids make ledger writes
@@ -242,6 +303,77 @@ class LedgerStore {
 
   Future<void> saveIgnoredSenders(List<String> senders) async {
     await _backend.saveStringList(ignoredSendersKey, senders);
+  }
+
+  /// Sets the free-text reason of one ledger document (R-088).
+  /// The reason is stored exactly as typed (Persian or English,
+  /// trimmed, never localized) and capped at 200 characters.
+  /// Returns whether the save succeeded; false when no document
+  /// with [docId] exists or the save failed.
+  Future<bool> setDocumentReason(String docId, String reason) async {
+    final trimmed = reason.trim();
+    final capped = String.fromCharCodes(trimmed.runes.take(200));
+    final documents = await loadDocuments();
+    final index = documents.indexWhere((d) => d.id == docId);
+    if (index < 0) {
+      return false;
+    }
+    documents[index] = documents[index].copyWith(reason: capped);
+    return saveDocuments(documents);
+  }
+
+  /// Pending reason document ids, in enqueue order.
+  Future<List<String>> loadPendingReasons() async {
+    return _backend.loadStringList(pendingReasonsKey);
+  }
+
+  /// Enqueues a document id for the reason banner (R-088). An id
+  /// already pending is never added twice, so a retried SMS
+  /// application cannot raise the banner again.
+  Future<bool> enqueuePendingReason(String docId) async {
+    final pending = await loadPendingReasons();
+    if (pending.contains(docId)) {
+      return true;
+    }
+    pending.add(docId);
+    final trimmed = pending.length > maxPendingReasons
+        ? pending.sublist(pending.length - maxPendingReasons)
+        : pending;
+    return _backend.saveStringList(pendingReasonsKey, trimmed);
+  }
+
+  /// Removes a document id from the pending list: the transaction
+  /// has been handled (a reason was saved, or the owner chose no
+  /// reason), so its banner must never reappear.
+  Future<bool> removePendingReason(String docId) async {
+    final pending = await loadPendingReasons();
+    if (!pending.remove(docId)) {
+      return true;
+    }
+    return _backend.saveStringList(pendingReasonsKey, pending);
+  }
+
+  /// Pending SMS transactions, resolved against the ledger at
+  /// display time (R-088, D-086): only documents that still exist,
+  /// are 'transaction' documents and came from SMS, in pending
+  /// order. Ids that no longer resolve (a document deleted since)
+  /// are skipped, never shown; manual documents are never returned
+  /// even if their id somehow reached the pending list.
+  Future<List<LedgerDocument>> pendingReasonDocuments() async {
+    final pending = await loadPendingReasons();
+    if (pending.isEmpty) {
+      return [];
+    }
+    final documents = await loadDocuments();
+    final byId = {for (final doc in documents) doc.id: doc};
+    final resolved = <LedgerDocument>[];
+    for (final id in pending) {
+      final doc = byId[id];
+      if (doc != null && doc.kind == 'transaction' && doc.source == 'sms') {
+        resolved.add(doc);
+      }
+    }
+    return resolved;
   }
 
   Future<List<String>> _loadProcessedSms() async {
@@ -454,11 +586,20 @@ class LedgerStore {
     }
     final now = DateTime.now().millisecondsSinceEpoch;
     final documents = await loadDocuments();
+    // R-088: a transaction document is new only when no document
+    // with its deterministic id exists yet. A retried application
+    // overwrites the same document and must not enqueue it again,
+    // or the banner would reappear for an already-handled
+    // transaction.
+    final transactionId = transactionDocId(sender, smsDateMillis, body);
+    final isNewTransaction = parsedAmount != null &&
+        parsedAmount != 0 &&
+        !documents.any((d) => d.id == transactionId);
     if (parsedAmount != null && parsedAmount != 0) {
       _upsertDocById(
         documents,
         LedgerDocument(
-          id: transactionDocId(sender, smsDateMillis, body),
+          id: transactionId,
           accountId: account.id,
           kind: 'transaction',
           amountToman: parsedAmount,
@@ -493,6 +634,18 @@ class LedgerStore {
     if (!await saveDocuments(documents)) {
       return account;
     }
+    // R-088: enqueue the new SMS transaction for the reason banner.
+    // Best-effort on purpose: the documents are already persisted
+    // and the SMS must still be marked processed below, so a failed
+    // enqueue only loses this banner, never the transaction. The
+    // enqueue happens after the documents land, so the banner can
+    // always resolve the id against the ledger; and it happens here
+    // — inside applyBankSms — so every path that applies an SMS (the
+    // inbox re-scan and the live listener) enqueues exactly once,
+    // including SMS detected while the app was closed.
+    if (isNewTransaction) {
+      await enqueuePendingReason(transactionId);
+    }
     processed.add(hash);
     if (!await _backend.saveStringList(processedSmsKey, processed)) {
       // The documents are stored but the dedup mark failed: retrying
@@ -503,6 +656,72 @@ class LedgerStore {
     }
     return _refreshAccountCache(account, sum,
         newestAppliedSmsDate: smsDateMillis);
+  }
+
+  /// Records a transaction the owner entered by hand (R-089).
+  ///
+  /// [amountToman] is signed: positive is money in, negative is money
+  /// out. [reason] is the free-text reason (R-088), '' when none was
+  /// given. The entry is a plain 'transaction' document with source
+  /// 'manual', so it shows in history and in the monthly report like
+  /// any SMS transaction — and it moves the ledger sum, and therefore
+  /// the displayed balance, immediately (D-087). There is no
+  /// adjustment document: a manual entry carries no bank-stated
+  /// balance, so there is nothing to reconcile against. When a later
+  /// SMS states a different bank balance, the SMS path still wins via
+  /// its adjustment document; the manual entry stays visible in
+  /// history and in the report.
+  ///
+  /// The write runs through the same serialising queue as the SMS
+  /// path, so a manual entry racing a live SMS application cannot
+  /// lose the other one's transaction. A zero amount is rejected: a
+  /// zero document would be a history row that changes nothing.
+  Future<BankAccount> addManualTransaction({
+    required BankAccount account,
+    required int amountToman,
+    required String reason,
+  }) {
+    final task = _applyQueue.then(
+      (_) => _addManualTransactionLocked(
+        account: account,
+        amountToman: amountToman,
+        reason: reason,
+      ),
+    );
+    _applyQueue = task.then<void>((_) {}, onError: (_) {});
+    return task;
+  }
+
+  Future<BankAccount> _addManualTransactionLocked({
+    required BankAccount account,
+    required int amountToman,
+    required String reason,
+  }) async {
+    if (amountToman == 0) {
+      throw ArgumentError('amountToman must not be zero');
+    }
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final document = LedgerDocument(
+      id: 'doc-manual-${_stableHash('${account.id}|$now|$amountToman')}',
+      accountId: account.id,
+      kind: 'transaction',
+      amountToman: amountToman,
+      statedBalanceToman: null,
+      smsDateMillis: null,
+      description: 'Manual transaction',
+      createdAtMillis: now,
+      reason: reason,
+      source: 'manual',
+    );
+    final documents = await loadDocuments();
+    _upsertDocById(documents, document);
+    if (!await saveDocuments(documents)) {
+      throw StateError('manual transaction could not be persisted');
+    }
+    return _refreshAccountCache(
+      account,
+      balanceOf(documents, account.id),
+    );
   }
 
   /// Replaces the document with the same id, or appends when the id is

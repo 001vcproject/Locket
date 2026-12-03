@@ -165,6 +165,15 @@ String formatDateTimeMillis(int millis, String locale) {
   );
 }
 
+/// Formats a month as 'yyyy/MM' with locale digits, for example
+/// 2026/12 in English and ۲۰۲۶/۱۲ in Persian. The calendar stays
+/// Gregorian in both locales, like every other date in the app.
+String formatMonthYear(DateTime date, String locale) {
+  final text =
+      '${date.year}/${date.month.toString().padLeft(2, '0')}';
+  return isFaLocale(locale) ? toPersianDigits(text) : text;
+}
+
 /// Parses a number the user typed in a form field. Accepts Persian,
 /// Arabic-Indic and Latin digits, the locale thousand separators
 /// ('٬', ',', space), and '.' or '٫' as the decimal separator, with an

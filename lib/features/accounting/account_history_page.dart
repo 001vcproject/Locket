@@ -232,10 +232,25 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                     // label and the signed amount — never by a coloured
                     // avatar, so the kind never depends on colour.
                     final subtitle = _formatDate(doc.createdAtMillis);
-                    final subtitleDetail = doc.statedBalanceToman == null
+                    // R-088: the stated balance and the reason share
+                    // the detail lines (two lines at most): the
+                    // reason is stored exactly as typed, so it is
+                    // shown verbatim, never reformatted.
+                    final detailLines = <String>[];
+                    if (doc.statedBalanceToman != null) {
+                      detailLines.add(
+                        '${AppStrings.t('statedBalance', locale)}: '
+                        '${formatToman(doc.statedBalanceToman!, locale)}',
+                      );
+                    }
+                    if (doc.reason.isNotEmpty) {
+                      detailLines.add(
+                        '${AppStrings.t('reason', locale)}: ${doc.reason}',
+                      );
+                    }
+                    final subtitleDetail = detailLines.isEmpty
                         ? null
-                        : '${AppStrings.t('statedBalance', locale)}: '
-                            '${formatToman(doc.statedBalanceToman!, locale)}';
+                        : detailLines.join('\n');
                     return Padding(
                       padding: const EdgeInsets.only(
                         bottom: LocketSpacing.cardGap,
@@ -250,17 +265,39 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                           // U-M3: a 180 px amount slot left 12-40 px
                           // for the title at 320 px wide, so the kind
                           // label ellipsized to one or two characters.
+                          // R-089: a manual entry carries a small
+                          // "manual" marker under its amount, so it is
+                          // distinguishable from an SMS transaction at
+                          // a glance without touching the detail lines
+                          // the reason flow (R-088) owns.
                           trailing: ConstrainedBox(
                             constraints:
                                 const BoxConstraints(maxWidth: 110),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment:
-                                  AlignmentDirectional.centerEnd,
-                              child: _amountText(
-                                doc.amountToman,
-                                LocketTheme.colorsOf(context),
-                              ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment:
+                                      AlignmentDirectional.centerEnd,
+                                  child: _amountText(
+                                    doc.amountToman,
+                                    LocketTheme.colorsOf(context),
+                                  ),
+                                ),
+                                if (doc.source == 'manual') ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    AppStrings.t('manual', locale),
+                                    style: LocketTypography.caption.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
                         ),

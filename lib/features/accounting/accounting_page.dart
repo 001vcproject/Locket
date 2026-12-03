@@ -4,6 +4,7 @@ import '../../core/l10n/app_strings.dart';
 import '../../core/design_system/design_system.dart';import '../../core/widgets/page_header.dart';
 import 'bank_accounts_page.dart';
 import 'other_assets_page.dart';
+import 'spending_report_page.dart';
 
 /// Accounting page: a section header, a segmented sub-section switcher
 /// and the two sub-sections (Bank Accounts and Other Assets). The
@@ -70,6 +71,23 @@ class _AccountingPageState extends State<AccountingPage> {
                       setState(() {
                         _section = selection.first;
                       });
+                    },
+                  ),
+                  const SizedBox(height: LocketSpacing.md),
+                  // Monthly spending report (R-087): a pushed page,
+                  // not a third sub-section — the report reads the
+                  // ledger across all accounts.
+                  LocketSecondaryButton(
+                    label: AppStrings.t('monthlyReport', locale),
+                    icon: Icons.bar_chart_outlined,
+                    expanded: true,
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              SpendingReportPage(locale: locale),
+                        ),
+                      );
                     },
                   ),
                 ],

@@ -7,9 +7,12 @@ import '../../core/storage/local_store.dart';
 import '../../core/design_system/design_system.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/page_header.dart';
+import '../accounting/ledger_store.dart';
 import '../accounting/other_assets_page.dart';
+import '../accounting/spending_report_page.dart';
 import '../rates/daily_rates.dart';
 import 'daily_rates_card.dart';
+import 'pending_reason_banner.dart';
 
 /// Dashboard overview: a prominent scoped total-balance panel, summary
 /// cards, shortcut tiles, and a bar chart of asset totals per category.
@@ -26,6 +29,7 @@ class DashboardPage extends StatefulWidget {
     required this.onNavigate,
     this.ratesService,
     this.onOpenDetectedSenders,
+    this.ledgerStore,
   });
 
   final String locale;
@@ -34,6 +38,12 @@ class DashboardPage extends StatefulWidget {
   /// Opens the detected-senders scan directly. When null, "Check SMS"
   /// falls back to the Accounting tab (the old behaviour).
   final VoidCallback? onOpenDetectedSenders;
+
+  /// Injectable so tests use an in-memory ledger instead of the real
+  /// store; production passes nothing and the banner reads the real
+  /// ledger. Only the reason banner uses it — accounts and assets
+  /// still load through the JSON store below.
+  final LedgerStore? ledgerStore;
 
   /// Injectable so tests use a fake rates fetcher instead of the
   /// live TGJU endpoint; production passes nothing and the card
@@ -49,6 +59,13 @@ class _DashboardPageState extends State<DashboardPage> {
   List<OtherAsset> _assets = [];
   List<BankAccount> _accounts = [];
   bool _refreshing = false;
+
+  /// Newly detected SMS transactions still waiting for a reason
+  /// (R-088). Only the first is shown; handling it reveals the
+  /// next, so the Dashboard never stacks banners.
+  List<LedgerDocument> _pendingDocs = [];
+
+  LedgerStore get _ledger => widget.ledgerStore ?? LedgerStore();
 
   @override
   void initState() {
@@ -80,10 +97,12 @@ class _DashboardPageState extends State<DashboardPage> {
     try {
       final assets = await _store.loadList('other_assets');
       final accounts = await _store.loadList('bank_accounts');
+      final pending = await _ledger.pendingReasonDocuments();
       if (mounted) {
         setState(() {
           _assets = assets.map(OtherAsset.fromJson).toList();
           _accounts = accounts.map(BankAccount.fromJson).toList();
+          _pendingDocs = pending;
         });
       }
     } catch (_) {
@@ -94,6 +113,75 @@ class _DashboardPageState extends State<DashboardPage> {
         );
       }
     }
+  }
+
+  /// Reloads only the pending reason list after one transaction was
+  /// handled, so the next pending banner appears (or none, when the
+  /// list is empty) without reloading the whole page.
+  Future<void> _loadPending() async {
+    try {
+      final pending = await _ledger.pendingReasonDocuments();
+      if (mounted) {
+        setState(() {
+          _pendingDocs = pending;
+        });
+      }
+    } catch (_) {
+      // The banner list failed to load; the rest of the Dashboard
+      // already shows, so there is nothing to report — the next
+      // page load retries.
+    }
+  }
+
+  String _accountNameFor(String accountId) {
+    for (final account in _accounts) {
+      if (account.id == accountId) {
+        return account.bankName;
+      }
+    }
+    return '';
+  }
+
+  /// "Add reason" on the banner: opens the reason sheet for the
+  /// transaction, saves the typed reason, then removes the document
+  /// from the pending list so its banner never reappears.
+  /// Dismissing the sheet (null) leaves everything untouched.
+  Future<void> _handleAddReason(LedgerDocument doc) async {
+    final reason = await showTransactionReasonSheet(
+      context: context,
+      locale: widget.locale,
+      initialReason: doc.reason,
+    );
+    if (reason == null || !mounted) {
+      return;
+    }
+    final saved = await _ledger.setDocumentReason(doc.id, reason);
+    if (!mounted) {
+      return;
+    }
+    if (!saved) {
+      showLocketSnackBar(
+        context,
+        AppStrings.t('saveFailed', widget.locale),
+      );
+      return;
+    }
+    await _ledger.removePendingReason(doc.id);
+    await _loadPending();
+    if (mounted) {
+      showLocketSnackBar(
+        context,
+        AppStrings.t('reasonSaved', widget.locale),
+      );
+    }
+  }
+
+  /// "No reason" on the banner: records the transaction with no
+  /// reason (the reason stays empty) and removes it from the
+  /// pending list, so its banner never reappears.
+  Future<void> _handleNoReason(LedgerDocument doc) async {
+    await _ledger.removePendingReason(doc.id);
+    await _loadPending();
   }
 
   /// Bank balances plus cash, in Toman. This is the only combined
@@ -247,6 +335,20 @@ class _DashboardPageState extends State<DashboardPage> {
                 title: AppStrings.t('dashboard', locale),
                 subtitle: AppStrings.t('dashboardSubtitle', locale),
               ),
+              // R-088: the reason banner for the oldest newly
+              // detected SMS transaction still waiting for a
+              // reason, at the top of the Dashboard. Handling it
+              // (add a reason, or no reason) reveals the next one.
+              if (_pendingDocs.isNotEmpty) ...[
+                const SizedBox(height: LocketSpacing.xl),
+                TransactionReasonBanner(
+                  document: _pendingDocs.first,
+                  accountName: _accountNameFor(_pendingDocs.first.accountId),
+                  locale: locale,
+                  onAddReason: () => _handleAddReason(_pendingDocs.first),
+                  onNoReason: () => _handleNoReason(_pendingDocs.first),
+                ),
+              ],
               const SizedBox(height: LocketSpacing.xl),
               // Scoped total-balance hero (D-052): light-weight display
               // balance and the counts as quiet chips. There is no
@@ -460,6 +562,15 @@ class _DashboardPageState extends State<DashboardPage> {
                         delay: const Duration(milliseconds: 180),
                       ),
                     ),
+                    const SizedBox(width: LocketSpacing.cardGap),
+                    Expanded(
+                      child: _shortcutTile(
+                        AppStrings.t('monthlyReport', locale),
+                        Icons.bar_chart_outlined,
+                        () => _openMonthlyReport(context, locale),
+                        delay: const Duration(milliseconds: 180),
+                      ),
+                    ),
                   ],
                 )
               else ...[
@@ -474,6 +585,13 @@ class _DashboardPageState extends State<DashboardPage> {
                   AppStrings.t('daftarche', locale),
                   Icons.menu_book,
                   () => widget.onNavigate(2),
+                        delay: const Duration(milliseconds: 180),
+                ),
+                const SizedBox(height: LocketSpacing.cardGap),
+                _shortcutTile(
+                  AppStrings.t('monthlyReport', locale),
+                  Icons.bar_chart_outlined,
+                  () => _openMonthlyReport(context, locale),
                         delay: const Duration(milliseconds: 180),
                 ),
               ],
@@ -522,6 +640,17 @@ class _DashboardPageState extends State<DashboardPage> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// Opens the monthly spending report (R-087). The report is a
+  /// pushed page, not a tab: the Dashboard shortcuts navigate, and
+  /// this one navigates to a report rather than to a destination.
+  void _openMonthlyReport(BuildContext context, String locale) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SpendingReportPage(locale: locale),
       ),
     );
   }
