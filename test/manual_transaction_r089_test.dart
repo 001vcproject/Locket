@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'memory_backend.dart';
 import 'notebook_fakes.dart';
+import 'vault_mock.dart';
 
 BankAccount _account({
   String id = 'acc-1',
@@ -453,6 +454,17 @@ void main() {
   });
 
   group('BankAccountsPage entry point (R-089)', () {
+    setUp(() {
+      // A persisting vault fake (see vault_mock.dart): this group
+      // saves through the real JsonStore, and on Windows that save
+      // needs a vault — without one the bounded wait leaves the save
+      // unfinished when pumpAndSettle stops (D-072), so the card
+      // balance never updates and the test fails on the Windows
+      // runner only.
+      fakeVault.clear();
+      installPersistingVaultMock();
+    });
+
     testWidgets('Add transaction opens the sheet; saving updates the '
         'card balance with no new banner', (tester) async {
       SharedPreferences.setMockInitialValues({

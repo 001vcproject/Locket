@@ -26,6 +26,14 @@ This file records the important technical and design decisions, with the reasons
 
 ## Decisions
 
+### D-090: The R-089 entry-point test installs the persisting fake vault (Windows CI fix)
+- Date: 2026-12-04
+- Status: Active
+- Decision: `test/manual_transaction_r089_test.dart` installs the persisting fake vault (`installPersistingVaultMock()` from `test/vault_mock.dart`, with `fakeVault.clear()` in `setUp`) in the "BankAccountsPage entry point (R-089)" group — the only new test that saves through the real `JsonStore` inside a widget test. On Windows `JsonStore` encrypts, so the sheet's save needs the platform vault; without a mock the vault call never resolves in the test host and the save stalls on the 2-second bounded wait, while `pumpAndSettle` stops as soon as no frame is scheduled — so the save was still pending when the test asserted the updated balance, and the test failed on the Windows runner only (CI run 47207518883: 1027 passed, 1 failed — `test/manual_transaction_r089_test.dart:495`, expected a widget with text `1,150,000`, found none). With the mock the vault answers at once, the sheet's store and the page's store share one key, and the save completes inside `pumpAndSettle` deterministically. No production code changed; no Windows skip. Verified locally by forcing encryption on in a scratch copy: without the mock the entry-point test fails with the same assertion, with the mock all 13 tests in the file pass.
+- Reason: This is the established D-072 fix — the same failure mode already failed the Windows CI job twice in R-077 Round 2, and five test files already install the persisting fake vault for exactly this reason. The test was right and the code was right; only the test environment lacked the vault the Windows path needs.
+- Alternatives considered: Skipping the test on Windows (rejected: it would hide a real save path from CI on one platform); making the sheet show a spinner while saving so pumpAndSettle keeps pumping (rejected: UI churn to work around a test-environment gap, and the spinner would still not guarantee the 2-second wait is drained); shortening the vault wait (rejected: the bound protects real saves from a hung vault and is not the problem — the missing mock is).
+- Related requirements: R-089, R-077, D-072
+
 ### D-089: Encrypted Authenticator backup (R-091)
 - Date: 2026-12-04
 - Status: Active
