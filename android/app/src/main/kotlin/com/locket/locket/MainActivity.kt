@@ -3,6 +3,8 @@ package com.locket.locket
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
+import android.os.Bundle
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -30,6 +32,17 @@ class MainActivity : FlutterFragmentActivity() {
 
     private var promptActive = false
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // S-M2: block screenshots and screen recording (including the
+        // recents-app thumbnail) while the app shows bank details,
+        // CVV2, live TOTP codes and revealed Notebook secrets.
+        window.setFlags(
+            WindowManager.LayoutParams.FLAG_SECURE,
+            WindowManager.LayoutParams.FLAG_SECURE,
+        )
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(
@@ -47,7 +60,7 @@ class MainActivity : FlutterFragmentActivity() {
     private fun canAuthenticateBiometric(): Int {
         return try {
             BiometricManager.from(this)
-                .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+                .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
         } catch (_: Exception) {
             // Any unexpected platform failure keeps the capability
             // closed: the PIN keypad stays available regardless.
@@ -103,7 +116,7 @@ class MainActivity : FlutterFragmentActivity() {
         val builder = BiometricPrompt.PromptInfo.Builder()
             .setTitle(title)
             .setNegativeButtonText(negative)
-            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
         if (subtitle.isNotEmpty()) {
             builder.setSubtitle(subtitle)
         }

@@ -5,7 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/app_shell.dart';
 import 'package:locket/core/security/biometric_service.dart';
-import 'package:locket/core/security/pin_lock.dart';
+import 'package:locket/core/security/pin_setup_screen.dart';
+import 'package:locket/core/security/lock_screen.dart';
 import 'package:locket/core/design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -100,15 +101,17 @@ void main() {
       );
     });
 
-    test('desktop windows re-lock only on hidden (minimized)', () {
+    test('desktop windows re-lock on hidden and on focus loss (S-S12)', () {
       expect(
         shouldRelockOnLifecycle(AppLifecycleState.hidden, false),
         isTrue,
       );
-      // A mere focus loss must not lock the desktop app.
+      // S-S12: focus loss (Alt-tab / screen share) locks the desktop
+      // app too — an unlocked window in front of another window shows
+      // bank details and secrets to anyone who can see the screen.
       expect(
         shouldRelockOnLifecycle(AppLifecycleState.inactive, false),
-        isFalse,
+        isTrue,
       );
       expect(
         shouldRelockOnLifecycle(AppLifecycleState.paused, false),
@@ -526,7 +529,7 @@ void main() {
       expect(find.text('Enter PIN'), findsOneWidget);
     });
 
-    testWidgets('focus loss without hiding does not re-lock on desktop',
+    testWidgets('focus loss without hiding re-locks on desktop (S-S12)',
         (tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       fakeVault['locket_pin_hash'] = pinHash('123456');
@@ -548,16 +551,17 @@ void main() {
       }
       await tester.pumpAndSettle();
       // The test host reports a non-Android platform, so the desktop
-      // policy applies: inactive (focus loss) must not lock.
+      // policy applies: inactive (focus loss) locks (S-S12).
       tester.binding
           .handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       await tester.pumpAndSettle();
-      expect(find.text('Enter PIN'), findsNothing);
-      // Restoring the lifecycle afterwards keeps the shell usable.
+      expect(find.text('Enter PIN'), findsOneWidget);
+      // Restoring the lifecycle afterwards keeps the lock in place
+      // until the PIN is entered again.
       tester.binding
           .handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
-      expect(find.text('Enter PIN'), findsNothing);
+      expect(find.text('Enter PIN'), findsOneWidget);
     });
   });
 }

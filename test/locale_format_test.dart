@@ -36,7 +36,7 @@ void main() {
       expect(formatToman(-5000, 'fa'), '-۵٬۰۰۰ تومان');
       // The default stays Persian, preserving the previous behaviour
       // of the old Persian-only callers.
-      expect(formatToman(1000), '۱٬۰۰۰ تومان');
+      expect(formatToman(1000, 'fa'), '۱٬۰۰۰ تومان');
     });
 
     test('formatNumber groups with the locale separator and digits', () {
@@ -381,18 +381,14 @@ void main() {
       expect(find.text('Dashboard'), findsWidgets);
       expect(find.text('داشبورد'), findsNothing);
 
-      // The language row in More -> Settings toggles en <-> fa.
-      // After switching, come back to the shell: the route underneath
-      // is offstage while Settings is on top, and the Dashboard page
-      // is offstage in the stack while More is selected, so the
-      // direction check runs after selecting the Dashboard again.
+      // The language row in More (which IS Settings, U-S12) toggles
+      // en <-> fa (U-S21: the current language by name). The
+      // Dashboard page is offstage in the stack while More is
+      // selected, so the direction check runs after selecting the
+      // Dashboard again.
       await tester.tap(find.text('More'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Settings'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('FA'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byType(BackButton));
+      await tester.tap(find.text('English'));
       await tester.pumpAndSettle();
       // The harness runs at the default 800x600 size, so the shell
       // shows the rail, not the bottom bar: tap the destination label
@@ -407,13 +403,10 @@ void main() {
         TextDirection.rtl,
       );
 
+      // U-S12/U-S21: More is Settings; the language row shows 'فارسی'.
       await tester.tap(find.text('بیشتر'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('تنظیمات'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('EN'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byType(BackButton));
+      await tester.tap(find.text('فارسی'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Dashboard'));
       await tester.pumpAndSettle();

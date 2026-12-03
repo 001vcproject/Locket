@@ -32,6 +32,9 @@ void main() {
     test('stores dark and light as plain strings', () {
       expect(themeModeToSaved(ThemeMode.dark), 'dark');
       expect(themeModeToSaved(ThemeMode.light), 'light');
+      // U-S3: 'system' round-trips instead of collapsing to 'light'.
+      expect(themeModeToSaved(ThemeMode.system), 'system');
+      expect(themeModeFromSaved('system'), ThemeMode.system);
     });
   });
 
@@ -55,7 +58,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('switch in Settings flips between dark and light',
+  testWidgets('theme choice in Settings flips between dark and light (U-S2/U-S3)',
       (WidgetTester tester) async {
     var reported = ThemeMode.system;
     await pumpSettings(
@@ -64,15 +67,25 @@ void main() {
       onChanged: (mode) => reported = mode,
     );
 
+    // U-S2/U-S3: the Switch is a three-way segmented choice now
+    // (System / Light / Dark), so "follow system" is reachable and
+    // the row tap can no longer toggle twice.
+    expect(find.text('Follow system theme'), findsOneWidget);
+    expect(find.text('Light theme'), findsOneWidget);
     expect(find.text('Dark theme'), findsOneWidget);
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+    expect(find.byType(Switch), findsNothing);
+    var selected =
+        tester.widget<SegmentedButton<ThemeMode>>(
+          find.byType(SegmentedButton<ThemeMode>),
+        ).selected;
+    expect(selected, {ThemeMode.light});
 
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.text('Dark theme'));
     await tester.pumpAndSettle();
     expect(reported, ThemeMode.dark);
   });
 
-  testWidgets('switch is on for dark and reports light when tapped',
+  testWidgets('theme choice reports light when tapped from dark',
       (WidgetTester tester) async {
     var reported = ThemeMode.system;
     await pumpSettings(
@@ -81,11 +94,29 @@ void main() {
       onChanged: (mode) => reported = mode,
     );
 
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+    final selected =
+        tester.widget<SegmentedButton<ThemeMode>>(
+          find.byType(SegmentedButton<ThemeMode>),
+        ).selected;
+    expect(selected, {ThemeMode.dark});
 
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.text('Light theme'));
     await tester.pumpAndSettle();
     expect(reported, ThemeMode.light);
+  });
+
+  testWidgets('theme choice offers following the system theme',
+      (WidgetTester tester) async {
+    var reported = ThemeMode.system;
+    await pumpSettings(
+      tester,
+      themeMode: ThemeMode.dark,
+      onChanged: (mode) => reported = mode,
+    );
+
+    await tester.tap(find.text('Follow system theme'));
+    await tester.pumpAndSettle();
+    expect(reported, ThemeMode.system);
   });
 
   Future<void> pumpApp(WidgetTester tester) async {
@@ -98,9 +129,8 @@ void main() {
   }
 
   Future<void> openSettings(WidgetTester tester) async {
+    // U-S12: More IS the settings page now; there is no second tap.
     await tester.tap(find.text('More'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
   }
 
@@ -113,7 +143,7 @@ void main() {
     final appBefore = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(appBefore.themeMode, ThemeMode.system);
 
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.text('Dark theme'));
     await tester.pumpAndSettle();
 
     final appAfter = tester.widget<MaterialApp>(find.byType(MaterialApp));

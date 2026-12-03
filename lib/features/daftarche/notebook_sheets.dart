@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
-import '../../core/design_system/design_system.dart';import '../../core/widgets/edit_sheet.dart';
+import '../../core/design_system/design_system.dart';
+import '../../core/widgets/edit_sheet.dart';
 import 'notebook_models.dart';
 import 'notebook_store.dart';
 
@@ -60,8 +61,9 @@ class _CredentialEditSheet extends StatefulWidget {
 
 class _CredentialEditSheetState extends State<_CredentialEditSheet> {
   final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _titleController =
-      TextEditingController(text: widget.existing?.title ?? '');
+  late final TextEditingController _titleController = TextEditingController(
+    text: widget.existing?.title ?? '',
+  );
   final TextEditingController _valueController = TextEditingController();
   bool _obscureValue = true;
 
@@ -73,67 +75,106 @@ class _CredentialEditSheetState extends State<_CredentialEditSheet> {
   }
 
   Future<void> _pickPreset() async {
-    final selected = await showDialog<String>(
+    // C-N04: the picker used to be a hand-rolled AlertDialog with raw
+    // ListTiles and the raw colour scheme. It is a bottom sheet now,
+    // with the same drag handle, title row and list rows as every
+    // other sheet, and Design System colours throughout.
+    final selected = await showModalBottomSheet<String>(
       context: context,
-      builder: (dialogContext) {
-        final scheme = Theme.of(dialogContext).colorScheme;
-        return AlertDialog(
-          icon: const Icon(Icons.bookmarks_outlined, size: 26),
-          title: Text(AppStrings.t('presetsTitle', widget.locale)),
-          content: SizedBox(
-            width: 320,
-            child: widget.presets.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.all(LocketSpacing.lg),
+      isScrollControlled: true,
+      useSafeArea: true,
+      constraints: const BoxConstraints(maxWidth: LocketLayout.maxFormWidth),
+      builder: (sheetContext) {
+        final scheme = LocketTheme.colorsOf(sheetContext);
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(
+            LocketSpacing.xxl,
+            LocketSpacing.md,
+            LocketSpacing.xxl,
+            LocketSpacing.xxl,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 32,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: scheme.outlineVariant,
+                    borderRadius: BorderRadius.circular(LocketRadii.full),
+                  ),
+                ),
+              ),
+              const SizedBox(height: LocketSpacing.md),
+              Row(
+                children: [
+                  Expanded(
                     child: Text(
-                      AppStrings.t('noResults', widget.locale),
-                      style: LocketTypography.bodyMedium.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                      textAlign: TextAlign.center,
+                      AppStrings.t('presetsTitle', widget.locale),
+                      style: LocketTypography.titleMedium,
                     ),
-                  )
-                : ListView.builder(
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    tooltip: AppStrings.t('close', widget.locale),
+                    onPressed: () => Navigator.of(sheetContext).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: LocketSpacing.md),
+              if (widget.presets.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(LocketSpacing.lg),
+                  child: Text(
+                    AppStrings.t('noResults', widget.locale),
+                    style: LocketTypography.bodyMedium.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                )
+              else
+                Flexible(
+                  child: ListView.builder(
                     shrinkWrap: true,
                     itemCount: widget.presets.length,
                     itemBuilder: (context, index) {
                       final preset = widget.presets[index];
-                      return ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: Icon(
-                          Icons.vpn_key_outlined,
-                          size: 20,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                        title: Text(
-                          preset.title,
-                          style: LocketTypography.bodyLarge.copyWith(
-                            color: scheme.onSurface,
-                          ),
-                        ),
+                      return LocketListRow(
+                        icon: Icons.vpn_key_outlined,
+                        title: preset.title,
                         onTap: () =>
-                            Navigator.of(dialogContext).pop(preset.title),
+                            Navigator.of(sheetContext).pop(preset.title),
                       );
                     },
                   ),
+                ),
+              const SizedBox(height: LocketSpacing.md),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  LocketTextButton(
+                    label: AppStrings.t('cancel', widget.locale),
+                    onPressed: () => Navigator.of(sheetContext).pop(),
+                  ),
+                  const SizedBox(width: LocketSpacing.sm),
+                  LocketSecondaryButton(
+                    label: AppStrings.t('managePresets', widget.locale),
+                    onPressed: () async {
+                      Navigator.of(sheetContext).pop();
+                      await showPresetManagerSheet(
+                        context: context,
+                        locale: widget.locale,
+                        store: widget.store,
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ],
           ),
-          actions: [
-            LocketTextButton(
-              label: AppStrings.t('cancel', widget.locale),
-              onPressed: () => Navigator.of(dialogContext).pop(),
-            ),
-            LocketTextButton(
-              label: AppStrings.t('managePresets', widget.locale),
-              onPressed: () async {
-                Navigator.of(dialogContext).pop();
-                await showPresetManagerSheet(
-                  context: context,
-                  locale: widget.locale,
-                  store: widget.store,
-                );
-              },
-            ),
-          ],
         );
       },
     );
@@ -164,20 +205,18 @@ class _CredentialEditSheetState extends State<_CredentialEditSheet> {
         );
       },
       fields: [
-        TextFormField(
+        LocketTextField(
           controller: _titleController,
           textInputAction: TextInputAction.next,
           autocorrect: false,
           enableSuggestions: false,
-          decoration: InputDecoration(
-            labelText: AppStrings.t('title', locale),
-            helperText: AppStrings.t('choosePreset', locale),
-            prefixIcon: const Icon(Icons.vpn_key_outlined, size: 20),
-            suffixIcon: IconButton(
-              icon: const Icon(Icons.bookmarks_outlined, size: 20),
-              tooltip: AppStrings.t('choosePreset', locale),
-              onPressed: _pickPreset,
-            ),
+          label: AppStrings.t('title', locale),
+          helper: AppStrings.t('choosePreset', locale),
+          prefixIcon: const Icon(Icons.vpn_key_outlined, size: 20),
+          suffixIcon: IconButton(
+            icon: const Icon(Icons.bookmarks_outlined, size: 20),
+            tooltip: AppStrings.t('choosePreset', locale),
+            onPressed: _pickPreset,
           ),
           validator: (value) {
             if (value == null || value.trim().isEmpty) {
@@ -186,32 +225,28 @@ class _CredentialEditSheetState extends State<_CredentialEditSheet> {
             return null;
           },
         ),
-        TextFormField(
+        LocketTextField(
           controller: _valueController,
           obscureText: _obscureValue,
           autocorrect: false,
           enableSuggestions: false,
           textInputAction: TextInputAction.done,
-          decoration: InputDecoration(
-            labelText: AppStrings.t('value', locale),
-            helperText: existing != null
-                ? AppStrings.t('keepValueHint', locale)
-                : null,
-            helperMaxLines: 2,
-            prefixIcon: const Icon(Icons.key_outlined, size: 20),
-            suffixIcon: IconButton(
-              icon: Icon(
-                _obscureValue ? Icons.visibility : Icons.visibility_off,
-              ),
-              tooltip: _obscureValue
-                  ? AppStrings.t('showValue', locale)
-                  : AppStrings.t('hideValue', locale),
-              onPressed: () {
-                setState(() {
-                  _obscureValue = !_obscureValue;
-                });
-              },
-            ),
+          label: AppStrings.t('value', locale),
+          helper: existing != null
+              ? AppStrings.t('keepValueHint', locale)
+              : null,
+          helperMaxLines: 2,
+          prefixIcon: const Icon(Icons.key_outlined, size: 20),
+          suffixIcon: IconButton(
+            icon: Icon(_obscureValue ? Icons.visibility : Icons.visibility_off),
+            tooltip: _obscureValue
+                ? AppStrings.t('showValue', locale)
+                : AppStrings.t('hideValue', locale),
+            onPressed: () {
+              setState(() {
+                _obscureValue = !_obscureValue;
+              });
+            },
           ),
           validator: (value) {
             if (existing == null && (value == null || value.isEmpty)) {
@@ -302,20 +337,18 @@ class _PresetManagerSheetState extends State<_PresetManagerSheet> {
     } on DuplicatePresetException {
       _showError(AppStrings.t('presetExists', widget.locale));
     } catch (_) {
-      _showError(AppStrings.t('requiredField', widget.locale));
+      // C-S06: a save failure is not a missing field; say so.
+      _showError(AppStrings.t('saveFailed', widget.locale));
     }
   }
 
   Future<void> _renamePreset(CredentialPreset preset) async {
-    // The dialog widget owns its text controller and disposes it when
-    // the dialog itself is disposed, so the controller is never
-    // disposed while the pop animation still uses it.
-    final newTitle = await showDialog<String>(
+    // C-N04: the rename used to be a hand-rolled AlertDialog; it is a
+    // bottom sheet on the shared form pattern now.
+    final newTitle = await showEditSheet<String>(
       context: context,
-      builder: (_) => _RenamePresetDialog(
-        initial: preset.title,
-        locale: widget.locale,
-      ),
+      builder: (_) =>
+          _RenamePresetSheet(initial: preset.title, locale: widget.locale),
     );
     if (newTitle == null) {
       return;
@@ -330,49 +363,38 @@ class _PresetManagerSheetState extends State<_PresetManagerSheet> {
     } on DuplicatePresetException {
       _showError(AppStrings.t('presetExists', widget.locale));
     } catch (_) {
-      _showError(AppStrings.t('requiredField', widget.locale));
+      _showError(AppStrings.t('saveFailed', widget.locale));
     }
   }
 
   Future<void> _removePreset(CredentialPreset preset) async {
-    final confirmed = await showDialog<bool>(
+    // C-N04: the shared delete confirmation instead of a hand-rolled
+    // AlertDialog (the old one also read the raw colour scheme).
+    final confirmed = await showLocketDeleteConfirm(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          icon: Icon(
-            Icons.delete_outline,
-            color: Theme.of(dialogContext).colorScheme.error,
-            size: 28,
-          ),
-          title: Text(AppStrings.t('removePreset', widget.locale)),
-          content: Text(
-            '${preset.title}\n\n'
-            '${AppStrings.t('removePresetNote', widget.locale)}',
-          ),
-          actions: [
-            LocketTextButton(
-              label: AppStrings.t('cancel', widget.locale),
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-            ),
-            LocketDangerButton(
-              label: AppStrings.t('delete', widget.locale),
-              icon: Icons.delete_outline,
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-            ),
-          ],
-        );
-      },
+      title: AppStrings.t('removePreset', widget.locale),
+      body: AppStrings.t('removePresetNote', widget.locale),
+      itemName: preset.title,
+      deleteLabel: AppStrings.t('delete', widget.locale),
+      cancelLabel: AppStrings.t('cancel', widget.locale),
     );
-    if (confirmed == true) {
+    if (confirmed != true) {
+      return;
+    }
+    // C-02: a failed removal used to throw out of the tap handler
+    // with no feedback; report it like any other save failure.
+    try {
       await widget.store.removePreset(preset.id);
       await _reload();
+    } catch (_) {
+      _showError(AppStrings.t('saveFailed', widget.locale));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final locale = widget.locale;
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LocketTheme.colorsOf(context);
     final bottom = MediaQuery.of(context).viewInsets.bottom;
     return Padding(
       padding: EdgeInsets.only(bottom: bottom),
@@ -386,8 +408,7 @@ class _PresetManagerSheetState extends State<_PresetManagerSheet> {
                 height: 4,
                 decoration: BoxDecoration(
                   color: scheme.outlineVariant,
-                  borderRadius:
-                      BorderRadius.circular(LocketRadii.small),
+                  borderRadius: BorderRadius.circular(LocketRadii.small),
                 ),
               ),
             ),
@@ -430,14 +451,14 @@ class _PresetManagerSheetState extends State<_PresetManagerSheet> {
                     Icon(
                       Icons.error_outline,
                       size: 18,
-                      color: scheme.error,
+                      color: scheme.error.color,
                     ),
                     const SizedBox(width: LocketSpacing.xs),
                     Expanded(
                       child: Text(
                         _error!,
                         style: LocketTypography.bodySmall.copyWith(
-                          color: scheme.error,
+                          color: scheme.error.color,
                         ),
                       ),
                     ),
@@ -451,88 +472,73 @@ class _PresetManagerSheetState extends State<_PresetManagerSheet> {
                 LocketSpacing.xxl,
                 0,
               ),
-              child: TextField(
+              child: LocketTextField(
                 controller: _addController,
-                decoration: InputDecoration(
-                  labelText: AppStrings.t('presetTitleField', locale),
-                  prefixIcon:
-                      const Icon(Icons.add_circle_outline, size: 20),
-                  suffixIcon: IconButton(
-                    icon: const Icon(Icons.add),
-                    tooltip: AppStrings.t('addPreset', locale),
-                    onPressed: _addPreset,
-                  ),
+                label: AppStrings.t('presetTitleField', locale),
+                prefixIcon: const Icon(Icons.add_circle_outline, size: 20),
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.add),
+                  tooltip: AppStrings.t('addPreset', locale),
+                  onPressed: _addPreset,
                 ),
                 onSubmitted: (_) => _addPreset(),
               ),
             ),
             Expanded(
               child: _loading
-                  ? const Center(child: CircularProgressIndicator())
+                  // U-N3: skeleton rows in place of a bare spinner.
+                  ? const Padding(
+                      padding: EdgeInsets.all(LocketSpacing.pagePadding),
+                      child: LocketSkeletonList(),
+                    )
                   : _presets.isEmpty
-                      ? Center(
-                          child: Text(
-                            AppStrings.t('noResults', locale),
-                            style: LocketTypography.bodyMedium.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        )
-                      : ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(
-                            LocketSpacing.xxl,
-                            LocketSpacing.md,
-                            LocketSpacing.xxl,
-                            LocketSpacing.xxl,
-                          ),
-                          itemCount: _presets.length,
-                          itemBuilder: (context, index) {
-                            final preset = _presets[index];
-                            return ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: Icon(
-                                Icons.vpn_key_outlined,
-                                size: 20,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                              title: Text(
-                                preset.title,
-                                style: LocketTypography.bodyLarge.copyWith(
-                                  color: scheme.onSurface,
-                                ),
-                              ),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    icon: Icon(
-                                      Icons.edit_outlined,
-                                      size: 20,
-                                      color: scheme.onSurfaceVariant,
-                                    ),
-                                    tooltip: AppStrings.t(
-                                      'renamePreset',
-                                      locale,
-                                    ),
-                                    onPressed: () => _renamePreset(preset),
-                                  ),
-                                  IconButton(
-                                    icon: Icon(
-                                      Icons.delete_outlined,
-                                      size: 20,
-                                      color: scheme.error,
-                                    ),
-                                    tooltip: AppStrings.t(
-                                      'removePreset',
-                                      locale,
-                                    ),
-                                    onPressed: () => _removePreset(preset),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
+                  ? Center(
+                      child: Text(
+                        AppStrings.t('noResults', locale),
+                        style: LocketTypography.bodyMedium.copyWith(
+                          color: scheme.onSurfaceVariant,
                         ),
+                      ),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(
+                        LocketSpacing.xxl,
+                        LocketSpacing.md,
+                        LocketSpacing.xxl,
+                        LocketSpacing.xxl,
+                      ),
+                      itemCount: _presets.length,
+                      itemBuilder: (context, index) {
+                        final preset = _presets[index];
+                        return LocketListRow(
+                          icon: Icons.vpn_key_outlined,
+                          title: preset.title,
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: Icon(
+                                  Icons.edit_outlined,
+                                  size: 20,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                                tooltip: AppStrings.t('renamePreset', locale),
+                                onPressed: () => _renamePreset(preset),
+                              ),
+                              IconButton(
+                                icon: Icon(
+                                  Icons.delete_outlined,
+                                  size: 20,
+                                  color: scheme.error.color,
+                                ),
+                                tooltip: AppStrings.t('removePreset', locale),
+                                onPressed: () => _removePreset(preset),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
             ),
           ],
         ),
@@ -541,23 +547,25 @@ class _PresetManagerSheetState extends State<_PresetManagerSheet> {
   }
 }
 
-
-/// The rename dialog for one preset title. It owns its text controller
-/// and disposes it in its own State.dispose, so the controller is never
-/// disposed while the dialog's pop animation is still running.
-class _RenamePresetDialog extends StatefulWidget {
-  const _RenamePresetDialog({required this.initial, required this.locale});
+/// The rename sheet for one preset title, on the shared form
+/// pattern. It owns its text controller and form key and disposes the
+/// controller in its own State.dispose, so the controller is never
+/// disposed while the pop animation still uses it.
+class _RenamePresetSheet extends StatefulWidget {
+  const _RenamePresetSheet({required this.initial, required this.locale});
 
   final String initial;
   final String locale;
 
   @override
-  State<_RenamePresetDialog> createState() => _RenamePresetDialogState();
+  State<_RenamePresetSheet> createState() => _RenamePresetSheetState();
 }
 
-class _RenamePresetDialogState extends State<_RenamePresetDialog> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.initial);
+class _RenamePresetSheetState extends State<_RenamePresetSheet> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initial,
+  );
 
   @override
   void dispose() {
@@ -567,25 +575,24 @@ class _RenamePresetDialogState extends State<_RenamePresetDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(AppStrings.t('renamePreset', widget.locale)),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        decoration: InputDecoration(
-          labelText: AppStrings.t('presetTitleField', widget.locale),
-        ),
-      ),
-      actions: [
-        LocketTextButton(
-          label: AppStrings.t('cancel', widget.locale),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        LocketPrimaryButton(
-          label: AppStrings.t('save', widget.locale),
-          onPressed: () => Navigator.of(context).pop(_controller.text),
+    return EditBottomSheet(
+      title: AppStrings.t('renamePreset', widget.locale),
+      formKey: _formKey,
+      fields: [
+        LocketTextField(
+          controller: _controller,
+          autofocus: true,
+          label: AppStrings.t('presetTitleField', widget.locale),
+          validator: (value) {
+            if (value == null || value.trim().isEmpty) {
+              return AppStrings.t('requiredField', widget.locale);
+            }
+            return null;
+          },
         ),
       ],
+      onSave: () => Navigator.of(context).pop(_controller.text),
+      locale: widget.locale,
     );
   }
 }

@@ -37,7 +37,13 @@ ThemeMode themeModeFromSaved(String? saved) {
 /// The value stored for a [ThemeMode] choice: 'dark' or 'light'.
 /// ThemeMode.system is never stored; it is the absence of a choice.
 String themeModeToSaved(ThemeMode mode) {
-  return mode == ThemeMode.dark ? 'dark' : 'light';
+  // U-S3: 'system' round-trips instead of collapsing to 'light', so
+  // "follow system theme" survives a restart.
+  return switch (mode) {
+    ThemeMode.dark => 'dark',
+    ThemeMode.light => 'light',
+    ThemeMode.system => 'system',
+  };
 }
 
 Future<void> main() async {
@@ -110,6 +116,14 @@ class _MyAppState extends State<MyApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      // U-S14: clamp the system text scale (0.8x–1.3x). At 200% the
+      // segmented labels, navigation labels, keypad digits and list
+      // rows had no overflow protection and could clip.
+      builder: (context, child) => MediaQuery.withClampedTextScaling(
+        minScaleFactor: 0.8,
+        maxScaleFactor: 1.3,
+        child: child!,
+      ),
       title: AppStrings.t('appTitle', _locale),
       theme: LocketTheme.lightTheme,
       darkTheme: LocketTheme.darkTheme,

@@ -2,8 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
 import '../../core/design_system/design_system.dart';import '../../core/utils/format.dart';
-import '../../core/widgets/empty_state.dart';
-import '../../core/widgets/info_banner.dart';
+import '../accounting/accounting_models.dart';
 import '../accounting/ledger_store.dart';
 import '../sms/bank_detector.dart';
 import '../sms/sms_models.dart';
@@ -46,6 +45,9 @@ enum _PageState { checking, needPermission, denied, scanning, ready, notAndroid 
 class _DetectedSendersPageState extends State<DetectedSendersPage> {
   _PageState _state = _PageState.checking;
   List<DetectedSender> _candidates = [];
+  // U-N5: search over bank name / sender.
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
   List<SmsRecord> _inbox = [];
   bool _scanning = false;
 
@@ -56,6 +58,12 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
 
   LedgerStore get _ledgerStore =>
       _store ??= widget.ledgerStore ?? LedgerStore();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -289,6 +297,22 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
     );
   }
 
+  /// Candidates matching the search query (bank name or sender),
+  /// or all of them when the query is empty (U-N5).
+  List<DetectedSender> _visibleCandidates() {
+    if (_query.trim().isEmpty) {
+      return _candidates;
+    }
+    final query = _query.trim().toLowerCase();
+    return _candidates
+        .where(
+          (c) =>
+              c.bankName.toLowerCase().contains(query) ||
+              c.sender.toLowerCase().contains(query),
+        )
+        .toList();
+  }
+
   String _formatDate(int dateMillis) {
     return formatDateTimeMillis(dateMillis, widget.locale);
   }
@@ -317,9 +341,9 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
       case _PageState.notAndroid:
         return Center(
           child: SingleChildScrollView(
-            child: EmptyState(
+            child: LocketEmptyState(
               icon: Icons.sms_failed,
-              tone: EmptyStateTone.neutral,
+              tone: LocketEmptyStateTone.neutral,
               title: AppStrings.t('smsNotAvailable', locale),
             ),
           ),
@@ -335,7 +359,7 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
               Text(
                 AppStrings.t('scanning', locale),
                 style: LocketTypography.bodyMedium.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  color: LocketTheme.colorsOf(context).onSurfaceVariant,
                 ),
               ),
             ],
@@ -343,7 +367,7 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
         );
       case _PageState.needPermission:
       case _PageState.denied:
-        final scheme = Theme.of(context).colorScheme;
+        final scheme = LocketTheme.colorsOf(context);
         return Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(LocketSpacing.xxl),
@@ -380,8 +404,8 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
                   const SizedBox(height: LocketSpacing.lg),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 420),
-                    child: InfoBanner(
-                      severity: BannerSeverity.error,
+                    child: LocketBanner(
+                      severity: LocketSeverity.error,
                       message:
                           AppStrings.t('smsPermissionDenied', locale),
                     ),
@@ -408,7 +432,7 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
         if (_candidates.isEmpty) {
           return Center(
             child: SingleChildScrollView(
-              child: EmptyState(
+              child: LocketEmptyState(
                 icon: Icons.mark_email_read,
                 title: AppStrings.t('noDetectedSenders', locale),
               ),
@@ -422,21 +446,52 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
             ),
             child: ListView.builder(
               padding: const EdgeInsets.all(LocketSpacing.pagePadding),
-              itemCount: _candidates.length + 1,
+              itemCount: _visibleCandidates().isEmpty
+                  ? 3
+                  : _visibleCandidates().length + 2,
               itemBuilder: (context, index) {
                 if (index == 0) {
                   return Padding(
                     padding: const EdgeInsets.only(
                       bottom: LocketSpacing.cardGap,
                     ),
-                    child: InfoBanner(
-                      severity: BannerSeverity.info,
+                    child: LocketBanner(
+                      severity: LocketSeverity.info,
                       message:
                           AppStrings.t('smsPermissionExplanation', locale),
                     ),
                   );
                 }
-                final candidate = _candidates[index - 1];
+                if (index == 1) {
+                  // U-N5: search over bank name / sender.
+                  return Padding(
+                    padding: const EdgeInsets.only(
+                      bottom: LocketSpacing.cardGap,
+                    ),
+                    child: LocketSearchField(
+                      controller: _searchController,
+                      hint: AppStrings.t('search', locale),
+                      locale: locale,
+                      onChanged: (value) {
+                        setState(() {
+                          _query = value;
+                        });
+                      },
+                      onClear: () {
+                        setState(() {
+                          _query = '';
+                        });
+                      },
+                    ),
+                  );
+                }
+                if (_visibleCandidates().isEmpty) {
+                  return LocketEmptyState(
+                    icon: Icons.search_off_outlined,
+                    title: AppStrings.t('noResults', locale),
+                  );
+                }
+                final candidate = _visibleCandidates()[index - 2];
                 return Padding(
                   padding: const EdgeInsets.only(
                     bottom: LocketSpacing.cardGap,
@@ -461,7 +516,7 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
 /// laid out LTR, a quoted sample SMS, date and message count, and the
 /// Confirm / Ignore actions. Kept as a separate widget so it can be
 /// tested in isolation with a fake list.
-class DetectedSenderCard extends StatelessWidget {
+class DetectedSenderCard extends StatefulWidget {
   const DetectedSenderCard({
     super.key,
     required this.candidate,
@@ -478,11 +533,21 @@ class DetectedSenderCard extends StatelessWidget {
   final VoidCallback onIgnore;
 
   @override
+  State<DetectedSenderCard> createState() => _DetectedSenderCardState();
+}
+
+class _DetectedSenderCardState extends State<DetectedSenderCard> {
+  bool _expanded = false;
+
+  @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final initial = candidate.bankName.isNotEmpty
-        ? candidate.bankName.characters.first
-        : '?';
+    final candidate = widget.candidate;
+    final locale = widget.locale;
+    final scheme = LocketTheme.colorsOf(context);
+    // U-S20: the bank avatar initial comes from the shared helper
+    // (a Persian "بانک ..." name gives the bank's own letter, not
+    // "ب" for every bank).
+    final initial = bankAvatarInitial(candidate.bankName);
     return LocketCard(
       child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -514,11 +579,10 @@ class DetectedSenderCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                Chip(
-                  label: Text(
-                    '${formatNumber(candidate.messageCount, locale)} '
-                    '${AppStrings.t('messages', locale)}',
-                  ),
+                LocketChip(
+                  label:
+                      '${formatNumber(candidate.messageCount, locale)} '
+                      '${AppStrings.t('messages', locale)}',
                 ),
               ],
             ),
@@ -573,9 +637,24 @@ class DetectedSenderCard extends StatelessWidget {
                   const SizedBox(height: LocketSpacing.xs),
                   Text(
                     candidate.sampleBody,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
+                    maxLines: _expanded ? null : 3,
+                    overflow:
+                        _expanded ? null : TextOverflow.ellipsis,
                     style: LocketTypography.bodySmall,
+                  ),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: LocketTextButton(
+                      label: AppStrings.t(
+                        _expanded ? 'showLess' : 'showMore',
+                        locale,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _expanded = !_expanded;
+                        });
+                      },
+                    ),
                   ),
                 ],
               ),
@@ -591,7 +670,7 @@ class DetectedSenderCard extends StatelessWidget {
                 const SizedBox(width: LocketSpacing.xs),
                 Flexible(
                   child: Text(
-                    dateText,
+                    widget.dateText,
                     style: LocketTypography.caption.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
@@ -603,13 +682,13 @@ class DetectedSenderCard extends StatelessWidget {
                 // accident (R-052 section E).
                 LocketTextButton(
                   label: AppStrings.t('ignore', locale),
-                  onPressed: onIgnore,
+                  onPressed: widget.onIgnore,
                 ),
                 const SizedBox(width: LocketSpacing.md),
                 LocketPrimaryButton(
                   label: AppStrings.t('confirm', locale),
                   icon: Icons.check,
-                  onPressed: onConfirm,
+                  onPressed: widget.onConfirm,
                 ),
               ],
             ),

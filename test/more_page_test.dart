@@ -29,9 +29,8 @@ void main() {
   }
 
   Future<void> openSettings(WidgetTester tester) async {
+    // U-S12: More IS the settings page now; there is no second tap.
     await tester.tap(find.text('More'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
   }
 
@@ -65,19 +64,17 @@ void main() {
     expect(find.text('Locket'), findsOneWidget);
   });
 
-  testWidgets('More shows a Settings entry that opens the settings area',
+  testWidgets('More is the settings area itself (U-S12)',
       (WidgetTester tester) async {
     await pumpShell(tester, const Size(400, 800));
 
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
 
+    // The settings page opens directly: no pass-through row, no
+    // second tap.
     expect(find.text('Settings'), findsOneWidget);
-    expect(find.text('Settings and app options'), findsOneWidget);
-
-    await tester.tap(find.text('Settings'));
-    await tester.pumpAndSettle();
-
+    expect(find.text('Settings and app options'), findsNothing);
     expect(find.text('Language'), findsOneWidget);
     expect(find.text('Lock Settings'), findsOneWidget);
     expect(find.text('Synchronization'), findsOneWidget);
@@ -89,22 +86,15 @@ void main() {
 
     await openSettings(tester);
 
-    await tester.tap(find.text('FA'));
-    await tester.pumpAndSettle();
-    // Back to the shell: the route underneath is offstage while
-    // Settings is on top, so assertions on shell labels run here.
-    await tester.tap(find.byType(BackButton));
+    // U-S21: the language row shows the current language by name.
+    await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
 
     // The whole UI is Persian now, including the More destination.
     expect(find.text('بیشتر'), findsWidgets);
     expect(find.text('Dashboard'), findsNothing);
 
-    await tester.tap(find.text('تنظیمات'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('EN'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(BackButton));
+    await tester.tap(find.text('فارسی'));
     await tester.pumpAndSettle();
 
     expect(find.text('More'), findsWidgets);

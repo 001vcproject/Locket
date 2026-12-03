@@ -1,9 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
-import '../../core/design_system/design_system.dart';import '../../core/utils/format.dart';
-import '../../core/widgets/edit_sheet.dart';
-import '../../core/widgets/empty_state.dart';
+import '../../core/design_system/design_system.dart';
+import '../../core/utils/format.dart';
 import 'daftarche_page.dart';
 import 'notebook_models.dart';
 import 'notebook_store.dart';
@@ -35,6 +34,32 @@ class ProfileDetailPage extends StatefulWidget {
   State<ProfileDetailPage> createState() => _ProfileDetailPageState();
 }
 
+/// The data needed to put a deleted profile back (U-N1): the profile
+/// fields plus every credential title/value, read from the vault
+/// before the delete. Returned as the detail route's result so the
+/// list page — which stays mounted — can offer the undo.
+class DeletedProfile {
+  const DeletedProfile({
+    required this.email,
+    required this.password,
+    required this.description,
+    required this.credentials,
+  });
+
+  final String email;
+  final String? password;
+  final String description;
+  final List<DeletedCredential> credentials;
+}
+
+/// One deleted credential: its title and its secret value.
+class DeletedCredential {
+  const DeletedCredential({required this.title, required this.value});
+
+  final String title;
+  final String value;
+}
+
 class _ProfileDetailPageState extends State<ProfileDetailPage>
     with WidgetsBindingObserver {
   /// The injected or default store this page reads through.
@@ -64,6 +89,18 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  @override
+  void deactivate() {
+    // S-N6: leaving the page (for example opening the edit sheet)
+    // re-masks revealed secrets too, not only lifecycle changes.
+    // The lists are cleared directly, without setState: deactivate
+    // can run while the framework is building (the route is replaced
+    // mid-build), and setState() there throws.
+    _revealed.clear();
+    _loadedSecrets.clear();
+    super.deactivate();
   }
 
   @override
@@ -127,7 +164,10 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
 
   /// Reveals one secret: reads it from the vault into memory and
   /// shows it. Hiding clears the value from memory immediately.
-  Future<void> _toggleReveal(String key, Future<String?> Function() read) async {
+  Future<void> _toggleReveal(
+    String key,
+    Future<String?> Function() read,
+  ) async {
     if (_revealed.contains(key)) {
       setState(() {
         _revealed.remove(key);
@@ -157,10 +197,7 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
       return;
     }
     if (value == null || value.isEmpty) {
-      showLocketSnackBar(
-        context,
-        AppStrings.t('valueUnavailable', _locale),
-      );
+      showLocketSnackBar(context, AppStrings.t('valueUnavailable', _locale));
       return;
     }
     copyNotebookValue(
@@ -203,23 +240,43 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
       await _load();
     } catch (_) {
       if (mounted) {
-        showLocketSnackBar(
-          context,
-          AppStrings.t('secretSaveFailed', _locale),
-        );
+        showLocketSnackBar(context, AppStrings.t('secretSaveFailed', _locale));
       }
     }
   }
 
   Future<void> _confirmDeleteCredential(NotebookCredential credential) async {
-    final confirmed = await showDeleteConfirm(
+    final confirmed = await showLocketDeleteConfirm(
       context: context,
-      locale: _locale,
+      title: AppStrings.t('deleteConfirmTitle', _locale),
+      body: AppStrings.t('deleteConfirmBody', _locale),
       itemName: credential.title,
+      deleteLabel: AppStrings.t('delete', _locale),
+      cancelLabel: AppStrings.t('cancel', _locale),
     );
-    if (confirmed) {
+    if (confirmed == true) {
+      // U-N1: read the secret first so the delete can be undone; the
+      // value is held in memory only and never reaches the screen.
+      final value = await _store.readCredentialValue(credential.id);
       await _store.deleteCredential(credential.id);
       await _load();
+      if (!mounted || value == null) {
+        return;
+      }
+      showLocketSnackBar(
+        context,
+        AppStrings.t('credentialDeleted', _locale),
+        duration: const Duration(seconds: 5),
+        actionLabel: AppStrings.t('undo', _locale),
+        onAction: () async {
+          await _store.addCredential(
+            profileId: widget.profileId,
+            title: credential.title,
+            value: value,
+          );
+          await _load();
+        },
+      );
     }
   }
 
@@ -256,17 +313,11 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
       await _load();
     } on DuplicateProfileException {
       if (mounted) {
-        showLocketSnackBar(
-          context,
-          AppStrings.t('duplicateEmail', _locale),
-        );
+        showLocketSnackBar(context, AppStrings.t('duplicateEmail', _locale));
       }
     } catch (_) {
       if (mounted) {
-        showLocketSnackBar(
-          context,
-          AppStrings.t('secretSaveFailed', _locale),
-        );
+        showLocketSnackBar(context, AppStrings.t('secretSaveFailed', _locale));
       }
     }
   }
@@ -276,17 +327,38 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
     if (profile == null) {
       return;
     }
-    final confirmed = await showDeleteConfirm(
+    final confirmed = await showLocketDeleteConfirm(
       context: context,
-      locale: _locale,
-      customTitle: AppStrings.t('deleteProfile', _locale),
-      customBody: AppStrings.t('deleteProfileBody', _locale),
+      title: AppStrings.t('deleteProfile', _locale),
+      body: AppStrings.t('deleteProfileBody', _locale),
       itemName: profile.email,
+      deleteLabel: AppStrings.t('delete', _locale),
+      cancelLabel: AppStrings.t('cancel', _locale),
     );
     if (confirmed == true) {
+      // U-N1: read everything first — the email password and every
+      // credential value — so the list page can offer to put the
+      // whole profile back. The values are held in memory only.
+      final password = await _store.readProfilePassword(profile.id);
+      final credentials = <DeletedCredential>[];
+      for (final credential in _credentials) {
+        final value = await _store.readCredentialValue(credential.id);
+        if (value != null) {
+          credentials.add(
+            DeletedCredential(title: credential.title, value: value),
+          );
+        }
+      }
       await _store.deleteProfile(profile.id);
       if (mounted) {
-        Navigator.of(context).pop(true);
+        Navigator.of(context).pop(
+          DeletedProfile(
+            email: profile.email,
+            password: password,
+            description: profile.description,
+            credentials: credentials,
+          ),
+        );
       }
     }
   }
@@ -313,11 +385,15 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
   @override
   Widget build(BuildContext context) {
     final locale = _locale;
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LocketTheme.colorsOf(context);
     if (_loading) {
+      // U-N3: skeleton rows in place of a bare spinner.
       return Scaffold(
         appBar: AppBar(title: Text(AppStrings.t('profile', locale))),
-        body: const Center(child: CircularProgressIndicator()),
+        body: const Padding(
+          padding: EdgeInsets.all(LocketSpacing.pagePadding),
+          child: LocketSkeletonList(),
+        ),
       );
     }
     final profile = _profile;
@@ -325,7 +401,7 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
       return Scaffold(
         appBar: AppBar(title: Text(AppStrings.t('profile', locale))),
         body: Center(
-          child: EmptyState(
+          child: LocketEmptyState(
             icon: Icons.help_outline,
             title: AppStrings.t('noResults', locale),
             actionLabel: AppStrings.t('cancel', locale),
@@ -347,7 +423,7 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
             onPressed: _editProfile,
           ),
           IconButton(
-            icon: Icon(Icons.delete_outline, color: scheme.error),
+            icon: Icon(Icons.delete_outline, color: scheme.error.color),
             tooltip: AppStrings.t('deleteProfile', locale),
             onPressed: _confirmDeleteProfile,
           ),
@@ -364,69 +440,69 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
               LocketSpacing.pagePadding,
               LocketSpacing.pagePadding,
               LocketSpacing.pagePadding,
-              LocketSpacing.pagePadding + LocketSpacing.xxxl,
+              LocketSpacing.fabClearance,
             ),
             children: [
               // Identity header.
               LocketCard(
                 child: Row(
-                    children: [
-                      Container(
-                        width: 52,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          color: scheme.surfaceContainerHigh,
-                          shape: BoxShape.circle,
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          initial,
-                          style: LocketTypography.titleLarge.copyWith(
-                            color: scheme.onSurface,
-                            fontWeight: FontWeight.w600,
-                          ),
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerHigh,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        initial,
+                        style: LocketTypography.titleLarge.copyWith(
+                          color: scheme.onSurface,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(width: LocketSpacing.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Directionality(
-                              textDirection: TextDirection.ltr,
-                              child: Text(
-                                profile.email,
-                                style: LocketTypography.cardTitle.copyWith(
-                                  color: scheme.onSurface,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(width: LocketSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Text(
+                              profile.email,
+                              style: LocketTypography.cardTitle.copyWith(
+                                color: scheme.onSurface,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (profile.description.isNotEmpty) ...[
+                            const SizedBox(height: LocketSpacing.xs),
+                            Text(
+                              profile.description,
+                              style: LocketTypography.bodySmall.copyWith(
+                                color: scheme.onSurfaceVariant,
                               ),
                             ),
-                            if (profile.description.isNotEmpty) ...[
-                              const SizedBox(height: LocketSpacing.xs),
-                              Text(
-                                profile.description,
-                                style: LocketTypography.bodySmall.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
                           ],
-                        ),
+                        ],
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.copy_outlined, size: 20),
-                        tooltip: AppStrings.t('copyEmail', locale),
-                        onPressed: () => copyNotebookValue(
-                          context,
-                          value: profile.email,
-                          copyLabel: AppStrings.t('email', locale),
-                          locale: locale,
-                        ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.copy_outlined, size: 20),
+                      tooltip: AppStrings.t('copyEmail', locale),
+                      onPressed: () => copyNotebookValue(
+                        context,
+                        value: profile.email,
+                        copyLabel: AppStrings.t('email', locale),
+                        locale: locale,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: LocketSpacing.cardGap),
 
@@ -439,16 +515,16 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
                 locale: locale,
                 onToggleReveal: profile.hasPassword
                     ? () => _toggleReveal(
-                          'profile-password',
-                          () => _store.readProfilePassword(profile.id),
-                        )
+                        'profile-password',
+                        () => _store.readProfilePassword(profile.id),
+                      )
                     : null,
                 onCopy: profile.hasPassword
                     ? () => _copySecret(
-                          isCredential: false,
-                          id: profile.id,
-                          copyLabel: AppStrings.t('password', locale),
-                        )
+                        isCredential: false,
+                        id: profile.id,
+                        copyLabel: AppStrings.t('password', locale),
+                      )
                     : null,
               ),
               const SizedBox(height: LocketSpacing.sectionGap),
@@ -458,7 +534,8 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
                 children: [
                   Expanded(
                     child: LocketSectionHeader(
-                      title: '${AppStrings.t('credentials', locale)}'
+                      title:
+                          '${AppStrings.t('credentials', locale)}'
                           ' (${_credentialCountLabel(_credentials.length)})',
                     ),
                   ),
@@ -471,7 +548,7 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
               ),
               const SizedBox(height: LocketSpacing.sm),
               if (_credentials.isEmpty)
-                EmptyState(
+                LocketEmptyState(
                   icon: Icons.vpn_key_outlined,
                   title: AppStrings.t('noProfileCredentials', locale),
                   actionLabel: AppStrings.t('addCredential', locale),
@@ -497,10 +574,8 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
                         id: credential.id,
                         copyLabel: AppStrings.t('value', locale),
                       ),
-                      onEdit: () =>
-                          _openCredentialSheet(existing: credential),
-                      onDelete: () =>
-                          _confirmDeleteCredential(credential),
+                      onEdit: () => _openCredentialSheet(existing: credential),
+                      onDelete: () => _confirmDeleteCredential(credential),
                     ),
                   ),
             ],
@@ -537,11 +612,11 @@ Widget revealedSecretText({
   required String? value,
   required String locale,
 }) {
-  final scheme = Theme.of(context).colorScheme;
+  final scheme = LocketTheme.colorsOf(context);
   if (value == null || value.isEmpty) {
     return Text(
       AppStrings.t('valueUnavailable', locale),
-      style: LocketTypography.bodySmall.copyWith(color: scheme.error),
+      style: LocketTypography.bodySmall.copyWith(color: scheme.error.color),
     );
   }
   return Directionality(
@@ -549,11 +624,11 @@ Widget revealedSecretText({
     child: Text(
       value,
       style: LocketTypography.numberText.copyWith(color: scheme.onSurface),
-      // A long unbroken token or API key ellipsizes instead of
-      // overflowing the row; the copy action still copies the whole
-      // value.
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
+      // U-S28: a long unbroken token wraps onto its own lines so the
+      // whole value is visible; it no longer ellipsizes with no way
+      // to see the rest. The copy action still copies the whole value.
+      maxLines: null,
+      softWrap: true,
     ),
   );
 }
@@ -582,65 +657,64 @@ class _SecretRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LocketTheme.colorsOf(context);
     final isHidden = exists && !revealed;
     return LocketCard(
       child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: LocketTypography.overlineLabel.copyWith(
-                color: scheme.onSurfaceVariant,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: LocketTypography.overlineLabel.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: LocketSpacing.xs),
+          Row(
+            children: [
+              Expanded(
+                child: !exists
+                    ? Text(
+                        '··· ${AppStrings.t('notRegistered', locale)}',
+                        style: LocketTypography.bodyMedium.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      )
+                    : isHidden
+                    ? Semantics(
+                        label: AppStrings.t('maskedValue', locale),
+                        excludeSemantics: true,
+                        child: maskedSecretText(color: scheme.onSurface),
+                      )
+                    : revealedSecretText(
+                        context: context,
+                        value: revealedValue,
+                        locale: locale,
+                      ),
               ),
-            ),
-            const SizedBox(height: LocketSpacing.xs),
-            Row(
-              children: [
-                Expanded(
-                  child: !exists
-                      ? Text(
-                          '··· ${AppStrings.t('notRegistered', locale)}',
-                          style: LocketTypography.bodyMedium.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        )
-                      : isHidden
-                          ? Semantics(
-                              label: AppStrings.t('maskedValue', locale),
-                              excludeSemantics: true,
-                              child:
-                                  maskedSecretText(color: scheme.onSurface),
-                            )
-                          : revealedSecretText(
-                              context: context,
-                              value: revealedValue,
-                              locale: locale,
-                            ),
+              if (exists && onToggleReveal != null)
+                IconButton(
+                  icon: Icon(
+                    revealed
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    size: 22,
+                  ),
+                  tooltip: revealed
+                      ? AppStrings.t('hideValue', locale)
+                      : AppStrings.t('showValue', locale),
+                  onPressed: onToggleReveal,
                 ),
-                if (exists && onToggleReveal != null)
-                  IconButton(
-                    icon: Icon(
-                      revealed
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                      size: 22,
-                    ),
-                    tooltip: revealed
-                        ? AppStrings.t('hideValue', locale)
-                        : AppStrings.t('showValue', locale),
-                    onPressed: onToggleReveal,
-                  ),
-                if (exists && onCopy != null)
-                  IconButton(
-                    icon: const Icon(Icons.copy_outlined, size: 20),
-                    tooltip: AppStrings.t('copyValue', locale),
-                    onPressed: onCopy,
-                  ),
-              ],
-            ),
-          ],
-        ),
+              if (exists && onCopy != null)
+                IconButton(
+                  icon: const Icon(Icons.copy_outlined, size: 20),
+                  tooltip: AppStrings.t('copyValue', locale),
+                  onPressed: onCopy,
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -670,86 +744,86 @@ class _CredentialCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LocketTheme.colorsOf(context);
     return LocketCard(
       child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.vpn_key_outlined,
-                  size: 18,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.vpn_key_outlined,
+                size: 18,
+                color: scheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: LocketSpacing.sm),
+              Expanded(
+                child: Text(
+                  credential.title,
+                  style: LocketTypography.cardTitle.copyWith(
+                    color: scheme.onSurface,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              IconButton(
+                icon: Icon(
+                  Icons.edit_outlined,
+                  size: 20,
                   color: scheme.onSurfaceVariant,
                 ),
-                const SizedBox(width: LocketSpacing.sm),
-                Expanded(
-                  child: Text(
-                    credential.title,
-                    style: LocketTypography.cardTitle.copyWith(
-                      color: scheme.onSurface,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                tooltip: AppStrings.t('editCredential', locale),
+                onPressed: onEdit,
+              ),
+              IconButton(
+                icon: Icon(
+                  Icons.delete_outlined,
+                  size: 20,
+                  color: scheme.error.color,
                 ),
-                IconButton(
-                  icon: Icon(
-                    Icons.edit_outlined,
-                    size: 20,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                  tooltip: AppStrings.t('editCredential', locale),
-                  onPressed: onEdit,
+                tooltip: AppStrings.t('delete', locale),
+                onPressed: onDelete,
+              ),
+            ],
+          ),
+          const SizedBox(height: LocketSpacing.xs),
+          Row(
+            children: [
+              Expanded(
+                child: revealed
+                    ? revealedSecretText(
+                        context: context,
+                        value: revealedValue,
+                        locale: locale,
+                      )
+                    : Semantics(
+                        label: AppStrings.t('maskedValue', locale),
+                        excludeSemantics: true,
+                        child: maskedSecretText(color: scheme.onSurface),
+                      ),
+              ),
+              IconButton(
+                icon: Icon(
+                  revealed
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  size: 22,
                 ),
-                IconButton(
-                  icon: Icon(
-                    Icons.delete_outlined,
-                    size: 20,
-                    color: scheme.error,
-                  ),
-                  tooltip: AppStrings.t('delete', locale),
-                  onPressed: onDelete,
-                ),
-              ],
-            ),
-            const SizedBox(height: LocketSpacing.xs),
-            Row(
-              children: [
-                Expanded(
-                  child: revealed
-                      ? revealedSecretText(
-                          context: context,
-                          value: revealedValue,
-                          locale: locale,
-                        )
-                      : Semantics(
-                          label: AppStrings.t('maskedValue', locale),
-                          excludeSemantics: true,
-                          child: maskedSecretText(color: scheme.onSurface),
-                        ),
-                ),
-                IconButton(
-                  icon: Icon(
-                    revealed
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    size: 22,
-                  ),
-                  tooltip: revealed
-                      ? AppStrings.t('hideValue', locale)
-                      : AppStrings.t('showValue', locale),
-                  onPressed: onToggleReveal,
-                ),
-                IconButton(
-                  icon: const Icon(Icons.copy_outlined, size: 20),
-                  tooltip: AppStrings.t('copyValue', locale),
-                  onPressed: onCopy,
-                ),
-              ],
-            ),
-          ],
-        ),
+                tooltip: revealed
+                    ? AppStrings.t('hideValue', locale)
+                    : AppStrings.t('showValue', locale),
+                onPressed: onToggleReveal,
+              ),
+              IconButton(
+                icon: const Icon(Icons.copy_outlined, size: 20),
+                tooltip: AppStrings.t('copyValue', locale),
+                onPressed: onCopy,
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

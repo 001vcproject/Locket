@@ -152,6 +152,8 @@ void main() {
     await tester.pump();
     expect(clipboard, expectedCode());
     expect(find.text('Copied'), findsOneWidget);
+    // Let the clipboard auto-clear timer (S-S3) fire.
+    await tester.pump(const Duration(seconds: 61));
   });
 
   testWidgets('manual add flow saves an account and shows its code',
@@ -231,6 +233,29 @@ void main() {
 
     expect(find.text('No authenticator accounts yet.'), findsOneWidget);
     expect(await store.loadAccounts(), isEmpty);
+  });
+
+  testWidgets('deleting an account offers undo and puts it back (U-N1)',
+      (WidgetTester tester) async {
+    await addAccount();
+    await pumpPage(tester);
+
+    await tester.tap(find.byIcon(Icons.delete_outline));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Account deleted.'), findsOneWidget);
+    expect(find.text('Undo'), findsOneWidget);
+    expect(await store.loadAccounts(), isEmpty);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('meelad@example.com'), findsOneWidget);
+    expect(await store.loadAccounts(), hasLength(1));
+    // Drain the undo snackbar timer.
+    await tester.pump(const Duration(seconds: 6));
   });
 
   testWidgets('code refreshes when the period changes',

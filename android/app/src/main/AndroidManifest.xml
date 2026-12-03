@@ -10,6 +10,7 @@
          required for the request to work. -->
     <uses-permission android:name="android.permission.CAMERA"/>
     <application
+        android:allowBackup="false"
         android:label="locket"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

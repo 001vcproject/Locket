@@ -8,10 +8,6 @@
 /// `matchTextDirection`, so no icon swap is needed per locale.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
-import 'colors.dart';
-
 /// Icon sizes. One of these four is used everywhere; no ad-hoc sizes.
 class LocketIconSizes {
   /// Small inline icons, for example inside chips and banners.
@@ -27,39 +23,7 @@ class LocketIconSizes {
   static const double hero = 40;
 }
 
-/// The navigation icon of each module, outlined (unselected) and
-/// filled (selected). The shell shows the filled variant only for the
-/// active destination.
-class LocketIcons {
-  /// The outlined (unselected) icon of a module.
-  static IconData outlinedFor(LocketModule module) {
-    switch (module) {
-      case LocketModule.dashboard:
-        return Icons.dashboard_outlined;
-      case LocketModule.accounting:
-        return Icons.account_balance_outlined;
-      case LocketModule.notebook:
-        return Icons.menu_book_outlined;
-      case LocketModule.authenticator:
-        return Icons.verified_user_outlined;
-      case LocketModule.more:
-        return Icons.more_horiz;
-    }
-  }
-
-  /// The filled (selected) icon of a module.
-  static IconData filledFor(LocketModule module) {
-    switch (module) {
-      case LocketModule.dashboard:
-        return Icons.dashboard;
-      case LocketModule.accounting:
-        return Icons.account_balance;
-      case LocketModule.notebook:
-        return Icons.menu_book;
-      case LocketModule.authenticator:
-        return Icons.verified_user;
-      case LocketModule.more:
-        return Icons.more_horiz;
-    }
-  }
-}
+/// The navigation icons are written inline at each destination in
+/// [AppShell]: the outlined/filled pair used to live here
+/// (outlinedFor/filledFor) with zero callers, so the dead lookup was
+/// removed (AUDIT_R077.md C-S03).

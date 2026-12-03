@@ -11,16 +11,16 @@ void main() {
 
   group('formatToman', () {
     test('formats zero', () {
-      expect(formatToman(0), '۰ تومان');
+      expect(formatToman(0, 'fa'), '۰ تومان');
     });
 
     test('formats with thousand separators and Persian digits', () {
-      expect(formatToman(1234567), '۱٬۲۳۴٬۵۶۷ تومان');
-      expect(formatToman(1000), '۱٬۰۰۰ تومان');
+      expect(formatToman(1234567, 'fa'), '۱٬۲۳۴٬۵۶۷ تومان');
+      expect(formatToman(1000, 'fa'), '۱٬۰۰۰ تومان');
     });
 
     test('formats negative amounts', () {
-      expect(formatToman(-5000), '-۵٬۰۰۰ تومان');
+      expect(formatToman(-5000, 'fa'), '-۵٬۰۰۰ تومان');
     });
   });
 

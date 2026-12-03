@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
 import '../../core/design_system/design_system.dart';import '../../core/utils/format.dart';
-import '../../core/widgets/empty_state.dart';
 import '../sms/bank_detector.dart';
 import 'bank_account_card.dart';
 import 'ledger_store.dart';
@@ -41,11 +40,22 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
 
   Future<void> _load() async {
     final store = widget.ledgerStore ?? LedgerStore();
-    final docs = await store.documentsForAccount(widget.account.id);
-    if (mounted) {
-      setState(() {
-        _documents = docs;
-      });
+    try {
+      final docs = await store.documentsForAccount(widget.account.id);
+      if (mounted) {
+        setState(() {
+          _documents = docs;
+        });
+      }
+    } catch (_) {
+      // C-01: corrupt stored data throws; an empty history would
+      // hide real transactions.
+      if (mounted) {
+        showLocketSnackBar(
+          context,
+          AppStrings.t('syncErrorLocalRead', widget.locale),
+        );
+      }
     }
   }
 
@@ -90,7 +100,7 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
   @override
   Widget build(BuildContext context) {
     final locale = widget.locale;
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LocketTheme.colorsOf(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(AppStrings.t('history', locale)),
@@ -103,9 +113,9 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
           child: _documents.isEmpty
               ? Center(
                   child: SingleChildScrollView(
-                    child: EmptyState(
+                    child: LocketEmptyState(
                       icon: Icons.receipt_long,
-                      tone: EmptyStateTone.neutral,
+                      tone: LocketEmptyStateTone.neutral,
                       title: AppStrings.t('noHistory', locale),
                     ),
                   ),
@@ -236,9 +246,12 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                           icon: _kindIcon(doc.kind),
                           title: _kindLabel(doc.kind),
                           subtitle: subtitle,
+                          // U-M3: a 180 px amount slot left 12-40 px
+                          // for the title at 320 px wide, so the kind
+                          // label ellipsized to one or two characters.
                           trailing: ConstrainedBox(
                             constraints:
-                                const BoxConstraints(maxWidth: 180),
+                                const BoxConstraints(maxWidth: 110),
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               alignment:

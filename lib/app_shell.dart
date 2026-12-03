@@ -1,17 +1,21 @@
 import 'dart:io';
 
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'core/design_system/design_system.dart';
 
 import 'core/l10n/app_strings.dart';
 import 'core/security/biometric_service.dart';
 import 'core/security/pin_lock.dart';
+import 'core/security/lock_screen.dart';
 import 'core/sync/sync_controller.dart';
 import 'features/accounting/accounting_page.dart';
 import 'features/authenticator/authenticator_page.dart';
 import 'features/daftarche/daftarche_page.dart';
 import 'features/dashboard/dashboard_page.dart';
 import 'features/more/more_page.dart';
+import 'features/accounting/detected_senders_page.dart';
 
 /// App shell: PIN lock first when a PIN is set, then the main
 /// navigation. Five destinations: Dashboard, Accounting, Notebook,
@@ -95,11 +99,19 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (!_hasPin || _checkingPin || _locked) {
       return;
     }
+    // Lock synchronously first (S-S12): the lock screen must be on
+    // screen BEFORE the OS takes the recents-app snapshot, so the
+    // async storage check below must not delay it. The check only
+    // unlocks again in the (impossible in practice) case the PIN
+    // was removed while backgrounded.
+    setState(() {
+      _locked = true;
+    });
     try {
-      if (await PinLock().hasPin()) {
+      if (!await PinLock().hasPin()) {
         if (mounted) {
           setState(() {
-            _locked = true;
+            _locked = false;
           });
         }
       }
@@ -172,8 +184,19 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     widget.onThemeModeChanged(next);
   }
 
+  /// Rebuild counters, one per destination (U-N12).
+  final List<int> _nonces = [0, 0, 0, 0, 0];
+
   void _select(int index) {
+    // U-N12: tapping the active destination again rebuilds that
+    // page — its scroll position resets to the top and its data
+    // reloads — instead of doing nothing. A plain tab switch only
+    // changes the index; the IndexedStack keeps the other pages
+    // mounted, so their state is untouched.
     setState(() {
+      if (index == _index) {
+        _nonces[index]++;
+      }
       _index = index;
     });
   }
@@ -181,25 +204,27 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   List<Widget> get _pages {
     return [
       DashboardPage(
-        key: const ValueKey('dashboard'),
+        key: ValueKey('dashboard-${_nonces[0]}'),
         locale: _locale,
         onNavigate: _select,
+        // U-S30: "Check SMS" opens the scan directly.
+        onOpenDetectedSenders: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => DetectedSendersPage(locale: _locale),
+            ),
+          );
+        },
       ),
-      AccountingPage(
-        key: const ValueKey('accounting'),
-        locale: _locale,
-      ),
-      DaftarchePage(
-        key: const ValueKey('daftarche'),
-        locale: _locale,
-      ),
+      AccountingPage(key: ValueKey('accounting-${_nonces[1]}'), locale: _locale),
+      DaftarchePage(key: ValueKey('daftarche-${_nonces[2]}'), locale: _locale),
       AuthenticatorPage(
-        key: const ValueKey('authenticator'),
+        key: ValueKey('authenticator-${_nonces[3]}'),
         locale: _locale,
         isActive: _index == 3,
       ),
       MorePage(
-        key: const ValueKey('more'),
+        key: ValueKey('more-${_nonces[4]}'),
         locale: _locale,
         onLocaleChanged: _handleLocaleChanged,
         themeMode: _themeMode,
@@ -211,38 +236,61 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   String _label(String key) => AppStrings.t(key, _locale);
 
-  /// The small brand mark in the app bar: the Locket identity stays
-  /// present but secondary to the active page (R-052, section A).
-  Widget _brandMark(ColorScheme scheme) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: LocketSpacing.md,
-        vertical: LocketSpacing.xs,
-      ),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(LocketRadii.full),
-      ),
-      child: Text(
-        AppStrings.t('appTitle', _locale),
-        style: LocketTypography.titleSmall.copyWith(
-          color: scheme.onSurface,
+  /// The small brand mark in the app bar: the owner's L logo (U-N8)
+  /// next to the word, present but secondary to the active page
+  /// (R-052, section A). The logo file itself never changes (R-066,
+  /// R-074); this only shows it in-app for the first time.
+  Widget _brandMark(LocketColorScheme scheme) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(LocketRadii.small),
+          child: SvgPicture.asset(
+            'assets/brand/locket-logo.svg',
+            width: 28,
+            height: 28,
+          ),
         ),
-      ),
+        const SizedBox(width: LocketSpacing.sm),
+        Text(
+          AppStrings.t('appTitle', _locale),
+          style: LocketTypography.titleSmall.copyWith(color: scheme.onSurface),
+        ),
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
     if (_checkingPin) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+      // U-S25: the first paint of the app on every cold start used
+      // to be a bare spinner with no text and nothing for a screen
+      // reader to announce.
+      return Scaffold(
+        body: Center(
+          child: Semantics(
+            label: AppStrings.t('checkingPin', _locale),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // U-N3: a skeleton bar in place of a bare spinner.
+                const LocketSkeleton(width: 120, height: 12),
+                const SizedBox(height: LocketSpacing.lg),
+                Text(
+                  AppStrings.t('checkingPin', _locale),
+                  style: LocketTypography.bodyMedium,
+                ),
+              ],
+            ),
+          ),
+        ),
       );
     }
     if (_pinCheckError) {
       // Secure storage could not answer whether a PIN is set. The
       // app stays locked behind this error screen; retry re-checks.
-      final scheme = Theme.of(context).colorScheme;
+      final scheme = LocketTheme.colorsOf(context);
       return Scaffold(
         body: Center(
           child: Padding(
@@ -250,16 +298,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.error_outline,
-                  size: 40,
-                  color: scheme.error,
-                ),
+                Icon(Icons.error_outline, size: 40, color: scheme.error.color),
                 const SizedBox(height: LocketSpacing.lg),
                 Text(
                   AppStrings.t('pinCheckFailed', _locale),
                   style: LocketTypography.bodyLarge.copyWith(
-                    color: scheme.error,
+                    color: scheme.error.color,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -284,7 +328,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         },
       );
     }
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LocketTheme.colorsOf(context);
     final width = MediaQuery.of(context).size.width;
     final isCompact = width < LocketLayout.compact;
     final isExpanded = width >= LocketLayout.expanded;
@@ -315,9 +359,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         label: _label('more'),
       ),
     ];
-    final appBar = AppBar(
-      title: _brandMark(scheme),
-    );
+    final appBar = AppBar(title: _brandMark(scheme));
     final body = IndexedStack(index: _index, children: _pages);
     if (isCompact) {
       return Scaffold(
@@ -341,16 +383,26 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             extended: isExpanded,
             labelType: isExpanded ? null : NavigationRailLabelType.all,
             minExtendedWidth: 200,
+            // U-S17: the rail avatar is the lock/settings shortcut,
+            // not decoration — tapping it opens More, with a tooltip
+            // that says so.
             leading: Padding(
               padding: const EdgeInsets.only(
                 top: LocketSpacing.lg,
                 bottom: LocketSpacing.lg,
               ),
-              child: CircleAvatar(
-                radius: 20,
-                backgroundColor: scheme.surfaceContainerHigh,
-                foregroundColor: scheme.onSurfaceVariant,
-                child: const Icon(Icons.lock, size: 20),
+              child: Tooltip(
+                message: AppStrings.t('settings', _locale),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => _select(4),
+                  child: CircleAvatar(
+                    radius: 20,
+                    backgroundColor: scheme.surfaceContainerHigh,
+                    foregroundColor: scheme.onSurfaceVariant,
+                    child: const Icon(Icons.lock, size: 20),
+                  ),
+                ),
               ),
             ),
             destinations: destinations

@@ -82,6 +82,7 @@ class LocketBanner extends StatelessWidget {
             LocketTextButton(
               label: actionLabel!,
               onPressed: onAction,
+              foregroundColor: contentColor,
             ),
           ],
         ],
@@ -97,6 +98,8 @@ void showLocketSnackBar(
   BuildContext context,
   String message, {
   Duration duration = const Duration(seconds: 3),
+  String? actionLabel,
+  VoidCallback? onAction,
 }) {
   final colors = LocketTheme.colorsOf(context);
   ScaffoldMessenger.of(context).showSnackBar(
@@ -110,6 +113,13 @@ void showLocketSnackBar(
       backgroundColor: colors.inverseSurface,
       behavior: SnackBarBehavior.floating,
       duration: duration,
+      action: actionLabel == null || onAction == null
+          ? null
+          : SnackBarAction(
+              label: actionLabel,
+              textColor: colors.primary,
+              onPressed: onAction,
+            ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(LocketRadii.medium),
       ),

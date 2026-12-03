@@ -12,6 +12,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/app_strings.dart';
 import '../../utils/format.dart';
 import '../spacing.dart';
 import '../theme.dart';
@@ -130,7 +131,7 @@ class LocketPinKeypad extends StatelessWidget {
                   color: colors.onSurfaceVariant,
                 ),
                 onPressed: enabled ? onFingerprint : null,
-                label: 'Fingerprint',
+                label: AppStrings.t('fingerprint', locale),
               )
             else
               const SizedBox(width: 72, height: 72),
@@ -144,7 +145,7 @@ class LocketPinKeypad extends StatelessWidget {
                 ),
               ),
               onPressed: enabled ? () => onDigit('0') : null,
-              label: '0',
+              label: toLocalizedDigits('0', locale),
             ),
             const SizedBox(width: LocketSpacing.sm),
             _keyButton(
@@ -155,7 +156,7 @@ class LocketPinKeypad extends StatelessWidget {
                 color: colors.onSurface,
               ),
               onPressed: enabled ? onBackspace : null,
-              label: 'Backspace',
+              label: AppStrings.t('backspace', locale),
             ),
           ],
         ),
@@ -178,7 +179,7 @@ class LocketPinKeypad extends StatelessWidget {
               ),
             ),
             onPressed: enabled ? () => onDigit(digits[i]) : null,
-            label: digits[i],
+            label: toLocalizedDigits(digits[i], locale),
           ),
         ],
       ],
@@ -195,13 +196,19 @@ class LocketPinKeypad extends StatelessWidget {
     return SizedBox(
       width: 72,
       height: 72,
-      child: TextButton(
-        onPressed: onPressed,
-        style: TextButton.styleFrom(
-          shape: const CircleBorder(),
-          backgroundColor: colors.surfaceContainerLow,
+      // U-S26: a disabled key used to look exactly like an enabled
+      // one (the digit colour was set on the child Text, not the
+      // button), so taps during verification looked missed.
+      child: Opacity(
+        opacity: onPressed == null ? 0.38 : 1.0,
+        child: TextButton(
+          onPressed: onPressed,
+          style: TextButton.styleFrom(
+            shape: const CircleBorder(),
+            backgroundColor: colors.surfaceContainerLow,
+          ),
+          child: Semantics(label: label, button: true, child: child),
         ),
-        child: Semantics(label: label, button: true, child: child),
       ),
     );
   }

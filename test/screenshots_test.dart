@@ -12,7 +12,7 @@ import 'package:locket/features/accounting/bank_accounts_page.dart';
 import 'package:locket/features/accounting/cvv_store.dart';
 import 'package:locket/features/accounting/other_assets_page.dart';
 import 'package:locket/features/dashboard/dashboard_page.dart';
-import 'package:locket/core/security/pin_lock.dart';
+import 'package:locket/core/security/lock_screen.dart';
 import 'package:locket/main.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -168,8 +168,9 @@ void main() {
   }
 
   Future<void> runShots(WidgetTester tester) async {
-    // Whole-app shell, compact, English then Persian via More ->
-    // Settings -> the language row; back to the Dashboard for the
+    // Whole-app shell, compact, English then Persian via More
+    // (which IS Settings, U-S12) -> the language row (U-S21: the
+    // current language by name); back to the Dashboard for the
     // Persian capture so both goldens show the same shell.
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1.0;
@@ -181,11 +182,7 @@ void main() {
     );
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Settings'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('FA'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(BackButton));
+    await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(

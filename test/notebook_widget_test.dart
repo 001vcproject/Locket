@@ -292,6 +292,8 @@ void main() {
     // ...but the screen still shows only the mask.
     expect(find.text('ghp_secret'), findsNothing);
     expect(find.text('•' * 10), findsNWidgets(2));
+    // Let the clipboard auto-clear timer (S-S3) fire.
+    await tester.pump(const Duration(seconds: 61));
   });
 
   testWidgets('preset manager can add, rename and remove presets',
@@ -431,6 +433,74 @@ void main() {
     expect(await store.loadProfiles(), isEmpty);
     expect(await store.loadCredentials(), isEmpty);
     expect(vault.values, isEmpty);
+  });
+
+  testWidgets('deleting a credential offers undo and puts it back (U-N1)',
+      (WidgetTester tester) async {
+    final profile = await store.addProfile(
+      email: 'meelad@example.com',
+password: 'pw'
+    );
+    await store.addCredential(
+      profileId: profile.id,
+      title: 'GitHub PAT',
+      value: 'tok',
+    );
+    await pumpList(tester);
+
+    await tester.tap(find.text('meelad@example.com'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Credential deleted.'), findsOneWidget);
+    expect(find.text('Undo'), findsOneWidget);
+    expect(await store.loadCredentials(), isEmpty);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('GitHub PAT'), findsOneWidget);
+    expect(await store.loadCredentials(), hasLength(1));
+    // Drain the undo snackbar timer.
+    await tester.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('deleting a profile offers undo and puts it back (U-N1)',
+      (WidgetTester tester) async {
+    final profile = await store.addProfile(
+      email: 'meelad@example.com',
+password: 'pw'
+    );
+    await store.addCredential(
+      profileId: profile.id,
+      title: 'GitHub PAT',
+      value: 'tok',
+    );
+    await pumpList(tester);
+
+    await tester.tap(find.text('meelad@example.com'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Delete profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+
+    // Back on the list, with the undo offered there.
+    expect(find.text('Profile deleted.'), findsOneWidget);
+    expect(find.text('Undo'), findsOneWidget);
+    expect(await store.loadProfiles(), isEmpty);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('meelad@example.com'), findsOneWidget);
+    expect(await store.loadProfiles(), hasLength(1));
+    expect(await store.loadCredentials(), hasLength(1));
+    // Drain the undo snackbar timer.
+    await tester.pump(const Duration(seconds: 6));
   });
 
   testWidgets('editing a profile can remove the saved password',

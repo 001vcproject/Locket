@@ -183,13 +183,17 @@ void main() {
 
     await pumpCard(tester, 'fa');
 
-    // The first copy button belongs to the card number row; the
-    // display shows Persian digits and the copy is the Latin value.
+    // The card number row's copy button (the first icon is the new
+    // balance copy icon, U-S6); the display shows Persian digits and
+    // the copy is the Latin value.
     expect(find.text('۶۰۳۷ ۹۹۹۹ ۸۸۷۷ ۶۶۵۵'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.copy_outlined).first);
+    await tester.tap(find.byIcon(Icons.copy_outlined).at(1));
     await tester.pumpAndSettle();
 
     expect(copied, '6037 9999 8877 6655');
     expect(find.text('کپی شد'), findsOneWidget);
+    // Let the clipboard auto-clear timer (S-S3) fire so the test
+    // ends with no pending timer.
+    await tester.pump(const Duration(seconds: 61));
   });
 }

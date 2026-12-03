@@ -1,135 +1,16 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
-import '../../core/design_system/design_system.dart';import '../../core/utils/format.dart';
+import '../../core/design_system/design_system.dart';
+import '../../core/utils/clipboard.dart';import '../../core/utils/format.dart';
+import '../../core/widgets/edit_sheet.dart';
 import '../daftarche/secret_vault.dart';
 import '../sms/bank_detector.dart';
+import 'accounting_models.dart';
+
+export 'accounting_models.dart';
 import 'cvv_store.dart';
 
-/// A bank account stored locally. Accounts are created only through SMS
-/// detection, never by hand (R-033). [balanceToman] is a cached copy of
-/// the ledger sum for display only: it is never written directly and is
-/// updated only by the ledger functions in ledger_store.dart (R-032).
-/// [expiry] is the card expiry date in MM/YY form and lives with the
-/// account details. The CVV2 is deliberately NOT a field here: it is a
-/// secret and lives only in the secure vault through [CvvStore] (R-063),
-/// never in this JSON.
-class BankAccount {
-  BankAccount({
-    required this.bankName,
-    required this.cardNumber,
-    required this.accountNumber,
-    required this.iban,
-    required this.balanceToman,
-    this.expiry = '',
-    this.id = '',
-    this.sender = '',
-    this.accountClue = '',
-    this.ledgerAccountId = '',
-    this.createdAtMillis = 0,
-    this.lastSmsDateMillis,
-    this.updatedAtMillis = 0,
-  });
-
-  final String bankName;
-  final String cardNumber;
-  final String accountNumber;
-  final String iban;
-  final int balanceToman;
-
-  /// Card expiry date as MM/YY, empty when not entered. Stored in
-  /// Latin digits; displayed localized like every other number (R-064).
-  final String expiry;
-  final String id;
-  final String sender;
-  final String accountClue;
-  final String ledgerAccountId;
-  final int createdAtMillis;
-
-  /// Last local modification of the account details, the ordering key
-  /// for last-write-wins synchronization merges (R-026). The balance
-  /// is not part of this: it is the ledger sum and only the ledger
-  /// moves it, per account, never as an edited field.
-  final int updatedAtMillis;
-
-  /// The newest SMS date that has actually been applied to this
-  /// account's ledger. Messages strictly older than this are skipped
-  /// (a late-arriving historical message must never create a stale
-  /// transaction or drag the bank-wins adjustment back to an old
-  /// balance). Null when no SMS has been applied yet.
-  final int? lastSmsDateMillis;
-
-  factory BankAccount.fromJson(Map<String, dynamic> json) {
-    return BankAccount(
-      bankName: json['bankName'] as String? ?? '',
-      cardNumber: json['cardNumber'] as String? ?? '',
-      accountNumber: json['accountNumber'] as String? ?? '',
-      iban: json['iban'] as String? ?? '',
-      balanceToman: (json['balanceToman'] as num?)?.toInt() ?? 0,
-      expiry: json['expiry'] as String? ?? '',
-      id: json['id'] as String? ?? '',
-      sender: json['sender'] as String? ?? '',
-      accountClue: json['accountClue'] as String? ?? '',
-      ledgerAccountId: json['ledgerAccountId'] as String? ?? '',
-      createdAtMillis: (json['createdAtMillis'] as num?)?.toInt() ?? 0,
-      lastSmsDateMillis: (json['lastSmsDateMillis'] as num?)?.toInt(),
-      updatedAtMillis: (json['updatedAtMillis'] as num?)?.toInt() ?? 0,
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'bankName': bankName,
-      'cardNumber': cardNumber,
-      'accountNumber': accountNumber,
-      'iban': iban,
-      'balanceToman': balanceToman,
-      'expiry': expiry,
-      'id': id,
-      'sender': sender,
-      'accountClue': accountClue,
-      'ledgerAccountId': ledgerAccountId,
-      'createdAtMillis': createdAtMillis,
-      'updatedAtMillis': updatedAtMillis,
-      if (lastSmsDateMillis != null) 'lastSmsDateMillis': lastSmsDateMillis,
-    };
-  }
-
-  /// Copies the account with new details. There is deliberately no
-  /// balanceToman parameter: the balance is the ledger sum and can only
-  /// change through the ledger functions, never through an edit.
-  BankAccount copyWith({
-    String? bankName,
-    String? cardNumber,
-    String? accountNumber,
-    String? iban,
-    String? expiry,
-    String? id,
-    String? sender,
-    String? accountClue,
-    String? ledgerAccountId,
-    int? createdAtMillis,
-    int? lastSmsDateMillis,
-    int? updatedAtMillis,
-  }) {
-    return BankAccount(
-      bankName: bankName ?? this.bankName,
-      cardNumber: cardNumber ?? this.cardNumber,
-      accountNumber: accountNumber ?? this.accountNumber,
-      iban: iban ?? this.iban,
-      balanceToman: balanceToman,
-      expiry: expiry ?? this.expiry,
-      id: id ?? this.id,
-      sender: sender ?? this.sender,
-      accountClue: accountClue ?? this.accountClue,
-      ledgerAccountId: ledgerAccountId ?? this.ledgerAccountId,
-      createdAtMillis: createdAtMillis ?? this.createdAtMillis,
-      lastSmsDateMillis: lastSmsDateMillis ?? this.lastSmsDateMillis,
-      updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
-    );
-  }
-}
 
 /// Card UI for one bank account: bank identity on top, the balance as
 /// the primary figure, then the card number, account number, CVV2,
@@ -193,7 +74,7 @@ class _BankAccountCardState extends State<BankAccountCard> {
   }
 
   Future<void> _copyValue(String latinText) async {
-    await Clipboard.setData(ClipboardData(text: latinText));
+    await ClipboardHelper.copyAndClear(latinText);
     if (!mounted) {
       return;
     }
@@ -204,7 +85,7 @@ class _BankAccountCardState extends State<BankAccountCard> {
     return Text(
       '··· ${AppStrings.t('notRegistered', widget.locale)}',
       style: LocketTypography.bodyMedium.copyWith(
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        color: LocketTheme.colorsOf(context).onSurfaceVariant,
       ),
     );
   }
@@ -224,7 +105,7 @@ class _BankAccountCardState extends State<BankAccountCard> {
     bool loading = false,
   }) {
     final locale = widget.locale;
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LocketTheme.colorsOf(context);
     final valueWidget = loading
         ? const SizedBox(
             width: 16,
@@ -304,7 +185,7 @@ class _BankAccountCardState extends State<BankAccountCard> {
   }
 
   Future<void> _openEditDialog() async {
-    final updated = await showDialog<BankAccount>(
+    final updated = await showEditSheet<BankAccount>(
       context: context,
       builder: (_) => _BankAccountEditDialog(
         account: widget.account,
@@ -325,15 +206,13 @@ class _BankAccountCardState extends State<BankAccountCard> {
   Widget build(BuildContext context) {
     final locale = widget.locale;
     final account = widget.account;
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LocketTheme.colorsOf(context);
     final colors = LocketTheme.colorsOf(context);
     // The bank name follows the locale (R-060): "بانک تجارت" in
     // Persian mode, "Tejarat" in English mode. The stored name is
     // never changed; this is display only.
     final displayName = bankDisplayName(account.bankName, locale);
-    final initial = displayName.isNotEmpty
-        ? displayName.characters.first
-        : '?';
+    final initial = bankAvatarInitial(displayName);
     return LocketCard(
       child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -395,11 +274,27 @@ class _BankAccountCardState extends State<BankAccountCard> {
             const SizedBox(height: LocketSpacing.lg),
             // Balance: the primary figure of the card, read-only.
             // Tapping it copies the Latin grouped number (R-063).
-            Text(
-              AppStrings.t('balance', locale),
-              style: LocketTypography.overlineLabel.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
+            Row(
+              children: [
+                Text(
+                  AppStrings.t('balance', locale),
+                  style: LocketTypography.overlineLabel.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(width: LocketSpacing.xs),
+                // U-S6: the balance copies on tap (R-063) but nothing
+                // said so; the copy icon marks it like every other
+                // value row on this card, and it copies too.
+                IconButton(
+                  icon: const Icon(Icons.copy_outlined, size: 14),
+                  tooltip: AppStrings.t('copyAmount', locale),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  onPressed: () =>
+                      _copyValue('${account.balanceToman}'),
+                ),
+              ],
             ),
             const SizedBox(height: LocketSpacing.xs),
             // FittedBox: a very large balance scales down instead of
@@ -510,9 +405,8 @@ class _BankAccountEditDialogState extends State<_BankAccountEditDialog> {
       TextEditingController(text: widget.initialCvv2);
   late final TextEditingController _expiryController =
       TextEditingController(text: widget.account.expiry);
-  String? _ibanError;
-  String? _cvv2Error;
-  String? _expiryError;
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  bool _obscureCvv2 = true;
   String? _saveError;
 
   @override
@@ -545,34 +439,20 @@ class _BankAccountEditDialogState extends State<_BankAccountEditDialog> {
 
   Future<void> _save() async {
     // Identifiers are stored in Latin digits only; Persian digits
-    // typed in the fields normalize here (R-055, R-064).
+    // typed in the fields normalize here (R-055, R-064). Field
+    // validation already ran through the sheet's form; this guard
+    // only keeps a direct call safe.
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
     final iban = toLatinDigits(_ibanController.text.trim());
     final cvv2 = toLatinDigits(_cvv2Controller.text.trim());
     final expiry = toLatinDigits(_expiryController.text.trim());
-    var hasError = false;
     setState(() {
-      _ibanError = null;
-      _cvv2Error = null;
-      _expiryError = null;
       _saveError = null;
-      if (iban.isNotEmpty && !isValidIban(iban)) {
-        _ibanError = AppStrings.t('invalidIban', widget.locale);
-        hasError = true;
-      }
-      if (cvv2.isNotEmpty && !RegExp(r'^\d{3,4}$').hasMatch(cvv2)) {
-        _cvv2Error = AppStrings.t('invalidCvv2', widget.locale);
-        hasError = true;
-      }
-      if (expiry.isNotEmpty && !isValidExpiry(expiry)) {
-        _expiryError = AppStrings.t('invalidExpiry', widget.locale);
-        hasError = true;
-      }
     });
-    if (hasError) {
-      return;
-    }
-    // The CVV2 goes to the secure vault before the dialog closes, so
-    // a vault failure keeps the dialog open instead of silently
+    // The CVV2 goes to the secure vault before the sheet closes, so
+    // a vault failure keeps the sheet open instead of silently
     // losing the secret.
     try {
       await widget.cvvStore.write(widget.account.id, cvv2);
@@ -589,7 +469,7 @@ class _BankAccountEditDialogState extends State<_BankAccountEditDialog> {
         return;
       }
       setState(() {
-        _cvv2Error = AppStrings.t('invalidCvv2', widget.locale);
+        _saveError = AppStrings.t('invalidCvv2', widget.locale);
       });
       return;
     }
@@ -609,94 +489,100 @@ class _BankAccountEditDialogState extends State<_BankAccountEditDialog> {
   @override
   Widget build(BuildContext context) {
     final locale = widget.locale;
-    return AlertDialog(
-      title: Text(AppStrings.t('edit', locale)),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // The bank name is shown for context but cannot be changed
-            // here (R-063): the account came from SMS detection and
-            // its bank is part of its identity.
-            TextField(
-              controller: _bankNameController,
-              enabled: false,
-              decoration: InputDecoration(
-                labelText: AppStrings.t('bankName', locale),
-              ),
-            ),
-            const SizedBox(height: LocketSpacing.md),
-            TextField(
-              controller: _cardController,
-              keyboardType: TextInputType.number,
-              textDirection: TextDirection.ltr,
-              decoration: InputDecoration(
-                labelText: AppStrings.t('cardNumber', locale),
-              ),
-            ),
-            const SizedBox(height: LocketSpacing.md),
-            TextField(
-              controller: _accountController,
-              keyboardType: TextInputType.number,
-              textDirection: TextDirection.ltr,
-              decoration: InputDecoration(
-                labelText: AppStrings.t('accountNumber', locale),
-              ),
-            ),
-            const SizedBox(height: LocketSpacing.md),
-            TextField(
-              controller: _ibanController,
-              textDirection: TextDirection.ltr,
-              textCapitalization: TextCapitalization.characters,
-              decoration: InputDecoration(
-                labelText: AppStrings.t('iban', locale),
-                errorText: _ibanError,
-              ),
-            ),
-            const SizedBox(height: LocketSpacing.md),
-            TextField(
-              controller: _cvv2Controller,
-              keyboardType: TextInputType.number,
-              textDirection: TextDirection.ltr,
-              obscureText: true,
-              decoration: InputDecoration(
-                labelText: AppStrings.t('cvv2', locale),
-                errorText: _cvv2Error,
-              ),
-            ),
-            const SizedBox(height: LocketSpacing.md),
-            TextField(
-              controller: _expiryController,
-              keyboardType: TextInputType.number,
-              textDirection: TextDirection.ltr,
-              onChanged: _onExpiryChanged,
-              decoration: InputDecoration(
-                labelText: AppStrings.t('expiry', locale),
-                hintText: 'MM/YY',
-                errorText: _expiryError,
-              ),
-            ),
-            if (_saveError != null) ...[
-              const SizedBox(height: LocketSpacing.md),
-              Text(
-                _saveError!,
-                style: LocketTypography.bodyMedium.copyWith(
-                  color: Theme.of(context).colorScheme.error,
-                ),
-              ),
-            ],
-          ],
+    // U-S15: the edit form is the shared EditBottomSheet, not a raw
+    // AlertDialog, so it matches every other form in the app. The
+    // CVV2 field has an eye toggle (obscured by default) instead of
+    // hiding the value with no way to check it.
+    return EditBottomSheet(
+      title: AppStrings.t('edit', locale),
+      formKey: _formKey,
+      locale: locale,
+      onSave: _save,
+      fields: [
+        // The bank name is shown for context but cannot be changed
+        // here (R-063): the account came from SMS detection and
+        // its bank is part of its identity.
+        LocketTextField(
+          controller: _bankNameController,
+          enabled: false,
+          label: AppStrings.t('bankName', locale),
         ),
-      ),
-      actions: [
-        LocketTextButton(
-          label: AppStrings.t('cancel', locale),
-          onPressed: () => Navigator.of(context).pop(),
+        LocketTextField(
+          controller: _cardController,
+          keyboardType: TextInputType.number,
+          textDirection: TextDirection.ltr,
+          label: AppStrings.t('cardNumber', locale),
         ),
-        LocketPrimaryButton(
-          label: AppStrings.t('save', locale),
-          onPressed: _save,
+        LocketTextField(
+          controller: _accountController,
+          keyboardType: TextInputType.number,
+          textDirection: TextDirection.ltr,
+          label: AppStrings.t('accountNumber', locale),
         ),
+        LocketTextField(
+          controller: _ibanController,
+          textDirection: TextDirection.ltr,
+          textCapitalization: TextCapitalization.characters,
+          label: AppStrings.t('iban', locale),
+          validator: (value) {
+            final iban = toLatinDigits((value ?? '').trim());
+            if (iban.isNotEmpty && !isValidIban(iban)) {
+              return AppStrings.t('invalidIban', locale);
+            }
+            return null;
+          },
+        ),
+        LocketTextField(
+          controller: _cvv2Controller,
+          keyboardType: TextInputType.number,
+          textDirection: TextDirection.ltr,
+          obscureText: _obscureCvv2,
+          label: AppStrings.t('cvv2', locale),
+          suffixIcon: IconButton(
+            icon: Icon(
+              _obscureCvv2
+                  ? Icons.visibility_outlined
+                  : Icons.visibility_off_outlined,
+            ),
+            tooltip: _obscureCvv2
+                ? AppStrings.t('showPassword', locale)
+                : AppStrings.t('hidePassword', locale),
+            onPressed: () {
+              setState(() {
+                _obscureCvv2 = !_obscureCvv2;
+              });
+            },
+          ),
+          validator: (value) {
+            final cvv2 = toLatinDigits((value ?? '').trim());
+            if (cvv2.isNotEmpty && !RegExp(r'^\d{3,4}$').hasMatch(cvv2)) {
+              return AppStrings.t('invalidCvv2', locale);
+            }
+            return null;
+          },
+        ),
+        LocketTextField(
+          controller: _expiryController,
+          keyboardType: TextInputType.number,
+          textDirection: TextDirection.ltr,
+          onChanged: _onExpiryChanged,
+          label: AppStrings.t('expiry', locale),
+          hint: 'MM/YY',
+          validator: (value) {
+            final expiry = toLatinDigits((value ?? '').trim());
+            if (expiry.isNotEmpty && !isValidExpiry(expiry)) {
+              return AppStrings.t('invalidExpiry', locale);
+            }
+            return null;
+          },
+        ),
+        if (_saveError != null)
+          Text(
+            _saveError!,
+            style: LocketTypography.bodyMedium.copyWith(
+              color: LocketTheme.colorsOf(context).error.color,
+            ),
+          ),
       ],
     );
   }

@@ -2,14 +2,8 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:crypto/crypto.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:material_ui/material_ui.dart';
-import '../design_system/design_system.dart';
 
-import '../l10n/app_strings.dart';
-import '../utils/format.dart';
-import 'biometric_service.dart';
 
 /// Thrown when the secure storage holding the PIN cannot be read or
 /// written. Callers must treat this as "PIN state unknown" and stay
@@ -29,13 +23,23 @@ class PinStorageException implements Exception {
 /// only a faster alternative to the PIN on Android (D-029); disabling
 /// it or failing the sensor always falls back to the PIN keypad.
 ///
-/// Hash format (v2): the literal `v2`, then the base64url salt, the
+/// Hash format (v3): the literal `v3`, then the base64url salt, the
 /// iteration count and the base64url derived key, joined by `$`.
 /// The derived key is an iterated HMAC-SHA-256 over the PIN. A bare unsalted SHA-256 of a 4-6 digit PIN is
 /// instantly crackable if extracted, so new PINs are stored only in
-/// the v2 format. A stored bare hash (v1, from before this change) is
-/// still accepted exactly once and then re-stored in the v2 format, so
-/// existing users are never locked out by the upgrade.
+/// the v3 format. A stored v2 hash (10,000 iterations) or bare hash
+/// (v1, from before that change) is still accepted exactly once and
+/// then re-stored in the v3 format, so existing users are never
+/// locked out by the upgrade (AUDIT_R077.md S-S1/S-S2, D-056).
+///
+/// Iteration count: 100,000. OWASP's current PBKDF2 guidance is
+/// 600,000 for HMAC-SHA-256, but that costs ~3 s per unlock in this
+/// app's Dart HMAC (measured 2026-12-03: 600k = 2,950 ms, 200k =
+/// 959 ms, 100k = 517 ms in the test VM; release AOT is faster but
+/// not 6x faster), which would make every unlock feel broken. 100k
+/// is 10x the old 10k and keeps unlock well under 1 s; the real
+/// protection for a short PIN is the hardware Keystore holding the
+/// hash plus the 5-attempt lockout, not the iteration count alone.
 ///
 /// Failed attempts are counted in secure storage too: after
 /// [maxAttemptsBeforeLockout] consecutive wrong PINs the lock screen
@@ -59,7 +63,7 @@ class PinLock {
   /// Longest lockout, however many failures pile up.
   static const int maxLockoutSeconds = 300;
 
-  static const int _hashIterations = 10000;
+  static const int _hashIterations = 100000;
   static const int _saltBytes = 16;
 
   final FlutterSecureStorage _storage;
@@ -79,10 +83,12 @@ class PinLock {
       (_) => math.Random.secure().nextInt(256),
     );
     final derived = _derive(pin, salt, _hashIterations);
-    return 'v2\$${base64Url.encode(salt)}\$$_hashIterations\$${base64Url.encode(derived)}';
+    return 'v3\$${base64Url.encode(salt)}\$$_hashIterations\$${base64Url.encode(derived)}';
   }
 
   bool _isV2Format(String stored) => stored.startsWith('v2\$');
+
+  bool _isCurrentFormat(String stored) => stored.startsWith('v3\$');
 
   bool _constantTimeEquals(List<int> a, List<int> b) {
     if (a.length != b.length) {
@@ -98,7 +104,7 @@ class PinLock {
   /// Checks [pin] against [stored] without ever revealing which
   /// format or step failed. Returns false for any malformed value.
   bool _matchesStored(String pin, String stored) {
-    if (_isV2Format(stored)) {
+    if (_isV2Format(stored) || _isCurrentFormat(stored)) {
       try {
         final parts = stored.split('\$');
         if (parts.length != 4) {
@@ -117,7 +123,7 @@ class PinLock {
       }
     }
     // Legacy format: a bare hex SHA-256. Accepted once so existing
-    // users are not locked out; verifyPin re-stores it as v2.
+    // users are not locked out; verifyPin re-stores it as v3.
     if (RegExp(r'^[0-9a-f]{64}$').hasMatch(stored)) {
       return stored == sha256.convert(utf8.encode(pin)).toString();
     }
@@ -225,8 +231,8 @@ class PinLock {
 
   /// Verifies [pin]. Returns false on a wrong PIN, on a lockout, and
   /// on any storage failure: verification never unlocks on an error.
-  /// A correct PIN resets the failed-attempt counter; a legacy bare
-  /// hash that verifies is re-stored in the salted v2 format.
+  /// A correct PIN resets the failed-attempt counter; a legacy v1
+  /// bare hash or v2 hash that verifies is re-stored in the v3 format.
   Future<bool> verifyPin(String pin) async {
     if (await lockoutRemaining() > Duration.zero) {
       return false;
@@ -238,7 +244,9 @@ class PinLock {
       }
       final ok = _matchesStored(pin, stored);
       if (ok) {
-        if (!_isV2Format(stored)) {
+        // A legacy v1 bare hash or a v2 hash that verified is
+        // re-stored in the current v3 format (S-S2).
+        if (!_isCurrentFormat(stored)) {
           try {
             await _storage.write(key: _pinKey, value: _hash(pin));
           } catch (_) {
@@ -256,19 +264,10 @@ class PinLock {
     }
   }
 
-  Future<void> clearPin() async {
-    try {
-      await _storage.delete(key: _pinKey);
-      // A removed PIN must not leave fingerprint unlock active: the
-      // fingerprint path unlocks the app and would have no PIN behind
-      // it any more.
-      await _storage.delete(key: _biometricKey);
-      await _resetAttempts();
-    } catch (_) {
-      // Best effort only.
-    }
-  }
-
+  // There is deliberately no PIN-removal API (S-N8): the old
+  // clearPin() had no caller and no UI, and a removal action would
+  // have to require the current PIN first. A PIN can only be changed,
+  // never removed without knowing it.
   /// Whether fingerprint unlock is enabled by the user. Defaults to
   /// false; the switch is only offered when the device reports a usable
   /// fingerprint authenticator (see BiometricService).
@@ -312,660 +311,3 @@ class PinLock {
 /// The PIN is submitted when it reaches 6 digits, or with the Unlock
 /// button for a 4 or 5 digit PIN.
 ///
-/// The keypad scales with the window so it fits short phone screens and
-/// desktop windows, and hardware keyboard digits, backspace and Enter
-/// work on Windows (R-052 section I).
-class LockScreen extends StatefulWidget {
-  const LockScreen({
-    super.key,
-    required this.locale,
-    required this.onUnlocked,
-    this.biometricService,
-  });
-
-  final String locale;
-  final VoidCallback onUnlocked;
-
-  /// Injectable for tests; defaults to the real Android-only service.
-  final BiometricService? biometricService;
-
-  @override
-  State<LockScreen> createState() => _LockScreenState();
-}
-
-class _LockScreenState extends State<LockScreen> {
-  final PinLock _pinLock = PinLock();
-  late final BiometricService _biometric =
-      widget.biometricService ?? BiometricService();
-  final FocusNode _keyboardFocus = FocusNode();
-  String _pin = '';
-  String? _error;
-  bool _verifying = false;
-  bool _fingerprintAvailable = false;
-  bool _promptingBiometric = false;
-  bool _autoPrompted = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _prepareBiometric();
-  }
-
-  /// Offers fingerprint unlock only when the device supports it AND the
-  /// user enabled the setting. Auto-prompts once per lock screen
-  /// appearance; the manual button handles later retries.
-  Future<void> _prepareBiometric() async {
-    try {
-      final enabled = await _pinLock.isBiometricEnabled();
-      final capability = await _biometric.capability();
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _fingerprintAvailable = enabled &&
-            capability == BiometricCapability.available;
-      });
-      if (_fingerprintAvailable && !_autoPrompted) {
-        _autoPrompted = true;
-        _promptBiometric();
-      }
-    } catch (_) {
-      // Any failure keeps the safe default: PIN only.
-      if (mounted) {
-        setState(() {
-          _fingerprintAvailable = false;
-        });
-      }
-    }
-  }
-
-  Future<void> _promptBiometric() async {
-    if (_promptingBiometric) {
-      return;
-    }
-    setState(() {
-      _promptingBiometric = true;
-      _error = null;
-    });
-    // authenticate() reports failures as attempts, but never let an
-    // unexpected throw escape: this is called fire-and-forget from
-    // _prepareBiometric, so an uncaught error here would surface as
-    // an unhandled async error on the lock screen.
-    BiometricAttempt attempt;
-    try {
-      attempt = await _biometric.authenticate(
-        title: AppStrings.t('appTitle', widget.locale),
-        subtitle: AppStrings.t('fingerprintDialogSubtitle', widget.locale),
-        negativeLabel: AppStrings.t('fingerprintUsePin', widget.locale),
-      );
-    } catch (_) {
-      attempt = const BiometricAttempt(
-        success: false,
-        userCanceled: false,
-      );
-    }
-    if (!mounted) {
-      return;
-    }
-    if (attempt.success) {
-      // Stop the spinner before handing over: the shell swaps this
-      // screen out, but a lingering mounted screen must not keep an
-      // endless animation (and tests pump until things settle).
-      if (mounted) {
-        setState(() {
-          _promptingBiometric = false;
-        });
-      }
-      widget.onUnlocked();
-      return;
-    }
-    setState(() {
-      _promptingBiometric = false;
-      // A user cancellation is an expected path and shows no error; a
-      // failed match does.
-      _error = attempt.userCanceled ? null : AppStrings.t(
-        'fingerprintFailed',
-        widget.locale,
-      );
-    });
-  }
-
-  @override
-  void dispose() {
-    _keyboardFocus.dispose();
-    super.dispose();
-  }
-
-  void _addDigit(String digit) {
-    if (_verifying || _pin.length >= 6) {
-      return;
-    }
-    setState(() {
-      _pin += digit;
-      _error = null;
-    });
-    if (_pin.length == 6) {
-      _unlock();
-    }
-  }
-
-  void _backspace() {
-    if (_pin.isEmpty || _verifying) {
-      return;
-    }
-    setState(() {
-      _pin = _pin.substring(0, _pin.length - 1);
-      _error = null;
-    });
-  }
-
-  /// The lockout message for [locale], with the remaining seconds
-  /// filled in. Shows the wrong-PIN message when not locked out.
-  Future<String> _failedAttemptMessage() async {
-    final remaining = await _pinLock.lockoutRemaining();
-    if (remaining <= Duration.zero) {
-      return AppStrings.t('wrongPin', widget.locale);
-    }
-    return AppStrings.t('pinLockedOut', widget.locale).replaceFirst(
-      '{seconds}',
-      toLocalizedDigits('${remaining.inSeconds + 1}', widget.locale),
-    );
-  }
-
-  Future<void> _unlock() async {
-    if (_pin.length < 4 || _verifying) {
-      return;
-    }
-    setState(() {
-      _verifying = true;
-    });
-    // A lockout refuses the attempt outright instead of burning
-    // another verification against the counter.
-    final remaining = await _pinLock.lockoutRemaining();
-    if (remaining > Duration.zero) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _error = AppStrings.t('pinLockedOut', widget.locale)
-            .replaceFirst(
-          '{seconds}',
-          toLocalizedDigits('${remaining.inSeconds + 1}', widget.locale),
-        );
-        _pin = '';
-        _verifying = false;
-      });
-      return;
-    }
-    final ok = await _pinLock.verifyPin(_pin);
-    if (!mounted) {
-      return;
-    }
-    if (ok) {
-      widget.onUnlocked();
-    } else {
-      final message = await _failedAttemptMessage();
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _error = message;
-        _pin = '';
-        _verifying = false;
-      });
-    }
-  }
-
-  /// Hardware keys that enter a digit: the top-row digit keys and the
-  /// numpad keys, so PIN entry works on a Windows keyboard too.
-  /// Not a const map: LogicalKeyboardKey overrides ==.
-  static final Map<LogicalKeyboardKey, String> _digitKeys = {
-    LogicalKeyboardKey.digit0: '0',
-    LogicalKeyboardKey.digit1: '1',
-    LogicalKeyboardKey.digit2: '2',
-    LogicalKeyboardKey.digit3: '3',
-    LogicalKeyboardKey.digit4: '4',
-    LogicalKeyboardKey.digit5: '5',
-    LogicalKeyboardKey.digit6: '6',
-    LogicalKeyboardKey.digit7: '7',
-    LogicalKeyboardKey.digit8: '8',
-    LogicalKeyboardKey.digit9: '9',
-    LogicalKeyboardKey.numpad0: '0',
-    LogicalKeyboardKey.numpad1: '1',
-    LogicalKeyboardKey.numpad2: '2',
-    LogicalKeyboardKey.numpad3: '3',
-    LogicalKeyboardKey.numpad4: '4',
-    LogicalKeyboardKey.numpad5: '5',
-    LogicalKeyboardKey.numpad6: '6',
-    LogicalKeyboardKey.numpad7: '7',
-    LogicalKeyboardKey.numpad8: '8',
-    LogicalKeyboardKey.numpad9: '9',
-  };
-
-  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
-      return KeyEventResult.ignored;
-    }
-    final key = event.logicalKey;
-    final digit = _digitKeys[key];
-    if (digit != null) {
-      _addDigit(digit);
-      return KeyEventResult.handled;
-    }
-    if (key == LogicalKeyboardKey.backspace) {
-      _backspace();
-      return KeyEventResult.handled;
-    }
-    if (key == LogicalKeyboardKey.enter ||
-        key == LogicalKeyboardKey.numpadEnter) {
-      _unlock();
-      return KeyEventResult.handled;
-    }
-    return KeyEventResult.ignored;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final locale = widget.locale;
-    final scheme = Theme.of(context).colorScheme;
-    return Focus(
-      focusNode: _keyboardFocus,
-      autofocus: true,
-      onKeyEvent: _onKey,
-      child: Scaffold(
-        body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(LocketSpacing.xxl),
-              child: Builder(
-                builder: (context) {
-                  return Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 72,
-                        height: 72,
-                        decoration: BoxDecoration(
-                          color: scheme.surfaceContainerHigh,
-                          shape: BoxShape.circle,
-                        ),
-                        alignment: Alignment.center,
-                        child: Icon(
-                          Icons.lock_outline,
-                          size: 34,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: LocketSpacing.lg),
-                      Text(
-                        AppStrings.t('appTitle', locale),
-                        style: LocketTypography.pageTitle,
-                      ),
-                      const SizedBox(height: LocketSpacing.sm),
-                      Text(
-                        AppStrings.t('enterPin', locale),
-                        style: LocketTypography.sectionTitle,
-                      ),
-                      const SizedBox(height: LocketSpacing.xs),
-                      Text(
-                        AppStrings.t('pinHint', locale),
-                        style: LocketTypography.bodyMedium.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: LocketSpacing.xxl),
-                      LocketPinKeypad(
-                        filledCount: _pin.length,
-                        pinLength: 6,
-                        locale: locale,
-                        errorText: _error,
-                        showFingerprint: _fingerprintAvailable,
-                        onFingerprint: _promptBiometric,
-                        enabled: !_verifying && !_promptingBiometric,
-                        onDigit: _addDigit,
-                        onBackspace: _backspace,
-                      ),
-                      const SizedBox(height: LocketSpacing.xxl),
-                      SizedBox(
-                        width: 72 * 3 + LocketSpacing.sm * 2,
-                        child: LocketPrimaryButton(
-                          label: AppStrings.t('unlock', locale),
-                          expanded: true,
-                          onPressed: _pin.length >= 4 && !_verifying
-                              ? _unlock
-                              : null,
-                        ),
-                      ),
-                      if (_verifying) ...[
-                        const SizedBox(height: LocketSpacing.lg),
-                        const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      ],
-                    ],
-                  );
-                },
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Screen to set a new PIN or change an existing one. When a PIN already
-/// exists the current PIN must be verified first.
-class PinSetupScreen extends StatefulWidget {
-  const PinSetupScreen({super.key, required this.locale, this.biometricService});
-
-  final String locale;
-
-  /// Injectable for tests; defaults to the real Android-only service.
-  final BiometricService? biometricService;
-
-  @override
-  State<PinSetupScreen> createState() => _PinSetupScreenState();
-}
-
-class _PinSetupScreenState extends State<PinSetupScreen> {
-  final TextEditingController _currentController = TextEditingController();
-  final TextEditingController _pinController = TextEditingController();
-  final TextEditingController _confirmController = TextEditingController();
-  final PinLock _pinLock = PinLock();
-  late final BiometricService _biometric =
-      widget.biometricService ?? BiometricService();
-  bool _hasPin = false;
-  bool _loadingHasPin = true;
-  bool _loadError = false;
-  bool _fingerprintCapable = false;
-  bool _biometricEnabled = false;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    bool hasPin;
-    try {
-      hasPin = await _pinLock.hasPin();
-    } on PinStorageException {
-      // Fail closed: when storage cannot answer, the screen must not
-      // pretend no PIN exists (that would let a new PIN overwrite the
-      // old one without knowing it). Show the error instead.
-      if (mounted) {
-        setState(() {
-          _loadError = true;
-          _loadingHasPin = false;
-        });
-      }
-      return;
-    }
-    // The fingerprint switch is offered only where the device really
-    // supports it (Android with enrolled fingerprints) and only when a
-    // PIN exists: fingerprint unlock is an alternative to the PIN, so
-    // without a PIN there is nothing to switch on.
-    final capability = await _biometric.capability();
-    final biometricEnabled = await _pinLock.isBiometricEnabled();
-    if (mounted) {
-      setState(() {
-        _hasPin = hasPin;
-        _fingerprintCapable = capability == BiometricCapability.available;
-        _biometricEnabled = biometricEnabled;
-        _loadError = false;
-        _loadingHasPin = false;
-      });
-    }
-  }
-
-  Future<void> _toggleBiometric(bool value) async {
-    await _pinLock.setBiometricEnabled(value);
-    if (mounted) {
-      setState(() {
-        _biometricEnabled = value;
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _currentController.dispose();
-    _pinController.dispose();
-    _confirmController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    final locale = widget.locale;
-    final pin = toLatinDigits(_pinController.text.trim());
-    final confirm = toLatinDigits(_confirmController.text.trim());
-    if (!RegExp(r'^\d{4,6}$').hasMatch(pin)) {
-      setState(() {
-        _error = AppStrings.t('pinMustBeDigits', locale);
-      });
-      return;
-    }
-    if (pin != confirm) {
-      setState(() {
-        _error = AppStrings.t('pinsDoNotMatch', locale);
-      });
-      return;
-    }
-    if (_hasPin) {
-      final remaining = await _pinLock.lockoutRemaining();
-      if (remaining > Duration.zero) {
-        if (mounted) {
-          setState(() {
-            _error = AppStrings.t('pinLockedOut', locale).replaceFirst(
-              '{seconds}',
-              toLocalizedDigits('${remaining.inSeconds + 1}', locale),
-            );
-          });
-        }
-        return;
-      }
-      final ok = await _pinLock.verifyPin(
-        toLatinDigits(_currentController.text.trim()),
-      );
-      if (!ok) {
-        if (mounted) {
-          setState(() {
-            _error = AppStrings.t('wrongPin', locale);
-          });
-        }
-        return;
-      }
-    }
-    try {
-      await _pinLock.setPin(pin);
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _error = AppStrings.t('pinMustBeDigits', locale);
-        });
-      }
-      return;
-    }
-    if (mounted) {
-      showLocketSnackBar(context, AppStrings.t('pinSet', locale));
-      Navigator.of(context).pop(true);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final locale = widget.locale;
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(AppStrings.t('setPin', locale)),
-      ),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(LocketSpacing.xxl),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: LocketLayout.maxFormWidth,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      color: scheme.surfaceContainerHigh,
-                      shape: BoxShape.circle,
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      Icons.password,
-                      size: 30,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: LocketSpacing.lg),
-                Text(
-                  AppStrings.t('pinHint', locale),
-                  style: LocketTypography.bodyMedium.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: LocketSpacing.lg),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.error_outline,
-                        size: 18,
-                        color: scheme.error,
-                      ),
-                      const SizedBox(width: LocketSpacing.xs),
-                      Flexible(
-                        child: Text(
-                          _error!,
-                          style: LocketTypography.bodyMedium.copyWith(
-                            color: scheme.error,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-                const SizedBox(height: LocketSpacing.xxl),
-                if (_loadingHasPin)
-                  const Center(child: CircularProgressIndicator())
-                else if (_loadError) ...[
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.error_outline,
-                        size: 18,
-                        color: scheme.error,
-                      ),
-                      const SizedBox(width: LocketSpacing.xs),
-                      Flexible(
-                        child: Text(
-                          AppStrings.t('pinCheckFailed', locale),
-                          style: LocketTypography.bodyMedium.copyWith(
-                            color: scheme.error,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: LocketSpacing.xxl),
-                  LocketPrimaryButton(
-                    label: AppStrings.t('tryAgain', locale),
-                    onPressed: () {
-                      setState(() {
-                        _loadingHasPin = true;
-                        _loadError = false;
-                      });
-                      _load();
-                    },
-                  ),
-                ] else ...[
-                  if (_hasPin) ...[
-                    TextField(
-                      controller: _currentController,
-                      obscureText: true,
-                      keyboardType: TextInputType.number,
-                      textDirection: TextDirection.ltr,
-                      maxLength: 6,
-                      decoration: InputDecoration(
-                        labelText: AppStrings.t('currentPin', locale),
-                        prefixIcon:
-                            const Icon(Icons.lock_outline, size: 20),
-                      ),
-                    ),
-                    const SizedBox(height: LocketSpacing.md),
-                  ],
-                  TextField(
-                    controller: _pinController,
-                    obscureText: true,
-                    keyboardType: TextInputType.number,
-                    textDirection: TextDirection.ltr,
-                    maxLength: 6,
-                    decoration: InputDecoration(
-                      labelText: AppStrings.t('enterPin', locale),
-                      prefixIcon:
-                          const Icon(Icons.password, size: 20),
-                    ),
-                  ),
-                  const SizedBox(height: LocketSpacing.md),
-                  TextField(
-                    controller: _confirmController,
-                    obscureText: true,
-                    keyboardType: TextInputType.number,
-                    textDirection: TextDirection.ltr,
-                    maxLength: 6,
-                    decoration: InputDecoration(
-                      labelText: AppStrings.t('confirmPin', locale),
-                      prefixIcon:
-                          const Icon(Icons.repeat, size: 20),
-                    ),
-                  ),
-                  // Fingerprint unlock (R-024, D-029): offered only on
-                  // Android devices with enrolled fingerprints and an
-                  // existing PIN. On Windows the switch never appears;
-                  // the lock stays PIN only there, honestly.
-                  if (_hasPin && _fingerprintCapable) ...[
-                    const SizedBox(height: LocketSpacing.lg),
-                    SwitchListTile(
-                      value: _biometricEnabled,
-                      onChanged: _toggleBiometric,
-                      title: Text(
-                        AppStrings.t('fingerprintUnlockSetting', locale),
-                        style: LocketTypography.bodyLarge,
-                      ),
-                      secondary: const Icon(Icons.fingerprint),
-                    ),
-                  ],
-                  const SizedBox(height: LocketSpacing.xxl),
-                  LocketPrimaryButton(
-                    label: AppStrings.t('save', locale),
-                    expanded: true,
-                    onPressed: _save,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}

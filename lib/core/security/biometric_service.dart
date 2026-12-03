@@ -168,5 +168,10 @@ bool shouldRelockOnLifecycle(AppLifecycleState state, bool isAndroid) {
         state == AppLifecycleState.hidden ||
         state == AppLifecycleState.paused;
   }
-  return state == AppLifecycleState.hidden;
+  // Desktop (Windows): also lock on inactive (focus loss / Alt-tab
+  // / screen share). A window that stays unlocked while another
+  // window is in front shows bank details and secrets to anyone who
+  // can see the screen (S-S12).
+  return state == AppLifecycleState.hidden ||
+      state == AppLifecycleState.inactive;
 }

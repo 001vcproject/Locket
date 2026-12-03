@@ -53,7 +53,11 @@ class MemoryBackend implements LedgerBackend {
     }
     final raw = strings[key];
     if (raw != null) {
-      return _decodeList(raw) ?? [];
+      final decoded = _decodeList(raw);
+      if (decoded == null) {
+        throw CorruptStoreException(key);
+      }
+      return decoded;
     }
     return [];
   }

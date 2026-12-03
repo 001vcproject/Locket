@@ -1,14 +1,14 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/l10n/app_strings.dart';
-import '../../core/design_system/design_system.dart';import '../../core/utils/format.dart';
+import '../../core/design_system/design_system.dart';
+import '../../core/utils/clipboard.dart';
+import '../../core/utils/format.dart';
 import '../../core/widgets/edit_sheet.dart';
-import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/page_header.dart';
 import 'authenticator_models.dart';
 import 'authenticator_store.dart';
@@ -81,14 +81,16 @@ class AuthenticatorPage extends StatefulWidget {
 }
 
 class _AuthenticatorPageState extends State<AuthenticatorPage> {
-  late final AuthenticatorStore _store =
-      widget.store ?? AuthenticatorStore();
+  late final AuthenticatorStore _store = widget.store ?? AuthenticatorStore();
   DateTime get _now => widget.clock?.call() ?? DateTime.now();
 
   List<AuthenticatorAccount> _accounts = [];
   final Map<String, String> _secrets = {};
   bool _loading = true;
   Timer? _ticker;
+  // U-N5: search over issuer / account name.
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
 
   @override
   void initState() {
@@ -105,13 +107,18 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
     }
   }
 
-  /// Starts the one-second refresh ticker when this tab is selected,
-  /// stops it otherwise, so a hidden tab never schedules frames.
+  /// Starts the refresh ticker when this tab is selected, stops it
+  /// otherwise, so a hidden tab never schedules frames. The 200 ms
+  /// tick (U-S23) makes the countdown ring sweep smoothly instead of
+  /// jumping once a second; the code itself still changes only when
+  /// the 30-second window rolls over. 200 ms, not 100 ms: the test
+  /// harness advances fake time in 100 ms steps, so a 100 ms timer
+  /// fires on every pump and pumpAndSettle never ends.
   void _updateTicker() {
     _ticker?.cancel();
     _ticker = null;
     if (widget.isActive) {
-      _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      _ticker = Timer.periodic(const Duration(milliseconds: 200), (_) {
         if (mounted) {
           setState(() {});
         }
@@ -122,6 +129,7 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
   @override
   void dispose() {
     _ticker?.cancel();
+    _searchController.dispose();
     _secrets.clear();
     super.dispose();
   }
@@ -187,12 +195,9 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
     if (code.isEmpty) {
       return;
     }
-    await Clipboard.setData(ClipboardData(text: code));
+    await ClipboardHelper.copyCode(code);
     if (mounted) {
-      showLocketSnackBar(
-        context,
-        AppStrings.t('copied', widget.locale),
-      );
+      showLocketSnackBar(context, AppStrings.t('copied', widget.locale));
     }
   }
 
@@ -270,16 +275,20 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
   }
 
   Future<void> _deleteAccount(AuthenticatorAccount account) async {
-    final confirmed = await showDeleteConfirm(
+    final confirmed = await showLocketDeleteConfirm(
       context: context,
-      locale: widget.locale,
+      title: AppStrings.t('deleteAccount', widget.locale),
+      body: AppStrings.t('deleteAccountBody', widget.locale),
       itemName: account.accountName,
-      customTitle: AppStrings.t('deleteAccount', widget.locale),
-      customBody: AppStrings.t('deleteAccountBody', widget.locale),
+      deleteLabel: AppStrings.t('delete', widget.locale),
+      cancelLabel: AppStrings.t('cancel', widget.locale),
     );
-    if (!confirmed) {
+    if (confirmed != true) {
       return;
     }
+    // U-N1: read the secret first so the delete can be undone; the
+    // value is held in memory only and never reaches the screen.
+    final secret = await _store.readSecret(account.id);
     try {
       await _store.deleteAccount(account.id);
       _load();
@@ -290,104 +299,167 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
           AppStrings.t('secretSaveFailed', widget.locale),
         );
       }
+      return;
     }
-  }
-
-  Widget _countdownRing(AuthenticatorAccount account) {
-    final remaining = totpRemainingSeconds(_now, period: account.period);
-    final fraction = remaining / account.period;
-    return LocketCountdownRing(
-      progress: fraction,
-      label: toLocalizedDigits(remaining.toString(), widget.locale),
+    if (!mounted || secret == null) {
+      return;
+    }
+    showLocketSnackBar(
+      context,
+      AppStrings.t('accountDeleted', widget.locale),
+      duration: const Duration(seconds: 5),
+      actionLabel: AppStrings.t('undo', widget.locale),
+      onAction: () async {
+        try {
+          await _store.addAccount(
+            issuer: account.issuer,
+            accountName: account.accountName,
+            secretText: secret,
+            algorithm: account.algorithm,
+            digits: account.digits,
+            period: account.period,
+          );
+          _load();
+        } catch (_) {
+          if (mounted) {
+            showLocketSnackBar(
+              context,
+              AppStrings.t('secretSaveFailed', widget.locale),
+            );
+          }
+        }
+      },
     );
   }
 
+  Widget _countdownRing(AuthenticatorAccount account) {
+    // U-S23: fractional remaining time from the clock's milliseconds,
+    // so the ring sweeps continuously; the label is the ceiling of
+    // the remaining seconds.
+    final periodMs = account.period * 1000;
+    final nowMs = _now.millisecondsSinceEpoch;
+    final remainingMs = periodMs - (nowMs % periodMs);
+    final fraction = remainingMs / periodMs;
+    final label = (remainingMs / 1000).ceil();
+    return LocketCountdownRing(
+      progress: fraction,
+      label: toLocalizedDigits(label.toString(), widget.locale),
+    );
+  }
+
+  /// Accounts matching the search query (issuer or account name),
+  /// or all of them when the query is empty (U-N5).
+  List<AuthenticatorAccount> _visibleAccounts() {
+    if (_query.trim().isEmpty) {
+      return _accounts;
+    }
+    final query = _query.trim().toLowerCase();
+    return _accounts
+        .where(
+          (a) =>
+              a.issuer.toLowerCase().contains(query) ||
+              a.accountName.toLowerCase().contains(query),
+        )
+        .toList();
+  }
+
   Widget _accountCard(AuthenticatorAccount account) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LocketTheme.colorsOf(context);
     final code = _codeFor(account);
-    final title = account.issuer.isEmpty
-        ? account.accountName
-        : account.issuer;
-    final subtitle = account.issuer.isEmpty
-        ? null
-        : account.accountName;
+    final title = account.issuer.isEmpty ? account.accountName : account.issuer;
+    final subtitle = account.issuer.isEmpty ? null : account.accountName;
     return LocketCard(
       padding: const EdgeInsets.all(LocketSpacing.lg),
       child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: LocketTypography.titleMedium.copyWith(
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: LocketSpacing.xs),
                       Text(
-                        title,
-                        style: LocketTypography.titleMedium.copyWith(
-                          color: scheme.onSurface,
+                        subtitle,
+                        style: LocketTypography.bodyMedium.copyWith(
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: LocketSpacing.xs),
-                        Text(
-                          subtitle,
-                          style: LocketTypography.bodyMedium.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
                     ],
-                  ),
+                  ],
                 ),
-                _countdownRing(account),
-              ],
-            ),
-            const SizedBox(height: LocketSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: InkWell(
-                    onTap: () => _copyCode(account),
-                    child: Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Text(
-                        code.isEmpty
-                            ? '••••••'
-                            : groupCode(code),
-                        style: LocketTypography.numberText.copyWith(
-                          color: scheme.onSurface,
-                          letterSpacing: 2,
-                        ),
+              ),
+              _countdownRing(account),
+            ],
+          ),
+          const SizedBox(height: LocketSpacing.md),
+          Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  onTap: () => _copyCode(account),
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Text(
+                      code.isEmpty ? '••••••' : groupCode(code),
+                      style: LocketTypography.numberText.copyWith(
+                        color: scheme.onSurface,
+                        letterSpacing: 2,
                       ),
                     ),
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.copy),
-                  tooltip: AppStrings.t('copyCode', widget.locale),
-                  onPressed: () => _copyCode(account),
+              ),
+              IconButton(
+                // U-M2: 40 px compact buttons fit the 320 px card
+                // (the default 48 px trio overflowed it).
+                style: IconButton.styleFrom(
+                  minimumSize: const Size(40, 40),
+                  padding: const EdgeInsets.all(4),
+                  iconSize: 20,
                 ),
-                IconButton(
-                  icon: const Icon(Icons.edit_outlined),
-                  tooltip: AppStrings.t('edit', widget.locale),
-                  onPressed: () => _openAccountSheet(existing: account),
+                icon: const Icon(Icons.copy),
+                tooltip: AppStrings.t('copyCode', widget.locale),
+                onPressed: () => _copyCode(account),
+              ),
+              IconButton(
+                style: IconButton.styleFrom(
+                  minimumSize: const Size(40, 40),
+                  padding: const EdgeInsets.all(4),
+                  iconSize: 20,
                 ),
-                IconButton(
-                  icon: const Icon(Icons.delete_outline),
-                  tooltip: AppStrings.t('delete', widget.locale),
-                  onPressed: () => _deleteAccount(account),
+                icon: const Icon(Icons.edit_outlined),
+                tooltip: AppStrings.t('edit', widget.locale),
+                onPressed: () => _openAccountSheet(existing: account),
+              ),
+              IconButton(
+                style: IconButton.styleFrom(
+                  minimumSize: const Size(40, 40),
+                  padding: const EdgeInsets.all(4),
+                  iconSize: 20,
                 ),
-              ],
-            ),
-          ],
-        ),
+                icon: const Icon(Icons.delete_outline),
+                tooltip: AppStrings.t('delete', widget.locale),
+                onPressed: () => _deleteAccount(account),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LocketTheme.colorsOf(context);
     return Scaffold(
       floatingActionButton: FloatingActionButton(
         heroTag: 'authenticatorAdd',
@@ -396,7 +468,14 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
         child: const Icon(Icons.add),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(LocketSpacing.xxl),
+        // U-S18: the body gutter is the 16 px page padding every
+        // other page uses, not xxl (24 px).
+        padding: const EdgeInsets.fromLTRB(
+          LocketSpacing.pagePadding,
+          LocketSpacing.pagePadding,
+          LocketSpacing.pagePadding,
+          LocketSpacing.fabClearance,
+        ),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(
@@ -414,19 +493,17 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                 ),
                 const SizedBox(height: LocketSpacing.xl),
                 if (_loading)
-                  const Center(child: CircularProgressIndicator())
+                  // U-N3: skeleton rows in place of a bare spinner.
+                  const LocketSkeletonList()
                 else if (_accounts.isEmpty)
-                  EmptyState(
+                  LocketEmptyState(
                     icon: Icons.verified_user_outlined,
                     title: AppStrings.t('noAccounts', widget.locale),
                     message: AppStrings.t(
                       'authenticatorEmptyHint',
                       widget.locale,
                     ),
-                    actionLabel: AppStrings.t(
-                      'addAccount',
-                      widget.locale,
-                    ),
+                    actionLabel: AppStrings.t('addAccount', widget.locale),
                     onAction: () => _openAccountSheet(),
                     secondaryActionLabel: Platform.isAndroid
                         ? AppStrings.t('scanQrCode', widget.locale)
@@ -454,11 +531,40 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                           }
                         : null,
                   )
-                else
-                  for (var i = 0; i < _accounts.length; i++) ...[
-                    if (i > 0) const SizedBox(height: LocketSpacing.md),
-                    _accountCard(_accounts[i]),
-                  ],
+                else ...[
+                  LocketSearchField(
+                    controller: _searchController,
+                    hint: AppStrings.t('search', widget.locale),
+                    locale: widget.locale,
+                    onChanged: (value) {
+                      setState(() {
+                        _query = value;
+                      });
+                    },
+                    onClear: () {
+                      setState(() {
+                        _query = '';
+                      });
+                    },
+                  ),
+                  const SizedBox(height: LocketSpacing.md),
+                  ..._visibleAccounts().indexed.map((entry) {
+                    final (i, account) = entry;
+                    return Padding(
+                      padding: EdgeInsets.only(
+                        bottom: i < _visibleAccounts().length - 1
+                            ? LocketSpacing.md
+                            : 0,
+                      ),
+                      child: _accountCard(account),
+                    );
+                  }),
+                  if (_visibleAccounts().isEmpty)
+                    LocketEmptyState(
+                      icon: Icons.search_off_outlined,
+                      title: AppStrings.t('noResults', widget.locale),
+                    ),
+                ],
                 const SizedBox(height: LocketSpacing.xxl),
                 Text(
                   AppStrings.t('authenticatorPrivacyNote', widget.locale),
@@ -486,10 +592,10 @@ Future<AuthenticatorSheetResult?> showAuthenticatorSheet({
   AuthenticatorAccount? existing,
   Future<OtpauthAccount?> Function()? onScan,
 }) {
-  final issuerController =
-      TextEditingController(text: existing?.issuer ?? '');
-  final accountController =
-      TextEditingController(text: existing?.accountName ?? '');
+  final issuerController = TextEditingController(text: existing?.issuer ?? '');
+  final accountController = TextEditingController(
+    text: existing?.accountName ?? '',
+  );
   final secretController = TextEditingController();
   final periodController = TextEditingController(
     text: (existing?.period ?? 30).toString(),
@@ -519,8 +625,7 @@ Future<AuthenticatorSheetResult?> showAuthenticatorSheet({
               secretController.text = scanned.secretText;
               algorithm = scanned.config.algorithm;
               digits = scanned.config.digits;
-              periodController.text =
-                  scanned.config.period.toString();
+              periodController.text = scanned.config.period.toString();
               scannedNotice = true;
             });
           }
@@ -540,8 +645,7 @@ Future<AuthenticatorSheetResult?> showAuthenticatorSheet({
                   secretText: secretController.text,
                   algorithm: algorithm,
                   digits: digits,
-                  period:
-                      parseLocalizedInt(periodController.text) ?? 30,
+                  period: parseLocalizedInt(periodController.text) ?? 30,
                 ),
               );
             },
@@ -560,18 +664,14 @@ Future<AuthenticatorSheetResult?> showAuthenticatorSheet({
                     color: LocketTheme.colorsOf(context).success.color,
                   ),
                 ),
-              TextFormField(
+              LocketTextField(
                 controller: issuerController,
-                decoration: InputDecoration(
-                  labelText: AppStrings.t('issuer', locale),
-                ),
+                label: AppStrings.t('issuer', locale),
                 textInputAction: TextInputAction.next,
               ),
-              TextFormField(
+              LocketTextField(
                 controller: accountController,
-                decoration: InputDecoration(
-                  labelText: AppStrings.t('account', locale),
-                ),
+                label: AppStrings.t('account', locale),
                 textInputAction: TextInputAction.next,
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
@@ -580,14 +680,12 @@ Future<AuthenticatorSheetResult?> showAuthenticatorSheet({
                   return null;
                 },
               ),
-              TextFormField(
+              LocketTextField(
                 controller: secretController,
-                decoration: InputDecoration(
-                  labelText: AppStrings.t('secret', locale),
-                  hintText: existing == null
-                      ? null
-                      : AppStrings.t('keepSecretHint', locale),
-                ),
+                label: AppStrings.t('secret', locale),
+                hint: existing == null
+                    ? null
+                    : AppStrings.t('keepSecretHint', locale),
                 textInputAction: TextInputAction.next,
                 validator: (value) {
                   final text = value ?? '';
@@ -637,8 +735,7 @@ Future<AuthenticatorSheetResult?> showAuthenticatorSheet({
                     .map(
                       (d) => DropdownMenuItem<int>(
                         value: d,
-                        child:
-                            Text(toLocalizedDigits(d.toString(), locale)),
+                        child: Text(toLocalizedDigits(d.toString(), locale)),
                       ),
                     )
                     .toList(),
@@ -650,11 +747,9 @@ Future<AuthenticatorSheetResult?> showAuthenticatorSheet({
                   }
                 },
               ),
-              TextFormField(
+              LocketTextField(
                 controller: periodController,
-                decoration: InputDecoration(
-                  labelText: AppStrings.t('period', locale),
-                ),
+                label: AppStrings.t('period', locale),
                 keyboardType: TextInputType.number,
                 validator: (value) {
                   final parsed = parseLocalizedInt(value ?? '');

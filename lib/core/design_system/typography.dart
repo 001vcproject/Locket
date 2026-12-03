@@ -114,14 +114,12 @@ class LocketTypography {
     fontFamily: fontFamily,
     fontSize: 12,
     fontWeight: FontWeight.w600,
-    letterSpacing: 0.2,
     height: 1.35,
   );
   static const TextStyle labelSmall = TextStyle(
     fontFamily: fontFamily,
     fontSize: 11,
     fontWeight: FontWeight.w600,
-    letterSpacing: 0.2,
     height: 1.35,
   );
 
@@ -219,7 +217,8 @@ class LocketTypography {
     fontFamily: fontFamily,
     fontSize: 12,
     fontWeight: FontWeight.w600,
-    letterSpacing: 1.2,
+    // No letter-spacing (U-S7): spacing inserts gaps between
+    // Arabic-script characters and breaks Persian letter joining.
     height: 1.35,
   );
 
@@ -261,7 +260,7 @@ class LocketTypography {
     fontFamily: fontFamily,
     fontSize: 11,
     fontWeight: FontWeight.w600,
-    letterSpacing: 1.2,
+    // No letter-spacing, see overlineLabel (U-S7).
     height: 1.35,
   );
 

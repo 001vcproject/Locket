@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/design_system/design_system.dart';
 import 'package:locket/core/l10n/app_strings.dart';
-import 'package:locket/core/security/pin_lock.dart';
+import 'package:locket/core/security/lock_screen.dart';
 import 'package:locket/features/dashboard/dashboard_page.dart';
 import 'package:locket/main.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,14 +21,13 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'),
-      (MethodCall call) async => null,
-    );
+          const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'),
+          (MethodCall call) async => null,
+        );
   });
 
   group('the Design System is wired into the app (D-048 superseded)', () {
-    testWidgets('MyApp runs on LocketTheme, not the old theme',
-        (tester) async {
+    testWidgets('MyApp runs on LocketTheme, not the old theme', (tester) async {
       tester.view.physicalSize = const Size(400, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -64,52 +63,54 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('hero has the Active pill and a quiet secondary action',
-        (tester) async {
-      await pumpDashboard(tester);
-      expect(find.byType(LocketStatusPill), findsOneWidget);
-      expect(find.text('Active'), findsOneWidget);
-      // The Dashboard action is a quiet outlined button, not a large
-      // fully-rounded primary one: the hero is information, not a
-      // banner. The empty chart state below it has its own primary
-      // button, so pick out the secondary one by label.
-      final secondary = tester.widgetList<LocketSecondaryButton>(
-        find.byType(LocketSecondaryButton),
-      ).where((b) => b.label == 'Check SMS').toList();
-      expect(secondary, hasLength(1));
-      expect(
-        tester.widgetList<LocketPrimaryButton>(
-          find.byType(LocketPrimaryButton),
-        ).where((b) => b.rounded && b.expanded),
-        isEmpty,
-      );
-      // No progress bar in the hero: the bank share is shown by the
-      // bank-total summary card instead.
-      expect(find.byType(LinearProgressIndicator), findsNothing);
-    });
+    testWidgets(
+      'hero has no decorative pill, only a quiet secondary action (U-N10)',
+      (tester) async {
+        await pumpDashboard(tester);
+        // U-N10: the "Active" pill never changed, so it was decoration;
+        // the hero shows the counts as chips instead.
+        expect(find.byType(LocketStatusPill), findsNothing);
+        expect(find.text('Active'), findsNothing);
+        // The Dashboard action is a quiet outlined button, not a large
+        // fully-rounded primary one: the hero is information, not a
+        // banner. The empty chart state below it has its own primary
+        // button, so pick out the secondary one by label.
+        final secondary = tester
+            .widgetList<LocketSecondaryButton>(
+              find.byType(LocketSecondaryButton),
+            )
+            .where((b) => b.label == 'Check SMS')
+            .toList();
+        expect(secondary, hasLength(1));
+        expect(
+          tester
+              .widgetList<LocketPrimaryButton>(find.byType(LocketPrimaryButton))
+              .where((b) => b.rounded && b.expanded),
+          isEmpty,
+        );
+        // No progress bar in the hero: the bank share is shown by the
+        // bank-total summary card instead.
+        expect(find.byType(LinearProgressIndicator), findsNothing);
+      },
+    );
 
-    testWidgets('Dashboard cards carry no module accent bar',
-        (tester) async {
+    testWidgets('Dashboard cards carry no module accent bar', (tester) async {
       await pumpDashboard(tester);
       expect(find.byType(LocketCard), findsWidgets);
       // The old 4 px accent bar was a Container with a fixed height
       // of 4; no such bar exists anywhere on the Dashboard now.
       expect(
         find.byWidgetPredicate(
-          (widget) =>
-              widget is Container &&
-              widget.constraints?.maxHeight == 4,
+          (widget) => widget is Container && widget.constraints?.maxHeight == 4,
         ),
         findsNothing,
       );
     });
 
-    testWidgets('hero balance is the very large light style',
-        (tester) async {
+    testWidgets('hero balance is the very large light style', (tester) async {
       await pumpDashboard(tester);
       final balance = tester.widget<Text>(find.text('0 Toman').first);
-      expect(balance.style?.fontSize,
-          LocketTypography.balanceHero.fontSize);
+      expect(balance.style?.fontSize, LocketTypography.balanceHero.fontSize);
       expect(balance.style?.fontWeight, FontWeight.w300);
     });
   });
@@ -130,8 +131,7 @@ void main() {
     });
   });
 
-  group('sync copy no longer says secrets never leave the device (R-070)',
-      () {
+  group('sync copy no longer says secrets never leave the device (R-070)', () {
     test('syncPrivacyNote says secrets sync through the private sync', () {
       for (final locale in ['en', 'fa']) {
         final note = AppStrings.t('syncPrivacyNote', locale);
@@ -142,18 +142,11 @@ void main() {
         AppStrings.t('syncPrivacyNote', 'en').toLowerCase(),
         contains('sync'),
       );
-      expect(
-        AppStrings.t('syncPrivacyNote', 'fa'),
-        contains('همگام'),
-      );
-      expect(
-        AppStrings.t('syncPrivacyNote', 'en'),
-        contains('Authenticator'),
-      );
+      expect(AppStrings.t('syncPrivacyNote', 'fa'), contains('همگام'));
+      expect(AppStrings.t('syncPrivacyNote', 'en'), contains('Authenticator'));
     });
 
-    test('deleteAccountBody says the deletion reaches synced devices',
-        () {
+    test('deleteAccountBody says the deletion reaches synced devices', () {
       expect(
         AppStrings.t('deleteAccountBody', 'en'),
         contains('other synced devices'),
@@ -162,11 +155,6 @@ void main() {
         AppStrings.t('deleteAccountBody', 'fa'),
         contains('دستگاه‌های دیگر'),
       );
-    });
-
-    test('the Active pill label exists in both languages', () {
-      expect(AppStrings.t('active', 'en'), 'Active');
-      expect(AppStrings.t('active', 'fa'), 'فعال');
     });
   });
 }

@@ -9,8 +9,10 @@
 /// itself.
 library;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/app_strings.dart';
 import '../theme.dart';
 import '../typography.dart';
 
@@ -35,6 +37,15 @@ class LocketTextField extends StatelessWidget {
     this.onSubmitted,
     this.textDirection,
     this.autofillHints,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
+    this.textCapitalization = TextCapitalization.none,
+    this.maxLength,
+    this.helperMaxLines,
+    this.inputFormatters,
+    this.readOnly = false,
+    this.onTap,
+    this.buildCounter,
   });
 
   final TextEditingController? controller;
@@ -55,6 +66,15 @@ class LocketTextField extends StatelessWidget {
   final ValueChanged<String>? onSubmitted;
   final TextDirection? textDirection;
   final Iterable<String>? autofillHints;
+  final bool autocorrect;
+  final bool enableSuggestions;
+  final TextCapitalization textCapitalization;
+  final int? maxLength;
+  final int? helperMaxLines;
+  final List<TextInputFormatter>? inputFormatters;
+  final bool readOnly;
+  final GestureTapCallback? onTap;
+  final InputCounterWidgetBuilder? buildCounter;
 
   @override
   Widget build(BuildContext context) {
@@ -72,6 +92,14 @@ class LocketTextField extends StatelessWidget {
       onFieldSubmitted: onSubmitted,
       textDirection: textDirection,
       autofillHints: autofillHints,
+      autocorrect: autocorrect,
+      enableSuggestions: enableSuggestions,
+      textCapitalization: textCapitalization,
+      maxLength: maxLength,
+      onTap: onTap,
+      readOnly: readOnly,
+      inputFormatters: inputFormatters,
+      buildCounter: buildCounter,
       style: LocketTypography.bodyMedium.copyWith(
         color: colors.onSurface,
       ),
@@ -79,6 +107,7 @@ class LocketTextField extends StatelessWidget {
         labelText: label,
         hintText: hint,
         helperText: helper,
+        helperMaxLines: helperMaxLines,
         errorText: errorText,
         prefixIcon: prefixIcon,
         suffixIcon: suffixIcon,
@@ -97,12 +126,16 @@ class LocketSearchField extends StatelessWidget {
     required this.hint,
     this.onChanged,
     this.onClear,
+    this.locale = 'en',
   });
 
   final TextEditingController controller;
   final String hint;
   final ValueChanged<String>? onChanged;
   final VoidCallback? onClear;
+
+  /// App locale, for the localized clear tooltip (U-S8).
+  final String locale;
 
   @override
   Widget build(BuildContext context) {
@@ -119,7 +152,7 @@ class LocketSearchField extends StatelessWidget {
           ? null
           : IconButton(
               icon: const Icon(Icons.clear),
-              tooltip: 'Clear',
+              tooltip: AppStrings.t('clearSearch', locale),
               onPressed: onClear,
             ),
     );

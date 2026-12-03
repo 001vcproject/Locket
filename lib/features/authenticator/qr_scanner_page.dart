@@ -56,12 +56,22 @@ class _QrScannerPageState extends State<QrScannerPage> {
 
   String? _notice;
 
+  /// Own controller so the torch can be toggled (U-S22). The
+  /// scanner widget creates one internally when none is passed.
+  final MobileScannerController _controller = MobileScannerController();
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _armScanner();
     });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
   Future<void> _armScanner() async {
@@ -115,9 +125,11 @@ class _QrScannerPageState extends State<QrScannerPage> {
   /// controller, which starts the camera again now that the page is
   /// fully shown; "Enter manually" goes back to the add form.
   Widget _onCameraError(BuildContext context, MobileScannerException error) {
-    final scheme = Theme.of(context).colorScheme;
     // The camera states stay dark in both themes (a camera surface),
     // but the colour is the Design System dark paper, never pure black.
+    // The text and icon use the dark-theme ink (U-M1): the light-theme
+    // onSurface (#1E2A32) on dark paper (#12191D) was 1.21:1 and
+    // unreadable in the default theme.
     return ColoredBox(
       color: LocketColors.darkPaper,
       child: Center(
@@ -126,16 +138,16 @@ class _QrScannerPageState extends State<QrScannerPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
+              const Icon(
                 Icons.videocam_off_outlined,
                 size: 40,
-                color: scheme.onSurface,
+                color: LocketColors.darkInk,
               ),
               const SizedBox(height: LocketSpacing.lg),
               Text(
                 AppStrings.t('cameraStartFailed', widget.locale),
                 style: LocketTypography.bodyLarge.copyWith(
-                  color: scheme.onSurface,
+                  color: LocketColors.darkInk,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -162,7 +174,7 @@ class _QrScannerPageState extends State<QrScannerPage> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LocketTheme.colorsOf(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(AppStrings.t('scanQrCode', widget.locale)),
@@ -223,9 +235,61 @@ class _QrScannerPageState extends State<QrScannerPage> {
                   children: [
                     MobileScanner(
                       key: ValueKey<int>(_scannerKey),
+                      controller: _controller,
                       onDetect: _onDetect,
                       onDetectError: _onDetectError,
                       errorBuilder: _onCameraError,
+                    ),
+                    // U-S22: a viewfinder frame shows where the code
+                    // belongs, and the torch button helps in the dark.
+                    // The frame is pointer-transparent: a decorated
+                    // box swallows taps, and the error screen's
+                    // buttons sit in its middle.
+                    IgnorePointer(
+                      child: Center(
+                        child: Container(
+                          width: 240,
+                          height: 240,
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: Colors.white,
+                              width: 2,
+                            ),
+                            borderRadius: BorderRadius.circular(
+                              LocketRadii.large,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      top: LocketSpacing.lg,
+                      right: LocketSpacing.lg,
+                      child: ValueListenableBuilder<MobileScannerState>(
+                        valueListenable: _controller,
+                        builder: (context, state, _) {
+                          final on = state.torchState == TorchState.on;
+                          return Material(
+                            color: Colors.black54,
+                            shape: const CircleBorder(),
+                            child: IconButton(
+                              icon: Icon(
+                                on
+                                    ? Icons.flashlight_on
+                                    : Icons.flashlight_off,
+                                color: Colors.white,
+                              ),
+                              tooltip: AppStrings.t(
+                                on ? 'torchOff' : 'torchOn',
+                                widget.locale,
+                              ),
+                              onPressed: () {
+                                _controller.toggleTorch();
+                              },
+                            ),
+                          );
+                        },
+                      ),
                     ),
                     Align(
                       alignment: Alignment.bottomCenter,

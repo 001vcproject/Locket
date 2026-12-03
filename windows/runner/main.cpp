@@ -26,7 +26,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
-  Win32Window::Size size(1280, 720);
+  // R-079: the Windows build runs in mobile (portrait) dimensions,
+  // a phone-sized portrait window instead of a landscape desktop one.
+  Win32Window::Size size(432, 864);
   if (!window.Create(L"locket", origin, size)) {
     return EXIT_FAILURE;
   }

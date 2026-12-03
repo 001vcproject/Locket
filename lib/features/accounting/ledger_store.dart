@@ -4,7 +4,7 @@ import 'package:crypto/crypto.dart';
 
 import '../../core/storage/local_store.dart';
 import '../sms/sms_parser.dart';
-import 'bank_account_card.dart';
+import 'accounting_models.dart';
 
 /// One ledger document for a bank account. The balance shown on a card
 /// is always the sum of its account's documents (R-032, R-039); there

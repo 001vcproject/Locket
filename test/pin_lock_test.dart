@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/app_shell.dart';
 import 'package:locket/core/security/pin_lock.dart';
+import 'package:locket/core/security/pin_setup_screen.dart';
 import 'package:locket/core/design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,6 +23,18 @@ bool neverAnswerReads = false;
 
 String legacyPinHash(String pin) =>
     sha256.convert(pin.codeUnits).toString();
+
+/// A v2 hash (10,000 iterations), built the way the pre-v3 code did,
+/// so the migration path can be tested without the old code.
+String v2PinHash(String pin) {
+  final salt = List<int>.generate(16, (i) => i * 7 + 3);
+  final hmac = Hmac(sha256, salt);
+  var derived = hmac.convert(pin.codeUnits).bytes;
+  for (var i = 1; i < 10000; i++) {
+    derived = hmac.convert(derived).bytes;
+  }
+  return 'v2\$${base64Url.encode(salt)}\$10000\$${base64Url.encode(derived)}';
+}
 
 void installVaultMock() {
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -68,7 +82,9 @@ void main() {
       await lock.setPin('123456');
 
       final stored = fakeVault['locket_pin_hash']!;
-      expect(stored, startsWith('v2\$'));
+      // v3 (S-S1/S-S2): 100,000 iterations, up from v2's 10,000.
+      expect(stored, startsWith('v3\$'));
+      expect(stored.split('\$')[2], '100000');
       // The bare SHA-256 of the PIN must never be the stored value.
       expect(stored, isNot(legacyPinHash('123456')));
       expect(await lock.verifyPin('123456'), isTrue);
@@ -85,18 +101,50 @@ void main() {
       expect(await lock.verifyPin('123456'), isTrue);
     });
 
-    test('a legacy bare hash still verifies once, then upgrades to v2',
+    test('a legacy bare hash still verifies once, then upgrades to v3',
         () async {
       fakeVault['locket_pin_hash'] = legacyPinHash('123456');
       final lock = PinLock();
 
       expect(await lock.verifyPin('123456'), isTrue);
       final stored = fakeVault['locket_pin_hash']!;
-      expect(stored, startsWith('v2\$'));
+      expect(stored, startsWith('v3\$'));
       expect(stored, isNot(legacyPinHash('123456')));
       // The upgraded value keeps verifying.
       expect(await lock.verifyPin('123456'), isTrue);
       expect(await lock.verifyPin('000000'), isFalse);
+    });
+
+    test('a v2 hash still verifies once, then upgrades to v3', () async {
+      fakeVault['locket_pin_hash'] = v2PinHash('123456');
+      final lock = PinLock();
+
+      expect(await lock.verifyPin('123456'), isTrue);
+      final stored = fakeVault['locket_pin_hash']!;
+      expect(stored, startsWith('v3\$'));
+      expect(stored.split('\$')[2], '100000');
+      expect(await lock.verifyPin('123456'), isTrue);
+      expect(await lock.verifyPin('000000'), isFalse);
+    });
+
+    test('a v2 hash rejects a wrong PIN and is not upgraded', () async {
+      fakeVault['locket_pin_hash'] = v2PinHash('123456');
+      final lock = PinLock();
+
+      expect(await lock.verifyPin('000000'), isFalse);
+      expect(fakeVault['locket_pin_hash'], v2PinHash('123456'));
+    });
+
+    test('unlock stays well under a second at 100,000 iterations',
+        () async {
+      final lock = PinLock();
+      await lock.setPin('123456');
+      final stopwatch = Stopwatch()..start();
+      expect(await lock.verifyPin('123456'), isTrue);
+      stopwatch.stop();
+      // Measured ~0.5 s in the test VM; the bound guards against an
+      // accidental jump to OWASP's 600k (~3 s) on a real phone.
+      expect(stopwatch.elapsedMilliseconds, lessThan(2000));
     });
 
     test('a legacy hash rejects a wrong PIN and is not upgraded',

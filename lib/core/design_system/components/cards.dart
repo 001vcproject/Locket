@@ -29,23 +29,24 @@ class LocketCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = LocketTheme.colorsOf(context);
     final hairline = colors.outlineVariant.withValues(alpha: 0.55);
-    final Widget decorated = Material(
+    // The ripple paints on this same Material: the old structure
+    // put an opaque inner card above a transparent outer Material,
+    // so the InkWell ripple was hidden behind the card (U-S4) and
+    // tappable cards felt dead.
+    return Material(
       color: colors.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(LocketRadii.large),
         side: BorderSide(color: hairline),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Padding(padding: padding, child: child),
-    );
-    if (onTap == null) return decorated;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(LocketRadii.large),
-        child: decorated,
-      ),
+      child: onTap == null
+          ? Padding(padding: padding, child: child)
+          : InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(LocketRadii.large),
+              child: Padding(padding: padding, child: child),
+            ),
     );
   }
 }

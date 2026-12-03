@@ -249,6 +249,9 @@ OtpauthAccount parseOtpauthUri(String raw) {
   final periodRaw = params['period'];
   if (periodRaw != null && periodRaw.trim().isNotEmpty) {
     final parsed = int.tryParse(periodRaw.trim());
+    if (parsed != null && parsed > 86400) {
+      throw TotpException('Invalid TOTP period: $periodRaw');
+    }
     if (parsed == null || parsed <= 0) {
       throw TotpException('Invalid TOTP period: $periodRaw');
     }

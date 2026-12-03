@@ -1,13 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/l10n/app_strings.dart';
 import '../../core/sync/sync_controller.dart';
-import '../../core/design_system/design_system.dart';import '../../core/widgets/page_header.dart';
 import 'settings_page.dart';
 
-/// More section (R-056): the fourth main navigation destination. It is
-/// a simple settings-style list. Settings lives here, not in the top
-/// app bar, so the top of the page stays clean.
+/// More section (R-056): the fifth main navigation destination.
+/// It is the settings page directly (U-S12): the old one-row
+/// pass-through to Settings added a tap for nothing.
 class MorePage extends StatelessWidget {
   const MorePage({
     super.key,
@@ -29,50 +27,16 @@ class MorePage extends StatelessWidget {
   /// and unconfigured builds, where the sync page explains itself.
   final SyncController? syncController;
 
-  void _openSettings(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => SettingsPage(
-          locale: locale,
-          onLocaleChanged: onLocaleChanged,
-          themeMode: themeMode,
-          onThemeModeChanged: onThemeModeChanged,
-          syncController: syncController,
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.of(context).size.width;
-    final pagePadding = LocketLayout.pagePaddingFor(width);
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          maxWidth: LocketLayout.maxContentWidth,
-        ),
-        child: ListView(
-          padding: EdgeInsets.all(pagePadding),
-          children: [
-            PageHeader(
-              title: AppStrings.t('more', locale),
-              subtitle: AppStrings.t('moreSubtitle', locale),
-            ),
-            const SizedBox(height: LocketSpacing.xl),
-            LocketCard(
-              padding: EdgeInsets.zero,
-              child: LocketListRow(
-                icon: Icons.settings_outlined,
-                title: AppStrings.t('settings', locale),
-                subtitle: AppStrings.t('settingsSubtitle', locale),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _openSettings(context),
-              ),
-            ),
-          ],
-        ),
-      ),
+    // U-S12: More is not a one-row pass-through to Settings any more;
+    // the destination IS the settings page.
+    return SettingsPage(
+      locale: locale,
+      onLocaleChanged: onLocaleChanged,
+      themeMode: themeMode,
+      onThemeModeChanged: onThemeModeChanged,
+      syncController: syncController,
     );
   }
 }

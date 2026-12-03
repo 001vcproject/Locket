@@ -35,9 +35,6 @@ dependencies:
   cupertino_ui: ^1.0.0
   material_ui: ^1.1.0
 
-  # The following adds the Cupertino Icons font to your application.
-  # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
   shared_preferences: ^2.5.6
   flutter_secure_storage: ^11.2.0
   crypto: ^3.0.8
@@ -55,6 +52,9 @@ dependencies:
   # simply absent from the Windows build and only manual entry is
   # offered there. The Scan button is shown on Android only.
   mobile_scanner: ^7.5.0
+  flutter_svg: ^2.5.1
+  package_info_plus: ^10.2.2
+  encrypt: ^5.0.3
 
 dev_dependencies:
   flutter_test:

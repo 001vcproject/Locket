@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/design_system/design_system.dart';
-import 'package:locket/core/security/pin_lock.dart';
+import 'package:locket/core/security/lock_screen.dart';
 import 'package:locket/features/accounting/account_history_page.dart';
 import 'package:locket/features/accounting/bank_account_card.dart';
 import 'package:locket/features/accounting/ledger_store.dart';
@@ -172,7 +172,7 @@ void main() {
   });
 
   group('Settings (Design System list rows)', () {
-    testWidgets('all four rows are LocketListRow with a neutral code',
+    testWidgets('rows are LocketListRow; language shows its name, theme is segmented (U-S2/U-S3/U-S21)',
         (tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -190,12 +190,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(LocketListRow), findsNWidgets(4));
       expect(find.byType(ListTile), findsNothing);
-      // The language code is surface text at w600, not a teal w700.
-      final code = tester.widget<Text>(find.text('FA'));
-      expect(code.style?.color, LocketColorScheme.light.onSurface);
-      expect(code.style?.fontWeight, FontWeight.w600);
-      // The theme switch is still there and still works.
-      expect(find.byType(Switch), findsOneWidget);
+      // U-S21: the current language by name, not the other one's code.
+      final language = tester.widget<Text>(find.text('English'));
+      expect(language.style?.color, LocketColorScheme.light.onSurface);
+      expect(language.style?.fontWeight, FontWeight.w600);
+      expect(find.text('FA'), findsNothing);
+      // U-S2/U-S3: the theme Switch is a three-way segmented choice.
+      expect(find.byType(Switch), findsNothing);
+      expect(find.byType(SegmentedButton<ThemeMode>), findsOneWidget);
+      expect(find.text('Follow system theme'), findsOneWidget);
+      expect(find.text('Light theme'), findsOneWidget);
+      expect(find.text('Dark theme'), findsOneWidget);
     });
   });
 

@@ -1,12 +1,17 @@
-import 'package:flutter/services.dart';
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
 import '../../core/storage/local_store.dart';
-import '../../core/design_system/design_system.dart';import '../../core/utils/format.dart';
+import '../../core/design_system/design_system.dart';
+import '../../core/utils/clipboard.dart';
+import '../../core/utils/format.dart';
+import 'accounting_models.dart';
+
+export 'accounting_models.dart';
 import '../../core/utils/ids.dart';
 import '../../core/widgets/edit_sheet.dart';
-import '../../core/widgets/empty_state.dart';
 
 /// Asset kinds supported in v0.1.0.
 const List<String> assetKinds = ['cash', 'dollar', 'gold', 'cryptocurrency'];
@@ -40,65 +45,6 @@ String assetUnitLabel(String kind, String locale) {
     case 'cryptocurrency':
     default:
       return locale == 'fa' ? 'واحد' : 'unit';
-  }
-}
-
-class OtherAsset {
-  OtherAsset({
-    required this.kind,
-    required this.name,
-    required this.amount,
-    this.id = '',
-    this.updatedAtMillis = 0,
-  });
-
-  final String kind;
-  final String name;
-  final double amount;
-
-  /// Stable row id used by synchronization (R-026). Legacy rows saved
-  /// without an id get one backfilled on load, so the field is never
-  /// empty after a load/save round trip.
-  final String id;
-
-  /// Last local modification time, the ordering key for last-write-
-  /// wins conflict resolution during synchronization.
-  final int updatedAtMillis;
-
-  factory OtherAsset.fromJson(Map<String, dynamic> json) {
-    return OtherAsset(
-      kind: json['kind'] as String? ?? 'cash',
-      name: json['name'] as String? ?? '',
-      amount: (json['amount'] as num?)?.toDouble() ?? 0,
-      id: json['id'] as String? ?? '',
-      updatedAtMillis: (json['updatedAtMillis'] as num?)?.toInt() ?? 0,
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'kind': kind,
-      'name': name,
-      'amount': amount,
-      'id': id,
-      'updatedAtMillis': updatedAtMillis,
-    };
-  }
-
-  OtherAsset copyWith({
-    String? kind,
-    String? name,
-    double? amount,
-    String? id,
-    int? updatedAtMillis,
-  }) {
-    return OtherAsset(
-      kind: kind ?? this.kind,
-      name: name ?? this.name,
-      amount: amount ?? this.amount,
-      id: id ?? this.id,
-      updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
-    );
   }
 }
 
@@ -141,11 +87,22 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
   }
 
   Future<void> _load() async {
-    final list = await _store.loadList(_storeKey);
-    if (mounted) {
-      setState(() {
-        _assets = list.map(OtherAsset.fromJson).toList();
-      });
+    try {
+      final list = await _store.loadList(_storeKey);
+      if (mounted) {
+        setState(() {
+          _assets = list.map(OtherAsset.fromJson).toList();
+        });
+      }
+    } catch (_) {
+      // C-01: corrupt stored data throws; never show an empty list
+      // as if the owner had no assets.
+      if (mounted) {
+        showLocketSnackBar(
+          context,
+          AppStrings.t('syncErrorLocalRead', widget.locale),
+        );
+      }
     }
   }
 
@@ -156,9 +113,10 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
     }
     return _assets.where((asset) {
       return asset.name.toLowerCase().contains(query) ||
-          assetKindLabel(asset.kind, widget.locale)
-              .toLowerCase()
-              .contains(query);
+          assetKindLabel(
+            asset.kind,
+            widget.locale,
+          ).toLowerCase().contains(query);
     }).toList();
   }
 
@@ -171,7 +129,10 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
   }
 
   void _copyAmount(OtherAsset asset) {
-    Clipboard.setData(ClipboardData(text: _formatAmount(asset)));
+    // S-S29/U-S29: copy the raw Latin number, not the formatted
+    // localized string, so it pastes as a plain number; S-S3: the
+    // clipboard clears itself after a minute.
+    unawaited(ClipboardHelper.copyAndClear('${asset.amount}'));
     showLocketSnackBar(
       context,
       '${AppStrings.t('copied', widget.locale)}: '
@@ -182,10 +143,8 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
   Future<void> _openEditSheet({OtherAsset? existing, int? index}) async {
     final updated = await showEditSheet<OtherAsset>(
       context: context,
-      builder: (_) => _OtherAssetEditSheet(
-        existing: existing,
-        locale: widget.locale,
-      ),
+      builder: (_) =>
+          _OtherAssetEditSheet(existing: existing, locale: widget.locale),
     );
     if (updated != null) {
       // Stamp only the modified row: a save must not mark untouched
@@ -213,137 +172,163 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
     await _store.saveList(
       _storeKey,
       _assets.map((a) {
-        return a.id.isEmpty ? a.copyWith(id: newLocalId()).toJson() : a.toJson();
+        return a.id.isEmpty
+            ? a.copyWith(id: newLocalId()).toJson()
+            : a.toJson();
       }).toList(),
     );
   }
 
   Future<void> _confirmDelete(int index) async {
     final asset = _assets[index];
-    final confirmed = await showDeleteConfirm(
+    final confirmed = await showLocketDeleteConfirm(
       context: context,
-      locale: widget.locale,
+      title: AppStrings.t('deleteConfirmTitle', widget.locale),
+      body: AppStrings.t('deleteConfirmBody', widget.locale),
       itemName: asset.name.isEmpty
           ? assetKindLabel(asset.kind, widget.locale)
           : asset.name,
+      deleteLabel: AppStrings.t('delete', widget.locale),
+      cancelLabel: AppStrings.t('cancel', widget.locale),
     );
-    if (confirmed) {
+    if (confirmed == true) {
+      // U-N1: the deleted asset can be put back from the snackbar
+      // instead of being gone for good after one tap.
+      final removed = _assets[index];
       setState(() {
         _assets.removeAt(index);
       });
-      _save();
+      await _save();
+      if (!mounted) {
+        return;
+      }
+      showLocketSnackBar(
+        context,
+        AppStrings.t('assetDeleted', widget.locale),
+        duration: const Duration(seconds: 5),
+        actionLabel: AppStrings.t('undo', widget.locale),
+        onAction: () {
+          setState(() {
+            _assets.insert(index.clamp(0, _assets.length), removed);
+          });
+          _save();
+        },
+      );
     }
   }
 
   /// One asset row: tonal icon tile, name over kind, amount with unit.
   Widget _assetRow(OtherAsset asset, int realIndex) {
     final locale = widget.locale;
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LocketTheme.colorsOf(context);
+    // U-M6: two lines instead of one squeezed row. At 320 px the old
+    // single row scaled the amount down to ~0.3x through FittedBox;
+    // now the amount gets the full width on its own line.
     return Padding(
       padding: const EdgeInsets.only(bottom: LocketSpacing.cardGap),
       child: LocketCard(
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(LocketRadii.medium),
-              ),
-              alignment: Alignment.center,
-              child: Icon(
-                assetKindIcon(asset.kind),
-                size: 22,
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(width: LocketSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    asset.name.isEmpty
-                        ? assetKindLabel(asset.kind, locale)
-                        : asset.name,
-                    style: LocketTypography.cardTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+            Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(LocketRadii.medium),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    assetKindLabel(asset.kind, locale),
-                    style: LocketTypography.caption.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                  alignment: Alignment.center,
+                  child: Icon(
+                    assetKindIcon(asset.kind),
+                    size: 22,
+                    color: scheme.onSurfaceVariant,
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(width: LocketSpacing.sm),
-            // Flexible + FittedBox: long amounts scale down instead of
-            // overflowing the row on narrow screens or large text.
-            Flexible(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: Text(
-                      _formatAmount(asset),
-                      style: LocketTypography.signedAmount,
-                      maxLines: 1,
-                    ),
-                  ),
-                  Text(
-                    assetUnitLabel(asset.kind, locale),
-                    style: LocketTypography.caption.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            IconButton(
-              icon: const Icon(Icons.copy_outlined),
-              tooltip: AppStrings.t('copyAmount', locale),
-              onPressed: () => _copyAmount(asset),
-            ),
-            PopupMenuButton<String>(
-              tooltip: AppStrings.t('moreActions', locale),
-              onSelected: (value) {
-                if (value == 'edit') {
-                  _openEditSheet(existing: asset, index: realIndex);
-                } else if (value == 'delete') {
-                  _confirmDelete(realIndex);
-                }
-              },
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: 'edit',
-                  child: Row(
+                ),
+                const SizedBox(width: LocketSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.edit_outlined, size: 18),
-                      const SizedBox(width: LocketSpacing.sm),
-                      Text(AppStrings.t('edit', locale)),
+                      Text(
+                        asset.name.isEmpty
+                            ? assetKindLabel(asset.kind, locale)
+                            : asset.name,
+                        style: LocketTypography.cardTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        assetKindLabel(asset.kind, locale),
+                        style: LocketTypography.caption.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
                     ],
                   ),
                 ),
-                PopupMenuItem(
-                  value: 'delete',
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.delete_outline,
-                        size: 18,
-                        color: scheme.error,
+                PopupMenuButton<String>(
+                  tooltip: AppStrings.t('moreActions', locale),
+                  onSelected: (value) {
+                    if (value == 'edit') {
+                      _openEditSheet(existing: asset, index: realIndex);
+                    } else if (value == 'delete') {
+                      _confirmDelete(realIndex);
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: Row(
+                        children: [
+                          const Icon(Icons.edit_outlined, size: 18),
+                          const SizedBox(width: LocketSpacing.sm),
+                          Text(AppStrings.t('edit', locale)),
+                        ],
                       ),
-                      const SizedBox(width: LocketSpacing.sm),
-                      Text(AppStrings.t('delete', locale)),
-                    ],
+                    ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.delete_outline,
+                            size: 18,
+                            color: scheme.error.color,
+                          ),
+                          const SizedBox(width: LocketSpacing.sm),
+                          Text(AppStrings.t('delete', locale)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: LocketSpacing.sm),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _formatAmount(asset),
+                    style: LocketTypography.signedAmount,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
+                ),
+                const SizedBox(width: LocketSpacing.sm),
+                Text(
+                  assetUnitLabel(asset.kind, locale),
+                  style: LocketTypography.caption.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.copy_outlined),
+                  tooltip: AppStrings.t('copyAmount', locale),
+                  onPressed: () => _copyAmount(asset),
                 ),
               ],
             ),
@@ -356,16 +341,14 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
   /// Per-category totals, each in its own unit.
   Widget _totalsCard(Map<String, double> totals) {
     final locale = widget.locale;
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LocketTheme.colorsOf(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: LocketSpacing.cardGap),
       child: LocketCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            LocketSectionHeader(
-              title: AppStrings.t('totalAssets', locale),
-            ),
+            LocketSectionHeader(title: AppStrings.t('totalAssets', locale)),
             const SizedBox(height: LocketSpacing.md),
             for (final kind in assetKinds)
               if (totals.containsKey(kind))
@@ -459,11 +442,10 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
             child: filtered.isEmpty
                 ? Center(
                     child: searching
-                        ? EmptyState(
+                        ? LocketEmptyState(
                             icon: Icons.search_off,
                             title: AppStrings.t('noResults', locale),
-                            actionLabel:
-                                AppStrings.t('clearSearch', locale),
+                            actionLabel: AppStrings.t('clearSearch', locale),
                             onAction: () {
                               _searchController.clear();
                               setState(() {
@@ -471,7 +453,7 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                               });
                             },
                           )
-                        : EmptyState(
+                        : LocketEmptyState(
                             icon: Icons.pie_chart,
                             title: AppStrings.t('noAssets', locale),
                             actionLabel: AppStrings.t('addAsset', locale),
@@ -488,15 +470,14 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                           LocketSpacing.pagePadding,
                           LocketSpacing.sm,
                           LocketSpacing.pagePadding,
-                          LocketSpacing.pagePadding + LocketSpacing.xxxl,
+                          LocketSpacing.fabClearance,
                         ),
                         itemCount: filtered.length + (showTotals ? 1 : 0),
                         itemBuilder: (context, listIndex) {
                           if (listIndex == 0 && showTotals) {
                             return _totalsCard(totals);
                           }
-                          final index =
-                              showTotals ? listIndex - 1 : listIndex;
+                          final index = showTotals ? listIndex - 1 : listIndex;
                           final asset = filtered[index];
                           final realIndex = _assets.indexOf(asset);
                           return _assetRow(asset, realIndex);
@@ -534,17 +515,14 @@ class _OtherAssetEditSheet extends StatefulWidget {
 class _OtherAssetEditSheetState extends State<_OtherAssetEditSheet> {
   final _formKey = GlobalKey<FormState>();
   late String _kind = widget.existing?.kind ?? 'cash';
-  late final TextEditingController _nameController =
-      TextEditingController(text: widget.existing?.name ?? '');
-  late final TextEditingController _amountController =
-      TextEditingController(
-        text: widget.existing == null
-            ? ''
-            : toLocalizedDigits(
-                widget.existing!.amount.toString(),
-                widget.locale,
-              ),
-      );
+  late final TextEditingController _nameController = TextEditingController(
+    text: widget.existing?.name ?? '',
+  );
+  late final TextEditingController _amountController = TextEditingController(
+    text: widget.existing == null
+        ? ''
+        : toLocalizedDigits(widget.existing!.amount.toString(), widget.locale),
+  );
 
   @override
   void dispose() {
@@ -558,15 +536,11 @@ class _OtherAssetEditSheetState extends State<_OtherAssetEditSheet> {
     final locale = widget.locale;
     final existing = widget.existing;
     return EditBottomSheet(
-      title: AppStrings.t(
-        existing == null ? 'newAsset' : 'editAsset',
-        locale,
-      ),
+      title: AppStrings.t(existing == null ? 'newAsset' : 'editAsset', locale),
       formKey: _formKey,
       locale: locale,
       onSave: () {
-        final amount =
-            parseLocalizedNumber(_amountController.text.trim()) ?? 0;
+        final amount = parseLocalizedNumber(_amountController.text.trim()) ?? 0;
         Navigator.of(context).pop(
           OtherAsset(
             kind: _kind,
@@ -596,21 +570,17 @@ class _OtherAssetEditSheetState extends State<_OtherAssetEditSheet> {
             }
           },
         ),
-        TextFormField(
+        LocketTextField(
           controller: _nameController,
           textInputAction: TextInputAction.next,
-          decoration: InputDecoration(
-            labelText: AppStrings.t('name', locale),
-          ),
+          label: AppStrings.t('name', locale),
         ),
-        TextFormField(
+        LocketTextField(
           controller: _amountController,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           textInputAction: TextInputAction.done,
-          decoration: InputDecoration(
-            labelText:
-                '${AppStrings.t('amount', locale)} (${assetUnitLabel(_kind, locale)})',
-          ),
+          label:
+              '${AppStrings.t('amount', locale)} (${assetUnitLabel(_kind, locale)})',
           validator: (value) {
             final amount = parseLocalizedNumber(value?.trim() ?? '');
             if (amount == null || amount < 0) {

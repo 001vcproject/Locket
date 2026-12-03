@@ -1,11 +1,12 @@
-import 'package:flutter/services.dart';
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
-import '../../core/design_system/design_system.dart';import '../../core/utils/format.dart';
+import '../../core/design_system/design_system.dart';
+import '../../core/utils/clipboard.dart';
+import '../../core/utils/format.dart';
 import '../../core/widgets/edit_sheet.dart';
-import '../../core/widgets/empty_state.dart';
-import '../../core/widgets/info_banner.dart';
 import '../../core/widgets/page_header.dart';
 import 'notebook_models.dart';
 import 'notebook_store.dart';
@@ -39,11 +40,7 @@ class ProfileSheetResult {
 /// first load (R-054); when the migration cannot complete, the banner
 /// explains that the old data is untouched and offers a retry.
 class DaftarchePage extends StatefulWidget {
-  const DaftarchePage({
-    super.key,
-    required this.locale,
-    this.store,
-  });
+  const DaftarchePage({super.key, required this.locale, this.store});
 
   final String locale;
 
@@ -56,8 +53,7 @@ class DaftarchePage extends StatefulWidget {
 }
 
 class _DaftarchePageState extends State<DaftarchePage> {
-  late final NotebookStore _store =
-      widget.store ?? NotebookStore();
+  late final NotebookStore _store = widget.store ?? NotebookStore();
 
   final TextEditingController _searchController = TextEditingController();
   List<EmailProfile> _profiles = [];
@@ -135,8 +131,7 @@ class _DaftarchePageState extends State<DaftarchePage> {
         return true;
       }
       final credentials = _credentialsByProfile[profile.id] ?? const [];
-      return credentials
-          .any((c) => c.title.toLowerCase().contains(query));
+      return credentials.any((c) => c.title.toLowerCase().contains(query));
     }
 
     return _profiles.where(matches).toList();
@@ -148,8 +143,8 @@ class _DaftarchePageState extends State<DaftarchePage> {
   }
 
   Future<void> _openProfile(EmailProfile profile) async {
-    final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
+    final result = await Navigator.of(context).push<Object?>(
+      MaterialPageRoute<Object?>(
         builder: (_) => ProfileDetailPage(
           locale: widget.locale,
           store: _store,
@@ -157,7 +152,44 @@ class _DaftarchePageState extends State<DaftarchePage> {
         ),
       ),
     );
-    if (changed == true) {
+    if (result is DeletedProfile) {
+      // U-N1: the profile was deleted on the detail page; the list is
+      // the page that stays mounted, so the undo lives here.
+      await _load();
+      if (!mounted) {
+        return;
+      }
+      showLocketSnackBar(
+        context,
+        AppStrings.t('profileDeleted', widget.locale),
+        duration: const Duration(seconds: 5),
+        actionLabel: AppStrings.t('undo', widget.locale),
+        onAction: () async {
+          try {
+            final restored = await _store.addProfile(
+              email: result.email,
+              password: result.password ?? '',
+              description: result.description,
+            );
+            for (final credential in result.credentials) {
+              await _store.addCredential(
+                profileId: restored.id,
+                title: credential.title,
+                value: credential.value,
+              );
+            }
+            await _load();
+          } catch (_) {
+            if (mounted) {
+              showLocketSnackBar(
+                context,
+                AppStrings.t('saveFailed', widget.locale),
+              );
+            }
+          }
+        },
+      );
+    } else if (result == true) {
       _load();
     }
   }
@@ -241,8 +273,9 @@ class _DaftarchePageState extends State<DaftarchePage> {
                     LocketSearchField(
                       controller: _searchController,
                       hint: AppStrings.t('searchProfiles', locale),
-                      onClear:
-                          searching ? () => _searchController.clear() : null,
+                      onClear: searching
+                          ? () => _searchController.clear()
+                          : null,
                     ),
                   ],
                 ),
@@ -255,8 +288,8 @@ class _DaftarchePageState extends State<DaftarchePage> {
                     LocketSpacing.pagePadding,
                     LocketSpacing.sm,
                   ),
-                  child: InfoBanner(
-                    severity: BannerSeverity.warning,
+                  child: LocketBanner(
+                    severity: LocketSeverity.warning,
                     message:
                         '${AppStrings.t('migrationFailedTitle', locale)}. '
                         '${AppStrings.t('migrationFailedBody', locale)}',
@@ -266,68 +299,67 @@ class _DaftarchePageState extends State<DaftarchePage> {
                 ),
               Expanded(
                 child: _loading
-                    ? const Center(child: CircularProgressIndicator())
+                    ? const Padding(
+                        padding: EdgeInsets.all(LocketSpacing.pagePadding),
+                        child: LocketSkeletonList(),
+                      )
                     : filtered.isEmpty
-                        ? Center(
-                            child: searching
-                                ? EmptyState(
-                                    icon: Icons.search_off,
-                                    title:
-                                        AppStrings.t('noResults', locale),
-                                    actionLabel: AppStrings.t(
-                                      'clearSearch',
-                                      locale,
-                                    ),
-                                    onAction: () {
-                                      _searchController.clear();
-                                      setState(() {
-                                        _query = '';
-                                      });
-                                    },
-                                  )
-                                : EmptyState(
-                                    icon: Icons.mail_outline,
-                                    title:
-                                        AppStrings.t('noProfiles', locale),
-                                    message: AppStrings.t(
-                                      'notebookSubtitle',
-                                      locale,
-                                    ),
-                                    actionLabel:
-                                        AppStrings.t('addProfile', locale),
-                                    onAction: () => _openProfileSheet(),
-                                  ),
-                          )
-                        : ListView.builder(
-                            padding: const EdgeInsets.fromLTRB(
-                              LocketSpacing.pagePadding,
-                              LocketSpacing.sm,
-                              LocketSpacing.pagePadding,
-                              LocketSpacing.pagePadding + LocketSpacing.xxxl,
+                    ? Center(
+                        child: searching
+                            ? LocketEmptyState(
+                                icon: Icons.search_off,
+                                title: AppStrings.t('noResults', locale),
+                                actionLabel: AppStrings.t(
+                                  'clearSearch',
+                                  locale,
+                                ),
+                                onAction: () {
+                                  _searchController.clear();
+                                  setState(() {
+                                    _query = '';
+                                  });
+                                },
+                              )
+                            : LocketEmptyState(
+                                icon: Icons.mail_outline,
+                                title: AppStrings.t('noProfiles', locale),
+                                message: AppStrings.t(
+                                  'notebookSubtitle',
+                                  locale,
+                                ),
+                                actionLabel: AppStrings.t('addProfile', locale),
+                                onAction: () => _openProfileSheet(),
+                              ),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(
+                          LocketSpacing.pagePadding,
+                          LocketSpacing.sm,
+                          LocketSpacing.pagePadding,
+                          LocketSpacing.fabClearance,
+                        ),
+                        itemCount: filtered.length,
+                        itemBuilder: (context, index) {
+                          final profile = filtered[index];
+                          final credentials =
+                              _credentialsByProfile[profile.id] ??
+                              const <NotebookCredential>[];
+                          return Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: LocketSpacing.cardGap,
                             ),
-                            itemCount: filtered.length,
-                            itemBuilder: (context, index) {
-                              final profile = filtered[index];
-                              final credentials =
-                                  _credentialsByProfile[profile.id] ??
-                                      const <NotebookCredential>[];
-                              return Padding(
-                                padding: const EdgeInsets.only(
-                                  bottom: LocketSpacing.cardGap,
-                                ),
-                                child: _ProfileCard(
-                                  profile: profile,
-                                  credentialCountLabel:
-                                      _credentialCount(
-                                    credentials.length,
-                                    locale,
-                                  ),
-                                  locale: locale,
-                                  onOpen: () => _openProfile(profile),
-                                ),
-                              );
-                            },
-                          ),
+                            child: _ProfileCard(
+                              profile: profile,
+                              credentialCountLabel: _credentialCount(
+                                credentials.length,
+                                locale,
+                              ),
+                              locale: locale,
+                              onOpen: () => _openProfile(profile),
+                            ),
+                          );
+                        },
+                      ),
               ),
             ],
           ),
@@ -362,7 +394,7 @@ class _ProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LocketTheme.colorsOf(context);
     final initial = profile.email.isNotEmpty
         ? profile.email.characters.first.toUpperCase()
         : '?';
@@ -371,77 +403,80 @@ class _ProfileCard extends StatelessWidget {
       child: Tooltip(
         message: AppStrings.t('openProfile', locale),
         child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHigh,
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    initial,
-                    style: LocketTypography.titleMedium.copyWith(
-                      color: scheme.onSurface,
-                      fontWeight: FontWeight.w600,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHigh,
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                initial,
+                style: LocketTypography.titleMedium.copyWith(
+                  color: scheme.onSurface,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const SizedBox(width: LocketSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Text(
+                      profile.email,
+                      style: LocketTypography.cardTitle.copyWith(
+                        color: scheme.onSurface,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                ),
-                const SizedBox(width: LocketSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: Text(
-                          profile.email,
-                          style: LocketTypography.cardTitle.copyWith(
-                            color: scheme.onSurface,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                  if (profile.description.isNotEmpty) ...[
+                    const SizedBox(height: LocketSpacing.xs),
+                    Text(
+                      profile.description,
+                      style: LocketTypography.bodySmall.copyWith(
+                        color: scheme.onSurfaceVariant,
                       ),
-                      if (profile.description.isNotEmpty) ...[
-                        const SizedBox(height: LocketSpacing.xs),
-                        Text(
-                          profile.description,
-                          style: LocketTypography.bodySmall.copyWith(
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                  const SizedBox(height: LocketSpacing.xs),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.vpn_key_outlined,
+                        size: 14,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: LocketSpacing.xs),
+                      // The count label ellipsizes on narrow phones:
+                      // at 320 px the row overflowed by ~1 px.
+                      Flexible(
+                        child: Text(
+                          credentialCountLabel,
+                          style: LocketTypography.labelMedium.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                      ],
-                      const SizedBox(height: LocketSpacing.xs),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.vpn_key_outlined,
-                            size: 14,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: LocketSpacing.xs),
-                          Text(
-                            credentialCountLabel,
-                            style: LocketTypography.labelMedium.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
                       ),
                     ],
                   ),
-                ),
-                Icon(
-                  Icons.chevron_right,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+            Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -486,8 +521,9 @@ class _ProfileEditSheet extends StatefulWidget {
 
 class _ProfileEditSheetState extends State<_ProfileEditSheet> {
   final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _emailController =
-      TextEditingController(text: widget.existing?.email ?? '');
+  late final TextEditingController _emailController = TextEditingController(
+    text: widget.existing?.email ?? '',
+  );
   final TextEditingController _passwordController = TextEditingController();
   late final TextEditingController _descriptionController =
       TextEditingController(text: widget.existing?.description ?? '');
@@ -541,20 +577,18 @@ class _ProfileEditSheetState extends State<_ProfileEditSheet> {
       fields: [
         Directionality(
           textDirection: TextDirection.ltr,
-          child: TextFormField(
+          child: LocketTextField(
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
             autocorrect: false,
             enableSuggestions: false,
             textInputAction: TextInputAction.next,
-            decoration: InputDecoration(
-              labelText: AppStrings.t('email', locale),
-              prefixIcon: const Icon(Icons.alternate_email, size: 20),
-            ),
+            label: AppStrings.t('email', locale),
+            prefixIcon: const Icon(Icons.alternate_email, size: 20),
             validator: _validateEmail,
           ),
         ),
-        TextFormField(
+        LocketTextField(
           controller: _passwordController,
           obscureText: _obscurePassword,
           autocorrect: false,
@@ -567,28 +601,24 @@ class _ProfileEditSheetState extends State<_ProfileEditSheet> {
               });
             }
           },
-          decoration: InputDecoration(
-            labelText: AppStrings.t('emailPassword', locale),
-            helperText: (existing != null && existing.hasPassword)
-                ? AppStrings.t('keepPasswordHint', locale)
-                : null,
-            helperMaxLines: 2,
-            prefixIcon: const Icon(Icons.lock_outline, size: 20),
-            suffixIcon: IconButton(
-              icon: Icon(
-                _obscurePassword
-                    ? Icons.visibility
-                    : Icons.visibility_off,
-              ),
-              tooltip: _obscurePassword
-                  ? AppStrings.t('showPassword', locale)
-                  : AppStrings.t('hidePassword', locale),
-              onPressed: () {
-                setState(() {
-                  _obscurePassword = !_obscurePassword;
-                });
-              },
+          label: AppStrings.t('emailPassword', locale),
+          helper: (existing != null && existing.hasPassword)
+              ? AppStrings.t('keepPasswordHint', locale)
+              : null,
+          helperMaxLines: 2,
+          prefixIcon: const Icon(Icons.lock_outline, size: 20),
+          suffixIcon: IconButton(
+            icon: Icon(
+              _obscurePassword ? Icons.visibility : Icons.visibility_off,
             ),
+            tooltip: _obscurePassword
+                ? AppStrings.t('showPassword', locale)
+                : AppStrings.t('hidePassword', locale),
+            onPressed: () {
+              setState(() {
+                _obscurePassword = !_obscurePassword;
+              });
+            },
           ),
         ),
         if (existing != null && existing.hasPassword && !_removePassword)
@@ -604,14 +634,12 @@ class _ProfileEditSheetState extends State<_ProfileEditSheet> {
               },
             ),
           ),
-        TextFormField(
+        LocketTextField(
           controller: _descriptionController,
           maxLines: 2,
           textInputAction: TextInputAction.next,
-          decoration: InputDecoration(
-            labelText: AppStrings.t('description', locale),
-            prefixIcon: const Icon(Icons.description_outlined, size: 20),
-          ),
+          label: AppStrings.t('description', locale),
+          prefixIcon: const Icon(Icons.description_outlined, size: 20),
         ),
       ],
     );
@@ -627,9 +655,6 @@ void copyNotebookValue(
   required String copyLabel,
   required String locale,
 }) {
-  Clipboard.setData(ClipboardData(text: value));
-  showLocketSnackBar(
-    context,
-    '${AppStrings.t('copied', locale)}: $copyLabel',
-  );
+  unawaited(ClipboardHelper.copyAndClear(value));
+  showLocketSnackBar(context, '${AppStrings.t('copied', locale)}: $copyLabel');
 }

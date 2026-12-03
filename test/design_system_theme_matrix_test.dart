@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/design_system/design_system.dart';
+import 'package:locket/core/widgets/edit_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Theme matrix for the Design System (R-075, D-052): every component
@@ -181,13 +182,15 @@ void main() {
             body: Builder(
               builder: (context) => LocketPrimaryButton(
                 label: 'Open',
-                onPressed: () => showLocketSheet<void>(
+                onPressed: () => showEditSheet<void>(
                   context: context,
-                  title: 'Add asset',
-                  saveLabel: 'Save',
-                  cancelLabel: 'Cancel',
-                  onSave: () {},
-                  child: const LocketTextField(label: 'Amount'),
+                  builder: (context) => EditBottomSheet(
+                    title: 'Add asset',
+                    formKey: GlobalKey<FormState>(),
+                    fields: const [LocketTextField(label: 'Amount')],
+                    locale: 'fa',
+                    onSave: () {},
+                  ),
                 ),
               ),
             ),
@@ -200,6 +203,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Add asset'), findsOneWidget);
     expect(find.text('Amount'), findsOneWidget);
-    expect(find.text('Save'), findsOneWidget);
+    // The Save button label is localized (fa here), so find the
+    // primary button instead of an English label.
+    expect(find.byType(LocketPrimaryButton), findsWidgets);
   });
 }

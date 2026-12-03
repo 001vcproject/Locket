@@ -76,13 +76,10 @@ void main() {
       (WidgetTester tester) async {
     await pumpShell(tester, const Size(400, 800));
 
+    // U-S12/U-S21: More is Settings; the language row shows 'English'.
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Settings'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('FA'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(BackButton));
+    await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
 
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));

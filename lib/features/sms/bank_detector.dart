@@ -148,9 +148,17 @@ const List<BankEntry> iranianBanks = [
   ),
 ];
 
-bool _mentionsBank(String text, BankEntry bank) {
+bool _mentionsBank(String text, BankEntry bank, {bool isSender = false}) {
   final lower = text.toLowerCase();
   return bank.keywords.any((keyword) {
+    // S-S4: a bare digit short code (Mellat '300033') matched as a
+    // substring would let any sender containing those digits pose as
+    // the bank. In sender text a digit-only keyword must equal the
+    // whole sender; SMS sender identity is unauthenticated either
+    // way, and the owner-confirmation gate remains the real defence.
+    if (isSender && RegExp(r'^\d+$').hasMatch(keyword)) {
+      return lower.trim() == keyword;
+    }
     if (keyword.contains(RegExp(r'[a-z]'))) {
       return lower.contains(keyword.toLowerCase());
     }
@@ -220,7 +228,7 @@ BankEntry? detectBank(String sender, String body) {
     return null;
   }
   for (final bank in iranianBanks) {
-    if (_mentionsBank(sender, bank)) {
+    if (_mentionsBank(sender, bank, isSender: true)) {
       return bank;
     }
     if (body.contains('بانک') && _mentionsBank(body, bank)) {

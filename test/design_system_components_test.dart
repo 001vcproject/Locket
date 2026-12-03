@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/design_system/design_system.dart';
+import 'package:locket/core/widgets/edit_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Behaviour tests for every Design System component (R-075, D-052):
@@ -471,24 +472,30 @@ void main() {
   });
 
   group('bottom sheets and delete confirm', () {
+    // C-S03: the Design System's own sheet shell (showLocketSheet)
+    // was removed — every production form uses EditBottomSheet via
+    // showEditSheet, so the tests cover that canonical sheet.
     testWidgets('sheet opens with title and Save calls onSave',
         (tester) async {
       var saved = false;
+      final formKey = GlobalKey<FormState>();
       await pump(
         tester,
         Builder(
           builder: (context) => LocketPrimaryButton(
             label: 'Open',
-            onPressed: () => showLocketSheet<void>(
+            onPressed: () => showEditSheet<void>(
               context: context,
-              title: 'Add asset',
-              saveLabel: 'Save',
-              cancelLabel: 'Cancel',
-              onSave: () {
-                saved = true;
-                Navigator.of(context).pop();
-              },
-              child: const Text('Form goes here'),
+              builder: (context) => EditBottomSheet(
+                title: 'Add asset',
+                formKey: formKey,
+                fields: const [Text('Form goes here')],
+                locale: 'en',
+                onSave: () {
+                  saved = true;
+                  Navigator.of(context).pop();
+                },
+              ),
             ),
           ),
         ),

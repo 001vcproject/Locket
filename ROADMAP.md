@@ -115,6 +115,21 @@ Goal: Redo the redesign from scratch with Muse's own judgment after the owner re
 - [x] Published v0.8.0 as a GitHub Release through GitHub Actions (R-076): version bump to 0.8.0+1 (commit f9dd5ec, CI run 47087825069 success), tag v0.8.0, release run 47090387825 success; app-release.apk (74,463,351 bytes) and locket-windows.zip (13,756,033 bytes). APK fingerprint verified against the permanent release key, so it installs over v0.7.0 with no uninstall.
 - [ ] Owner review of the new design on his phone; only the owner can set Verified.
 
+### Phase 3.3: R-077 Round 2 — fix all audit findings (R-077, R-078, R-079)
+Goal: Fix every finding in AUDIT_R077.md (86 findings: 12 must-fix, 51 should-fix, 23 nice-to-have), except the items that need the owner's explicit decision.
+
+- [x] Round 1 audit: three parallel passes (code, UI/UX, security) merged into AUDIT_R077.md; Strix used as an OWASP Top 10:2025 taxonomy reference, not a checklist (R-077, R-078, D-055)
+- [x] Round 2 fix round done on main 2026-12-03: all 86 findings fixed except the 5 owner-decision blocks (S-M1, S-S8, S-S6, live two-account RLS probe, LLM-keyed Strix pentesting/CI scanning) and 3 deliberate deferrals (U-N7, S-S5 CryptoObject half, S-S7 DPAPI scope half) — see AUDIT_R077_FIXES.md and D-056 to D-071; `flutter analyze` clean, 890 tests pass (was 665); no version bump, no release; verified only in widget tests and CI, not on a real phone or Windows
+- [x] Windows portrait window 432x864 (R-079, D-071); Strix reference use done (R-078, D-055)
+- [ ] Owner decisions on the blocked items (S-M1, S-S8, S-S6, live RLS probe, LLM-keyed Strix) and the deferred items (U-N7, S-S5 CryptoObject, S-S7 DPAPI scope)
+
+### Phase 3.4: R-077 Round 3+ — redesign, re-audit, v0.9.0 (R-077, R-080)
+Goal: Redesign keeping the Ledgerly palette but changing everything else to be more professional (animations, navigation bar, layouts, components, interactions), then audit again repeatedly, then publish v0.9.0.
+
+- [ ] Redesign round: keep the Ledgerly palette (D-052/D-053), change everything else, more professional
+- [ ] Re-audit the redesigned app and fix what the audit finds; repeat until the re-audit comes back with zero open findings
+- [ ] Publish v0.9.0 as a GitHub Release through GitHub Actions (R-080): Android APK and Windows zip, built by Actions
+
 ## Ideas parking lot
 
 Ideas I haven't approved yet. Please don't build these until I say yes and they're written into `REQUIREMENTS.md`.

@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/security/pin_lock.dart';
+import 'package:locket/core/security/lock_screen.dart';
 import 'package:locket/core/design_system/design_system.dart';
 import 'package:locket/core/utils/format.dart';
 import 'package:locket/features/authenticator/authenticator_page.dart';

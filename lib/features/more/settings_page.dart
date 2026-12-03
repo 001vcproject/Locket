@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../core/l10n/app_strings.dart';
-import '../../core/security/pin_lock.dart';
+import '../../core/security/pin_setup_screen.dart';
 import '../../core/sync/sync_controller.dart';
-import '../../core/design_system/design_system.dart';import '../sync/sync_page.dart';
+import '../../core/design_system/design_system.dart';
+import '../sync/sync_page.dart';
 
 /// Settings area (R-056): everything that used to sit in the top app
 /// bar — language, lock settings, synchronization — now lives here,
@@ -41,11 +43,32 @@ class _SettingsPageState extends State<SettingsPage> {
   late String _locale;
   late ThemeMode _themeMode;
 
+  /// The installed version, e.g. "0.8.0 (1)" (U-N9): when the owner
+  /// reports a bug from his phone, the first question ("which
+  /// version?") now has an in-app answer. Empty until the platform
+  /// answers; a failed lookup simply leaves the row hidden.
+  String _version = '';
+
   @override
   void initState() {
     super.initState();
     _locale = widget.locale;
     _themeMode = widget.themeMode;
+    _loadVersion();
+  }
+
+  Future<void> _loadVersion() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      if (mounted) {
+        setState(() {
+          _version = '${info.version} (${info.buildNumber})';
+        });
+      }
+    } catch (_) {
+      // No version available (for example in tests without the
+      // platform channel): the row stays hidden.
+    }
   }
 
   @override
@@ -67,41 +90,27 @@ class _SettingsPageState extends State<SettingsPage> {
     widget.onLocaleChanged(next);
   }
 
-  /// Whether the dark theme is in effect right now: an explicit dark
-  /// choice, or the system theme when no choice was saved yet.
-  bool get _isDark {
-    if (_themeMode == ThemeMode.dark) {
-      return true;
-    }
-    if (_themeMode == ThemeMode.light) {
-      return false;
-    }
-    return MediaQuery.of(context).platformBrightness == Brightness.dark;
-  }
-
-  void _toggleTheme(bool dark) {
-    final next = dark ? ThemeMode.dark : ThemeMode.light;
+  // U-S2/U-S3: a single three-way choice instead of a Switch plus a
+  // row tap that could fire twice, and "follow system" is a real
+  // choice again instead of an unreachable state.
+  void _setThemeMode(ThemeMode mode) {
     setState(() {
-      _themeMode = next;
+      _themeMode = mode;
     });
-    widget.onThemeModeChanged(next);
+    widget.onThemeModeChanged(mode);
   }
 
   void _openLockSettings() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => PinSetupScreen(locale: _locale),
-      ),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => PinSetupScreen(locale: _locale)));
   }
 
   void _openSyncPage() {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => SyncPage(
-          controller: widget.syncController,
-          locale: _locale,
-        ),
+        builder: (_) =>
+            SyncPage(controller: widget.syncController, locale: _locale),
       ),
     );
   }
@@ -109,9 +118,7 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(AppStrings.t('settings', _locale)),
-      ),
+      appBar: AppBar(title: Text(AppStrings.t('settings', _locale))),
       body: SingleChildScrollView(
         child: Center(
           child: ConstrainedBox(
@@ -123,56 +130,116 @@ class _SettingsPageState extends State<SettingsPage> {
               // One flat card of Design System list rows, separated by
               // hairlines. The language code is surface text, not the
               // teal accent: it is a value, not an action.
-              child: LocketCard(
-                padding: EdgeInsets.zero,
-                child: Column(
-                  children: [
-                    LocketListRow(
-                      icon: Icons.language_outlined,
-                      title: AppStrings.t('language', _locale),
-                      trailing: Text(
-                        // The code of the language this switches to,
-                        // as the old top-bar toggle showed it.
-                        _locale == 'en' ? 'FA' : 'EN',
-                        style: LocketTypography.labelLarge.copyWith(
-                          color: LocketTheme.colorsOf(context).onSurface,
-                          fontWeight: FontWeight.w600,
+              child: Column(
+                children: [
+                  LocketCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        LocketListRow(
+                          icon: Icons.language_outlined,
+                          title: AppStrings.t('language', _locale),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              // U-S21: the current language by name, with a
+                              // check mark — not the code of the other one.
+                              Text(
+                                _locale == 'en' ? 'English' : 'فارسی',
+                                style: LocketTypography.labelLarge.copyWith(
+                                  color: LocketTheme.colorsOf(context)
+                                      .onSurface,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(width: LocketSpacing.xs),
+                              Icon(
+                                Icons.check,
+                                size: 18,
+                                color: LocketTheme.colorsOf(context).primary,
+                              ),
+                            ],
+                          ),
+                          onTap: _toggleLocale,
+                        ),
+                        const Divider(height: 1),
+                        Padding(
+                          padding: const EdgeInsets.all(LocketSpacing.lg),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              LocketListRow(
+                                icon: Icons.dark_mode_outlined,
+                                title: AppStrings.t('theme', _locale),
+                              ),
+                              const SizedBox(height: LocketSpacing.md),
+                              SegmentedButton<ThemeMode>(
+                                segments: [
+                                  ButtonSegment<ThemeMode>(
+                                    value: ThemeMode.system,
+                                    label: Text(
+                                      AppStrings.t('systemTheme', _locale),
+                                    ),
+                                  ),
+                                  ButtonSegment<ThemeMode>(
+                                    value: ThemeMode.light,
+                                    label: Text(
+                                      AppStrings.t('lightTheme', _locale),
+                                    ),
+                                  ),
+                                  ButtonSegment<ThemeMode>(
+                                    value: ThemeMode.dark,
+                                    label: Text(
+                                      AppStrings.t('darkTheme', _locale),
+                                    ),
+                                  ),
+                                ],
+                                selected: {_themeMode},
+                                onSelectionChanged: (selected) {
+                                  if (selected.isNotEmpty) {
+                                    _setThemeMode(selected.first);
+                                  }
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Divider(height: 1),
+                        LocketListRow(
+                          icon: Icons.lock_outline,
+                          title: AppStrings.t('lockSettings', _locale),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: _openLockSettings,
+                        ),
+                        const Divider(height: 1),
+                        LocketListRow(
+                          icon: widget.syncController?.error != null
+                              ? Icons.cloud_off_outlined
+                              : Icons.cloud_sync_outlined,
+                          iconColor: widget.syncController?.error != null
+                              ? LocketTheme.colorsOf(context).error.color
+                              : null,
+                          title: AppStrings.t('sync', _locale),
+                          subtitle: AppStrings.t('syncSubtitle', _locale),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: _openSyncPage,
+                        ),
+                      ],
+                    ),
+                  ),
+                  // U-N9: the installed version, under the card.
+                  if (_version.isNotEmpty) ...[
+                    const SizedBox(height: LocketSpacing.xl),
+                    Center(
+                      child: Text(
+                        'Locket $_version',
+                        style: LocketTypography.bodySmall.copyWith(
+                          color: LocketTheme.colorsOf(context).onSurfaceVariant,
                         ),
                       ),
-                      onTap: _toggleLocale,
-                    ),
-                    const Divider(height: 1),
-                    LocketListRow(
-                      icon: Icons.dark_mode_outlined,
-                      title: AppStrings.t('darkTheme', _locale),
-                      trailing: Switch(
-                        value: _isDark,
-                        onChanged: _toggleTheme,
-                      ),
-                      onTap: () => _toggleTheme(!_isDark),
-                    ),
-                    const Divider(height: 1),
-                    LocketListRow(
-                      icon: Icons.lock_outline,
-                      title: AppStrings.t('lockSettings', _locale),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: _openLockSettings,
-                    ),
-                    const Divider(height: 1),
-                    LocketListRow(
-                      icon: widget.syncController?.error != null
-                          ? Icons.cloud_off_outlined
-                          : Icons.cloud_sync_outlined,
-                      iconColor: widget.syncController?.error != null
-                          ? LocketTheme.colorsOf(context).error.color
-                          : null,
-                      title: AppStrings.t('sync', _locale),
-                      subtitle: AppStrings.t('syncSubtitle', _locale),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: _openSyncPage,
                     ),
                   ],
-                ),
+                ],
               ),
             ),
           ),

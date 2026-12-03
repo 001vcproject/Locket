@@ -157,6 +157,16 @@ class LocketTheme {
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
+          // U-S1: the selected segment used to fall back to the
+          // Material default secondaryContainer (1.09:1 against the
+          // page surface in light mode — invisible). The selected
+          // segment is now the primary fill with contrasting text.
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) {
+              return colors.primary;
+            }
+            return null;
+          }),
           side: WidgetStatePropertyAll(
             BorderSide(color: colors.outlineVariant),
           ),
@@ -169,7 +179,7 @@ class LocketTheme {
             if (states.contains(WidgetState.selected)) {
               return LocketTypography.labelLarge.copyWith(
                 fontWeight: FontWeight.w600,
-                color: colors.onSecondaryContainer,
+                color: colors.onPrimary,
               );
             }
             return LocketTypography.labelLarge.copyWith(

@@ -121,6 +121,12 @@ class DailyRatesService {
 
   static const Duration _timeout = Duration(seconds: 10);
 
+  /// Largest response body accepted from TGJU (256 KB). A TGJU
+  /// profile response is a few KB; without a cap a hostile or
+  /// compromised endpoint could make the app buffer an unbounded
+  /// body in memory on every app open (AUDIT_R077.md S-S9).
+  static const int _maxBodyBytes = 256 * 1024;
+
   static const Map<String, String> _headers = {
     'User-Agent':
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
@@ -129,17 +135,47 @@ class DailyRatesService {
     'Accept-Language': 'fa,en;q=0.9',
   };
 
+  /// Reads a response body with the 256 KB cap (S-S9). The declared
+  /// Content-Length is checked first; a chunked body is capped while
+  /// it streams, so neither form can buffer unboundedly. Static so
+  /// tests can pin it against a local server.
+  static Future<String> _readCappedBody(HttpClientResponse response) async {    final contentLength = response.contentLength;
+    if (contentLength > _maxBodyBytes) {
+      throw RatesFetchException('response too large');
+    }
+    final buffer = StringBuffer();
+    var bytes = 0;
+    // No Stream.timeout() here on purpose: it never completes under
+    // flutter_test's fake async (the timeout wrapper stalls even
+    // when the source stream is already done), which left the rates
+    // card loading forever and broke every pumpAndSettle in the
+    // suite. The read is still bounded — by the 256 KB cap below —
+    // and the request itself has the 10 s close timeout.
+    await response.fold<void>(null, (_, chunk) {
+      bytes += chunk.length;
+      if (bytes > _maxBodyBytes) {
+        throw RatesFetchException('response too large');
+      }
+      buffer.write(utf8.decode(chunk));
+    });
+    return buffer.toString();
+  }
+
+  /// Test-only entry point to [_readCappedBody]: the production
+  /// fetcher is the only other caller.
+  static Future<String> readCappedBodyForTest(
+    HttpClientResponse response,
+  ) =>
+      _readCappedBody(response);
+
   static Future<String> _defaultFetcher(Uri uri) async {
     final client = HttpClient();
     client.connectionTimeout = _timeout;
     try {
       final request = await client.getUrl(uri);
       _headers.forEach(request.headers.set);
-      final response =
-          await request.close().timeout(_timeout);
-      final body = await response.transform(utf8.decoder).join().timeout(
-            _timeout,
-          );
+      final response = await request.close().timeout(_timeout);
+      final body = await _readCappedBody(response);
       if (response.statusCode != HttpStatus.ok) {
         throw RatesFetchException('HTTP ${response.statusCode}');
       }

@@ -392,16 +392,16 @@ void main() {
       }
     });
 
-    test('display styles keep tight tracking; section labels are tracked',
+    test('display styles keep tight tracking; section labels are untracked (U-S7)',
         () {
       expect(
         LocketTypography.displayLarge.letterSpacing,
         lessThanOrEqualTo(0),
       );
-      expect(
-        LocketTypography.sectionLabel.letterSpacing,
-        greaterThanOrEqualTo(1.0),
-      );
+      // U-S7: letter-spacing on section labels put spacing on Persian
+      // text, which breaks Persian letter joins; labels carry none.
+      expect(LocketTypography.sectionLabel.letterSpacing, isNull);
+      expect(LocketTypography.overlineLabel.letterSpacing, isNull);
     });
   });
 }

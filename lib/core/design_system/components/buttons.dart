@@ -125,17 +125,22 @@ class LocketTextButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.foregroundColor,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
 
+  /// Overrides the default neutral text colour, for example the
+  /// banner content colour (U-S27).
+  final Color? foregroundColor;
+
   @override
   Widget build(BuildContext context) {
     final colors = LocketTheme.colorsOf(context);
     final style = TextButton.styleFrom(
-      foregroundColor: colors.onSurface,
+      foregroundColor: foregroundColor ?? colors.onSurface,
     );
     if (icon == null) {
       return TextButton(

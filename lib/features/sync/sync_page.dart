@@ -4,7 +4,6 @@ import '../../core/l10n/app_strings.dart';
 import '../../core/sync/realtime_source.dart';
 import '../../core/sync/sync_controller.dart';
 import '../../core/design_system/design_system.dart';import '../../core/utils/format.dart';
-import '../../core/widgets/info_banner.dart';
 import '../../core/widgets/page_header.dart';
 
 /// Synchronization page (R-026): sign in or create the owner account,
@@ -120,7 +119,7 @@ class _SyncPageState extends State<SyncPage> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LocketTheme.colorsOf(context);
     final locale = widget.locale;
     final controller = _controller;
     final configured = controller != null;
@@ -132,7 +131,10 @@ class _SyncPageState extends State<SyncPage> {
       body: SingleChildScrollView(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
+            // U-S18: the form width token (560), not a hardcoded 520.
+            constraints: const BoxConstraints(
+              maxWidth: LocketLayout.maxFormWidth,
+            ),
             child: Padding(
               padding: const EdgeInsets.all(LocketSpacing.pagePadding),
               child: Column(
@@ -144,14 +146,14 @@ class _SyncPageState extends State<SyncPage> {
                   ),
                   const SizedBox(height: LocketSpacing.sectionGap),
                   if (!configured) ...[
-                    InfoBanner(
+                    LocketBanner(
                       message:
                           AppStrings.t('syncNotConfigured', locale),
-                      severity: BannerSeverity.info,
+                      severity: LocketSeverity.info,
                     ),
                   ] else ...[
                     if (controller.error != null) ...[
-                      InfoBanner(
+                      LocketBanner(
                         // The localized message for the failure: the
                         // raw error text is debug detail only and is
                         // never shown to the user.
@@ -159,7 +161,7 @@ class _SyncPageState extends State<SyncPage> {
                           controller.errorKey ?? 'syncErrorGeneric',
                           locale,
                         ),
-                        severity: BannerSeverity.error,
+                        severity: LocketSeverity.error,
                         actionLabel: AppStrings.t('syncRetry', locale),
                         onAction: controller.synchronize,
                       ),
@@ -171,9 +173,9 @@ class _SyncPageState extends State<SyncPage> {
                       _authForm(scheme, controller, locale),
                     ],
                     const SizedBox(height: LocketSpacing.sectionGap),
-                    InfoBanner(
+                    LocketBanner(
                       message: AppStrings.t('syncPrivacyNote', locale),
-                      severity: BannerSeverity.info,
+                      severity: LocketSeverity.info,
                     ),
                   ],
                 ],
@@ -185,7 +187,7 @@ class _SyncPageState extends State<SyncPage> {
     );
   }
 
-  Widget _statusCard(ColorScheme scheme, SyncController controller,
+  Widget _statusCard(LocketColorScheme scheme, SyncController controller,
       String locale) {
     return LocketCard(
       child: Column(
@@ -216,7 +218,11 @@ class _SyncPageState extends State<SyncPage> {
                             textDirection: TextDirection.ltr,
                             child: Text(
                               controller.email ?? '',
-                              style: LocketTypography.bodyLarge,
+                              // U-S11: the email colour is explicit
+                              // instead of inherited.
+                              style: LocketTypography.bodyLarge.copyWith(
+                                color: scheme.onSurface,
+                              ),
                             ),
                           ),
                         ),
@@ -251,15 +257,12 @@ class _SyncPageState extends State<SyncPage> {
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
-                  if (controller.realtimeState == RealtimeState.connected)
-                    LocketStatusPill(
-                      label: _realtimeLabel(controller.realtimeState, locale),
-                    )
-                  else
-                    Text(
-                      _realtimeLabel(controller.realtimeState, locale),
-                      style: LocketTypography.bodyMedium,
-                    ),
+                  // U-N11: every realtime state gets the pill, not
+                  // only "connected" — the states that need attention
+                  // are the quiet ones.
+                  LocketStatusPill(
+                    label: _realtimeLabel(controller.realtimeState, locale),
+                  ),
                 ],
               ),
             ],
@@ -279,12 +282,24 @@ class _SyncPageState extends State<SyncPage> {
                         : controller.synchronize,
                   ),
                 ),
+                // U-S11: visible progress while syncing — the button
+                // label changing was the only feedback.
+                if (controller.syncing) ...[
+                  const SizedBox(width: LocketSpacing.md),
+                  const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ],
                 const SizedBox(width: LocketSpacing.md),
-                IconButton.outlined(
-                  tooltip: AppStrings.t('syncSignOut', locale),
+                // U-S11: sign-out is a labelled button, not an
+                // icon-only action with only a tooltip.
+                LocketSecondaryButton(
+                  label: AppStrings.t('syncSignOut', locale),
+                  icon: Icons.logout,
                   onPressed:
                       controller.syncing ? null : controller.signOut,
-                  icon: const Icon(Icons.logout),
                 ),
               ],
             ),
@@ -293,7 +308,7 @@ class _SyncPageState extends State<SyncPage> {
     );
   }
 
-  Widget _authForm(ColorScheme scheme, SyncController controller,
+  Widget _authForm(LocketColorScheme scheme, SyncController controller,
       String locale) {
     return LocketCard(
       child: Form(
@@ -301,17 +316,16 @@ class _SyncPageState extends State<SyncPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextFormField(
+              // C-S04: Design System inputs instead of raw TextFormFields.
+              LocketTextField(
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 autocorrect: false,
                 enableSuggestions: false,
                 // Email addresses are LTR even in the Persian layout.
                 textDirection: TextDirection.ltr,
-                decoration: InputDecoration(
-                  labelText: AppStrings.t('syncEmail', locale),
-                  prefixIcon: const Icon(Icons.alternate_email),
-                ),
+                label: AppStrings.t('syncEmail', locale),
+                prefixIcon: const Icon(Icons.alternate_email),
                 validator: (value) {
                   final text = value?.trim() ?? '';
                   if (text.isEmpty) {
@@ -324,25 +338,25 @@ class _SyncPageState extends State<SyncPage> {
                 },
               ),
               const SizedBox(height: LocketSpacing.md),
-              TextFormField(
+              LocketTextField(
                 controller: _password,
                 obscureText: _obscurePassword,
-                decoration: InputDecoration(
-                  labelText: AppStrings.t('syncPassword', locale),
-                  prefixIcon: const Icon(Icons.password),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _obscurePassword
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
-                    ),
-                    tooltip: _obscurePassword ? AppStrings.t('showPassword', locale) : AppStrings.t('hidePassword', locale),
-                    onPressed: () {
-                      setState(() {
-                        _obscurePassword = !_obscurePassword;
-                      });
-                    },
+                label: AppStrings.t('syncPassword', locale),
+                prefixIcon: const Icon(Icons.password),
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscurePassword
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
                   ),
+                  tooltip: _obscurePassword
+                      ? AppStrings.t('showPassword', locale)
+                      : AppStrings.t('hidePassword', locale),
+                  onPressed: () {
+                    setState(() {
+                      _obscurePassword = !_obscurePassword;
+                    });
+                  },
                 ),
                 validator: (value) {
                   if ((value ?? '').length < 6) {
@@ -353,9 +367,9 @@ class _SyncPageState extends State<SyncPage> {
               ),
               if (_formError != null) ...[
                 const SizedBox(height: LocketSpacing.md),
-                InfoBanner(
+                LocketBanner(
                   message: _formError!,
-                  severity: BannerSeverity.error,
+                  severity: LocketSeverity.error,
                 ),
               ],
               const SizedBox(height: LocketSpacing.lg),

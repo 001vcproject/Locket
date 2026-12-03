@@ -247,6 +247,11 @@ class NotebookStore {
         (await loadProfiles()).where((p) => p.id != id).toList();
     final credentials = await loadCredentials();
     final removed = credentials.where((c) => c.profileId == id).toList();
+    // Structure first, secrets last (S-N5): if a structure save
+    // throws, the profile still exists and its secrets are intact.
+    // Deleting secrets first would destroy them while the profile
+    // still points at them.
+    await _saveProfiles(profiles);
     await _saveCredentials(
       credentials.where((c) => c.profileId != id).toList(),
     );
@@ -254,7 +259,6 @@ class NotebookStore {
     for (final credential in removed) {
       await _vault.delete(credentialSecretKey(credential.id));
     }
-    await _saveProfiles(profiles);
   }
 
   Future<void> _writeProfileSecret(String id, String value) async {
@@ -663,8 +667,12 @@ class NotebookStore {
   /// not available on every backend, and a leftover orphan is only
   /// unreachable data, never a visible one.
   Future<void> _cleanupOrphanSecrets({required Set<String> activeKeys}) async {
+    // S-N4: readAll() dumps every secret into one in-memory map;
+    // keep it restricted to this cleanup path and clear it promptly
+    // after use instead of letting it linger in scope.
+    Map<String, String> all = {};
     try {
-      final all = await _vault.readAll();
+      all = await _vault.readAll();
       for (final key in all.keys) {
         final isNotebookKey = key.startsWith(profileSecretPrefix) ||
             key.startsWith(credentialSecretPrefix);
@@ -674,6 +682,8 @@ class NotebookStore {
       }
     } catch (_) {
       // Best effort; orphans are harmless.
+    } finally {
+      all.clear();
     }
   }
 }

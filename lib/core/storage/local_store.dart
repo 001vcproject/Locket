@@ -1,10 +1,14 @@
 import 'dart:convert';
+import 'dart:io' show Platform;
 
+import 'package:encrypt/encrypt.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Small JSON store on top of SharedPreferences for local lists and strings.
-/// Every read/write is guarded so a missing platform implementation can
-/// never crash the app; failures fall back to empty defaults.
+/// Thrown when a stored JSON list cannot be parsed or parses to the
+/// wrong shape. Callers must treat this as corruption, never as an
+/// empty list: a corrupt ledger read as empty plus one write would
+/// permanently overwrite the real data (AUDIT_R077.md C-01).
 /// Backend interface for JSON list/string storage. JsonStore is the real
 /// implementation on top of SharedPreferences; tests inject an in-memory
 /// fake instead, so ledger logic never depends on platform storage.
@@ -27,7 +31,90 @@ abstract class LedgerBackend {
   Future<bool> saveStringList(String key, List<String> value);
 }
 
+/// Thrown when a stored JSON list cannot be parsed or parses to the
+/// wrong shape. Callers must treat this as corruption, never as an
+/// empty list: a corrupt ledger read as empty plus one write would
+/// permanently overwrite the real data (AUDIT_R077.md C-01).
+class CorruptStoreException implements Exception {
+  CorruptStoreException(this.key);
+
+  final String key;
+
+  @override
+  String toString() => 'CorruptStoreException: stored list $key is unreadable';
+}
+
 class JsonStore implements LedgerBackend {
+  /// On Windows the stored JSON is AES-256-GCM encrypted (S-S7); on
+  /// Android it stays plaintext in the app-private sandbox, which
+  /// other apps cannot read (and Auto Backup is off, D-057). The
+  /// [encryptValues] override exists so tests can exercise the
+  /// encrypted path on any host; production never passes it.
+  JsonStore({
+    bool? encryptValues,
+    FlutterSecureStorage? secureStorage,
+  })  : _encryptValues = encryptValues ?? Platform.isWindows,
+        _secureStorage = secureStorage ?? const FlutterSecureStorage();
+
+  final bool _encryptValues;
+  final FlutterSecureStorage _secureStorage;
+
+  /// The encryption key's own storage key, in the platform vault
+  /// (Android Keystore / Windows Credential Manager via DPAPI).
+  static const _encKeyStorageKey = 'locket_local_enc_key';
+
+  /// Prefix marking an encrypted value. Values without it are legacy
+  /// plaintext: they still load, and the next save encrypts them.
+  static const _encPrefix = 'enc1:';
+
+  /// The cached encrypter for this store instance; the key is read
+  /// from the vault once and then held in memory.
+  Encrypter? _cachedEncrypter;
+
+  Future<Encrypter> _encrypter() async {
+    final cached = _cachedEncrypter;
+    if (cached != null) {
+      return cached;
+    }
+    var keyBase64 = await _secureStorage.read(key: _encKeyStorageKey);
+    if (keyBase64 == null) {
+      keyBase64 = Key.fromSecureRandom(32).base64;
+      await _secureStorage.write(key: _encKeyStorageKey, value: keyBase64);
+    }
+    final encrypter =
+        Encrypter(AES(Key.fromBase64(keyBase64), mode: AESMode.gcm));
+    _cachedEncrypter = encrypter;
+    return encrypter;
+  }
+
+  Future<String> _maybeEncrypt(String plain) async {
+    if (!_encryptValues) {
+      return plain;
+    }
+    final encrypter = await _encrypter();
+    final iv = IV.fromSecureRandom(12);
+    final encrypted = encrypter.encrypt(plain, iv: iv);
+    return _encPrefix + base64Encode(iv.bytes + encrypted.bytes);
+  }
+
+  /// Decrypts a stored value. Plaintext (no prefix) passes through
+  /// for the lazy migration; a prefixed value that does not decrypt
+  /// is corruption, never plaintext.
+  Future<String> _maybeDecrypt(String stored) async {
+    if (!_encryptValues || !stored.startsWith(_encPrefix)) {
+      return stored;
+    }
+    final encrypter = await _encrypter();
+    final bytes = base64Decode(stored.substring(_encPrefix.length));
+    if (bytes.length <= 12) {
+      throw const FormatException('encrypted value too short');
+    }
+    return encrypter.decrypt(
+      Encrypted(bytes.sublist(12)),
+      iv: IV(bytes.sublist(0, 12)),
+    );
+  }
+
   Future<SharedPreferences?> _prefs() async {
     try {
       return await SharedPreferences.getInstance();
@@ -38,23 +125,34 @@ class JsonStore implements LedgerBackend {
 
   @override
   Future<List<Map<String, dynamic>>> loadList(String key) async {
+    final prefs = await _prefs();
+    final raw = prefs?.getString(key);
+    if (raw == null || raw.isEmpty) {
+      return [];
+    }
+    // A stored value that cannot be parsed, or parses to the wrong
+    // shape, is corruption — not an empty list. Throwing here keeps
+    // every caller from overwriting real data with an empty list
+    // (C-01); the sync path already throws the same way (D-035).
+    // A prefixed value that fails to decrypt is corruption too.
+    late final String text;
     try {
-      final prefs = await _prefs();
-      final raw = prefs?.getString(key);
-      if (raw == null || raw.isEmpty) {
-        return [];
-      }
-      final decoded = jsonDecode(raw);
+      text = await _maybeDecrypt(raw);
+    } catch (_) {
+      throw CorruptStoreException(key);
+    }
+    try {
+      final decoded = jsonDecode(text);
       if (decoded is List) {
         return decoded
             .whereType<Map>()
             .map((e) => Map<String, dynamic>.from(e))
             .toList();
       }
-      return [];
     } catch (_) {
-      return [];
+      throw CorruptStoreException(key);
     }
+    throw CorruptStoreException(key);
   }
 
   @override
@@ -64,7 +162,8 @@ class JsonStore implements LedgerBackend {
       if (prefs == null) {
         return false;
       }
-      return await prefs.setString(key, jsonEncode(value)) == true;
+      final stored = await _maybeEncrypt(jsonEncode(value));
+      return await prefs.setString(key, stored) == true;
     } catch (_) {
       // The in-memory list stays usable, but the write failed; callers
       // that must not lose data check the return value.
@@ -76,7 +175,21 @@ class JsonStore implements LedgerBackend {
   Future<List<String>> loadStringList(String key) async {
     try {
       final prefs = await _prefs();
-      return prefs?.getStringList(key) ?? [];
+      final stored = prefs?.getStringList(key) ?? [];
+      if (!_encryptValues) {
+        return stored;
+      }
+      // A value that does not decrypt is dropped, never returned as
+      // garbage; the rest of the list still loads.
+      final out = <String>[];
+      for (final item in stored) {
+        try {
+          out.add(await _maybeDecrypt(item));
+        } catch (_) {
+          // Skip the unreadable entry.
+        }
+      }
+      return out;
     } catch (_) {
       return [];
     }
@@ -89,7 +202,11 @@ class JsonStore implements LedgerBackend {
       if (prefs == null) {
         return false;
       }
-      return await prefs.setStringList(key, value) == true;
+      final stored = <String>[];
+      for (final item in value) {
+        stored.add(await _maybeEncrypt(item));
+      }
+      return await prefs.setStringList(key, stored) == true;
     } catch (_) {
       return false;
     }
@@ -99,8 +216,13 @@ class JsonStore implements LedgerBackend {
   Future<String?> loadString(String key) async {
     try {
       final prefs = await _prefs();
-      return prefs?.getString(key);
+      final raw = prefs?.getString(key);
+      if (raw == null) {
+        return null;
+      }
+      return await _maybeDecrypt(raw);
     } catch (_) {
+      // An undecryptable value reads as missing, never as garbage.
       return null;
     }
   }
@@ -112,7 +234,8 @@ class JsonStore implements LedgerBackend {
       if (prefs == null) {
         return false;
       }
-      return await prefs.setString(key, value) == true;
+      final stored = await _maybeEncrypt(value);
+      return await prefs.setString(key, stored) == true;
     } catch (_) {
       return false;
     }

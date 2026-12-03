@@ -12,9 +12,13 @@
 --   own rows and the anon key alone grants no access at all.
 -- - The client uses only the anon key plus the owner's own
 --   authenticated session. No service-role key ever ships in the app.
--- - Notebook secret VALUES never reach this table: credential and
---   profile payloads contain no secret material (values live only in
---   each device's encrypted storage).
+-- - Since R-070 (D-045) Notebook secret VALUES DO reach this table
+--   as separate secret rows (authenticator_secret, profile_secret,
+--   credential_secret): the owner chose exact sync of every secret
+--   between his devices over passphrase-encrypted sync, so his
+--   Supabase account credentials are the key to them. RLS below is
+--   the only access control on those rows; there is no end-to-end
+--   encryption (see AUDIT_R077.md S-M1, an owner decision).
 
 create table if not exists public.locket_sync_items (
   id text not null,

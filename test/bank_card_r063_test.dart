@@ -176,21 +176,24 @@ void main() {
     addTearDown(uninstallClipboardMock);
     await pumpCard(tester, 'fa', cvvStore: CvvStore(vault: vault));
 
-    // CVV2 row: display is Persian digits, copy is Latin.
-    await tester.tap(find.byIcon(Icons.copy_outlined).at(2));
+    // CVV2 row: display is Persian digits, copy is Latin. (The
+    // first copy icon is the balance icon, U-S6, so rows shift by one.)
+    await tester.tap(find.byIcon(Icons.copy_outlined).at(3));
     await tester.pumpAndSettle();
     expect(copied, '123');
 
     // Expiry row.
-    await tester.tap(find.byIcon(Icons.copy_outlined).at(3));
+    await tester.tap(find.byIcon(Icons.copy_outlined).at(4));
     await tester.pumpAndSettle();
     expect(copied, '09/28');
 
     // IBAN row.
-    await tester.tap(find.byIcon(Icons.copy_outlined).at(4));
+    await tester.tap(find.byIcon(Icons.copy_outlined).at(5));
     await tester.pumpAndSettle();
     expect(copied, 'IR 1201 8000 0000 0012 3456 7890');
     expect(find.text('کپی شد'), findsOneWidget);
+    // Let the clipboard auto-clear timer (S-S3) fire.
+    await tester.pump(const Duration(seconds: 61));
   });
 
   testWidgets('tapping the balance copies its Latin number',
@@ -206,6 +209,8 @@ void main() {
     await tester.tap(find.text('۱٬۲۳۴٬۵۶۷ تومان'));
     await tester.pumpAndSettle();
     expect(copied, '1234567');
+    // Let the clipboard auto-clear timer (S-S3) fire.
+    await tester.pump(const Duration(seconds: 61));
   });
 
   testWidgets(

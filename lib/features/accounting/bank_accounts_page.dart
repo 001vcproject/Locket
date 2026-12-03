@@ -1,9 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
-import '../../core/design_system/design_system.dart';import '../../core/utils/format.dart';
-import '../../core/widgets/empty_state.dart';
-import '../../core/widgets/info_banner.dart';
+import '../../core/design_system/design_system.dart';
+import '../../core/utils/format.dart';
 import '../sms/sms_models.dart';
 import '../sms/sms_parser.dart';
 import '../sms/sms_service.dart';
@@ -47,10 +46,57 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
   final SmsService _sms = SmsService();
   List<BankAccount> _accounts = [];
   int _pageIndex = 0;
+  // U-S10: the controller lets the dots jump to a page; it is created
+  // once here and disposed with the page.
+  late final PageController _pageController = PageController();
   bool _listeningStarted = false;
   bool _loading = true;
   bool _scanning = false;
   bool _permissionGranted = false;
+
+  /// U-S13: the pager height measured from the cards themselves (the
+  /// tallest one wins), one key per account id so a reorder never
+  /// measures the wrong card. Null until the first post-frame measure.
+  double? _measuredPagerHeight;
+  final Map<String, GlobalKey> _cardKeys = {};
+
+  /// Measures the rendered cards after each frame and resizes the
+  /// pager to the tallest one. setState runs only when the height
+  /// actually changed, so the measure/settle loop ends.
+  ///
+  /// The cards are measured by intrinsic height, not by their laid-out
+  /// size: the card's Column stretches to fill the pager box, so its
+  /// size is the box height, not the content height. The intrinsic
+  /// height is the content height at the card's width.
+  void _measurePagerHeight() {
+    var tallest = 0.0;
+    for (final key in _cardKeys.values) {
+      final renderBox = key.currentContext?.findRenderObject() as RenderBox?;
+      if (renderBox == null || !renderBox.hasSize) {
+        continue;
+      }
+      final height = renderBox.getMaxIntrinsicHeight(renderBox.size.width);
+      if (height > tallest) {
+        tallest = height;
+      }
+    }
+    if (tallest <= 0) {
+      return;
+    }
+    // The intrinsic height under-reports the laid-out height (a
+    // wrapping child lays out taller than its intrinsic height; the
+    // gap grows with the content — 7 px on a full card, 17 px on a
+    // card with empty numbers). Without a margin the card overflows
+    // the pager by that much. The slack is invisible — the card
+    // stays centred in the pager.
+    tallest = tallest * 1.03 + 8;
+    if (_measuredPagerHeight == null ||
+        (tallest - _measuredPagerHeight!).abs() > 1) {
+      setState(() {
+        _measuredPagerHeight = tallest;
+      });
+    }
+  }
 
   @override
   void initState() {
@@ -58,23 +104,43 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
     _load();
   }
 
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
   Future<void> _load() async {
-    final accounts = await _ledger.loadAccounts();
-    if (mounted) {
-      setState(() {
-        _accounts = accounts;
-        if (_pageIndex >= _accounts.length) {
-          _pageIndex = 0;
-        }
-      });
-    }
-    await _rescanAndListen();
-    final refreshed = await _ledger.loadAccounts();
-    if (mounted) {
-      setState(() {
-        _accounts = refreshed;
-        _loading = false;
-      });
+    try {
+      final accounts = await _ledger.loadAccounts();
+      if (mounted) {
+        setState(() {
+          _accounts = accounts;
+          if (_pageIndex >= _accounts.length) {
+            _pageIndex = 0;
+          }
+        });
+      }
+      await _rescanAndListen();
+      final refreshed = await _ledger.loadAccounts();
+      if (mounted) {
+        setState(() {
+          _accounts = refreshed;
+          _loading = false;
+        });
+      }
+    } catch (_) {
+      // C-01: corrupt stored data throws; never show an empty list
+      // as if the owner had no accounts.
+      if (mounted) {
+        setState(() {
+          _loading = false;
+        });
+        showLocketSnackBar(
+          context,
+          AppStrings.t('syncErrorLocalRead', widget.locale),
+        );
+      }
     }
   }
 
@@ -197,8 +263,9 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
   Future<void> _updateAccount(int index, BankAccount updated) async {
     // A details edit is a real modification for synchronization
     // last-write-wins, so it is stamped here, once, on the edited row.
-    final stamped =
-        updated.copyWith(updatedAtMillis: DateTime.now().millisecondsSinceEpoch);
+    final stamped = updated.copyWith(
+      updatedAtMillis: DateTime.now().millisecondsSinceEpoch,
+    );
     setState(() {
       _accounts[index] = stamped;
     });
@@ -225,7 +292,7 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
   }
 
   Widget _pagerDots() {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LocketTheme.colorsOf(context);
     final locale = widget.locale;
     final pageLabel =
         '${formatNumber(_pageIndex + 1, locale)}'
@@ -235,8 +302,7 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
     // is shown; the n / N label still shows the full count.
     const maxVisibleDots = 7;
     final total = _accounts.length;
-    final visibleCount =
-        total <= maxVisibleDots ? total : maxVisibleDots;
+    final visibleCount = total <= maxVisibleDots ? total : maxVisibleDots;
     var start = _pageIndex - visibleCount ~/ 2;
     if (start < 0) {
       start = 0;
@@ -244,31 +310,43 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
     if (start + visibleCount > total) {
       start = total - visibleCount;
     }
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        ...List.generate(visibleCount, (offset) {
-          final index = start + offset;
-          final active = index == _pageIndex;
-          return AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            width: active ? 24 : 8,
-            height: 8,
-            margin: const EdgeInsets.symmetric(horizontal: 4),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(LocketRadii.full),
-              color: active ? scheme.primary : scheme.outline,
+    // U-S10: the dots follow the page direction (RTL in Persian,
+    // LTR in English) and each dot jumps to its page.
+    return Directionality(
+      textDirection: isFaLocale(locale) ? TextDirection.rtl : TextDirection.ltr,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          ...List.generate(visibleCount, (offset) {
+            final index = start + offset;
+            final active = index == _pageIndex;
+            return GestureDetector(
+              onTap: () => _pageController.animateToPage(
+                index,
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeInOut,
+              ),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: active ? 24 : 8,
+                height: 8,
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(LocketRadii.full),
+                  color: active ? scheme.primary : scheme.outline,
+                ),
+              ),
+            );
+          }),
+          const SizedBox(width: LocketSpacing.md),
+          Text(
+            pageLabel,
+            style: LocketTypography.labelMedium.copyWith(
+              color: scheme.onSurfaceVariant,
             ),
-          );
-        }),
-        const SizedBox(width: LocketSpacing.md),
-        Text(
-          pageLabel,
-          style: LocketTypography.labelMedium.copyWith(
-            color: scheme.onSurfaceVariant,
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -276,7 +354,11 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
   Widget build(BuildContext context) {
     final locale = widget.locale;
     if (_loading) {
-      return const Center(child: CircularProgressIndicator());
+      // U-N3: skeleton rows in place of a bare spinner.
+      return const Padding(
+        padding: EdgeInsets.all(LocketSpacing.pagePadding),
+        child: LocketSkeletonList(),
+      );
     }
     if (_accounts.isEmpty) {
       return RefreshIndicator(
@@ -285,7 +367,7 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
             const SizedBox(height: LocketSpacing.xxxl),
-            EmptyState(
+            LocketEmptyState(
               icon: Icons.account_balance,
               title: AppStrings.t('noBankAccounts', locale),
               message: _sms.supportsSms
@@ -300,120 +382,134 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
         ),
       );
     }
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // The pager height follows the available space so the card is
-        // never clipped on small phones, landscape or large text, and
-        // never floats in excessive empty space on tall screens.
-        final pagerHeight = (constraints.maxHeight * 0.58)
-            .clamp(340.0, 560.0);
-        return RefreshIndicator(
-          onRefresh: _refresh,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(LocketSpacing.pagePadding),
+    // U-S13: the pager is exactly as tall as its tallest card,
+    // measured after layout, so the outer list scrolls instead of
+    // a scroll view nested inside the pager. The first frame uses
+    // a deliberately tall box (2000 px): a short estimate would
+    // clip the card on that frame, and a clipped card measures
+    // as the box height, so the pager could never grow to fit
+    // it. One frame later the post-frame measure below shrinks
+    // the pager to the card's true height.
+    final pagerHeight = _measuredPagerHeight ?? 2000.0;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _measurePagerHeight();
+      }
+    });
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(LocketSpacing.pagePadding),
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  LocketPrimaryButton(
-                    label: AppStrings.t('checkSms', locale),
-                    icon: Icons.sms,
-                    onPressed: _openDetectedSenders,
-                  ),
-                  const SizedBox(width: LocketSpacing.sm),
-                  IconButton.outlined(
-                    icon: _scanning
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                            ),
-                          )
-                        : const Icon(Icons.refresh),
-                    tooltip: AppStrings.t('refresh', locale),
-                    onPressed: _scanning ? null : _refresh,
-                  ),
-                ],
-              ),
-              if (_scanning) ...[
-                const SizedBox(height: LocketSpacing.md),
-                const LinearProgressIndicator(),
-              ],
-              if (_sms.supportsSms && !_permissionGranted) ...[
-                const SizedBox(height: LocketSpacing.md),
-                InfoBanner(
-                  severity: BannerSeverity.warning,
-                  message: AppStrings.t('smsPermissionNeeded', locale),
-                  actionLabel: AppStrings.t('grantPermission', locale),
-                  onAction: _openDetectedSenders,
-                ),
-              ],
-              if (!_sms.supportsSms) ...[
-                const SizedBox(height: LocketSpacing.md),
-                InfoBanner(
-                  severity: BannerSeverity.info,
-                  message: AppStrings.t('smsUnavailableNote', locale),
-                ),
-              ],
-              const SizedBox(height: LocketSpacing.md),
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: LocketLayout.maxPagerCardWidth,
-                  ),
-                  child: SizedBox(
-                    height: pagerHeight,
-                    child: PageView.builder(
-                      reverse: true,
-                      itemCount: _accounts.length,
-                      onPageChanged: (index) {
-                        setState(() {
-                          _pageIndex = index;
-                        });
-                      },
-                      itemBuilder: (context, index) {
-                        return Align(
-                          // Centre the card inside the pager box so a
-                          // short card never leaves all the empty
-                          // space at the bottom.
-                          alignment: Alignment.center,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: LocketSpacing.xs,
-                            ),
-                            child: SingleChildScrollView(
-                              child: BankAccountCard(
-                                account: _accounts[index],
-                                locale: locale,
-                                cvvStore: widget.cvvStore,
-                                onChanged: (updated) =>
-                                    _updateAccount(index, updated),
-                                onViewHistory: () =>
-                                    _openHistory(_accounts[index]),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
+              // Expanded: the Persian label ("بررسی پیامک‌ها") is
+              // wider than "Check SMS"; at 320 px the button plus
+              // the refresh icon overflowed the row by 18 px.
+              Expanded(
+                child: LocketPrimaryButton(
+                  label: AppStrings.t('checkSms', locale),
+                  icon: Icons.sms,
+                  onPressed: _openDetectedSenders,
                 ),
               ),
-              const SizedBox(height: LocketSpacing.lg),
-              if (_accounts.length > 1) _pagerDots(),
-              const SizedBox(height: LocketSpacing.sm),
-              Text(
-                AppStrings.t('smsRescanNote', locale),
-                style: LocketTypography.caption.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-                textAlign: TextAlign.center,
+              const SizedBox(width: LocketSpacing.sm),
+              IconButton.outlined(
+                icon: _scanning
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.refresh),
+                tooltip: AppStrings.t('refresh', locale),
+                onPressed: _scanning ? null : _refresh,
               ),
             ],
           ),
-        );
-      },
+          if (_scanning) ...[
+            const SizedBox(height: LocketSpacing.md),
+            const LinearProgressIndicator(),
+          ],
+          if (_sms.supportsSms && !_permissionGranted) ...[
+            const SizedBox(height: LocketSpacing.md),
+            LocketBanner(
+              severity: LocketSeverity.warning,
+              message: AppStrings.t('smsPermissionNeeded', locale),
+              actionLabel: AppStrings.t('grantPermission', locale),
+              onAction: _openDetectedSenders,
+            ),
+          ],
+          if (!_sms.supportsSms) ...[
+            const SizedBox(height: LocketSpacing.md),
+            LocketBanner(
+              severity: LocketSeverity.info,
+              message: AppStrings.t('smsUnavailableNote', locale),
+            ),
+          ],
+          const SizedBox(height: LocketSpacing.md),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: LocketLayout.maxPagerCardWidth,
+              ),
+              child: SizedBox(
+                height: pagerHeight,
+                child: PageView.builder(
+                  controller: _pageController,
+                  // U-S10: reversed only in Persian. In English
+                  // it was reversed too, so the dots disagreed
+                  // with the page position.
+                  reverse: isFaLocale(locale),
+                  itemCount: _accounts.length,
+                  onPageChanged: (index) {
+                    setState(() {
+                      _pageIndex = index;
+                    });
+                  },
+                  itemBuilder: (context, index) {
+                    final account = _accounts[index];
+                    return Align(
+                      // Centre the card inside the pager box so a
+                      // short card never leaves all the empty
+                      // space at the bottom.
+                      alignment: Alignment.center,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: LocketSpacing.xs,
+                        ),
+                        child: BankAccountCard(
+                          key: _cardKeys.putIfAbsent(
+                            account.id,
+                            () => GlobalKey(),
+                          ),
+                          account: account,
+                          locale: locale,
+                          cvvStore: widget.cvvStore,
+                          onChanged: (updated) =>
+                              _updateAccount(index, updated),
+                          onViewHistory: () => _openHistory(account),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: LocketSpacing.lg),
+          if (_accounts.length > 1) _pagerDots(),
+          const SizedBox(height: LocketSpacing.sm),
+          Text(
+            AppStrings.t('smsRescanNote', locale),
+            style: LocketTypography.caption.copyWith(
+              color: LocketTheme.colorsOf(context).onSurfaceVariant,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
     );
   }
 }

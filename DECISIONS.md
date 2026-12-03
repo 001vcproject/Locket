@@ -26,6 +26,134 @@ This file records the important technical and design decisions, with the reasons
 
 ## Decisions
 
+### D-071: Windows window is a phone-sized portrait window, 432x864 (R-079, C-S09)
+- Date: 2026-12-03
+- Status: Active
+- Decision: The Windows runner opens a 432x864 portrait window (R-079), the size of a phone screen, instead of the previous 1280x720 landscape window. The app itself is unchanged; only the native window size changed.
+- Reason: The owner asked for the Windows build to run in portrait mobile dimensions; 432x864 is a common phone logical size and keeps every screen's mobile layout intact.
+- Alternatives considered: Keeping 1280x720 landscape (rejected: contradicts R-079); a larger portrait size such as 540x1080 (rejected: 432x864 already matches the phone layouts the tests exercise).
+- Related requirements: R-079, R-077
+
+### D-070: CI and release workflows use caching, concurrency guard, SHA-pinned actions, and obfuscated release builds (C-S07, S-N1, S-N2)
+- Date: 2026-12-03
+- Status: Active
+- Decision: Both workflows now cache `~/.pub-cache` and the Gradle caches, cancel an in-progress run when a newer push lands on the same branch (`concurrency: cancel-in-progress`), run `flutter analyze` and `flutter test` on the Windows jobs too, build releases with `--obfuscate --split-debug-info`, and pin every GitHub Action to a commit SHA (verified 2026-12-03) instead of a moving tag.
+- Reason: Uncached, un-cancelled runs burn the owner's GitHub Free minutes (D-036, already hit once); Windows-only failures were invisible before; obfuscation and split debug info make release binaries harder to reverse-engineer; SHA pinning stops a compromised or moved tag from changing what the build runs.
+- Alternatives considered: Leaving the workflows as they were (rejected: the audit found real gaps and the free-plan budget is tight); pinning to tags (rejected: tags move, SHAs do not).
+- Related requirements: R-077, R-080, D-036
+
+### D-069: Every delete offers Undo from a snackbar (U-N1)
+- Date: 2026-12-03
+- Status: Active
+- Decision: Deleting an asset, a Notebook credential, a Notebook profile (with all its credentials), or an Authenticator account shows a 5-second snackbar with an Undo action that restores exactly what was deleted, in place. The delete-confirm dialogs no longer say "cannot be undone" — they say the deletion can be undone from the message that appears next. Undo is offered only when the deleted values were read back successfully before the delete; if that read fails, the delete still happens but no Undo is offered.
+- Reason: A delete with no way back is the most destructive everyday action in the app; a 5-second undo window is cheap and removes the fear of a wrong tap without adding a trash system.
+- Alternatives considered: A trash/recycle bin (rejected: a whole new storage and sync model for a problem a 5-second snackbar solves); keeping deletes irreversible (rejected: the audit flagged it and the owner fixed everything in this round).
+- Related requirements: R-077
+
+### D-068: Loading states use static skeleton bars, no shimmer (U-N3)
+- Date: 2026-12-03
+- Status: Active
+- Decision: Page loading states (Bank Accounts, Notebook, Profile Detail, Authenticator, preset manager, PIN setup, PIN check) show static skeleton bars in the Design System's surface tone (`LocketSkeleton` / `LocketSkeletonList`) instead of a bare spinner. There is no shimmer animation. Short inline actions (rates refresh, CVV2 load, sync button, QR scanner) keep their spinners.
+- Reason: A skeleton shows the shape of what is coming, which reads as faster and calmer than a spinner; a shimmer animation would be motion for its own sake in an app whose style is quiet and still.
+- Alternatives considered: Shimmer animation (rejected: extra motion, extra code, no benefit for a local load that is usually instant); keeping bare spinners everywhere (rejected: the audit flagged the bare-spinner pages).
+- Related requirements: R-077
+
+### D-067: Tapping the active navigation destination reloads it (U-N12)
+- Date: 2026-12-03
+- Status: Active
+- Decision: Tapping the navigation destination the user is already on rebuilds that page (its scroll position resets to the top and its data reloads). Switching to a different destination still keeps the other pages mounted and their state intact; only a re-tap rebuilds.
+- Reason: A re-tap that does nothing feels dead; on a phone it is the natural "take me back to the top" gesture. Rebuilding through a key keeps the behaviour inside Flutter's normal lifecycle instead of adding a scroll-controller protocol to every page.
+- Alternatives considered: Doing nothing on re-tap (rejected: the audit flagged it); scrolling to the top without reloading (rejected: a stale list would stay stale after a sync).
+- Related requirements: R-077
+
+### D-066: The bank pager is exactly as tall as its tallest card, measured after layout (U-S13)
+- Date: 2026-12-03
+- Status: Active
+- Decision: The bank-account pager has no inner scroll view any more: after layout, the tallest visible card's intrinsic height is measured (plus a small margin — the intrinsic height under-reports the laid-out height by up to ~17 px, growing with the content) and the pager is sized to it, so the outer list scrolls. The first frame uses a deliberately tall 2000 px box so a clipped card can never measure as the box height; one frame later the measure shrinks the pager to the card's true height. On a short screen the pager dots can sit just below the fold and the outer list scrolls to them.
+- Reason: A vertical scroll view nested inside a vertical list is the defect U-S13 names; measuring the card is the only way to size the pager without an inner scroll, because the card's height depends on its content (which rows are filled in).
+- Alternatives considered: Keeping the inner scroll (rejected: it is the defect); a fixed pager height with a cap (rejected: tall cards would clip or scroll inside again); measuring the laid-out size directly (rejected: the card stretches to fill the pager box, so its laid-out size is the box, not the content).
+- Related requirements: R-077
+
+### D-065: Wrapper widgets and raw dialogs are removed; only Design System sheets and dialogs remain (C-N03, C-N04)
+- Date: 2026-12-03
+- Status: Active
+- Decision: The thin wrapper layer `core/widgets/empty_state.dart` and `core/widgets/info_banner.dart` is deleted; call sites use `LocketEmptyState` and `LocketBanner` directly. The wrapper `showDeleteConfirm` is deleted; the five delete-confirm call sites use the Design System `showLocketDeleteConfirm`. All raw `showDialog`/`AlertDialog` uses are gone: the Notebook preset picker and rename dialog are bottom sheets (`showModalBottomSheet` / `EditBottomSheet`), and the preset manager list uses `LocketListRow`. The only dialogs left in the app are the Design System's own.
+- Reason: Two layers doing the same job (a wrapper that only renames a Design System component, a dialog that duplicates the Design System's confirm) is the duplication the audit flagged; one canonical path is easier to keep consistent and to test.
+- Alternatives considered: Keeping the wrappers as "convenience" aliases (rejected: they hid which component was actually used and drifted from it); converting the preset dialogs to the Design System confirm dialog (rejected: a picker is a sheet, not a confirm).
+- Related requirements: R-077
+
+### D-064: Fingerprint uses BIOMETRIC_STRONG; full CryptoObject binding is deferred (S-S5)
+- Date: 2026-12-03
+- Status: Active
+- Decision: Biometric authentication now requires `BIOMETRIC_STRONG` (was `BIOMETRIC_WEAK`) in both the check and the prompt. Full CryptoObject binding — a Keystore cipher bound to the biometric so the secret itself is only released by a fresh biometric — is NOT implemented in this round: it needs custom native BiometricPrompt plus Keystore cipher code that cannot be verified on a real device here, and implementing it untested risks breaking the owner's working fingerprint unlock. The gap is recorded in the fix-status document for a future round with a real phone in hand.
+- Reason: BIOMETRIC_STRONG is a safe, verifiable improvement (a weak biometric such as a photo-based face unlock no longer unlocks the app). The CryptoObject half is the kind of change that must be proven on hardware before it ships.
+- Alternatives considered: Implementing CryptoObject binding now (rejected: unverifiable here, and a broken fingerprint lock would lock the owner out of his own app); leaving BIOMETRIC_WEAK (rejected: the audit flagged it and the strong check is free).
+- Related requirements: R-077
+
+### D-063: No "forgot PIN" path in this round; it is a Round 3 owner decision (U-N7)
+- Date: 2026-12-03
+- Status: Active
+- Decision: The app still has no "forgot PIN" recovery path. Any recovery design (a recovery phrase, a security question, a reset that wipes local data) trades security against lockout risk, and the audit itself flags this as a Round 3 discussion, not a defect — so no path is built in this round. The gap is recorded in the fix-status document for the owner to decide.
+- Reason: A wrong recovery design is worse than none: it would either weaken the lock or give a false sense of safety. The owner has to choose the trade-off first.
+- Alternatives considered: A recovery phrase shown at PIN setup (rejected: needs the owner's decision on where it is stored and what it unlocks); a reset that wipes the app (rejected: it would delete the owner's data, including unsynced secrets).
+- Related requirements: R-077
+
+### D-062: Owner-decision security items are NOT implemented in this round (S-M1, S-S8, S-S6, live probe, Strix CI)
+- Date: 2026-12-03
+- Status: Active
+- Decision: Five audit items are recorded as blocked on the owner's explicit decision and are not implemented: S-M1 passphrase-based end-to-end encryption for synced secrets (it conflicts with the owner's explicit R-070 choice to sync secrets as-is); S-S8 CVV2 auto-hide/reveal-on-tap (it conflicts with the owner's explicit R-063 choice to show CVV2 in full); S-S6 closing Supabase self-registration (a dashboard change that needs the owner); the live two-account RLS probe and the LLM-keyed Strix pentesting/CI scanning (they need owner approval, an LLM key, Docker, and real exploit traffic against the live Supabase project). Each is listed with its reason in `AUDIT_R077_FIXES.md` and in the round report.
+- Reason: Each of these either contradicts a choice the owner already made deliberately, or needs access and approval only the owner can give. Implementing any of them unilaterally would override the owner.
+- Alternatives considered: Implementing them anyway (rejected: they are the owner's decisions to make, not the agent's).
+- Related requirements: R-077, R-070, R-063, R-078
+
+### D-061: Local JSON on Windows is AES-256-GCM encrypted, key in the platform vault (S-S7)
+- Date: 2026-12-03
+- Status: Active
+- Decision: On Windows, every value `JsonStore` writes to SharedPreferences is encrypted with AES-256-GCM using a random 256-bit key that lives only in flutter_secure_storage (Windows Credential Manager, DPAPI-protected); stored values carry an `enc1:` prefix. Plaintext values written before this change still load, and the next save encrypts them (lazy migration). A prefixed value that does not decrypt reads as corruption (lists) or as missing (strings), never as garbage. On Android the JSON stays plaintext in the app-private sandbox, which other apps cannot read, and Auto Backup is off (D-058). The DPAPI half of S-S7 — the vault key is user-scoped, so any process running as the same Windows user can decrypt it — is a platform limitation with no in-app fix, and is recorded as such.
+- Reason: Windows has no app-private sandbox equivalent to Android's: any process as the same user can read the app's files, so plaintext JSON on disk was readable by any local program. Encrypting with a vault-held key raises that bar to the platform's own credential store, which is the best an app can do on Windows.
+- Alternatives considered: Encrypting on Android too (rejected: the sandbox already protects it, and a key-handling bug on the owner's phone — the source of truth — would risk his data; Windows is the secondary device and its data is recoverable from sync); storing the key in a file next to the data (rejected: that would be no better than plaintext); a passphrase-based key (rejected: it is S-M1, an owner decision).
+- Related requirements: R-077
+
+### D-060: Accounting models live in accounting_models.dart, not in widget files (C-S01)
+- Date: 2026-12-03
+- Status: Active
+- Decision: `BankAccount` and `OtherAsset` moved from `bank_account_card.dart` and `other_assets_page.dart` into `lib/features/accounting/accounting_models.dart`. The two widget files re-export the models so existing imports keep working; `sync_repository.dart` and `ledger_store.dart` import the models file directly, and no core/sync file imports a widget file any more.
+- Reason: Data models defined inside widget files forced the sync layer to import UI files, which is backwards; models belong with the feature's data, widgets with its presentation.
+- Alternatives considered: Leaving the models where they were (rejected: the audit flagged the inverted dependency); a separate `models/` package (rejected: overkill for two models in one feature).
+- Related requirements: R-077
+
+### D-059: Copied values clear themselves from the clipboard (S-S3)
+- Date: 2026-12-03
+- Status: Active
+- Decision: Every copy action in the app goes through `ClipboardHelper`: bank values and Notebook secrets clear after 60 seconds, Authenticator codes after 35 seconds. The clear is generation-guarded — a newer copy is never wiped by an older copy's timer — and best-effort (if the clear fails, nothing breaks). The helper is also used for the previously unawaited clipboard writes (C-N02).
+- Reason: A copied CVV2, password or TOTP code sitting in the clipboard indefinitely is readable by any app that watches the clipboard; a timed clear bounds that window without asking the user to do anything.
+- Alternatives considered: Never clearing (rejected: the audit flagged it); clearing after 5 seconds (rejected: too short to paste into another app); asking the user to clear manually (rejected: nobody does).
+- Related requirements: R-077
+
+### D-058: Android Auto Backup is off (S-M3)
+- Date: 2026-12-03
+- Status: Active
+- Decision: `android:allowBackup="false"` in `AndroidManifest.xml`. Android no longer backs up the app's data (including its plaintext JSON) to the owner's Google account.
+- Reason: Auto Backup copies the app's private files — including the local JSON store — to Google Drive in plaintext, where they sit outside the device and outside the owner's control. Turning it off keeps the data on the device only, where the PIN lock and (on Windows) the encrypted store protect it.
+- Alternatives considered: Keeping Auto Backup on with a backup-rules exclusion (rejected: excluding files one by one leaves room for a missed file to leak; the data is recoverable from Supabase sync instead).
+- Related requirements: R-077
+
+### D-057: FLAG_SECURE blocks screenshots and screen recording of the app (S-M2)
+- Date: 2026-12-03
+- Status: Active
+- Decision: `MainActivity` sets `WindowManager.LayoutParams.FLAG_SECURE` in `onCreate`. Screenshots, screen recordings, and the app's thumbnail in the recents screen now show a blank surface instead of the app's content.
+- Reason: The app shows bank balances, card numbers, CVV2 and secrets on screen; without this flag any of them can leave the device in a screenshot or a recording, including the automatic thumbnail Android takes for the recents screen.
+- Alternatives considered: Not setting the flag (rejected: the audit flagged it and it is a one-line, reversible change); setting it only on sensitive screens (rejected: the flag is window-wide, and every screen in this app is sensitive).
+- Related requirements: R-077
+
+### D-056: PIN hash is v3 (100,000-iteration HMAC-SHA-256) and PINs stay 4-6 digits (S-S1, S-S2, K1)
+- Date: 2026-12-03
+- Status: Active
+- Decision: The PIN hash format is v3: `v3$<salt>$<iterations>$<derived>` with 100,000 iterations of iterated HMAC-SHA-256 (was v2, 10,000 iterations). A v1 (bare SHA-256) or v2 hash still verifies exactly once and is then re-stored as v3 on successful unlock, so nobody is locked out by the upgrade. 100,000 iterations was chosen from a measured benchmark on this machine (10k = 184 ms, 100k = 517 ms, 200k = 959 ms, 600k = 2950 ms): it is 10x the old work factor while keeping unlock well under 1 second; OWASP's 600,000 would cost ~3 seconds per unlock in this Dart HMAC, and the real protection is the hardware Keystore plus the 5-attempt lockout, not the iteration count alone. Conflict K1 is resolved from the code: PINs stay 4-6 digits (`_isValidPin` accepts `^\d{4,6}$`); the lock screen's dots are dynamic — they show exactly the digits entered so far, never empty slots implying more digits are required; auto-submit still happens only at 6 digits and Unlock enables at 4. No forced 6-digit minimum: the owner never asked for one, and forcing it would confuse existing 4-digit users.
+- Reason: The old 10,000-iteration KDF and the bare v1 hash were both too weak for a PIN that guards bank data; the migration pattern (verify once, upgrade on success) is the same one used for v1 to v2, so it is proven in this codebase.
+- Alternatives considered: 600,000 iterations per OWASP (rejected: ~3 s per unlock in Dart HMAC, a bad experience for every unlock); forcing 6-digit PINs (rejected: no owner request, and it would confuse existing users); keeping v2 (rejected: the audit flagged it).
+- Related requirements: R-077
+
 ### D-055: Round 1 audit uses three parallel passes plus Strix as an OWASP taxonomy reference, not a checklist (R-077, R-078)
 - Date: 2026-12-03
 - Status: Active

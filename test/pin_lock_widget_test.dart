@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:locket/core/security/pin_lock.dart';
+import 'package:locket/core/security/lock_screen.dart';
 import 'package:locket/core/design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -55,6 +56,37 @@ void main() {
 
     expect(find.text('Wrong PIN, please try again.'), findsOneWidget);
     expect(find.byIcon(Icons.error_outline), findsOneWidget);
+  });
+
+  testWidgets('the lock screen shows the L logo, not a generic lock (U-N8)',
+      (WidgetTester tester) async {
+    await pumpLock(tester);
+
+    expect(find.byType(SvgPicture), findsOneWidget);
+    expect(find.byIcon(Icons.lock_outline), findsNothing);
+  });
+
+  testWidgets('K1: four digits show four dots, no empty slots',
+      (WidgetTester tester) async {
+    await pumpLock(tester);
+
+    for (final digit in ['1', '2', '3', '4']) {
+      await tester.tap(find.text(digit));
+      await tester.pump();
+    }
+
+    // The dots show exactly the digits entered so far (K1): a
+    // 4-digit PIN never displays six slots implying more digits are
+    // required, and Unlock is already enabled at 4.
+    final keypad = tester.widget<LocketPinKeypad>(
+      find.byType(LocketPinKeypad),
+    );
+    expect(keypad.filledCount, 4);
+    expect(keypad.pinLength, 4);
+    final unlock = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Unlock'),
+    );
+    expect(unlock.onPressed, isNotNull);
   });
 
   testWidgets('backspace removes the last digit',

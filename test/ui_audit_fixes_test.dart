@@ -93,12 +93,11 @@ void main() {
       await tester.pumpWidget(const MyApp());
       await tester.pumpAndSettle();
 
-      // The language row in More -> Settings toggles en <-> fa.
+      // The language row in More (which IS Settings, U-S12) toggles
+      // en <-> fa; it shows the current language by name (U-S21).
       await tester.tap(find.text('More'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Settings'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('FA'));
+      await tester.tap(find.text('English'));
       await tester.pumpAndSettle();
 
       final prefs = await SharedPreferences.getInstance();
@@ -279,7 +278,7 @@ void main() {
   });
 
   group('long secrets', () {
-    testWidgets('a revealed long token ellipsizes instead of overflowing',
+    testWidgets('a revealed long token wraps instead of hiding (U-S28)',
         (WidgetTester tester) async {
       const token = 'sk-live-abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH';
       setSurface(tester, const Size(320, 200));
@@ -295,8 +294,10 @@ void main() {
       );
 
       final text = tester.widget<Text>(find.text(token));
-      expect(text.maxLines, 1);
-      expect(text.overflow, TextOverflow.ellipsis);
+      // U-S28: the whole value is visible on its own lines now;
+      // the old ellipsis hid the rest with no way to see it.
+      expect(text.maxLines, isNull);
+      expect(text.softWrap, isTrue);
       expect(tester.takeException(), isNull);
     });
   });

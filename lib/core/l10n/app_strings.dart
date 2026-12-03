@@ -23,13 +23,21 @@ class AppStrings {
       'shortcuts': 'Shortcuts',
       'charts': 'Charts',
       'noBankAccounts': 'No bank accounts yet.',
-      'bankAccountsSmsNote':
-          'Bank accounts are created only through SMS detection. Use "Check SMS" to find bank senders.',
+      'bankAccountsSmsNote': 'Bank accounts are created only through SMS detection. Use "Check SMS" to find bank senders.',
       'add': 'Add',
       'edit': 'Edit',
       'delete': 'Delete',
+      'assetDeleted': 'Asset deleted.',
+      'credentialDeleted': 'Credential deleted.',
+      'profileDeleted': 'Profile deleted.',
+      'accountDeleted': 'Account deleted.',
       'save': 'Save',
       'cancel': 'Cancel',
+      'close': 'Close',
+      'undo': 'Undo',
+      'fingerprint': 'Fingerprint',
+      'lightTheme': 'Light theme',
+      'systemTheme': 'Follow system theme',
       'search': 'Search',
       'password': 'Password',
       'setPin': 'Set PIN',
@@ -66,25 +74,21 @@ class AppStrings {
       'unlockWithFingerprint': 'Unlock with fingerprint',
       'fingerprintFailed':
           'Fingerprint not recognized. Try again or use your PIN.',
-      'fingerprintDialogSubtitle':
-          'Confirm your fingerprint to unlock Locket.',
+      'fingerprintDialogSubtitle': 'Confirm your fingerprint to unlock Locket.',
       'fingerprintUsePin': 'Use PIN',
       'fingerprintUnlockSetting': 'Fingerprint unlock',
       'changePin': 'Change PIN',
-      'removePin': 'Remove PIN',
       'pinSet': 'PIN saved.',
       'pinsDoNotMatch': 'PINs do not match.',
       'pinMustBeDigits': 'PIN must be 4 to 6 digits.',
-      'pinLockedOut':
-          'Too many wrong PINs. Try again in {seconds} seconds.',
-      'pinCheckFailed':
-          'The lock could not be checked. Please try again.',
+      'pinLockedOut': 'Too many wrong PINs. Try again in {seconds} seconds.',
+      'checkingPin': 'Checking your lock…',
+      'pinCheckFailed': 'The lock could not be checked. Please try again.',
       'currentPin': 'Current PIN',
       'language': 'Language',
       'sync': 'Synchronization',
       'syncSubtitle': 'Keep your data the same on all your devices.',
-      'syncNotConfigured':
-          'Synchronization is not configured in this build.',
+      'syncNotConfigured': 'Synchronization is not configured in this build.',
       'syncSignedInAs': 'Signed in as',
       'syncNow': 'Sync now',
       'syncRunning': 'Syncing…',
@@ -107,18 +111,12 @@ class AppStrings {
           'appear on your other devices too.',
       'syncRetry': 'Retry',
       'syncSignInFailed': 'Sign-in failed. Please try again.',
-      'syncErrorNetwork':
-          'Could not reach the sync service. Check your connection and try again.',
-      'syncErrorAuth':
-          'Your sign-in has expired. Please sign in again.',
-      'syncErrorLocalRead':
-          'The saved data on this device could not be read. Sync stopped so nothing is lost.',
-      'syncErrorLocalSave':
-          'Sync data could not be saved on this device.',
-      'syncErrorGeneric':
-          'Synchronization failed. It will retry later.',
-      'syncPasswordTooShort':
-          'The password must be at least 6 characters.',
+      'syncErrorNetwork': 'Could not reach the sync service. Check your connection and try again.',
+      'syncErrorAuth': 'Your sign-in has expired. Please sign in again.',
+      'syncErrorLocalRead': 'The saved data on this device could not be read. Sync stopped so nothing is lost.',
+      'syncErrorLocalSave': 'Sync data could not be saved on this device.',
+      'syncErrorGeneric': 'Synchronization failed. It will retry later.',
+      'syncPasswordTooShort': 'The password must be at least 6 characters.',
       'totalAssets': 'Total Assets',
       'showPassword': 'Show password',
       'hidePassword': 'Hide password',
@@ -127,20 +125,16 @@ class AppStrings {
       'toman': 'Toman',
       'checkSms': 'Check SMS',
       'detectedSenders': 'Detected senders',
-      'smsPermissionExplanation':
-          'Locket reads your SMS messages to find bank senders. Only senders you confirm are monitored, and only their bank messages change your balances.',
-      'smsNotAvailable':
-          'SMS reading is available on Android only. It is not available on Windows.',
-      'smsPermissionDenied':
-          'SMS permission was denied. Locket cannot read your messages without it.',
+      'smsPermissionExplanation': 'Locket reads your SMS messages to find bank senders. Only senders you confirm are monitored, and only their bank messages change your balances.',
+      'smsNotAvailable': 'SMS reading is available on Android only. It is not available on Windows.',
+      'smsPermissionDenied': 'SMS permission was denied. Locket cannot read your messages without it.',
       'openSettings': 'Open settings',
       'scanInbox': 'Scan inbox',
       'scanning': 'Scanning inbox…',
       'confirm': 'Confirm',
       'ignore': 'Ignore',
       'senderIgnored': 'Sender ignored. It will not be checked again.',
-      'noDetectedSenders':
-          'No bank senders were detected in your inbox.',
+      'noDetectedSenders': 'No bank senders were detected in your inbox.',
       'viewHistory': 'View history',
       'history': 'History',
       'opening': 'Opening',
@@ -149,14 +143,12 @@ class AppStrings {
       'statedBalance': 'Stated balance',
       'accountCreated': 'Bank account created.',
       'accountLinked': 'Linked to the existing account.',
-      'accountSaveFailed':
-          'Could not save the bank account. Please try again.',
+      'accountSaveFailed': 'Could not save the bank account. Please try again.',
       'messages': 'Messages',
       'date': 'Date',
       'sender': 'Sender',
       'allowSmsAccess': 'Allow SMS access',
-      'smsRescanNote':
-          'New SMS from confirmed senders are checked automatically, and messages received while the app was closed are picked up when this page opens.',
+      'smsRescanNote': 'New SMS from confirmed senders are checked automatically, and messages received while the app was closed are picked up when this page opens.',
       'noHistory': 'No history yet.',
       'sampleMessage': 'Sample message',
       'refresh': 'Refresh',
@@ -172,7 +164,8 @@ class AppStrings {
       'copy': 'Copy',
       'copyAmount': 'Copy amount',
       'deleteConfirmTitle': 'Delete this item?',
-      'deleteConfirmBody': 'This cannot be undone.',
+      'deleteConfirmBody':
+          'You can undo this from the message that appears next.',
       'overview': 'Overview',
       'dailyRates': 'Daily rates',
       'goldPerGram': 'Gold per gram',
@@ -186,13 +179,10 @@ class AppStrings {
       'ratesUnavailable':
           'Rates could not be loaded. Check your connection and try again.',
       'searchAssets': 'Search assets…',
-      'smsPermissionNeeded':
-          'SMS permission is needed to re-scan the inbox for new bank messages.',
+      'smsPermissionNeeded': 'SMS permission is needed to re-scan the inbox for new bank messages.',
       'grantPermission': 'Grant permission',
-      'smsUnavailableNote':
-          'SMS reading is available on Android only.',
-      'chartEmpty':
-          'No asset data yet. Add assets to see the chart.',
+      'smsUnavailableNote': 'SMS reading is available on Android only.',
+      'chartEmpty': 'No asset data yet. Add assets to see the chart.',
       'backspace': 'Delete last digit',
       'pinHint': 'Enter your 4 to 6 digit PIN.',
       'deleteLastDigit': 'Delete',
@@ -212,8 +202,7 @@ class AppStrings {
       'editProfile': 'Edit profile',
       'addProfile': 'Add profile',
       'deleteProfile': 'Delete profile',
-      'deleteProfileBody':
-          'This deletes the profile and all of its credentials. This cannot be undone.',
+      'deleteProfileBody': 'This deletes the profile and all of its credentials. You can undo this from the message that appears next.',
       'newCredential': 'New credential',
       'editCredential': 'Edit credential',
       'addCredential': 'Add credential',
@@ -235,37 +224,34 @@ class AppStrings {
       'presetTitleField': 'Preset title',
       'renamePreset': 'Rename preset',
       'removePreset': 'Remove preset',
-      'removePresetNote':
-          'Credentials already saved with this title keep it. Only this suggestion is removed.',
+      'removePresetNote': 'Credentials already saved with this title keep it. Only this suggestion is removed.',
       'presetExists': 'This preset title already exists.',
+      'saveFailed': 'Could not save. Please try again.',
+      'showMore': 'Show more',
+      'showLess': 'Show less',
       'migrationFailedTitle': 'Notebook data could not be upgraded',
       'migrationFailedBody':
           'Your existing data is safe and untouched. Please try again.',
       'searchProfiles': 'Search emails, descriptions or titles…',
-      'noProfileCredentials':
-          'No credentials yet for this profile.',
+      'noProfileCredentials': 'No credentials yet for this profile.',
       'secretSaveFailed':
           'The secret could not be stored securely. Nothing was saved.',
       'valueUnavailable': 'The stored value could not be read.',
       'openProfile': 'Open profile',
       'authenticator': 'Authenticator',
       'authenticatorSubtitle': 'One-time codes for your accounts',
-      'authenticatorPrivacyNote':
-          'Authenticator accounts sync with your other devices through your private sync.',
+      'authenticatorPrivacyNote': 'Authenticator accounts sync with your other devices through your private sync.',
       'noAccounts': 'No authenticator accounts yet.',
-      'authenticatorEmptyHint':
-          'Scan the QR code a service shows you, or enter its secret by hand, to see its codes here.',
-      'active': 'Active',
+      'authenticatorEmptyHint': 'Scan the QR code a service shows you, or enter its secret by hand, to see its codes here.',
       'addAccount': 'Add account',
       'editAccount': 'Edit account',
       'deleteAccount': 'Delete account',
-      'deleteAccountBody':
-          'This deletes the account and its secret from this device and your other synced devices. This cannot be undone.',
+      'deleteAccountBody': 'This deletes the account and its secret from this device and your other synced devices. You can undo this from the message that appears next.',
       'scanQrCode': 'Scan QR code',
-      'scanQrHint':
-          'Point the camera at the QR code shown by the service.',
-      'scanNotAvailable':
-          'QR scanning is not available on this device. Enter the secret by hand instead.',
+      'torchOn': 'Turn the flashlight on',
+      'torchOff': 'Turn the flashlight off',
+      'scanQrHint': 'Point the camera at the QR code shown by the service.',
+      'scanNotAvailable': 'QR scanning is not available on this device. Enter the secret by hand instead.',
       'invalidQrCode':
           'This QR code is not a valid authenticator code. Try another one.',
       'scannedQrFilled':
@@ -277,15 +263,12 @@ class AppStrings {
       'algorithm': 'Algorithm',
       'digits': 'Digits',
       'period': 'Period (seconds)',
-      'invalidSecret':
-          'Enter a valid secret: letters A–Z and digits 2–7.',
+      'invalidSecret': 'Enter a valid secret: letters A–Z and digits 2–7.',
       'invalidPeriod': 'Enter a period of 1 second or more.',
       'keepSecretHint': 'Leave empty to keep the saved secret.',
       'copyCode': 'Copy code',
-      'cameraPermissionDenied':
-          'Camera permission was denied. Locket cannot scan QR codes without it.',
-      'cameraStartFailed':
-          'The camera could not be started. Please try again, or enter the secret by hand.',
+      'cameraPermissionDenied': 'Camera permission was denied. Locket cannot scan QR codes without it.',
+      'cameraStartFailed': 'The camera could not be started. Please try again, or enter the secret by hand.',
     },
     'fa': {
       'appTitle': 'لاکت',
@@ -307,13 +290,21 @@ class AppStrings {
       'shortcuts': 'دسترسی سریع',
       'charts': 'نمودارها',
       'noBankAccounts': 'هنوز حساب بانکی ثبت نشده است.',
-      'bankAccountsSmsNote':
-          'حساب‌های بانکی فقط از طریق تشخیص پیامک ساخته می‌شوند. برای پیدا کردن فرستنده‌های بانکی، «بررسی پیامک‌ها» را بزنید.',
+      'bankAccountsSmsNote': 'حساب‌های بانکی فقط از طریق تشخیص پیامک ساخته می‌شوند. برای پیدا کردن فرستنده‌های بانکی، «بررسی پیامک‌ها» را بزنید.',
       'add': 'افزودن',
       'edit': 'ویرایش',
       'delete': 'حذف',
+      'assetDeleted': 'دارایی حذف شد.',
+      'credentialDeleted': 'اعتبارنامه حذف شد.',
+      'profileDeleted': 'پروفایل حذف شد.',
+      'accountDeleted': 'حساب حذف شد.',
       'save': 'ذخیره',
       'cancel': 'لغو',
+      'close': 'بستن',
+      'undo': 'بازگردانی',
+      'fingerprint': 'اثر انگشت',
+      'lightTheme': 'تم روشن',
+      'systemTheme': 'پیروی از تم سیستم',
       'search': 'جستجو',
       'password': 'رمز عبور',
       'setPin': 'تعیین رمز',
@@ -345,7 +336,8 @@ class AppStrings {
       'dollar': 'دلار آمریکا',
       'gold': 'طلا',
       'cryptocurrency': 'ارز دیجیتال',
-      'invalidIban': 'شبا نامعتبر است. باید با «IR» شروع شود و ۲۴ رقم بعد از آن باشد.',
+      'invalidIban':
+          'شبا نامعتبر است. باید با «IR» شروع شود و ۲۴ رقم بعد از آن باشد.',
       'unlock': 'باز کردن',
       'unlockWithFingerprint': 'باز کردن با اثر انگشت',
       'fingerprintFailed':
@@ -355,12 +347,11 @@ class AppStrings {
       'fingerprintUsePin': 'استفاده از رمز',
       'fingerprintUnlockSetting': 'باز کردن با اثر انگشت',
       'changePin': 'تغییر رمز',
-      'removePin': 'حذف رمز',
       'pinSet': 'رمز ذخیره شد.',
       'pinsDoNotMatch': 'رمزها با هم مطابقت ندارند.',
       'pinMustBeDigits': 'رمز باید ۴ تا ۶ رقم باشد.',
-      'pinLockedOut':
-          'رمز اشتباه را چند بار وارد کردید. {seconds} ثانیه‌ی دیگر دوباره تلاش کنید.',
+      'pinLockedOut': 'رمز اشتباه را چند بار وارد کردید. {seconds} ثانیه‌ی دیگر دوباره تلاش کنید.',
+      'checkingPin': 'در حال بررسی قفل…',
       'pinCheckFailed': 'بررسی قفل ناموفق بود؛ لطفاً دوباره تلاش کنید.',
       'currentPin': 'رمز فعلی',
       'language': 'زبان',
@@ -389,16 +380,12 @@ class AppStrings {
           'دستگاه‌های دیگرتان هم نمایش داده می‌شوند.',
       'syncRetry': 'تلاش دوباره',
       'syncSignInFailed': 'ورود ناموفق بود. دوباره تلاش کنید.',
-      'syncErrorNetwork':
-          'دسترسی به سرویس همگام‌سازی ممکن نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.',
-      'syncErrorAuth':
-          'ورود شما منقضی شده است. لطفاً دوباره وارد شوید.',
-      'syncErrorLocalRead':
-          'خواندن داده‌های ذخیره‌شده روی این دستگاه ممکن نشد. همگام‌سازی متوقف شد تا چیزی از دست نرود.',
+      'syncErrorNetwork': 'دسترسی به سرویس همگام‌سازی ممکن نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.',
+      'syncErrorAuth': 'ورود شما منقضی شده است. لطفاً دوباره وارد شوید.',
+      'syncErrorLocalRead': 'خواندن داده‌های ذخیره‌شده روی این دستگاه ممکن نشد. همگام‌سازی متوقف شد تا چیزی از دست نرود.',
       'syncErrorLocalSave':
           'ذخیره داده‌های همگام‌سازی روی این دستگاه ممکن نشد.',
-      'syncErrorGeneric':
-          'همگام‌سازی ناموفق بود. بعداً دوباره تلاش می‌شود.',
+      'syncErrorGeneric': 'همگام‌سازی ناموفق بود. بعداً دوباره تلاش می‌شود.',
       'syncPasswordTooShort': 'گذرواژه باید دست‌کم ۶ نویسه باشد.',
       'totalAssets': 'مجموع دارایی‌ها',
       'showPassword': 'نمایش رمز عبور',
@@ -408,12 +395,10 @@ class AppStrings {
       'toman': 'تومان',
       'checkSms': 'بررسی پیامک‌ها',
       'detectedSenders': 'فرستنده‌های شناسایی‌شده',
-      'smsPermissionExplanation':
-          'لاکت پیامک‌های شما را می‌خواند تا فرستنده‌های بانکی را پیدا کند. فقط فرستنده‌هایی که تأیید کنید پیگیری می‌شوند و فقط پیامک‌های بانکی آن‌ها موجودی شما را تغییر می‌دهد.',
+      'smsPermissionExplanation': 'لاکت پیامک‌های شما را می‌خواند تا فرستنده‌های بانکی را پیدا کند. فقط فرستنده‌هایی که تأیید کنید پیگیری می‌شوند و فقط پیامک‌های بانکی آن‌ها موجودی شما را تغییر می‌دهد.',
       'smsNotAvailable':
           'خواندن پیامک فقط در اندروید در دسترس است و در ویندوز در دسترس نیست.',
-      'smsPermissionDenied':
-          'دسترسی به پیامک رد شد. بدون آن لاکت نمی‌تواند پیامک‌های شما را بخواند.',
+      'smsPermissionDenied': 'دسترسی به پیامک رد شد. بدون آن لاکت نمی‌تواند پیامک‌های شما را بخواند.',
       'openSettings': 'باز کردن تنظیمات',
       'scanInbox': 'اسکن صندوق پیامک',
       'scanning': 'در حال اسکن صندوق پیامک…',
@@ -429,14 +414,12 @@ class AppStrings {
       'statedBalance': 'موجودی اعلام‌شده',
       'accountCreated': 'حساب بانکی ساخته شد.',
       'accountLinked': 'به حساب موجود متصل شد.',
-      'accountSaveFailed':
-          'ذخیره حساب بانکی ممکن نشد. دوباره تلاش کنید.',
+      'accountSaveFailed': 'ذخیره حساب بانکی ممکن نشد. دوباره تلاش کنید.',
       'messages': 'پیامک‌ها',
       'date': 'تاریخ',
       'sender': 'فرستنده',
       'allowSmsAccess': 'اجازه دسترسی به پیامک',
-      'smsRescanNote':
-          'پیامک‌های جدید فرستنده‌های تأییدشده به‌صورت خودکار بررسی می‌شوند و پیامک‌هایی که هنگام بسته بودن برنامه رسیده‌اند، با باز شدن این صفحه خوانده می‌شوند.',
+      'smsRescanNote': 'پیامک‌های جدید فرستنده‌های تأییدشده به‌صورت خودکار بررسی می‌شوند و پیامک‌هایی که هنگام بسته بودن برنامه رسیده‌اند، با باز شدن این صفحه خوانده می‌شوند.',
       'noHistory': 'هنوز سابقه‌ای ثبت نشده است.',
       'sampleMessage': 'پیام نمونه',
       'refresh': 'تازه‌سازی',
@@ -452,7 +435,7 @@ class AppStrings {
       'copy': 'کپی',
       'copyAmount': 'کپی مقدار',
       'deleteConfirmTitle': 'این مورد حذف شود؟',
-      'deleteConfirmBody': 'این کار قابل بازگشت نیست.',
+      'deleteConfirmBody': 'می‌توانید از پیام بعدی آن را بازگردانید.',
       'overview': 'نمای کلی',
       'dailyRates': 'نرخ روز',
       'goldPerGram': 'طلا – هر گرم',
@@ -466,13 +449,10 @@ class AppStrings {
       'ratesUnavailable':
           'نرخ‌ها بارگذاری نشدند. اتصال خود را بررسی کنید و دوباره تلاش کنید.',
       'searchAssets': 'جستجوی دارایی‌ها…',
-      'smsPermissionNeeded':
-          'برای اسکن دوباره‌ی صندوق پیامک و پیدا کردن پیامک‌های بانکی جدید، دسترسی به پیامک لازم است.',
+      'smsPermissionNeeded': 'برای اسکن دوباره‌ی صندوق پیامک و پیدا کردن پیامک‌های بانکی جدید، دسترسی به پیامک لازم است.',
       'grantPermission': 'دادن دسترسی',
-      'smsUnavailableNote':
-          'خواندن پیامک فقط در اندروید در دسترس است.',
-      'chartEmpty':
-          'هنوز داده‌ای برای نمودار نیست. دارایی اضافه کنید تا نمودار نمایش داده شود.',
+      'smsUnavailableNote': 'خواندن پیامک فقط در اندروید در دسترس است.',
+      'chartEmpty': 'هنوز داده‌ای برای نمودار نیست. دارایی اضافه کنید تا نمودار نمایش داده شود.',
       'backspace': 'حذف رقم آخر',
       'pinHint': 'رمز ۴ تا ۶ رقمی خود را وارد کنید.',
       'deleteLastDigit': 'حذف',
@@ -492,8 +472,7 @@ class AppStrings {
       'editProfile': 'ویرایش پروفایل',
       'addProfile': 'افزودن پروفایل',
       'deleteProfile': 'حذف پروفایل',
-      'deleteProfileBody':
-          'با این کار پروفایل و همه‌ی اعتبارنامه‌های آن حذف می‌شود و دیگر قابل بازگشت نیست.',
+      'deleteProfileBody': 'با این کار پروفایل و همه‌ی اعتبارنامه‌های آن حذف می‌شود. می‌توانید از پیام بعدی آن را بازگردانید.',
       'newCredential': 'اعتبارنامه جدید',
       'editCredential': 'ویرایش اعتبارنامه',
       'addCredential': 'افزودن اعتبارنامه',
@@ -515,41 +494,36 @@ class AppStrings {
       'presetTitleField': 'عنوان آماده',
       'renamePreset': 'تغییر نام عنوان',
       'removePreset': 'حذف عنوان',
-      'removePresetNote':
-          'اعتبارنامه‌هایی که با این عنوان ذخیره شده‌اند همان عنوان را نگه می‌دارند؛ فقط این پیشنهاد حذف می‌شود.',
+      'removePresetNote': 'اعتبارنامه‌هایی که با این عنوان ذخیره شده‌اند همان عنوان را نگه می‌دارند؛ فقط این پیشنهاد حذف می‌شود.',
       'presetExists': 'این عنوان از قبل وجود دارد.',
+      'saveFailed': 'ذخیره ممکن نشد. دوباره تلاش کنید.',
+      'showMore': 'نمایش بیشتر',
+      'showLess': 'نمایش کمتر',
       'migrationFailedTitle': 'ارتقای داده‌های دفترچه ناموفق بود',
       'migrationFailedBody':
           'داده‌های قبلی شما سالم و دست‌نخورده است. لطفاً دوباره تلاش کنید.',
       'searchProfiles': 'جستجوی ایمیل، توضیح یا عنوان…',
       'noProfileCredentials':
           'هنوز اعتبارنامه‌ای برای این پروفایل ثبت نشده است.',
-      'secretSaveFailed':
-          'ذخیره‌ی امن این مقدار ناموفق بود؛ چیزی ذخیره نشد.',
+      'secretSaveFailed': 'ذخیره‌ی امن این مقدار ناموفق بود؛ چیزی ذخیره نشد.',
       'valueUnavailable': 'خواندن مقدار ذخیره‌شده ناموفق بود.',
       'openProfile': 'باز کردن پروفایل',
       'authenticator': 'احراز هویت',
       'authenticatorSubtitle': 'کدهای یک‌بارمصرف حساب‌های شما',
-      'authenticatorPrivacyNote':
-          'حساب‌های احراز هویت از طریق همگام‌سازی خصوصی شما با دستگاه‌های دیگرتان همگام می‌شوند.',
+      'authenticatorPrivacyNote': 'حساب‌های احراز هویت از طریق همگام‌سازی خصوصی شما با دستگاه‌های دیگرتان همگام می‌شوند.',
       'noAccounts': 'هنوز حسابی برای احراز هویت ثبت نشده است.',
-      'authenticatorEmptyHint':
-          'کد QR نمایش‌داده‌شده توسط سرویس را اسکن کنید یا کلید آن را به‌صورت دستی وارد کنید تا کدهای آن اینجا نمایش داده شود.',
-      'active': 'فعال',
+      'authenticatorEmptyHint': 'کد QR نمایش‌داده‌شده توسط سرویس را اسکن کنید یا کلید آن را به‌صورت دستی وارد کنید تا کدهای آن اینجا نمایش داده شود.',
       'addAccount': 'افزودن حساب',
       'editAccount': 'ویرایش حساب',
       'deleteAccount': 'حذف حساب',
-      'deleteAccountBody':
-          'با این کار حساب و کلید آن از این دستگاه و دستگاه‌های دیگر همگام‌شده با شما حذف می‌شود و قابل بازگشت نیست.',
+      'deleteAccountBody': 'با این کار حساب و کلید آن از این دستگاه و دستگاه‌های دیگر همگام‌شده با شما حذف می‌شود. می‌توانید از پیام بعدی آن را بازگردانید.',
       'scanQrCode': 'اسکن کد QR',
-      'scanQrHint':
-          'دوربین را به‌سمت کد QR نمایش‌داده‌شده توسط سرویس بگیرید.',
-      'scanNotAvailable':
-          'اسکن کد QR روی این دستگاه در دسترس نیست؛ کلید را به‌صورت دستی وارد کنید.',
-      'invalidQrCode':
-          'این کد QR معتبر نیست؛ کد دیگری را امتحان کنید.',
-      'scannedQrFilled':
-          'کد اسکن‌شده فیلدهای زیر را پر کرد؛ آن‌ها را بررسی کنید و سپس ذخیره را بزنید.',
+      'torchOn': 'روشن کردن چراغ‌قوه',
+      'torchOff': 'خاموش کردن چراغ‌قوه',
+      'scanQrHint': 'دوربین را به‌سمت کد QR نمایش‌داده‌شده توسط سرویس بگیرید.',
+      'scanNotAvailable': 'اسکن کد QR روی این دستگاه در دسترس نیست؛ کلید را به‌صورت دستی وارد کنید.',
+      'invalidQrCode': 'این کد QR معتبر نیست؛ کد دیگری را امتحان کنید.',
+      'scannedQrFilled': 'کد اسکن‌شده فیلدهای زیر را پر کرد؛ آن‌ها را بررسی کنید و سپس ذخیره را بزنید.',
       'enterManually': 'ورود دستی',
       'issuer': 'صادرکننده',
       'account': 'حساب',
@@ -557,8 +531,7 @@ class AppStrings {
       'algorithm': 'الگوریتم',
       'digits': 'تعداد ارقام',
       'period': 'دوره (ثانیه)',
-      'invalidSecret':
-          'کلید معتبر وارد کنید: حروف A تا Z و ارقام ۲ تا ۷.',
+      'invalidSecret': 'کلید معتبر وارد کنید: حروف A تا Z و ارقام ۲ تا ۷.',
       'invalidPeriod': 'دوره‌ای برابر با ۱ ثانیه یا بیشتر وارد کنید.',
       'keepSecretHint': 'برای حفظ کلید ذخیره‌شده، خالی بگذارید.',
       'copyCode': 'کپی کد',
@@ -572,8 +545,6 @@ class AppStrings {
   /// Returns the string for [key] in [locale], falling back to English,
   /// and finally to the key itself when missing everywhere.
   static String t(String key, String locale) {
-    return _strings[locale]?[key] ??
-        _strings['en']?[key] ??
-        key;
+    return _strings[locale]?[key] ?? _strings['en']?[key] ?? key;
   }
 }

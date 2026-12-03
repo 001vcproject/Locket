@@ -53,7 +53,14 @@ class SyncEngine {
         (k, v) => MapEntry(k, Map<String, dynamic>.from(v as Map)),
       );
     } catch (_) {
-      return {};
+      // A corrupt mirror is not "never synced": decoding it as empty
+      // would forget every pending deletion and resurrect deleted
+      // rows from the server (C-S11). Fail the run instead; the next
+      // run retries with the mirror still intact.
+      throw SyncLocalException(
+        'sync mirror could not be parsed',
+        failure: SyncLocalFailure.unreadable,
+      );
     }
   }
 

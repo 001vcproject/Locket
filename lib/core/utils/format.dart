@@ -134,10 +134,10 @@ String formatDecimal(double value, String locale, {int maxDecimals = 2}) {
 
 /// Formats [amount] as a full Toman value: no decimals, thousand
 /// separators, locale digits, followed by the currency word
-/// ('تومان' in Persian, 'Toman' in English). The default locale is
-/// 'fa' so the long-standing Persian-only callers keep their previous
-/// output; every screen passes its own locale explicitly.
-String formatToman(int amount, [String locale = 'fa']) {
+/// ('تومان' in Persian, 'Toman' in English). The locale is required:
+/// a forgotten argument used to silently render Persian digits and
+/// 'تومان' in English mode (AUDIT_R077.md C-S05).
+String formatToman(int amount, String locale) {
   final fa = isFaLocale(locale);
   final sign = amount < 0 ? '-' : '';
   final grouped = _groupThousands(amount.abs().toString(), fa ? '٬' : ',');

@@ -36,6 +36,12 @@ class LocketSpacing {
 
   /// Minimum touch target size (accessibility).
   static const double minTouchTarget = 48;
+
+  /// Bottom clearance below the last list item on screens with a
+  /// floating action button (U-S5): the FAB zone is a 56 px button
+  /// plus 16 px margin, so lists used to reserve only 48 px and the
+  /// last item sat partly under the FAB.
+  static const double fabClearance = 88;
 }
 
 /// Corner radii used across the app.

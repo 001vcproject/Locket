@@ -28,7 +28,7 @@ class EditBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LocketTheme.colorsOf(context);
     final bottom = MediaQuery.of(context).viewInsets.bottom;
     return Padding(
       padding: EdgeInsets.only(bottom: bottom),
@@ -134,30 +134,4 @@ Future<T?> showEditSheet<T>({
     ),
     builder: builder,
   );
-}
-
-/// A small delete confirmation dialog: title, item name, and a note
-/// that the action cannot be undone. The destructive button uses the
-/// error colour and an icon, so the consequence is clear without
-/// relying on colour alone. Returns true when confirmed. A caller can
-/// override the title and body text, for example to explain that a
-/// whole profile and its credentials will be deleted.
-Future<bool> showDeleteConfirm({
-  required BuildContext context,
-  required String locale,
-  required String itemName,
-  String? customTitle,
-  String? customBody,
-}) async {
-  // Phase 2 (R-072): the Design System delete dialog owns the layout;
-  // this wrapper keeps the old call sites and their custom title/body.
-  final confirmed = await showLocketDeleteConfirm(
-    context: context,
-    title: customTitle ?? AppStrings.t('deleteConfirmTitle', locale),
-    body: customBody ?? AppStrings.t('deleteConfirmBody', locale),
-    itemName: itemName,
-    deleteLabel: AppStrings.t('delete', locale),
-    cancelLabel: AppStrings.t('cancel', locale),
-  );
-  return confirmed == true;
 }

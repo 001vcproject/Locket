@@ -42,17 +42,26 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('the pager keeps its reverse (RTL) page direction',
+  testWidgets('the pager is LTR in English and reversed in Persian (U-S10)',
       (WidgetTester tester) async {
     await pumpPager(tester, const Size(400, 900), 'en');
 
     final pageView = tester.widget<PageView>(find.byType(PageView));
-    // R-030: the pager direction matches the right-to-left page
-    // direction, so the pager is always reversed.
-    expect(pageView.reverse, isTrue);
+    // U-S10: the old code reversed the pager in English too, so the
+    // dots disagreed with the page position. Reversed only in fa.
+    expect(pageView.reverse, isFalse);
     expect(find.text('Mellat'), findsWidgets);
     // The pager indicator shows the first page of two.
     expect(find.text('1 / 2'), findsOneWidget);
+  });
+
+  testWidgets('the pager is reversed in Persian',
+      (WidgetTester tester) async {
+    await pumpPager(tester, const Size(400, 900), 'fa');
+
+    final pageView = tester.widget<PageView>(find.byType(PageView));
+    expect(pageView.reverse, isTrue);
+    expect(find.text('۱ / ۲'), findsOneWidget);
   });
 
   testWidgets('Persian pager indicator uses Persian digits',
@@ -63,17 +72,32 @@ void main() {
     expect(find.text('1 / 2'), findsNothing);
   });
 
-  testWidgets('a right drag advances to the second account',
+  testWidgets('a left drag advances to the second account in English',
       (WidgetTester tester) async {
     await pumpPager(tester, const Size(400, 900), 'en');
 
-    // The reversed (RTL-aware) pager moves forward on a right drag:
-    // the next card waits on the left side, as R-030 requires.
-    await tester.drag(find.byType(PageView), const Offset(300, 0));
+    // U-S10: the English pager is LTR now, so the next card waits on
+    // the right and a left drag advances (a right drag used to work
+    // only because the pager was wrongly reversed).
+    await tester.drag(find.byType(PageView), const Offset(-300, 0));
     await tester.pumpAndSettle();
 
     expect(find.text('Tejarat'), findsWidgets);
     expect(find.text('2 / 2'), findsOneWidget);
+  });
+
+  testWidgets('a right drag advances to the second account in Persian',
+      (WidgetTester tester) async {
+    await pumpPager(tester, const Size(400, 900), 'fa');
+
+    // In Persian the pager is reversed (RTL): the next card waits on
+    // the left, so a right drag advances. The card shows the Persian
+    // bank name, not the Latin one.
+    await tester.drag(find.byType(PageView), const Offset(300, 0));
+    await tester.pumpAndSettle();
+
+    expect(find.text('بانک تجارت'), findsWidgets);
+    expect(find.text('۲ / ۲'), findsOneWidget);
   });
 
   testWidgets('on a wide window the pager card stays within its'
@@ -81,7 +105,7 @@ void main() {
     await pumpPager(tester, const Size(1280, 800), 'en');
 
     final pageView = tester.widget<PageView>(find.byType(PageView));
-    expect(pageView.reverse, isTrue);
+    expect(pageView.reverse, isFalse);
     // The pager never stretches across the whole desktop window; it is
     // capped by LocketLayout.maxPagerCardWidth.
     final box = tester.renderObject<RenderBox>(

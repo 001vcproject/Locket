@@ -147,7 +147,7 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
   @override
   Widget build(BuildContext context) {
     final locale = widget.locale;
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = LocketTheme.colorsOf(context);
     final rates = _rates;
     return LocketCard(
       child: Column(
@@ -198,10 +198,12 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
                     color: LocketTheme.colorsOf(context).warning.color,
                   ),
                   const SizedBox(width: LocketSpacing.xs),
-                  Text(
-                    AppStrings.t('ratesUpdateFailed', locale),
-                    style: LocketTypography.caption.copyWith(
-                      color: scheme.onSurfaceVariant,
+                  Expanded(
+                    child: Text(
+                      AppStrings.t('ratesUpdateFailed', locale),
+                      style: LocketTypography.caption.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ],
@@ -236,6 +238,14 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
                 child: CircularProgressIndicator(strokeWidth: 2),
               ),
             ] else ...[
+              // U-N4: the empty state has an icon, like every other
+              // empty state in the app.
+              Icon(
+                Icons.trending_up_outlined,
+                size: 32,
+                color: scheme.onSurfaceVariant,
+              ),
+              const SizedBox(height: LocketSpacing.sm),
               Text(
                 AppStrings.t('ratesEmpty', locale),
                 style: LocketTypography.bodyMedium,

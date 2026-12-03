@@ -81,6 +81,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // U-S13: the pager is the card's full height now, so on this short
+    // screen the dots sit just below the fold; the outer list scrolls
+    // to them.
+    await tester.drag(find.byType(ListView), const Offset(0, -120));
+    await tester.pumpAndSettle();
     expect(find.text('1 / 12'), findsOneWidget);
     // Only a window of dots is shown, never one per account.
     expect(find.byType(AnimatedContainer).evaluate().length, lessThan(12));
