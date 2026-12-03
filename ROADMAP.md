@@ -2,7 +2,7 @@
 
 This is the plan for the future: what gets built, and in what order. `STATUS.md` looks at the present and `REQUIREMENTS.md` records what I asked for, while this file looks ahead. Every item here should trace back to a requirement. It's written in English only.
 
-Last updated: 2026-12-03 (Phase 1 of the R-075 redesign done: Design System reworked to the researched Ledgerly palette, D-052; v0.7.0 released but its design rejected by the owner)
+Last updated: 2026-12-03 (v0.8.0 published with the R-075 redesign, Ledgerly palette)
 
 ---
 
@@ -112,6 +112,7 @@ Goal: Redo the redesign from scratch with Muse's own judgment after the owner re
 - [x] Phase 0 — Audit: audit the v0.7.0 design against the code in `REDESIGN_AUDIT_R075.md` (cobalt dominance, five module accents, oversized hero, cobalt "Active" pill, loud semantics, w800 typography, cobalt nav indicator; Charcoal/Ivory, Vazirmatn, hairline structure, uncropped icon and all features to keep); spot-check the R-072 feature inventory — it still holds; record the new direction as D-051 (R-075). Docs only, no code changed.
 - [x] Phase 1 — Rework the Design System (`lib/core/design_system/`) to the new direction: researched "Ledgerly" palette (D-052, superseding the D-051 brass/Charcoal palette at the owner's request — whole palette from the internet: warm Paper/Ink base, Deep Teal single accent, muted semantics), editorial typography, neutral navigation indicator. `flutter analyze` clean, 659 tests pass locally.
 - [x] Phase 2 — Rebuild all screens on the reworked Design System, keeping every feature and flow working (D-054): quiet Dashboard hero, neutral history rows, Settings on Design System list rows, neutral lock screens, all snackbars on the Design System, nothing heavier than w600. `flutter analyze` clean, 665 tests pass locally.
+- [x] Published v0.8.0 as a GitHub Release through GitHub Actions (R-076): version bump to 0.8.0+1 (commit f9dd5ec, CI run 47087825069 success), tag v0.8.0, release run 47090387825 success; app-release.apk (74,463,351 bytes) and locket-windows.zip (13,756,033 bytes). APK fingerprint verified against the permanent release key, so it installs over v0.7.0 with no uninstall.
 - [ ] Owner review of the new design on his phone; only the owner can set Verified.
 
 ## Ideas parking lot
