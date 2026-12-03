@@ -359,8 +359,9 @@ behaves identically for the test's `MemoryBackend` — and the same
 test passes locally (6/6 in isolation, full suite green) and passed
 Windows CI in Round 3. Fix: `settle()` in `test/realtime_sync_test.dart`
 now waits one second (20x headroom over the <50 ms flush), test-only
-change, no production code touched. The retry push re-runs CI; the
-result is recorded in STATUS.md.
+change, no production code touched. The retry push re-ran CI with
+success (run 47158149660, both jobs green); the result is recorded
+in STATUS.md.
 
 ## Honest limitations
 
