@@ -11,9 +11,10 @@
 /// Round 3 (D-073): the ring sweeps continuously. The caller ticks
 /// every 200 ms (U-S23), and the ring interpolates between ticks
 /// over the same 200 ms, so the arc moves smoothly instead of
-/// stepping. Only the ring rebuilds while sweeping — never the
-/// page around it. With reduced motion the ring jumps straight to
-/// each tick's value.
+/// stepping. With reduced motion the ring jumps straight to each
+/// tick's value. Note (R4-N2): the interpolation itself is scoped to
+/// the ring, but the caller's 200 ms ticker rebuilds its whole page
+/// on every tick — the ring is the only thing that visibly moves.
 library;
 
 import 'package:material_ui/material_ui.dart';

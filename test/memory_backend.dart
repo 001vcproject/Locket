@@ -85,6 +85,13 @@ class MemoryBackend implements LedgerBackend {
     return null;
   }
 
+  /// Strict read (R4-S1): the in-memory fake never loses a key, so
+  /// the strict read is the same as the lenient one here. Tests that
+  /// need an unreadable mirror override this (see
+  /// audit_r077_round4_test.dart).
+  @override
+  Future<String?> loadStringStrict(String key) => loadString(key);
+
   @override
   Future<bool> saveString(String key, String value) async {
     if (_shouldFail(key)) {

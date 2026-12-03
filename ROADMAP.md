@@ -127,7 +127,7 @@ Goal: Fix every finding in AUDIT_R077.md (86 findings: 12 must-fix, 51 should-fi
 Goal: Redesign keeping the Ledgerly palette but changing everything else to be more professional (animations, navigation bar, layouts, components, interactions), then audit again repeatedly, then publish v0.9.0.
 
 - [x] Redesign round (Round 3, 2026-12-03, on main): keep the Ledgerly palette (D-052/D-053), change everything else, more professional — one central motion system (D-073), navigation active state in the single accent with a neutral indicator (D-074), Dashboard hero count-up and staggered entrances, a continuously sweeping countdown ring, PIN keypad shake/press feedback and animated dots, press feedback on tappable cards (D-075); `flutter analyze` clean, full test suite green (see STATUS.md); no version bump, no release; verified only in widget tests and CI, not on a real phone or Windows
-- [ ] Re-audit the redesigned app and fix what the audit finds; repeat until the re-audit comes back with zero open findings
+- [x] Re-audit the redesigned app and fix what the audit finds; repeat until the re-audit comes back with zero open findings (Round 4, 2026-12-03, on main): all 80 Round 2 fixes re-verified holding, 5 new findings (R4-S1 to R4-S3, R4-N1, R4-N2) fixed, second pass clean with zero open findings; `flutter analyze` clean, full test suite green; no version bump, no release; verified only in widget tests and CI, not on a real phone or Windows
 - [ ] Publish v0.9.0 as a GitHub Release through GitHub Actions (R-080): Android APK and Windows zip, built by Actions
 
 ## Ideas parking lot

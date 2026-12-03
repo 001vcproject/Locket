@@ -43,7 +43,20 @@ class SyncEngine {
   final SyncRepository repository;
 
   Future<Map<String, Map<String, dynamic>>> _loadMirror() async {
-    final raw = await backend.loadString(SyncRepository.mirrorKey);
+    // R4-S1: the mirror is read strictly. A missing mirror means
+    // "never synced"; a stored-but-unreadable one (Windows, vault
+    // dead) must fail the run — reading it as empty would forget
+    // every pending deletion and resurrect deleted rows from the
+    // server, the C-S11 hazard through the vault-failure path.
+    final String? raw;
+    try {
+      raw = await backend.loadStringStrict(SyncRepository.mirrorKey);
+    } on CorruptStoreException {
+      throw SyncLocalException(
+        'sync mirror could not be read',
+        failure: SyncLocalFailure.unreadable,
+      );
+    }
     if (raw == null || raw.isEmpty) {
       return {};
     }

@@ -11,11 +11,12 @@ import 'package:flutter/services.dart';
 /// history even persists it to disk and across reboots). Every copy
 /// in the app goes through [copyAndClear]: the value is written, and
 /// a timer clears the clipboard after [clearAfter] — 35 seconds for
-/// live TOTP codes, 60 seconds for everything else. The timer only
-/// clears when nothing else was copied meanwhile is not knowable
-/// from the clipboard API, so the clear is best-effort: it runs once
-/// per copy and never clears a value copied after this one by
-/// checking the write generation — see [copyAndClear].
+/// live TOTP codes, 60 seconds for everything else. The clear only
+/// happens when the clipboard still holds the value this copy wrote:
+/// the timer reads the clipboard first (R4-S2), so a value the user
+/// copied in another app meanwhile is never wiped by this timer.
+/// A newer copy through this helper is never wiped either — the
+/// generation guard below skips the clear in that case.
 class ClipboardHelper {
   static int _generation = 0;
 
@@ -31,11 +32,18 @@ class ClipboardHelper {
     Timer(clearAfter, () async {
       // Only clear if no newer copy happened meanwhile: clearing
       // unconditionally could wipe a value the user copied after
-      // this one.
+      // this one. The generation guard covers copies made through
+      // this helper; the read-back below covers copies made in any
+      // other app (R4-S2) — if the clipboard no longer holds this
+      // value, or cannot be read, leave it alone.
       if (generation != _generation) {
         return;
       }
       try {
+        final current = await Clipboard.getData('text/plain');
+        if (current?.text != text) {
+          return;
+        }
         await Clipboard.setData(const ClipboardData(text: ''));
       } catch (_) {
         // Best effort: a clipboard that cannot be cleared is no

@@ -12,6 +12,9 @@
 /// shape only, never colour. All motion is restrained on purpose —
 /// short durations, small distances, no bounce — and every animated
 /// widget rebuilds only its own subtree, never a whole screen.
+/// (R4-N2: the one exception is the Authenticator ticker, which
+/// calls setState on its whole page every 200 ms while the tab is
+/// active — the ring interpolation is scoped, the tick is not.)
 library;
 
 import 'dart:math' as math;

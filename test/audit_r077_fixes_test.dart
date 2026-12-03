@@ -53,6 +53,11 @@ void main() {
         if (call.method == 'Clipboard.setData') {
           clipboard = (call.arguments as Map)['text'] as String?;
         }
+        // R4-S2: the clear reads the clipboard back first, so the
+        // mock must answer getData with what is currently on it.
+        if (call.method == 'Clipboard.getData') {
+          return {'text': clipboard};
+        }
         return null;
       });
       await ClipboardHelper.copyAndClear(
@@ -71,6 +76,10 @@ void main() {
               (MethodCall call) async {
         if (call.method == 'Clipboard.setData') {
           clipboard = (call.arguments as Map)['text'] as String?;
+        }
+        // R4-S2: see the mock above.
+        if (call.method == 'Clipboard.getData') {
+          return {'text': clipboard};
         }
         return null;
       });

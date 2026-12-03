@@ -203,23 +203,42 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
       if (!monitored.contains(message.sender)) {
         continue;
       }
-      await _applyMessage(message);
+      // R4-S3: one message that cannot be applied (a corrupt ledger
+      // throws) must not abort the scan for the rest of the inbox.
+      try {
+        await _applyMessage(message);
+      } catch (_) {
+        continue;
+      }
     }
   }
 
   /// Handles one incoming SMS from a monitored sender, in the
   /// foreground. OTP/ad messages are ignored by the ledger.
-  void _onIncomingSms(SmsRecord message) {
-    _applyMessage(message).then((changed) async {
-      if (changed && mounted) {
-        final accounts = await _ledger.loadAccounts();
-        if (mounted) {
-          setState(() {
-            _accounts = accounts;
-          });
-        }
+  /// R4-S3: this is a fire-and-forget listener, so a failure (a
+  /// corrupt ledger throws inside the apply) must be caught here —
+  /// an unhandled async error used to escape from this path.
+  Future<void> _onIncomingSms(SmsRecord message) async {
+    bool changed;
+    try {
+      changed = await _applyMessage(message);
+    } catch (_) {
+      return;
+    }
+    if (!changed || !mounted) {
+      return;
+    }
+    try {
+      final accounts = await _ledger.loadAccounts();
+      if (mounted) {
+        setState(() {
+          _accounts = accounts;
+        });
       }
-    });
+    } catch (_) {
+      // The balance reload failed; the SMS itself was already
+      // applied (or safely skipped), so there is nothing to show.
+    }
   }
 
   /// Applies one SMS to its account through the ledger. Returns true

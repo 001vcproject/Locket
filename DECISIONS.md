@@ -26,12 +26,37 @@ This file records the important technical and design decisions, with the reasons
 
 ## Decisions
 
+### D-076: Sync mirror is read strictly; an unreadable mirror fails the run (R4-S1)
+- Date: 2026-12-03
+- Status: Active
+- Decision: `LedgerBackend` gains `loadStringStrict`: a stored value that cannot be read back throws instead of reading as missing. `JsonStore` implements it by throwing `CorruptStoreException` when an encrypted value cannot be decrypted (vault dead, key lost); the in-memory test fake delegates to the lenient read. `SyncEngine._loadMirror` uses the strict read and converts an unreadable mirror into `SyncLocalException` (unreadable), so the run fails with `syncErrorLocalRead` instead of proceeding with an empty mirror. The lenient `loadString` is unchanged everywhere else (locale, theme, last-sync marker all correctly fall back to missing).
+- Reason: Round 4 found the C-S11 resurrection hazard reachable through a second path: on Windows with a dead vault the mirror is stored but undecryptable, and the lenient read treated that as "never synced", losing the pending-deletion guard so server rows the owner deleted could come back — including deleted secret rows.
+- Alternatives considered: Storing the mirror unencrypted (rejected: the mirror holds payload hashes and timestamps, and exempting one key from the store's encryption rule would be a special case in the wrong layer); treating every lenient read as strict (rejected: locale/theme must fall back to missing when the vault is dead, or a locked Credential Manager would brick the app's first paint).
+- Related requirements: R-077
+
+### D-077: Clipboard auto-clear reads the clipboard back first (R4-S2)
+- Date: 2026-12-03
+- Status: Active
+- Decision: `ClipboardHelper`'s clear timer reads the clipboard before clearing and clears only when its content still equals the value this copy wrote. A value copied in another app meanwhile is left alone, as is a clipboard that cannot be read. The generation guard for newer in-app copies stays.
+- Reason: Round 4 found the timer wiped values copied in other apps: the generation guard only sees copies made through the helper, so copying a bank number in Locket, then copying something in another app within the minute, lost the second copy when Locket's timer fired.
+- Alternatives considered: Never clearing when the clipboard cannot be read (adopted: that is exactly the behaviour — unreadable means "leave it"); dropping the auto-clear entirely (rejected: the S-S3 protection is the point of the helper).
+- Related requirements: R-077
+
+### D-078: One failing SMS never aborts the inbox scan; the live-SMS path catches its own failures (R4-S3)
+- Date: 2026-12-03
+- Status: Active
+- Decision: The inbox scan wraps each message application in try/catch and continues with the next message when one throws (a corrupt ledger throws `CorruptStoreException` inside the apply). The live-SMS listener `_onIncomingSms` is now an async method that catches apply failures and balance-reload failures instead of chaining an unguarded `.then`. Page load and pull-to-refresh already caught broadly and are unchanged.
+- Reason: Round 4 found a corrupt ledger — the exact state C-01 protects everywhere else — turned a live bank SMS into an unhandled async error and stopped the inbox scan at the first throwing message, silently skipping every later message.
+- Alternatives considered: Showing an error snackbar per failed message (rejected: an inbox scan can hold hundreds of messages and the page load already reports the corrupt state once); letting the scan throw up to the page catch (rejected: that is the abort being fixed — the page catch fires only after the scan stops).
+- Related requirements: R-077
+
 ### D-075: Per-screen motion — hero count-up, ring interpolation, keypad shake, entrance stagger (R-077 Round 3)
 - Date: 2026-12-03
 - Status: Active
 - Decision: The Dashboard hero balance counts up from zero on first load and from the previous total whenever it changes (`LocketCountUp`, 400 ms, through the central formatter so locale digits and "Toman" are unchanged). The Authenticator countdown ring interpolates between the 200 ms ticks over exactly 200 ms, so the arc sweeps continuously instead of stepping (the label still changes on the tick). The PIN keypad shakes once (four decaying swings, 400 ms) when a new wrong-PIN error arrives, its dots cross-fade, and its keys shrink to 96% while pressed. Dashboard sections and Authenticator account cards settle in with a short fade-and-rise (`LocketEntrance`, 8 px, staggered 0-240 ms on the Dashboard, 60 ms per account capped at 180 ms). Tappable `LocketCard`s shrink to 96% while pressed on top of their ripple. Every one of these rebuilds only its own subtree while animating, never the page around it.
 - Reason: Round 3 is the professional-polish round: motion is what makes the app feel finished, and each of these is the smallest change that delivers it — a counting balance, a sweeping ring, a keypad that says "no", pages that settle instead of appearing. The stagger caps keep long lists from taking seconds to settle.
 - Alternatives considered: Counting up the summary cards too (rejected: the hero is the one number that matters; animating every figure would be noise); slowing the Authenticator ticker to 100 ms for a smoother ring (rejected: 100 ms breaks `pumpAndSettle` in tests and the interpolation already makes 200 ms look continuous); a bounce or overshoot curve anywhere (rejected: the quiet direction — D-052 — rules out playful easing).
+- Correction (Round 4, R4-N2): the "every one of these rebuilds only its own subtree" sentence is not true for the Authenticator ticker — it calls `setState` on the whole page every 200 ms while the tab is active, so the page rebuilds and only the ring's interpolation is scoped. The motion comments were corrected in Round 4; no behaviour change.
 - Related requirements: R-077
 
 ### D-074: Navigation active state is the primary accent; the indicator stays neutral (R-077 Round 3)

@@ -24,6 +24,14 @@ abstract class LedgerBackend {
   Future<bool> saveList(String key, List<Map<String, dynamic>> value);
   Future<String?> loadString(String key);
   Future<bool> saveString(String key, String value);
+
+  /// Like [loadString], but a stored value that cannot be read back
+  /// throws instead of reading as missing. The sync mirror uses this:
+  /// a missing mirror means "never synced", while an unreadable one
+  /// must fail the run instead of resurrecting deleted rows (R4-S1).
+  /// The default implementation delegates to [loadString]; stores
+  /// that can tell the two apart override it.
+  Future<String?> loadStringStrict(String key) => loadString(key);
   Future<void> remove(String key);
   Future<List<String>> loadStringList(String key);
 
@@ -257,6 +265,25 @@ class JsonStore implements LedgerBackend {
     } catch (_) {
       // An undecryptable value reads as missing, never as garbage.
       return null;
+    }
+  }
+
+  /// Strict read (R4-S1): unlike [loadString], an undecryptable
+  /// stored value throws [CorruptStoreException] instead of reading
+  /// as missing, so the sync mirror can tell "never synced" apart
+  /// from "stored but unreadable" — the second must fail the sync
+  /// run instead of resurrecting deleted rows.
+  @override
+  Future<String?> loadStringStrict(String key) async {
+    final prefs = await _prefs();
+    final raw = prefs?.getString(key);
+    if (raw == null) {
+      return null;
+    }
+    try {
+      return await _maybeDecrypt(raw);
+    } catch (_) {
+      throw CorruptStoreException(key);
     }
   }
 
