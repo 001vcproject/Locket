@@ -130,6 +130,13 @@ Goal: Redesign keeping the Ledgerly palette but changing everything else to be m
 - [x] Re-audit the redesigned app and fix what the audit finds; repeat until the re-audit comes back with zero open findings (Round 4, 2026-12-03, on main): all 80 Round 2 fixes re-verified holding, 5 new findings (R4-S1 to R4-S3, R4-N1, R4-N2) fixed, second pass clean with zero open findings; `flutter analyze` clean, full test suite green; no version bump, no release; verified only in widget tests and CI, not on a real phone or Windows
 - [x] Published v0.9.0 as a GitHub Release through GitHub Actions (R-080): version bump to 0.9.0+1 (commit 6132d3e0, CI run 47166470511 success), tag v0.9.0, release run 47168786503 success; app-release.apk (71,974,413 bytes) and locket-windows.zip (13,279,875 bytes). APK fingerprint verified against the permanent release key, so it installs over v0.8.0 with no uninstall. Final repeat before the release: `flutter analyze` clean, 913 tests pass.
 
+### Phase 3.5: Owner-decision items from the R-077 audit (R-081, R-082, R-083)
+Goal: Resolve the owner's decisions on the 6 items from D-062/D-063: E2E passphrase — not needed; CVV2 auto-hide — not needed; live two-account RLS probe — the owner does it himself; close Supabase self-registration (R-081); add a forgot-PIN path (R-082); run the Strix pentest (R-083).
+
+- [x] Close Supabase self-registration (R-081, D-080, 2026-12-03): `disable_signup` false -> true via the Management API, verified by read-back; all other Auth settings unchanged; the owner's existing sign-in keeps working.
+- [x] Forgot-PIN path (R-082, D-081, 2026-12-03, on main): "Forgot PIN?" link on the lock screen, ownership proved by a fresh Supabase password sign-in, new PIN replaces only the hash; `flutter analyze` clean, 928 tests pass (15 new); no version bump, no release; verified only in widget tests, not on a real phone.
+- [ ] Strix pentest (R-083, D-082, PENTEST_R083.md): BLOCKED — no LLM API key and no Docker on this machine, so no run took place and there are no findings. Unblock: the owner supplies an LLM API key with model name, and Docker installed and running.
+
 ## Ideas parking lot
 
 Ideas I haven't approved yet. Please don't build these until I say yes and they're written into `REQUIREMENTS.md`.
