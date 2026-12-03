@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/storage/local_store.dart';
 import 'package:locket/core/design_system/design_system.dart';
@@ -19,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fake_rates_service.dart';
 import 'memory_backend.dart';
 import 'notebook_fakes.dart';
+import 'vault_mock.dart';
 
 /// Regression tests for the UI audit fixes: locale persistence across
 /// cold starts, overflow protection for large balances and long
@@ -27,14 +27,12 @@ import 'notebook_fakes.dart';
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    // flutter_secure_storage has no test implementation; answer its
-    // method channel so PinLock.hasPin() resolves to "no PIN set"
-    // and the shell gets past its PIN check.
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'),
-      (MethodCall call) async => null,
-    );
+    // A persisting vault fake (see vault_mock.dart): PinLock.hasPin()
+    // resolves to "no PIN set" and the shell gets past its PIN
+    // check, and the JsonStore encryption key survives across store
+    // instances.
+    fakeVault.clear();
+    installPersistingVaultMock();
   });
 
   Future<void> pumpPage(WidgetTester tester, Widget page) async {

@@ -26,6 +26,14 @@ This file records the important technical and design decisions, with the reasons
 
 ## Decisions
 
+### D-072: JsonStore bounds the vault wait at 2 seconds; tests use a persisting fake vault (S-S7)
+- Date: 2026-12-03
+- Status: Active
+- Decision: `JsonStore` waits at most 2 seconds for the platform vault when it needs the encryption key; a slower or missing vault means the save falls back to plaintext and an encrypted read fails closed, instead of hanging the save or the page. Tests that touch the store use a shared persisting fake vault (`test/vault_mock.dart`): reads return what writes stored, so the encryption key survives across store instances the way the real vault behaves. A mock that answers every vault call with null silently drops the key — every store instance then generates a fresh key and nothing encrypted can ever be decrypted again, which is what failed the Windows CI job twice (first the raw-value assertions, then the stalled saves under fake async, where an unanswered platform call never resolves during `pumpAndSettle`).
+- Reason: A save must never hang on the vault: the app fires saves without awaiting them, so a stalled vault call means a lost write. Two seconds is generous for a local vault read. The persisting fake models what the real vault does; the null-answering mock modelled nothing real.
+- Alternatives considered: Saving plaintext until the key loads in the background (rejected: the first save after app start would always be plaintext, weakening S-S7); making every page await its saves (rejected: a stalled vault would then hang the UI instead of losing the write); leaving the tests without a vault mock (rejected: the Windows job proved the save never lands then).
+- Related requirements: R-077
+
 ### D-071: Windows window is a phone-sized portrait window, 432x864 (R-079, C-S09)
 - Date: 2026-12-03
 - Status: Active

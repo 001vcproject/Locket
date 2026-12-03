@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/storage/local_store.dart';
 import 'package:locket/features/more/settings_page.dart';
@@ -6,19 +5,20 @@ import 'package:locket/main.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'vault_mock.dart';
+
 /// Theme switch in More -> Settings (R-061, R-012): the switch flips
 /// the whole app between dark and light immediately, and the choice
 /// is remembered across restarts.
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    // flutter_secure_storage has no test implementation; answer its
-    // method channel so PinLock.hasPin() resolves to "no PIN set".
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'),
-      (MethodCall call) async => null,
-    );
+    // A persisting vault fake: PinLock.hasPin() resolves to "no PIN
+    // set", and the JsonStore encryption key survives across store
+    // instances (a null-answering mock would drop the key — see
+    // vault_mock.dart).
+    fakeVault.clear();
+    installPersistingVaultMock();
   });
 
   group('themeModeFromSaved', () {

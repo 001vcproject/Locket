@@ -87,25 +87,42 @@ class JsonStore implements LedgerBackend {
     return encrypter;
   }
 
+  /// Returns the encrypter, or null if the vault cannot be reached
+  /// in time. The wait is bounded: a save must never hang on the
+  /// vault — a stalled platform call (no plugin answers the channel,
+  /// as in a test host) would otherwise leave a fire-and-forget save
+  /// unfinished while the caller already moved on, and a load would
+  /// hang the page. Two seconds is generous for a local vault read;
+  /// a slower vault is broken, and saving plaintext (the pre-S-S7
+  /// state) beats losing the write.
+  Future<Encrypter?> _encrypterOrNull() async {
+    final cached = _cachedEncrypter;
+    if (cached != null) {
+      return cached;
+    }
+    try {
+      return await _encrypter().timeout(const Duration(seconds: 2));
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<String> _maybeEncrypt(String plain) async {
     if (!_encryptValues) {
       return plain;
     }
-    try {
-      final encrypter = await _encrypter();
-      final iv = IV.fromSecureRandom(12);
-      final encrypted = encrypter.encrypt(plain, iv: iv);
-      return _encPrefix + base64Encode(iv.bytes + encrypted.bytes);
-    } catch (_) {
+    final encrypter = await _encrypterOrNull();
+    if (encrypter == null) {
       // The vault is unavailable (a test host without the plugin, or
       // a locked Credential Manager): save the value as plaintext
       // rather than losing the write entirely. Plaintext on disk is
       // the pre-S-S7 state, not data loss; the next save with a
-      // working vault encrypts it. Reads of an encrypted value with
-      // a dead vault still fail closed (there is no key to decrypt
-      // with) — only writes fall back.
+      // working vault encrypts it.
       return plain;
     }
+    final iv = IV.fromSecureRandom(12);
+    final encrypted = encrypter.encrypt(plain, iv: iv);
+    return _encPrefix + base64Encode(iv.bytes + encrypted.bytes);
   }
 
   /// Decrypts a stored value. Plaintext (no prefix) passes through
@@ -115,7 +132,12 @@ class JsonStore implements LedgerBackend {
     if (!_encryptValues || !stored.startsWith(_encPrefix)) {
       return stored;
     }
-    final encrypter = await _encrypter();
+    // Reads of an encrypted value with a dead vault fail closed
+    // (there is no key to decrypt with) — never as garbage.
+    final encrypter = await _encrypterOrNull();
+    if (encrypter == null) {
+      throw const FormatException('vault unavailable');
+    }
     final bytes = base64Decode(stored.substring(_encPrefix.length));
     if (bytes.length <= 12) {
       throw const FormatException('encrypted value too short');

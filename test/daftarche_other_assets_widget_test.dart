@@ -9,11 +9,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'memory_backend.dart';
+import 'vault_mock.dart';
 import 'notebook_fakes.dart';
 
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    // A persisting vault fake (see vault_mock.dart): on Windows the
+    // store encrypts, and without a vault the key read stalls the
+    // save under fake async, so the write never lands.
+    fakeVault.clear();
+    installPersistingVaultMock();
   });
 
   Future<void> pumpPage(WidgetTester tester, Widget page) async {
