@@ -26,6 +26,15 @@ This file records the important technical and design decisions, with the reasons
 
 ## Decisions
 
+### D-079: v0.9.0 published — final repeat verification and release (R-080, R-077)
+- Date: 2026-12-03
+- Status: Active
+- Decision: v0.9.0 was published as a GitHub Release after a final end-to-end repeat of the verification: the local tree was confirmed identical to GitHub main 5952d459 (219 files, byte-identical blob SHAs), `flutter analyze` clean, 913 tests pass, the Ledgerly palette hex values unchanged with no Cobalt (#536DFE) anywhere in lib/, the owner-decision blocks untouched (S-M1, S-S8, S-S6, live RLS probe, LLM-keyed Strix, U-N7), and the Windows 432x864 portrait window with FLAG_SECURE and allowBackup=false in place. Version bump to 0.9.0+1 (commit 6132d3e0, CI run 47166470511 success), tag v0.9.0 on that commit, release run 47168786503 success; app-release.apk (71,974,413 bytes) and locket-windows.zip (13,279,875 bytes). The APK signing certificate was verified from the v2 signing block and cross-checked with openssl: SHA-256 C3:C6:7A:B0:B7:12:6A:E6:E5:D5:DF:CE:29:E3:36:0C:32:A3:43:EE:8C:9C:EB:A6:A5:7E:F6:97:B9:3D:E8:10, subject CN=Locket, valid to 2056-11-24 — the permanent release key, so v0.9.0 installs over v0.8.0 with no uninstall. Exactly one CI run plus one release run were used for this version (D-036). R-077 and R-080 marked Done, never Verified.
+- Reason: The release closes the R-077 audit/fix/redesign/re-audit cycles with a verified, signed build the owner can install over v0.8.0; the fingerprint check is the gate that proves the signing key did not change.
+- Alternatives considered: Releasing without the fingerprint check (rejected: a wrong key would force the owner to uninstall and lose device-local data); skipping the final repeat (rejected: the repeat is the point of R-080 — the re-audit is only trustworthy if the released tree is re-verified).
+- Related requirements: R-077, R-080, D-036, D-034
+
+
 ### D-076: Sync mirror is read strictly; an unreadable mirror fails the run (R4-S1)
 - Date: 2026-12-03
 - Status: Active
