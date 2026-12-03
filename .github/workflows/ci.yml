@@ -23,6 +23,9 @@ on:
       # already green). Audit docs are docs too.
       - "AUDIT_*.md"
       - "REDESIGN_AUDIT*.md"
+      # R-083: same gap for the pentest doc — pushing PENTEST_R083.md
+      # triggered run 47184517783 (cancelled, code already green).
+      - "PENTEST_*.md"
   pull_request:
 
 permissions:
