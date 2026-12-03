@@ -1,0 +1,226 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:locket/core/design_system/design_system.dart';
+import 'package:locket/core/security/pin_lock.dart';
+import 'package:locket/features/accounting/account_history_page.dart';
+import 'package:locket/features/accounting/bank_account_card.dart';
+import 'package:locket/features/accounting/ledger_store.dart';
+import 'package:locket/features/dashboard/dashboard_page.dart';
+import 'package:locket/features/more/settings_page.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fake_rates_service.dart';
+import 'memory_backend.dart';
+
+/// Phase 2 of the R-075 redesign (D-052): the screens rebuilt on the
+/// reworked Design System. These tests pin the outcomes of the
+/// rebuild itself — the quiet Dashboard hero, the tracked section
+/// labels, the neutral history rows, the Settings list rows, and the
+/// neutral lock screen — on top of the behaviour tests that already
+/// cover each screen's flows.
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'),
+      (MethodCall call) async => null,
+    );
+  });
+
+  Future<void> pumpDashboard(
+    WidgetTester tester, {
+    required ValueChanged<int> onNavigate,
+  }) async {
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: LocketTheme.lightTheme,
+        home: Scaffold(
+          body: DashboardPage(
+            locale: 'en',
+            onNavigate: onNavigate,
+            ratesService: offlineRatesService(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  group('Dashboard (quiet hero, tracked section labels)', () {
+    testWidgets('Check SMS is a quiet action that opens Accounting',
+        (tester) async {
+      var navigatedTo = -1;
+      await pumpDashboard(
+        tester,
+        onNavigate: (index) => navigatedTo = index,
+      );
+      await tester.tap(find.text('Check SMS'));
+      await tester.pumpAndSettle();
+      expect(navigatedTo, 1);
+    });
+
+    testWidgets('section headers are small tracked labels, not titles',
+        (tester) async {
+      await pumpDashboard(tester, onNavigate: (_) {});
+      for (final label in ['Overview', 'Shortcuts', 'Charts']) {
+        // 'Charts' also names the chart card's empty state, so the
+        // first match is the section header above it.
+        final text = tester.widget<Text>(find.text(label).first);
+        expect(
+          text.style?.fontSize,
+          LocketTypography.sectionLabel.fontSize,
+          reason: '$label is a quiet label',
+        );
+        expect(
+          text.style?.letterSpacing,
+          LocketTypography.sectionLabel.letterSpacing,
+        );
+      }
+    });
+
+    testWidgets('chart value labels are never heavier than w600',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await pumpDashboard(tester, onNavigate: (_) {});
+      // The chart is empty without assets, so check the style the
+      // chart uses by rendering it directly with data.
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LocketTheme.lightTheme,
+          home: const Scaffold(
+            body: AssetBarChart(
+              totals: {
+                'cash': 100,
+                'dollar': 50,
+                'gold': 10,
+                'cryptocurrency': 2,
+              },
+              locale: 'en',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final value = tester.widget<Text>(find.text('100').first);
+      expect(value.style?.fontWeight, FontWeight.w600);
+    });
+  });
+
+  group('Account history (neutral rows)', () {
+    testWidgets('document rows are list rows, never coloured avatars',
+        (tester) async {
+      tester.view.physicalSize = const Size(360, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final backend = MemoryBackend();
+      backend.lists[LedgerStore.documentsKey] = [
+        LedgerDocument(
+          id: 'd1',
+          accountId: 'a1',
+          kind: 'transaction',
+          amountToman: -5000,
+          statedBalanceToman: 95000,
+          description: '',
+          createdAtMillis: 1796227200000,
+        ).toJson(),
+        LedgerDocument(
+          id: 'd2',
+          accountId: 'a1',
+          kind: 'opening',
+          amountToman: 100000,
+          description: '',
+          createdAtMillis: 1796140800000,
+        ).toJson(),
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LocketTheme.lightTheme,
+          home: Scaffold(
+            body: AccountHistoryPage(
+              account: BankAccount(
+                bankName: 'Mellat',
+                cardNumber: '6037991123456789',
+                accountNumber: '',
+                iban: 'IR123456789012345678901234',
+                balanceToman: 95000,
+                id: 'a1',
+              ),
+              locale: 'en',
+              ledgerStore: LedgerStore(backend: backend),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // Both documents render as Design System list rows with a
+      // neutral icon tile; the kind is told by icon and label.
+      expect(find.byType(LocketListRow), findsNWidgets(2));
+      expect(find.byType(CircleAvatar), findsNothing);
+      expect(find.text('Transaction'), findsOneWidget);
+      expect(find.text('Opening'), findsOneWidget);
+      // The stated balance of the transaction row is still shown.
+      expect(find.textContaining('Stated balance'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Settings (Design System list rows)', () {
+    testWidgets('all four rows are LocketListRow with a neutral code',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LocketTheme.lightTheme,
+          home: Scaffold(
+            body: SettingsPage(
+              locale: 'en',
+              onLocaleChanged: (_) {},
+              themeMode: ThemeMode.light,
+              onThemeModeChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(LocketListRow), findsNWidgets(4));
+      expect(find.byType(ListTile), findsNothing);
+      // The language code is surface text at w600, not a teal w700.
+      final code = tester.widget<Text>(find.text('FA'));
+      expect(code.style?.color, LocketColorScheme.light.onSurface);
+      expect(code.style?.fontWeight, FontWeight.w600);
+      // The theme switch is still there and still works.
+      expect(find.byType(Switch), findsOneWidget);
+    });
+  });
+
+  group('Lock screen (neutral, on the Design System keypad)', () {
+    testWidgets('lock icon sits on a neutral circle, not a teal tint',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LocketTheme.lightTheme,
+          home: LockScreen(locale: 'en', onUnlocked: () {}),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(LocketPinKeypad), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Container &&
+              widget.decoration is BoxDecoration &&
+              (widget.decoration as BoxDecoration).color ==
+                  LocketColorScheme.light.primaryContainer,
+        ),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

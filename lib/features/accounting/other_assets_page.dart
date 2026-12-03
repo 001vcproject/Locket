@@ -172,13 +172,10 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
 
   void _copyAmount(OtherAsset asset) {
     Clipboard.setData(ClipboardData(text: _formatAmount(asset)));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          '${AppStrings.t('copied', widget.locale)}: '
-          '${AppStrings.t('copyAmount', widget.locale)}',
-        ),
-      ),
+    showLocketSnackBar(
+      context,
+      '${AppStrings.t('copied', widget.locale)}: '
+      '${AppStrings.t('copyAmount', widget.locale)}',
     );
   }
 

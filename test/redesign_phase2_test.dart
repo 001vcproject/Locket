@@ -64,24 +64,28 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('hero has the Active pill and a teal primary action',
+    testWidgets('hero has the Active pill and a quiet secondary action',
         (tester) async {
       await pumpDashboard(tester);
       expect(find.byType(LocketStatusPill), findsOneWidget);
       expect(find.text('Active'), findsOneWidget);
-      // The Dashboard primary action is one large fully-rounded
-      // teal button. The empty states below it have their own
-      // primary buttons, so pick out the rounded expanded one.
-      final primary = tester.widgetList<LocketPrimaryButton>(
-        find.byType(LocketPrimaryButton),
-      ).where((b) => b.rounded && b.expanded).toList();
-      expect(primary, hasLength(1));
-      expect(primary.first.label, 'Check SMS');
-      // Teal progress bar under the hero balance.
-      final progress = tester.widget<LinearProgressIndicator>(
-        find.byType(LinearProgressIndicator),
+      // The Dashboard action is a quiet outlined button, not a large
+      // fully-rounded primary one: the hero is information, not a
+      // banner. The empty chart state below it has its own primary
+      // button, so pick out the secondary one by label.
+      final secondary = tester.widgetList<LocketSecondaryButton>(
+        find.byType(LocketSecondaryButton),
+      ).where((b) => b.label == 'Check SMS').toList();
+      expect(secondary, hasLength(1));
+      expect(
+        tester.widgetList<LocketPrimaryButton>(
+          find.byType(LocketPrimaryButton),
+        ).where((b) => b.rounded && b.expanded),
+        isEmpty,
       );
-      expect(progress.color, LocketColors.teal);
+      // No progress bar in the hero: the bank share is shown by the
+      // bank-total summary card instead.
+      expect(find.byType(LinearProgressIndicator), findsNothing);
     });
 
     testWidgets('Dashboard cards carry no module accent bar',

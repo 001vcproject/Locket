@@ -222,11 +222,13 @@ class _DashboardPageState extends State<DashboardPage> {
                 subtitle: AppStrings.t('dashboardSubtitle', locale),
               ),
               const SizedBox(height: LocketSpacing.xl),
-              // Scoped total-balance hero (D-051, kept by D-052):
-              // light-weight display balance, a neutral "Active" pill,
-              // a short teal progress bar showing the bank share of
-              // the total, and one large fully-rounded teal primary
-              // action.
+              // Scoped total-balance hero (D-052): light-weight display
+              // balance, a neutral "Active" pill, and the counts as
+              // quiet chips. There is no progress bar — the bank share
+              // is already shown by the bank-total summary card below
+              // — and the action is a quiet secondary button, not a
+              // large primary one: the hero is information, not a
+              // banner.
               LocketCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -274,20 +276,6 @@ class _DashboardPageState extends State<DashboardPage> {
                       ),
                     ),
                     const SizedBox(height: LocketSpacing.lg),
-                    // Teal progress: the share of the total held in
-                    // bank accounts (cash makes up the rest).
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(LocketRadii.full),
-                      child: LinearProgressIndicator(
-                        value: _totalBalance <= 0
-                            ? 0
-                            : (_bankTotal / _totalBalance).clamp(0, 1),
-                        minHeight: 6,
-                        backgroundColor: colors.surfaceContainerHigh,
-                        color: colors.primary,
-                      ),
-                    ),
-                    const SizedBox(height: LocketSpacing.lg),
                     // Wrap, not Row: the chips must never overflow on
                     // narrow phones or large text scales.
                     Wrap(
@@ -307,11 +295,9 @@ class _DashboardPageState extends State<DashboardPage> {
                       ],
                     ),
                     const SizedBox(height: LocketSpacing.lg),
-                    LocketPrimaryButton(
+                    LocketSecondaryButton(
                       label: AppStrings.t('checkSms', locale),
                       icon: Icons.sms_outlined,
-                      rounded: true,
-                      expanded: true,
                       onPressed: () => widget.onNavigate(1),
                     ),
                   ],
@@ -328,6 +314,7 @@ class _DashboardPageState extends State<DashboardPage> {
               const SizedBox(height: LocketSpacing.sectionGap),
               LocketSectionHeader(
                 title: AppStrings.t('overview', locale),
+                quiet: true,
               ),
               const SizedBox(height: LocketSpacing.md),
               // Below ~360px the two cards would each be under 140px
@@ -383,6 +370,7 @@ class _DashboardPageState extends State<DashboardPage> {
               const SizedBox(height: LocketSpacing.sectionGap),
               LocketSectionHeader(
                 title: AppStrings.t('shortcuts', locale),
+                quiet: true,
               ),
               const SizedBox(height: LocketSpacing.md),
               if (isWide)
@@ -421,6 +409,7 @@ class _DashboardPageState extends State<DashboardPage> {
               const SizedBox(height: LocketSpacing.sectionGap),
               LocketSectionHeader(
                 title: AppStrings.t('charts', locale),
+                quiet: true,
               ),
               const SizedBox(height: LocketSpacing.md),
               LocketCard(
@@ -532,7 +521,7 @@ class AssetBarChart extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: LocketTypography.labelMedium.copyWith(
                       color: scheme.onSurface,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 2),

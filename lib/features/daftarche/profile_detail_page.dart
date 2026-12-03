@@ -157,10 +157,9 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
       return;
     }
     if (value == null || value.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppStrings.t('valueUnavailable', _locale)),
-        ),
+      showLocketSnackBar(
+        context,
+        AppStrings.t('valueUnavailable', _locale),
       );
       return;
     }
@@ -204,10 +203,9 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
       await _load();
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppStrings.t('secretSaveFailed', _locale)),
-          ),
+        showLocketSnackBar(
+          context,
+          AppStrings.t('secretSaveFailed', _locale),
         );
       }
     }
@@ -258,18 +256,16 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
       await _load();
     } on DuplicateProfileException {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppStrings.t('duplicateEmail', _locale)),
-          ),
+        showLocketSnackBar(
+          context,
+          AppStrings.t('duplicateEmail', _locale),
         );
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppStrings.t('secretSaveFailed', _locale)),
-          ),
+        showLocketSnackBar(
+          context,
+          AppStrings.t('secretSaveFailed', _locale),
         );
       }
     }

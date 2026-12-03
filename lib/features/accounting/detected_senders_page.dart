@@ -248,14 +248,11 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
       setState(() {
         _candidates.removeWhere((c) => c.sender == candidate.sender);
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppStrings.t(
-              alreadyExists != null ? 'accountLinked' : 'accountCreated',
-              widget.locale,
-            ),
-          ),
+      showLocketSnackBar(
+        context,
+        AppStrings.t(
+          alreadyExists != null ? 'accountLinked' : 'accountCreated',
+          widget.locale,
         ),
       );
     } catch (_) {
@@ -267,12 +264,9 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppStrings.t('accountSaveFailed', widget.locale),
-          ),
-        ),
+      showLocketSnackBar(
+        context,
+        AppStrings.t('accountSaveFailed', widget.locale),
       );
     }
   }
@@ -289,10 +283,9 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
     setState(() {
       _candidates.removeWhere((c) => c.sender == candidate.sender);
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(AppStrings.t('senderIgnored', widget.locale)),
-      ),
+    showLocketSnackBar(
+      context,
+      AppStrings.t('senderIgnored', widget.locale),
     );
   }
 
@@ -361,14 +354,14 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
                   width: 88,
                   height: 88,
                   decoration: BoxDecoration(
-                    color: scheme.primaryContainer,
+                    color: scheme.surfaceContainerHigh,
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
                   child: Icon(
                     Icons.sms_outlined,
                     size: 40,
-                    color: scheme.onPrimaryContainer,
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: LocketSpacing.lg),
@@ -402,11 +395,9 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
                 ),
                 if (_state == _PageState.denied) ...[
                   const SizedBox(height: LocketSpacing.sm),
-                  TextButton(
+                  LocketTextButton(
+                    label: AppStrings.t('openSettings', locale),
                     onPressed: () => _smsService.openSettings(),
-                    child: Text(
-                      AppStrings.t('openSettings', locale),
-                    ),
                   ),
                 ],
               ],

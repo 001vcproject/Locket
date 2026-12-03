@@ -108,7 +108,6 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
         title: Text(AppStrings.t('settings', _locale)),
@@ -121,34 +120,31 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
             child: Padding(
               padding: const EdgeInsets.all(LocketSpacing.pagePadding),
+              // One flat card of Design System list rows, separated by
+              // hairlines. The language code is surface text, not the
+              // teal accent: it is a value, not an action.
               child: LocketCard(
                 padding: EdgeInsets.zero,
                 child: Column(
                   children: [
-                    ListTile(
-                      leading: Icon(
-                        Icons.language_outlined,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                      title: Text(AppStrings.t('language', _locale)),
+                    LocketListRow(
+                      icon: Icons.language_outlined,
+                      title: AppStrings.t('language', _locale),
                       trailing: Text(
                         // The code of the language this switches to,
                         // as the old top-bar toggle showed it.
                         _locale == 'en' ? 'FA' : 'EN',
                         style: LocketTypography.labelLarge.copyWith(
-                          color: scheme.primary,
-                          fontWeight: FontWeight.w700,
+                          color: LocketTheme.colorsOf(context).onSurface,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       onTap: _toggleLocale,
                     ),
                     const Divider(height: 1),
-                    ListTile(
-                      leading: Icon(
-                        Icons.dark_mode_outlined,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                      title: Text(AppStrings.t('darkTheme', _locale)),
+                    LocketListRow(
+                      icon: Icons.dark_mode_outlined,
+                      title: AppStrings.t('darkTheme', _locale),
                       trailing: Switch(
                         value: _isDark,
                         onChanged: _toggleTheme,
@@ -156,27 +152,22 @@ class _SettingsPageState extends State<SettingsPage> {
                       onTap: () => _toggleTheme(!_isDark),
                     ),
                     const Divider(height: 1),
-                    ListTile(
-                      leading: Icon(
-                        Icons.lock_outline,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                      title: Text(AppStrings.t('lockSettings', _locale)),
+                    LocketListRow(
+                      icon: Icons.lock_outline,
+                      title: AppStrings.t('lockSettings', _locale),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: _openLockSettings,
                     ),
                     const Divider(height: 1),
-                    ListTile(
-                      leading: Icon(
-                        widget.syncController?.error != null
-                            ? Icons.cloud_off_outlined
-                            : Icons.cloud_sync_outlined,
-                        color: widget.syncController?.error != null
-                            ? LocketTheme.colorsOf(context).error.color
-                            : scheme.onSurfaceVariant,
-                      ),
-                      title: Text(AppStrings.t('sync', _locale)),
-                      subtitle: Text(AppStrings.t('syncSubtitle', _locale)),
+                    LocketListRow(
+                      icon: widget.syncController?.error != null
+                          ? Icons.cloud_off_outlined
+                          : Icons.cloud_sync_outlined,
+                      iconColor: widget.syncController?.error != null
+                          ? LocketTheme.colorsOf(context).error.color
+                          : null,
+                      title: AppStrings.t('sync', _locale),
+                      subtitle: AppStrings.t('syncSubtitle', _locale),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: _openSyncPage,
                     ),

@@ -198,7 +198,7 @@ class _SyncPageState extends State<SyncPage> {
                       ? Icons.mark_email_read_outlined
                       : Icons.account_circle_outlined,
                   size: 20,
-                  color: scheme.primary,
+                  color: scheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: LocketSpacing.sm),
                 Expanded(

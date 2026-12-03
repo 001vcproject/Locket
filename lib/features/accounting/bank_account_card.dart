@@ -197,11 +197,7 @@ class _BankAccountCardState extends State<BankAccountCard> {
     if (!mounted) {
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(AppStrings.t('copied', widget.locale)),
-      ),
-    );
+    showLocketSnackBar(context, AppStrings.t('copied', widget.locale));
   }
 
   Widget _missingValue() {

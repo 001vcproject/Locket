@@ -96,11 +96,7 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppStrings.t('scanFailed', widget.locale)),
-          ),
-        );
+        showLocketSnackBar(context, AppStrings.t('scanFailed', widget.locale));
       }
     } finally {
       if (mounted) {

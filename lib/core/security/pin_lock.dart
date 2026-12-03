@@ -586,14 +586,14 @@ class _LockScreenState extends State<LockScreen> {
                         width: 72,
                         height: 72,
                         decoration: BoxDecoration(
-                          color: scheme.primaryContainer,
+                          color: scheme.surfaceContainerHigh,
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
                         child: Icon(
                           Icons.lock_outline,
                           size: 34,
-                          color: scheme.onPrimaryContainer,
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
                       const SizedBox(height: LocketSpacing.lg),
@@ -793,9 +793,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
       return;
     }
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppStrings.t('pinSet', locale))),
-      );
+      showLocketSnackBar(context, AppStrings.t('pinSet', locale));
       Navigator.of(context).pop(true);
     }
   }
@@ -823,14 +821,14 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                     width: 64,
                     height: 64,
                     decoration: BoxDecoration(
-                      color: scheme.primaryContainer,
+                      color: scheme.surfaceContainerHigh,
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
                     child: Icon(
                       Icons.password,
                       size: 30,
-                      color: scheme.onPrimaryContainer,
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                 ),

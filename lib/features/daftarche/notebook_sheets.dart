@@ -103,7 +103,7 @@ class _CredentialEditSheetState extends State<_CredentialEditSheet> {
                         leading: Icon(
                           Icons.vpn_key_outlined,
                           size: 20,
-                          color: scheme.primary,
+                          color: scheme.onSurfaceVariant,
                         ),
                         title: Text(
                           preset.title,
@@ -380,10 +380,22 @@ class _PresetManagerSheetState extends State<_PresetManagerSheet> {
         height: MediaQuery.of(context).size.height * 0.7,
         child: Column(
           children: [
+            Center(
+              child: Container(
+                width: 32,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: scheme.outlineVariant,
+                  borderRadius:
+                      BorderRadius.circular(LocketRadii.small),
+                ),
+              ),
+            ),
+            const SizedBox(height: LocketSpacing.lg),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 LocketSpacing.xxl,
-                LocketSpacing.md,
+                0,
                 LocketSpacing.xxl,
                 0,
               ),
@@ -481,7 +493,7 @@ class _PresetManagerSheetState extends State<_PresetManagerSheet> {
                               leading: Icon(
                                 Icons.vpn_key_outlined,
                                 size: 20,
-                                color: scheme.primary,
+                                color: scheme.onSurfaceVariant,
                               ),
                               title: Text(
                                 preset.title,

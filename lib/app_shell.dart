@@ -220,13 +220,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         vertical: LocketSpacing.xs,
       ),
       decoration: BoxDecoration(
-        color: scheme.primaryContainer,
+        color: scheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(LocketRadii.full),
       ),
       child: Text(
         AppStrings.t('appTitle', _locale),
         style: LocketTypography.titleSmall.copyWith(
-          color: scheme.onPrimaryContainer,
+          color: scheme.onSurface,
         ),
       ),
     );
@@ -348,8 +348,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               ),
               child: CircleAvatar(
                 radius: 20,
-                backgroundColor: scheme.primaryContainer,
-                foregroundColor: scheme.onPrimaryContainer,
+                backgroundColor: scheme.surfaceContainerHigh,
+                foregroundColor: scheme.onSurfaceVariant,
                 child: const Icon(Icons.lock, size: 20),
               ),
             ),

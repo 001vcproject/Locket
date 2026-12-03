@@ -189,10 +189,9 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
     }
     await Clipboard.setData(ClipboardData(text: code));
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppStrings.t('copied', widget.locale)),
-        ),
+      showLocketSnackBar(
+        context,
+        AppStrings.t('copied', widget.locale),
       );
     }
   }
@@ -231,20 +230,16 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
       _load();
     } on TotpException {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppStrings.t('invalidSecret', widget.locale)),
-          ),
+        showLocketSnackBar(
+          context,
+          AppStrings.t('invalidSecret', widget.locale),
         );
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppStrings.t('secretSaveFailed', widget.locale),
-            ),
-          ),
+        showLocketSnackBar(
+          context,
+          AppStrings.t('secretSaveFailed', widget.locale),
         );
       }
     }
@@ -257,12 +252,9 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
     final status = await Permission.camera.request();
     if (!status.isGranted) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppStrings.t('cameraPermissionDenied', widget.locale),
-            ),
-          ),
+        showLocketSnackBar(
+          context,
+          AppStrings.t('cameraPermissionDenied', widget.locale),
         );
       }
       return null;
@@ -293,12 +285,9 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
       _load();
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppStrings.t('secretSaveFailed', widget.locale),
-            ),
-          ),
+        showLocketSnackBar(
+          context,
+          AppStrings.t('secretSaveFailed', widget.locale),
         );
       }
     }
@@ -453,14 +442,11 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                               _load();
                             } catch (_) {
                               if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      AppStrings.t(
-                                        'secretSaveFailed',
-                                        widget.locale,
-                                      ),
-                                    ),
+                                showLocketSnackBar(
+                                  context,
+                                  AppStrings.t(
+                                    'secretSaveFailed',
+                                    widget.locale,
                                   ),
                                 );
                               }
@@ -571,7 +557,7 @@ Future<AuthenticatorSheetResult?> showAuthenticatorSheet({
                 Text(
                   AppStrings.t('scannedQrFilled', locale),
                   style: LocketTypography.bodySmall.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
+                    color: LocketTheme.colorsOf(context).success.color,
                   ),
                 ),
               TextFormField(

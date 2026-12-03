@@ -195,22 +195,16 @@ class _DaftarchePageState extends State<DaftarchePage> {
       _load();
     } on DuplicateProfileException {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppStrings.t('duplicateEmail', widget.locale),
-            ),
-          ),
+        showLocketSnackBar(
+          context,
+          AppStrings.t('duplicateEmail', widget.locale),
         );
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppStrings.t('secretSaveFailed', widget.locale),
-            ),
-          ),
+        showLocketSnackBar(
+          context,
+          AppStrings.t('secretSaveFailed', widget.locale),
         );
       }
     }
@@ -600,9 +594,9 @@ class _ProfileEditSheetState extends State<_ProfileEditSheet> {
         if (existing != null && existing.hasPassword && !_removePassword)
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              icon: const Icon(Icons.delete_outline, size: 18),
-              label: Text(AppStrings.t('removePassword', locale)),
+            child: LocketTextButton(
+              label: AppStrings.t('removePassword', locale),
+              icon: Icons.delete_outline,
               onPressed: () {
                 setState(() {
                   _removePassword = true;
@@ -634,9 +628,8 @@ void copyNotebookValue(
   required String locale,
 }) {
   Clipboard.setData(ClipboardData(text: value));
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text('${AppStrings.t('copied', locale)}: $copyLabel'),
-    ),
+  showLocketSnackBar(
+    context,
+    '${AppStrings.t('copied', locale)}: $copyLabel',
   );
 }

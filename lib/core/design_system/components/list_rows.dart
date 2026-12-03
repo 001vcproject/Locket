@@ -24,6 +24,7 @@ class LocketListRow extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.iconLabel,
+    this.iconColor,
   });
 
   /// Outlined icon shown in the tile.
@@ -44,6 +45,11 @@ class LocketListRow extends StatelessWidget {
   /// Accessibility label for the icon, announced with the row.
   final String? iconLabel;
 
+  /// Icon colour. Defaults to the neutral variant tone; pass a
+  /// semantic colour only when the row must signal a state (for
+  /// example a sync error), and keep the text carrying the meaning.
+  final Color? iconColor;
+
   @override
   Widget build(BuildContext context) {
     final colors = LocketTheme.colorsOf(context);
@@ -58,7 +64,7 @@ class LocketListRow extends StatelessWidget {
       child: Icon(
         icon,
         size: LocketIconSizes.medium,
-        color: colors.onSurfaceVariant,
+        color: iconColor ?? colors.onSurfaceVariant,
         semanticLabel: iconLabel,
       ),
     );

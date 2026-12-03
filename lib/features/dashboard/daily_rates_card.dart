@@ -134,7 +134,7 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
             child: Text(
               value,
               style: LocketTypography.numberText.copyWith(
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
               textAlign: TextAlign.end,
             ),
@@ -159,7 +159,7 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
                   child: Text(
                     AppStrings.t('dailyRates', locale),
                     style: LocketTypography.titleMedium.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),

@@ -19,12 +19,19 @@ class LocketSectionHeader extends StatelessWidget {
     this.subtitle,
     this.actionLabel,
     this.onAction,
+    this.quiet = false,
   });
 
   final String title;
   final String? subtitle;
   final String? actionLabel;
   final VoidCallback? onAction;
+
+  /// Quiet label form (D-052): a small tracked section label in the
+  /// variant colour instead of the 18 px section title. Used where a
+  /// section needs only a label — the Dashboard sections — so the
+  /// hierarchy stays light and the content carries the page.
+  final bool quiet;
 
   @override
   Widget build(BuildContext context) {
@@ -38,9 +45,13 @@ class LocketSectionHeader extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                style: LocketTypography.sectionTitle.copyWith(
-                  color: colors.onSurface,
-                ),
+                style: quiet
+                    ? LocketTypography.sectionLabel.copyWith(
+                        color: colors.onSurfaceVariant,
+                      )
+                    : LocketTypography.sectionTitle.copyWith(
+                        color: colors.onSurface,
+                      ),
               ),
             ),
             if (actionLabel != null && onAction != null)

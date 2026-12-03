@@ -123,7 +123,7 @@ class LocketTheme {
           if (states.contains(WidgetState.selected)) {
             return LocketTypography.labelMedium.copyWith(
               color: colors.onSurface,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             );
           }
           return LocketTypography.labelMedium.copyWith(
@@ -141,7 +141,7 @@ class LocketTheme {
             IconThemeData(color: colors.onSurfaceVariant),
         selectedLabelTextStyle: LocketTypography.labelMedium.copyWith(
           color: colors.onSurface,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
         ),
         unselectedLabelTextStyle: LocketTypography.labelMedium.copyWith(
           color: colors.onSurfaceVariant,
@@ -168,7 +168,7 @@ class LocketTheme {
           textStyle: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
               return LocketTypography.labelLarge.copyWith(
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: colors.onSecondaryContainer,
               );
             }

@@ -72,8 +72,8 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
   /// Signed amount: an explicit sign character plus the full Toman
   /// formatting, so direction never depends on colour alone.
   Widget _amountText(int amount, LocketColorScheme colors) {
-    // Semantic colours (R-072): a loss is the error colour, a gain
-    // the success colour — never a module colour.
+    // Semantic colours (D-052): a loss is the muted error colour, a
+    // gain the muted success colour — never a module colour.
     final color = amount < 0 ? colors.error.color : colors.success.color;
     final sign = amount < 0 ? '−' : '+';
     final digits = formatToman(amount.abs(), widget.locale);
@@ -117,14 +117,13 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                     if (index == 0) {
                       // Account identity header: which account this
                       // history belongs to, and its current balance.
-                      return Card(
-                        margin: const EdgeInsets.only(
+                      // A flat Design System card with a neutral icon
+                      // tile, like every other card in the app.
+                      return Padding(
+                        padding: const EdgeInsets.only(
                           bottom: LocketSpacing.cardGap,
                         ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(
-                            LocketSpacing.cardPadding,
-                          ),
+                        child: LocketCard(
                           child: Row(
                             children: [
                               Container(
@@ -217,56 +216,38 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                       );
                     }
                     final doc = _documents[index - 1];
-                    return Card(
-                      margin: const EdgeInsets.only(
+                    // One document row: the Design System list row with
+                    // a neutral icon tile. Opening, transaction and
+                    // adjustment documents are told apart by icon,
+                    // label and the signed amount — never by a coloured
+                    // avatar, so the kind never depends on colour.
+                    final subtitle = doc.statedBalanceToman == null
+                        ? _formatDate(doc.createdAtMillis)
+                        : '${_formatDate(doc.createdAtMillis)}\n'
+                            '${AppStrings.t('statedBalance', locale)}: '
+                            '${formatToman(doc.statedBalanceToman!, locale)}';
+                    return Padding(
+                      padding: const EdgeInsets.only(
                         bottom: LocketSpacing.cardGap,
                       ),
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: doc.kind == 'opening'
-                              ? scheme.primaryContainer
-                              : doc.kind == 'adjustment'
-                                  ? scheme.tertiaryContainer
-                                  : scheme.secondaryContainer,
-                          child: Icon(
-                            _kindIcon(doc.kind),
-                            size: 20,
-                            color: doc.kind == 'opening'
-                                ? scheme.onPrimaryContainer
-                                : doc.kind == 'adjustment'
-                                    ? scheme.onTertiaryContainer
-                                    : scheme.onSecondaryContainer,
-                          ),
-                        ),
-                        title: Text(
-                          _kindLabel(doc.kind),
-                          style: LocketTypography.cardTitle,
-                        ),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const SizedBox(height: 2),
-                            Text(_formatDate(doc.createdAtMillis)),
-                            if (doc.statedBalanceToman != null)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 2),
-                                child: Text(
-                                  '${AppStrings.t('statedBalance', locale)}: '
-                                  '${formatToman(doc.statedBalanceToman!, locale)}',
-                                ),
+                      child: LocketCard(
+                        padding: EdgeInsets.zero,
+                        child: LocketListRow(
+                          icon: _kindIcon(doc.kind),
+                          title: _kindLabel(doc.kind),
+                          subtitle: subtitle,
+                          trailing: ConstrainedBox(
+                            constraints:
+                                const BoxConstraints(maxWidth: 180),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment:
+                                  AlignmentDirectional.centerEnd,
+                              child: _amountText(
+                                doc.amountToman,
+                                LocketTheme.colorsOf(context),
                               ),
-                          ],
-                        ),
-                        // ConstrainedBox + FittedBox: a large amount
-                        // scales down instead of overflowing the row.
-                        trailing: ConstrainedBox(
-                          constraints:
-                              const BoxConstraints(maxWidth: 180),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment:
-                                AlignmentDirectional.centerEnd,
-                            child: _amountText(doc.amountToman, LocketTheme.colorsOf(context)),
+                            ),
                           ),
                         ),
                       ),
