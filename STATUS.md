@@ -9,11 +9,11 @@ Updated by: Muse
 
 ## In one line
 
-v0.6.0 is released as a GitHub Release (Android APK and Windows zip, built by GitHub Actions, tag v0.6.0 on commit 2640ff3, version 0.6.0+1). On main since then, the fundamental UI/UX redesign (R-072) is complete through Phase 2: the unified Design System is wired in and every screen is rebuilt on it (Electric Cobalt #536DFE primary, one accent per module, independent semantic colours), the app icon shows the full uncropped logo (R-074, D-049), and the stale Sync page privacy note is fixed (R-070). `flutter analyze` is clean and all 660 tests pass locally. Nothing in the redesign was checked on a real phone yet; the owner sees the new look in the v0.7.0 release (R-073).
+v0.7.0 is released as a GitHub Release (Android APK and Windows zip, built by GitHub Actions, tag v0.7.0 on commit 53aecf9, version 0.7.0+1; APK 74,528,887 bytes, Windows zip 13,762,392 bytes; APK fingerprint verified against the permanent release key, so it installs over v0.6.0 with no uninstall). It contains the fundamental UI/UX redesign (R-072): the unified Design System is wired in and every screen is rebuilt on it (Electric Cobalt #536DFE primary, one accent per module, independent semantic colours), and the app icon shows the full uncropped logo (R-074, D-049). `flutter analyze` is clean and all 660 tests pass locally. Nothing in the redesign was checked on a real phone yet; the owner installs v0.7.0 and checks the new look on his phone.
 
 ## Current phase
 
-Redesign Phase 2 complete on main (R-072, D-050; 660 tests pass, analyze clean, no version change, no release yet); the next step is publishing v0.7.0 as a GitHub Release (R-073) once the owner confirms, built by GitHub Actions from main
+v0.7.0 published as a GitHub Release (R-073; tag v0.7.0 on commit 53aecf9, release run 47009109050 success, APK fingerprint verified against the permanent release key). The next step is for the owner to install v0.7.0 on his phone and check the redesigned app there.
 
 ## Done
 
@@ -74,11 +74,11 @@ Redesign Phase 2 complete on main (R-072, D-050; 660 tests pass, analyze clean, 
 - Owner review of the new app icon and charcoal/cream theme on main (R-066, R-067); only the owner can set Verified.
 - Owner review of the full sync (R-070); only the owner can set Verified.
 - Owner review of the rates card restyle (R-071); only the owner can set Verified.
-- Fundamental UI/UX redesign (R-072): Phase 0 audit done (REDESIGN_AUDIT.md); Phase 1 (unified Design System) done on main 2026-12-03 (D-047, D-048); Phase 2 (rebuild all screens on the Design System) done on main 2026-12-03 (D-049, D-050; 660 tests pass, analyze clean); publish v0.7.0 (R-073) is next, once all phases are complete and verified.
+- Fundamental UI/UX redesign (R-072): Phase 0 audit done (REDESIGN_AUDIT.md); Phase 1 (unified Design System) done on main 2026-12-03 (D-047, D-048); Phase 2 (rebuild all screens on the Design System) done on main 2026-12-03 (D-049, D-050; 660 tests pass, analyze clean); published as v0.7.0 (R-073) on 2026-12-03.
 
 ## Next step (one clear action)
 
-Publish v0.7.0 as a GitHub Release (R-073) from main once all redesign phases are complete and verified, then the owner installs it and checks the new look on a real phone.
+The owner installs v0.7.0 on his phone and checks the redesigned app there (R-072, R-073); only the owner can set Verified.
 
 ## Known problems and risks
 
@@ -114,6 +114,7 @@ Publish v0.7.0 as a GitHub Release (R-073) from main once all redesign phases ar
 
 Newest first, one short entry per session.
 
+- 2026-12-03: Published v0.7.0 as a GitHub Release (R-073), containing the R-072 redesign and the R-074 icon fix: version bump to 0.7.0+1 (commit 53aecf9, CI run 47006845829 success), tag v0.7.0 on that commit, release run 47009109050 success, release https://github.com/001vcproject/Locket/releases/tag/v0.7.0 with app-release.apk (74,528,887 bytes) and locket-windows.zip (13,762,392 bytes). APK fingerprint verified against the permanent release key (C3:C6:7A:B0:B7:12:6A:E6:E5:D5:DF:CE:29:E3:36:0C:32:A3:43:EE:8C:9C:EB:A6:A5:7E:F6:97:B9:3D:E8:10), so it installs over v0.6.0 with no uninstall. Final local verification before release: `flutter analyze` clean, all 660 tests pass. Verified only in widget tests and CI, not on a real phone or Windows. R-072 and R-073 marked Done (never Verified — only the owner can).
 - 2026-12-03: Completed Phase 2 of the fundamental UI/UX redesign (R-072, D-049, D-050) on main, not released, no version change: LocketTheme wired in, all screens rebuilt on the Design System (Dashboard per the owner's Light/Dark reference, module accents, semantic colours), stale sync copy fixed, old theme deleted, R-074 icon fix restored (full uncropped logo). `flutter analyze` clean, 660 tests pass locally (9 new). Verified only in widget tests and CI, not on a real phone. v0.7.0 (R-073) is next.
 - 2026-12-03: Completed Phase 0 (audit) of the fundamental UI/UX redesign (R-072): `REDESIGN_AUDIT.md` (1,041 lines) inventories all 51 lib files, 13 routes/pages, 6 sheets/dialogs, shared and feature widgets, current tokens, a "must not lose" list, and a test map (29 UI-asserting test files will need updating vs 13 logic-only files that must keep passing). Found 12 findings, notably the Sync page privacy note still saying Notebook secrets never leave the device — false since R-070; the fix belongs in Phase 2. Docs only, no code changed. Phase 1 (Design System) is next; v0.7.0 (R-073) is authorized once all phases are complete and verified.
 - 2026-12-03: Completed Phase 1 (unified Design System) of the redesign (R-072, D-047, D-048): `lib/core/design_system/` with Electric Cobalt #536DFE primary (same raw cobalt button in both themes per the owner's Light/Dark reference image, cobalt-tint "Active" pill, fully-rounded primary-action button style), Charcoal/Ivory brand base, one accent per module, independent semantic colours, Vazirmatn-only typography, spacing/radii/elevation/layout, icon rules, `LocketTheme` builder, and reusable components (buttons, cards, list rows, inputs, sheets, chips, status pill, section headers, empty states, banners, PIN keypad, countdown ring). Not wired into `main.dart` yet (D-048) — old theme stays live, no screen changed. `flutter analyze` clean, 647 tests pass locally (67 new). No tag, no release, no version change. R-074 (app icon no-crop fix) was NOT included in this phase: its fix is verified locally and backed up at `~/workspace/goals/locket/.r074-pending/` for the Phase 2 push. Phase 2 (rebuild all screens) is next.
