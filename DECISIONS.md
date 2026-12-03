@@ -26,6 +26,30 @@ This file records the important technical and design decisions, with the reasons
 
 ## Decisions
 
+### D-075: Per-screen motion — hero count-up, ring interpolation, keypad shake, entrance stagger (R-077 Round 3)
+- Date: 2026-12-03
+- Status: Active
+- Decision: The Dashboard hero balance counts up from zero on first load and from the previous total whenever it changes (`LocketCountUp`, 400 ms, through the central formatter so locale digits and "Toman" are unchanged). The Authenticator countdown ring interpolates between the 200 ms ticks over exactly 200 ms, so the arc sweeps continuously instead of stepping (the label still changes on the tick). The PIN keypad shakes once (four decaying swings, 400 ms) when a new wrong-PIN error arrives, its dots cross-fade, and its keys shrink to 96% while pressed. Dashboard sections and Authenticator account cards settle in with a short fade-and-rise (`LocketEntrance`, 8 px, staggered 0-240 ms on the Dashboard, 60 ms per account capped at 180 ms). Tappable `LocketCard`s shrink to 96% while pressed on top of their ripple. Every one of these rebuilds only its own subtree while animating, never the page around it.
+- Reason: Round 3 is the professional-polish round: motion is what makes the app feel finished, and each of these is the smallest change that delivers it — a counting balance, a sweeping ring, a keypad that says "no", pages that settle instead of appearing. The stagger caps keep long lists from taking seconds to settle.
+- Alternatives considered: Counting up the summary cards too (rejected: the hero is the one number that matters; animating every figure would be noise); slowing the Authenticator ticker to 100 ms for a smoother ring (rejected: 100 ms breaks `pumpAndSettle` in tests and the interpolation already makes 200 ms look continuous); a bounce or overshoot curve anywhere (rejected: the quiet direction — D-052 — rules out playful easing).
+- Related requirements: R-077
+
+### D-074: Navigation active state is the primary accent; the indicator stays neutral (R-077 Round 3)
+- Date: 2026-12-03
+- Status: Active
+- Decision: The selected destination in the bottom navigation bar and in the side rail uses the single Deep Teal accent for its icon and label (w600 label), while the indicator pill behind it stays the neutral surface tone. Unselected destinations stay the neutral variant tone. The five destinations, their order, the bar height (72 px), and the rail behaviour are unchanged.
+- Reason: The old active state (onSurface icon and label on a neutral pill) was barely distinguishable from the unselected state — the bar looked the same on every tab. Using the accent for selection is one of the sanctioned primary uses in the theme (primary actions, focus, selection, progress) and it makes the current tab unmistakable without adding a colour or changing the neutral indicator D-052 requires.
+- Alternatives considered: Tinting the indicator pill with the accent (rejected: D-052 keeps the navigation indicator neutral); a filled icon only, with no colour change (rejected: filled-vs-outlined alone is too subtle at 22 px); a bolder label weight only (rejected: same problem — weight alone does not read as "selected" in Persian).
+- Related requirements: R-077
+
+### D-073: One central motion system; reduced motion collapses to the final state (R-077 Round 3)
+- Date: 2026-12-03
+- Status: Active
+- Decision: All animation timing lives in `lib/core/design_system/motion.dart` (`LocketMotion`): three durations (short 150 ms, medium 250 ms, long 400 ms), three curves (standard easeInOutCubic, enter easeOutCubic, exit easeInCubic), and one page transition (`LocketPageTransitionsBuilder`: fade in while rising 12 px, the same builder for Android, Windows and Linux, replacing the per-platform FadeUpwards/FadeForwards builders). No screen invents its own duration or curve. Every motion helper respects reduced motion through `MediaQuery.disableAnimations`: with it on, entrances render at full opacity, the count-up shows the final value, the ring jumps to each tick, and press scale is skipped (the ripple remains the only feedback).
+- Reason: Before this round every screen animated differently or not at all, and there was no rule for reduced motion. One token file makes the timing consistent and reviewable, and honouring the platform's reduced-motion setting is the accessible default for a finance app that should never force motion on anyone.
+- Alternatives considered: Leaving the platform-default transitions (rejected: Android rose while Windows faded, so navigation felt different per device); a custom PageRoute to control transition duration (rejected: the route duration stays the platform default and only the shape is unified — enough for consistency without touching every Navigator call); reading the reduced-motion flag once at startup (rejected: the setting can change while the app runs, so it is read per build).
+- Related requirements: R-077
+
 ### D-072: JsonStore bounds the vault wait at 2 seconds; tests use a persisting fake vault (S-S7)
 - Date: 2026-12-03
 - Status: Active

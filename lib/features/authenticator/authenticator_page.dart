@@ -556,7 +556,14 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                             ? LocketSpacing.md
                             : 0,
                       ),
-                      child: _accountCard(account),
+                      // Round 3 (D-073): accounts settle in with a
+                      // short stagger instead of appearing all at
+                      // once; the delay is capped so a long list
+                      // never takes seconds to settle.
+                      child: LocketEntrance(
+                        delay: locketStaggerDelay(i),
+                        child: _accountCard(account),
+                      ),
                     );
                   }),
                   if (_visibleAccounts().isEmpty)

@@ -15,6 +15,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import 'colors.dart';
+import 'motion.dart';
 import 'spacing.dart';
 import 'typography.dart';
 
@@ -114,15 +115,18 @@ class LocketTheme {
         elevation: 0,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         iconTheme: WidgetStateProperty.resolveWith((states) {
+          // Round 3 (D-073): the selected destination is unmistakable
+          // — its icon takes the single accent — while the indicator
+          // stays the neutral surface tone (D-052).
           if (states.contains(WidgetState.selected)) {
-            return IconThemeData(color: colors.onSurface);
+            return IconThemeData(color: colors.primary);
           }
           return IconThemeData(color: colors.onSurfaceVariant);
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return LocketTypography.labelMedium.copyWith(
-              color: colors.onSurface,
+              color: colors.primary,
               fontWeight: FontWeight.w600,
             );
           }
@@ -136,11 +140,14 @@ class LocketTheme {
         indicatorColor: colors.surfaceContainerHighest,
         groupAlignment: -1.0,
         useIndicator: true,
-        selectedIconTheme: IconThemeData(color: colors.onSurface),
+        // Round 3 (D-073): same active state as the bottom bar —
+        // primary icon and label, neutral indicator — so the rail
+        // and the bar read as one navigation.
+        selectedIconTheme: IconThemeData(color: colors.primary),
         unselectedIconTheme:
             IconThemeData(color: colors.onSurfaceVariant),
         selectedLabelTextStyle: LocketTypography.labelMedium.copyWith(
-          color: colors.onSurface,
+          color: colors.primary,
           fontWeight: FontWeight.w600,
         ),
         unselectedLabelTextStyle: LocketTypography.labelMedium.copyWith(
@@ -381,11 +388,13 @@ class LocketTheme {
       dropdownMenuTheme: DropdownMenuThemeData(
         textStyle: LocketTypography.bodyMedium,
       ),
+      // Round 3 (D-073): one transition everywhere — a fade with a
+      // small rise — instead of a different builder per platform.
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
-          TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
-          TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.android: LocketPageTransitionsBuilder(),
+          TargetPlatform.windows: LocketPageTransitionsBuilder(),
+          TargetPlatform.linux: LocketPageTransitionsBuilder(),
         },
       ),
     );

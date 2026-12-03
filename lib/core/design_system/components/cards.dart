@@ -10,6 +10,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../motion.dart';
 import '../spacing.dart';
 import '../theme.dart';
 
@@ -42,10 +43,15 @@ class LocketCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: onTap == null
           ? Padding(padding: padding, child: child)
-          : InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(LocketRadii.large),
-              child: Padding(padding: padding, child: child),
+          // Round 3 (D-073): a tappable card answers a press with a
+          // subtle shrink on top of the ripple, so the tap feels
+          // answered even before the navigation lands.
+          : LocketPressScale(
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(LocketRadii.large),
+                child: Padding(padding: padding, child: child),
+              ),
             ),
     );
   }

@@ -25,6 +25,7 @@ export 'components/skeleton.dart';
 export 'components/status_pill.dart';
 export 'contrast.dart';
 export 'icons.dart';
+export 'motion.dart';
 export 'spacing.dart';
 export 'theme.dart';
 export 'typography.dart';

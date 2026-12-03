@@ -7,14 +7,22 @@
 /// label, so the ring never formats numbers itself — the countdown
 /// number follows the locale digits through the caller's central
 /// formatter (R-055), while the code it guards stays Latin (R-059).
+///
+/// Round 3 (D-073): the ring sweeps continuously. The caller ticks
+/// every 200 ms (U-S23), and the ring interpolates between ticks
+/// over the same 200 ms, so the arc moves smoothly instead of
+/// stepping. Only the ring rebuilds while sweeping — never the
+/// page around it. With reduced motion the ring jumps straight to
+/// each tick's value.
 library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../motion.dart';
 import '../theme.dart';
 import '../typography.dart';
 
-class LocketCountdownRing extends StatelessWidget {
+class LocketCountdownRing extends StatefulWidget {
   const LocketCountdownRing({
     super.key,
     required this.progress,
@@ -32,26 +40,66 @@ class LocketCountdownRing extends StatelessWidget {
   final double size;
 
   @override
+  State<LocketCountdownRing> createState() => _LocketCountdownRingState();
+}
+
+class _LocketCountdownRingState extends State<LocketCountdownRing> {
+  /// The progress the last sweep started from. On first build it
+  /// is the current progress, so the ring never sweeps in from
+  /// zero when it appears.
+  late double _previousProgress = widget.progress;
+
+  @override
+  void didUpdateWidget(covariant LocketCountdownRing oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.progress != oldWidget.progress) {
+      _previousProgress = oldWidget.progress;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colors = LocketTheme.colorsOf(context);
+    final progress = widget.progress.clamp(0.0, 1.0);
+    final indicator = LocketMotion.reducedMotion(context)
+        ? CircularProgressIndicator(
+            value: progress,
+            strokeWidth: 3,
+            color: colors.primary,
+            backgroundColor: colors.surfaceContainerHighest,
+          )
+        : TweenAnimationBuilder<double>(
+            tween: Tween<double>(
+              begin: _previousProgress.clamp(0.0, 1.0),
+              end: progress,
+            ),
+            // The caller's 200 ms tick (U-S23): the sweep between
+            // two ticks takes exactly one tick, so the arc never
+            // pauses and never lags behind the label.
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.linear,
+            builder: (context, animatedProgress, _) {
+              return CircularProgressIndicator(
+                value: animatedProgress,
+                strokeWidth: 3,
+                color: colors.primary,
+                backgroundColor: colors.surfaceContainerHighest,
+              );
+            },
+          );
     return SizedBox(
-      width: size,
-      height: size,
+      width: widget.size,
+      height: widget.size,
       child: Stack(
         alignment: Alignment.center,
         children: [
           SizedBox(
-            width: size,
-            height: size,
-            child: CircularProgressIndicator(
-              value: progress.clamp(0.0, 1.0),
-              strokeWidth: 3,
-              color: colors.primary,
-              backgroundColor: colors.surfaceContainerHighest,
-            ),
+            width: widget.size,
+            height: widget.size,
+            child: indicator,
           ),
           Text(
-            label,
+            widget.label,
             style: LocketTypography.labelMedium.copyWith(
               color: colors.onSurface,
               fontWeight: FontWeight.w600,

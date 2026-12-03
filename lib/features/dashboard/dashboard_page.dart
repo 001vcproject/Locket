@@ -129,9 +129,12 @@ class _DashboardPageState extends State<DashboardPage> {
     required String label,
     required String value,
     required String support,
+    Duration delay = Duration.zero,
   }) {
     final colors = LocketTheme.colorsOf(context);
-    return LocketCard(
+    return LocketEntrance(
+      delay: delay,
+      child: LocketCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -179,6 +182,7 @@ class _DashboardPageState extends State<DashboardPage> {
           ),
         ],
       ),
+      ),
     );
   }
 
@@ -186,9 +190,16 @@ class _DashboardPageState extends State<DashboardPage> {
   /// the financial information above (R-052 section B). Tiles are
   /// neutral: the destination is recognisable by its icon and label,
   /// never by a colour.
-  Widget _shortcutTile(String label, IconData icon, VoidCallback onTap) {
+  Widget _shortcutTile(
+    String label,
+    IconData icon,
+    VoidCallback onTap, {
+    Duration delay = Duration.zero,
+  }) {
     final colors = LocketTheme.colorsOf(context);
-    return LocketCard(
+    return LocketEntrance(
+      delay: delay,
+      child: LocketCard(
       onTap: onTap,
       child: Row(
         children: [
@@ -206,6 +217,7 @@ class _DashboardPageState extends State<DashboardPage> {
           Expanded(child: Text(label, style: LocketTypography.cardTitle)),
           Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
         ],
+      ),
       ),
     );
   }
@@ -245,7 +257,10 @@ class _DashboardPageState extends State<DashboardPage> {
               // is gone (U-N10): it never changed, so it was
               // decoration, and the counts below already say what is
               // linked.
-              LocketCard(
+              // Round 3 (D-073): the page settles in one calm wave —
+              // hero first, then rates, overview, shortcuts, chart.
+              LocketEntrance(
+                child: LocketCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -268,17 +283,19 @@ class _DashboardPageState extends State<DashboardPage> {
                       ],
                     ),
                     const SizedBox(height: LocketSpacing.sm),
-                    // FittedBox: a very large total scales down instead
-                    // of overflowing the hero panel.
+                    // Round 3 (D-073): the hero balance counts up
+                    // from zero on first load and from the previous
+                    // total whenever it changes, instead of jumping.
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: AlignmentDirectional.centerStart,
-                      child: Text(
-                        formatToman(_totalBalance, locale),
+                      child: LocketCountUp(
+                        value: _totalBalance.toDouble(),
+                        format: (animated) =>
+                            formatToman(animated.round(), locale),
                         style: LocketTypography.balanceHero.copyWith(
                           color: colors.onSurface,
                         ),
-                        maxLines: 1,
                       ),
                     ),
                     const SizedBox(height: LocketSpacing.sm),
@@ -346,12 +363,19 @@ class _DashboardPageState extends State<DashboardPage> {
                     ),
                   ],
                 ),
+                ),
               ),
               const SizedBox(height: LocketSpacing.sectionGap),
               // Daily market rates (R-065): fetched from TGJU when the
               // Dashboard opens and on manual refresh; the card handles
               // its own loading, cache and error states.
-              DailyRatesCard(locale: locale, service: widget.ratesService),
+              LocketEntrance(
+                delay: const Duration(milliseconds: 60),
+                child: DailyRatesCard(
+                  locale: locale,
+                  service: widget.ratesService,
+                ),
+              ),
               const SizedBox(height: LocketSpacing.sectionGap),
               LocketSectionHeader(
                 title: AppStrings.t('overview', locale),
@@ -365,6 +389,7 @@ class _DashboardPageState extends State<DashboardPage> {
               // itself is never imposed on them.
               if (width < 360) ...[
                 _summaryCard(
+                  delay: const Duration(milliseconds: 120),
                   icon: Icons.account_balance,
                   label: AppStrings.t('bankTotal', locale),
                   value: formatToman(_bankTotal, locale),
@@ -374,6 +399,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 ),
                 const SizedBox(height: LocketSpacing.cardGap),
                 _summaryCard(
+                  delay: const Duration(milliseconds: 120),
                   icon: Icons.pie_chart,
                   label: AppStrings.t('assetsCount', locale),
                   value: formatNumber(_assets.length, locale),
@@ -386,6 +412,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     children: [
                       Expanded(
                         child: _summaryCard(
+                  delay: const Duration(milliseconds: 120),
                           icon: Icons.account_balance,
                           label: AppStrings.t('bankTotal', locale),
                           value: formatToman(_bankTotal, locale),
@@ -397,6 +424,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       const SizedBox(width: LocketSpacing.cardGap),
                       Expanded(
                         child: _summaryCard(
+                  delay: const Duration(milliseconds: 120),
                           icon: Icons.pie_chart,
                           label: AppStrings.t('assetsCount', locale),
                           value: formatNumber(_assets.length, locale),
@@ -420,6 +448,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         AppStrings.t('accounting', locale),
                         Icons.account_balance,
                         () => widget.onNavigate(1),
+                        delay: const Duration(milliseconds: 180),
                       ),
                     ),
                     const SizedBox(width: LocketSpacing.cardGap),
@@ -428,6 +457,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         AppStrings.t('daftarche', locale),
                         Icons.menu_book,
                         () => widget.onNavigate(2),
+                        delay: const Duration(milliseconds: 180),
                       ),
                     ),
                   ],
@@ -437,12 +467,14 @@ class _DashboardPageState extends State<DashboardPage> {
                   AppStrings.t('accounting', locale),
                   Icons.account_balance,
                   () => widget.onNavigate(1),
+                        delay: const Duration(milliseconds: 180),
                 ),
                 const SizedBox(height: LocketSpacing.cardGap),
                 _shortcutTile(
                   AppStrings.t('daftarche', locale),
                   Icons.menu_book,
                   () => widget.onNavigate(2),
+                        delay: const Duration(milliseconds: 180),
                 ),
               ],
               const SizedBox(height: LocketSpacing.sectionGap),
@@ -451,7 +483,9 @@ class _DashboardPageState extends State<DashboardPage> {
                 quiet: true,
               ),
               const SizedBox(height: LocketSpacing.md),
-              LocketCard(
+              LocketEntrance(
+                delay: const Duration(milliseconds: 240),
+                child: LocketCard(
                 child: hasChartData
                     ? Column(
                         children: [
@@ -482,6 +516,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         actionLabel: AppStrings.t('accounting', locale),
                         onAction: () => widget.onNavigate(1),
                       ),
+                ),
               ),
               const SizedBox(height: LocketSpacing.sm),
             ],

@@ -41,15 +41,20 @@ void main() {
           'Vazirmatn');
     });
 
-    test('defines page transitions for Android and Windows', () {
+    test('defines one page transition for Android and Windows (D-073)',
+        () {
       final builders = LocketTheme.lightTheme.pageTransitionsTheme.builders;
       expect(
         builders[TargetPlatform.android],
-        isA<FadeUpwardsPageTransitionsBuilder>(),
+        isA<LocketPageTransitionsBuilder>(),
       );
       expect(
         builders[TargetPlatform.windows],
-        isA<FadeForwardsPageTransitionsBuilder>(),
+        isA<LocketPageTransitionsBuilder>(),
+      );
+      expect(
+        builders[TargetPlatform.linux],
+        isA<LocketPageTransitionsBuilder>(),
       );
     });
 
