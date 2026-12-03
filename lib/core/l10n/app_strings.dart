@@ -78,6 +78,15 @@ class AppStrings {
       'pinsDoNotMatch': 'PINs do not match.',
       'pinMustBeDigits': 'PIN must be 4 to 6 digits.',
       'pinLockedOut': 'Too many wrong PINs. Try again in {seconds} seconds.',
+      'forgotPin': 'Forgot PIN?',
+      'forgotPinTitle': 'Reset PIN',
+      'forgotPinIntro':
+          'Sign in with your sync account to prove it is you, then choose a new PIN. Your data and secrets stay exactly as they are.',
+      'forgotPinWrongAccount':
+          'This is not the account this device is signed in to. Sign in with the account shown above.',
+      'forgotPinNoSyncedData':
+          'This account has no synchronized data, so it cannot prove it owns this device. Sign in with the account you use for sync.',
+      'forgotPinNewPin': 'Choose a new PIN',
       'checkingPin': 'Checking your lock…',
       'pinCheckFailed': 'The lock could not be checked. Please try again.',
       'currentPin': 'Current PIN',
@@ -342,6 +351,15 @@ class AppStrings {
       'pinsDoNotMatch': 'رمزها با هم مطابقت ندارند.',
       'pinMustBeDigits': 'رمز باید ۴ تا ۶ رقم باشد.',
       'pinLockedOut': 'رمز اشتباه را چند بار وارد کردید. {seconds} ثانیه‌ی دیگر دوباره تلاش کنید.',
+      'forgotPin': 'رمز را فراموش کردید؟',
+      'forgotPinTitle': 'بازنشانی رمز',
+      'forgotPinIntro':
+          'با ایمیل و رمز عبور حساب همگام‌سازی خود وارد شوید تا ثابت شود خودتان هستید؛ سپس یک رمز جدید انتخاب کنید. داده‌ها و رمزهای شما دقیقاً همان‌طور که هستند باقی می‌مانند.',
+      'forgotPinWrongAccount':
+          'این حساب، حسابی نیست که این دستگاه با آن وارد شده است. با همان حسابی که بالا نشان داده شده وارد شوید.',
+      'forgotPinNoSyncedData':
+          'این حساب هیچ داده‌ی همگام‌شده‌ای ندارد و نمی‌تواند ثابت کند صاحب این دستگاه است. با همان حسابی وارد شوید که برای همگام‌سازی استفاده می‌کنید.',
+      'forgotPinNewPin': 'یک رمز جدید انتخاب کنید',
       'checkingPin': 'در حال بررسی قفل…',
       'pinCheckFailed': 'بررسی قفل ناموفق بود؛ لطفاً دوباره تلاش کنید.',
       'currentPin': 'رمز فعلی',

@@ -326,6 +326,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             _locked = false;
           });
         },
+        // R-082: the forgot-PIN proof needs the sync account; null
+        // when the build has no sync configured, so no recovery link
+        // is shown then.
+        recoveryService: widget.syncController?.pinRecovery,
       );
     }
     final scheme = LocketTheme.colorsOf(context);

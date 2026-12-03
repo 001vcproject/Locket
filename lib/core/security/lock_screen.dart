@@ -6,7 +6,9 @@ import '../design_system/design_system.dart';
 import '../l10n/app_strings.dart';
 import '../utils/format.dart';
 import 'biometric_service.dart';
+import 'forgot_pin_sheet.dart';
 import 'pin_lock.dart';
+import 'pin_recovery.dart';
 
 /// The keypad scales with the window so it fits short phone screens and
 /// desktop windows, and hardware keyboard digits, backspace and Enter
@@ -17,6 +19,7 @@ class LockScreen extends StatefulWidget {
     required this.locale,
     required this.onUnlocked,
     this.biometricService,
+    this.recoveryService,
   });
 
   final String locale;
@@ -24,6 +27,11 @@ class LockScreen extends StatefulWidget {
 
   /// Injectable for tests; defaults to the real Android-only service.
   final BiometricService? biometricService;
+
+  /// The forgot-PIN proof (R-082, D-081). Null when the build has no
+  /// sync configured: with no account to prove ownership with, no
+  /// recovery link is shown at all.
+  final PinRecoveryService? recoveryService;
 
   @override
   State<LockScreen> createState() => _LockScreenState();
@@ -161,6 +169,23 @@ class _LockScreenState extends State<LockScreen> {
     return AppStrings.t('pinLockedOut', widget.locale).replaceFirst(
       '{seconds}',
       toLocalizedDigits('${remaining.inSeconds + 1}', widget.locale),
+    );
+  }
+
+  /// Opens the forgot-PIN sheet (R-082, D-081). The sheet proves
+  /// ownership before any PIN is replaced, and a failure there never
+  /// unlocks: this callback only runs after a new PIN was saved.
+  Future<void> _openForgotPin() async {
+    final recovery = widget.recoveryService;
+    if (recovery == null) {
+      return;
+    }
+    await showForgotPinSheet(
+      context: context,
+      locale: widget.locale,
+      recovery: recovery,
+      pinLock: _pinLock,
+      onResetComplete: widget.onUnlocked,
     );
   }
 
@@ -333,6 +358,16 @@ class _LockScreenState extends State<LockScreen> {
                               : null,
                         ),
                       ),
+                      // R-082: the recovery path. Shown only when a
+                      // sync account exists to prove ownership with;
+                      // it never bypasses the lock on its own.
+                      if (widget.recoveryService != null) ...[
+                        const SizedBox(height: LocketSpacing.md),
+                        LocketTextButton(
+                          label: AppStrings.t('forgotPin', locale),
+                          onPressed: _openForgotPin,
+                        ),
+                      ],
                       if (_verifying) ...[
                         const SizedBox(height: LocketSpacing.lg),
                         const SizedBox(

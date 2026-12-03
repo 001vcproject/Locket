@@ -4,6 +4,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/daftarche/secret_vault.dart';
+import '../security/pin_recovery.dart';
 import '../storage/local_store.dart';
 import 'realtime_source.dart';
 import 'sync_engine.dart';
@@ -60,6 +61,25 @@ class SyncController extends ChangeNotifier {
   final SyncTransport _transport;
   final RealtimeSyncSource? _realtimeSource;
   final Duration _realtimeDebounceDuration;
+  bool _disposed = false;
+
+  /// PIN recovery (R-082, D-081): proves ownership by fresh password
+  /// sign-in. A successful check refreshes this controller's sign-in
+  /// state (a recovery from a lost session would otherwise leave the
+  /// sync page showing "signed out" until the next start); it never
+  /// runs a sync or starts realtime from the lock screen.
+  late final PinRecoveryService pinRecovery = PinRecoveryService(
+    _transport,
+    onVerified: _refreshSignInState,
+  );
+
+  Future<void> _refreshSignInState() async {
+    _signedIn = await _transport.isSignedIn();
+    _email = _signedIn ? await _transport.currentUserEmail() : null;
+    if (!_disposed) {
+      notifyListeners();
+    }
+  }
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
   StreamSubscription<SyncRow>? _rowsSubscription;
   StreamSubscription<RealtimeState>? _statesSubscription;
@@ -332,6 +352,7 @@ class SyncController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _realtimeDebounce?.cancel();
     _rowsSubscription?.cancel();
     _statesSubscription?.cancel();
