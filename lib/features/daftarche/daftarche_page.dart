@@ -414,9 +414,8 @@ class _ProfileCard extends StatelessWidget {
               alignment: Alignment.center,
               child: Text(
                 initial,
-                style: LocketTypography.titleMedium.copyWith(
+                style: LocketTypography.avatarInitial.copyWith(
                   color: scheme.onSurface,
-                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -440,7 +439,7 @@ class _ProfileCard extends StatelessWidget {
                     const SizedBox(height: LocketSpacing.xs),
                     Text(
                       profile.description,
-                      style: LocketTypography.bodySmall.copyWith(
+                      style: LocketTypography.bodyMedium.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
                       maxLines: 1,

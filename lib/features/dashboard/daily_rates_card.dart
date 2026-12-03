@@ -133,9 +133,7 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
             textDirection: TextDirection.ltr,
             child: Text(
               value,
-              style: LocketTypography.numberText.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+              style: LocketTypography.numberText,
               textAlign: TextAlign.end,
             ),
           ),
@@ -158,9 +156,7 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
                 Expanded(
                   child: Text(
                     AppStrings.t('dailyRates', locale),
-                    style: LocketTypography.titleMedium.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: LocketTypography.cardTitle,
                   ),
                 ),
                 if (rates != null)
@@ -202,7 +198,7 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
                     child: Text(
                       AppStrings.t('ratesUpdateFailed', locale),
                       style: LocketTypography.caption.copyWith(
-                        color: scheme.onSurfaceVariant,
+                        color: scheme.warning.color,
                       ),
                     ),
                   ),

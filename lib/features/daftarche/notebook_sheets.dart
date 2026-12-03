@@ -113,7 +113,9 @@ class _CredentialEditSheetState extends State<_CredentialEditSheet> {
                   Expanded(
                     child: Text(
                       AppStrings.t('presetsTitle', widget.locale),
-                      style: LocketTypography.titleMedium,
+                      style: LocketTypography.sectionTitle.copyWith(
+                        color: scheme.onSurface,
+                      ),
                     ),
                   ),
                   IconButton(

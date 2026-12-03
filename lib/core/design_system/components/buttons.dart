@@ -76,7 +76,9 @@ class LocketPrimaryButton extends StatelessWidget {
 }
 
 /// The secondary action: outlined, same label style, neutral text.
-/// Used for the alternative action next to a primary button.
+/// Used for the alternative action next to a primary button. With
+/// [rounded] the button is fully rounded (pill-shaped); with
+/// [loading] it shows a spinner and cannot be pressed.
 class LocketSecondaryButton extends StatelessWidget {
   const LocketSecondaryButton({
     super.key,
@@ -84,6 +86,10 @@ class LocketSecondaryButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.expanded = false,
+    this.rounded = false,
+    this.loading = false,
+    this.foregroundColor,
+    this.borderColor,
   });
 
   final String label;
@@ -91,25 +97,53 @@ class LocketSecondaryButton extends StatelessWidget {
   final IconData? icon;
   final bool expanded;
 
+  /// Fully-rounded (pill) shape. False keeps the standard 12 px
+  /// corners.
+  final bool rounded;
+
+  /// While true the button shows a spinner instead of its icon and
+  /// cannot be pressed.
+  final bool loading;
+
+  /// Overrides the default neutral text/border colours, for a
+  /// button placed on a surface darker than the theme surface
+  /// (R-086 F-23: the QR camera-error screen sits on dark paper
+  /// in both themes, so its secondary button needs dark ink).
+  final Color? foregroundColor;
+
+  /// Border colour override, paired with [foregroundColor].
+  final Color? borderColor;
+
   @override
   Widget build(BuildContext context) {
     final colors = LocketTheme.colorsOf(context);
-    final button = icon == null
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(
+        rounded ? LocketRadii.full : LocketRadii.medium,
+      ),
+    );
+    final style = OutlinedButton.styleFrom(
+      foregroundColor: foregroundColor ?? colors.onSurface,
+      side: BorderSide(color: borderColor ?? colors.outlineVariant),
+      shape: shape,
+    );
+    final contentIcon = loading
+        ? const SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : (icon == null ? null : Icon(icon, size: 20));
+    final button = contentIcon == null
         ? OutlinedButton(
-            onPressed: onPressed,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: colors.onSurface,
-              side: BorderSide(color: colors.outlineVariant),
-            ),
+            onPressed: loading ? null : onPressed,
+            style: style,
             child: Text(label),
           )
         : OutlinedButton.icon(
-            onPressed: onPressed,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: colors.onSurface,
-              side: BorderSide(color: colors.outlineVariant),
-            ),
-            icon: Icon(icon, size: 20),
+            onPressed: loading ? null : onPressed,
+            style: style,
+            icon: contentIcon,
             label: Text(label),
           );
     if (!expanded) return button;

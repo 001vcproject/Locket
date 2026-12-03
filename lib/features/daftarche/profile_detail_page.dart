@@ -457,9 +457,8 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
                       alignment: Alignment.center,
                       child: Text(
                         initial,
-                        style: LocketTypography.titleLarge.copyWith(
+                        style: LocketTypography.avatarInitialLarge.copyWith(
                           color: scheme.onSurface,
-                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -483,7 +482,7 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
                             const SizedBox(height: LocketSpacing.xs),
                             Text(
                               profile.description,
-                              style: LocketTypography.bodySmall.copyWith(
+                              style: LocketTypography.bodyMedium.copyWith(
                                 color: scheme.onSurfaceVariant,
                               ),
                             ),
@@ -616,7 +615,7 @@ Widget revealedSecretText({
   if (value == null || value.isEmpty) {
     return Text(
       AppStrings.t('valueUnavailable', locale),
-      style: LocketTypography.bodySmall.copyWith(color: scheme.error.color),
+      style: LocketTypography.bodyMedium.copyWith(color: scheme.error.color),
     );
   }
   return Directionality(
@@ -677,7 +676,7 @@ class _SecretRow extends StatelessWidget {
                     ? Text(
                         '··· ${AppStrings.t('notRegistered', locale)}',
                         style: LocketTypography.bodyMedium.copyWith(
-                          color: scheme.onSurfaceVariant,
+                          color: scheme.onSurface,
                         ),
                       )
                     : isHidden

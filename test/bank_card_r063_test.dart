@@ -10,11 +10,15 @@ import 'package:material_ui/material_ui.dart';
 import 'notebook_fakes.dart';
 
 /// Bank card content and actions (R-063, supersedes R-028/R-027 for
-/// the card only): the card shows balance, card number, account
-/// number, CVV2, expiry and IBAN in full with no eye icon; every
-/// value is tap-to-copy as Latin digits; the edit screen changes the
-/// five values but never the bank name; CVV2 lives in secure storage,
-/// never in the plain JSON store.
+/// the card only; R-085 supersedes R-063 on the card face: CVV2,
+/// expiry and IBAN no longer appear on the face, the balance is no
+/// longer copyable, and the hidden values live only in the details
+/// view behind the gear, each with a copy button): the face shows
+/// bank name, balance, card number and account number in full with
+/// no eye icon; card and account numbers are tap-to-copy as Latin
+/// digits; the edit ability stays (the five values editable, never
+/// the bank name); CVV2 lives in secure storage, never in the plain
+/// JSON store.
 void main() {
   group('CvvStore', () {
     test('round-trips a CVV2 through the vault', () async {
@@ -133,6 +137,7 @@ void main() {
 
   String? copied;
   void installClipboardMock() {
+    copied = null;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
       SystemChannels.platform,
@@ -150,22 +155,31 @@ void main() {
         .setMockMethodCallHandler(SystemChannels.platform, null);
   }
 
-  testWidgets('fa mode shows all six values in full, in Persian digits',
+  testWidgets('fa mode shows the face values in full, in Persian digits',
       (WidgetTester tester) async {
     final vault = InMemorySecretVault();
     await vault.write('locket_cvv_acc-1', '123');
     await pumpCard(tester, 'fa', cvvStore: CvvStore(vault: vault));
 
+    // R-085: the face shows only the bank name, balance, card number
+    // and account number. CVV2, expiry and IBAN are not on the face.
     expect(find.text('بانک تجارت'), findsOneWidget);
     expect(find.text('۱٬۲۳۴٬۵۶۷ تومان'), findsOneWidget);
     expect(find.text('۶۰۳۷ ۹۹۹۹ ۸۸۷۷ ۶۶۵۵'), findsOneWidget);
     expect(find.text('۰۱۲۳ ۴۵۶۷ ۸۹۰۱ ۲'), findsOneWidget);
-    expect(find.text('۱۲۳'), findsOneWidget);
-    expect(find.text('۰۹/۲۸'), findsOneWidget);
-    expect(find.text('IR ۱۲۰۱ ۸۰۰۰ ۰۰۰۰ ۰۰۱۲ ۳۴۵۶ ۷۸۹۰'), findsOneWidget);
+    expect(find.text('۱۲۳'), findsNothing);
+    expect(find.text('۰۹/۲۸'), findsNothing);
+    expect(find.textContaining('IR'), findsNothing);
     expect(find.byIcon(Icons.visibility_outlined), findsNothing);
     expect(find.byIcon(Icons.visibility_off_outlined), findsNothing);
     expect(find.textContaining('••'), findsNothing);
+
+    // Behind the gear, the hidden values appear in full.
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('۱۲۳'), findsOneWidget);
+    expect(find.text('۰۹/۲۸'), findsOneWidget);
+    expect(find.text('IR ۱۲۰۱ ۸۰۰۰ ۰۰۰۰ ۰۰۱۲ ۳۴۵۶ ۷۸۹۰'), findsOneWidget);
   });
 
   testWidgets('tapping a value copies the Latin original in fa mode',
@@ -176,19 +190,33 @@ void main() {
     addTearDown(uninstallClipboardMock);
     await pumpCard(tester, 'fa', cvvStore: CvvStore(vault: vault));
 
-    // CVV2 row: display is Persian digits, copy is Latin. (The
-    // first copy icon is the balance icon, U-S6, so rows shift by one.)
-    await tester.tap(find.byIcon(Icons.copy_outlined).at(3));
+    // Card number row: display is Persian digits, copy is Latin.
+    await tester.tap(find.byIcon(Icons.copy_outlined).at(0));
+    await tester.pumpAndSettle();
+    expect(copied, '6037 9999 8877 6655');
+
+    // Account number row.
+    await tester.tap(find.byIcon(Icons.copy_outlined).at(1));
+    await tester.pumpAndSettle();
+    expect(copied, '0123 4567 8901 2');
+
+    // The hidden values copy from the details view: the face holds
+    // the first two copy icons, so the details rows follow at 2-4.
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+
+    // CVV2 row.
+    await tester.tap(find.byIcon(Icons.copy_outlined).at(2));
     await tester.pumpAndSettle();
     expect(copied, '123');
 
     // Expiry row.
-    await tester.tap(find.byIcon(Icons.copy_outlined).at(4));
+    await tester.tap(find.byIcon(Icons.copy_outlined).at(3));
     await tester.pumpAndSettle();
     expect(copied, '09/28');
 
     // IBAN row.
-    await tester.tap(find.byIcon(Icons.copy_outlined).at(5));
+    await tester.tap(find.byIcon(Icons.copy_outlined).at(4));
     await tester.pumpAndSettle();
     expect(copied, 'IR 1201 8000 0000 0012 3456 7890');
     expect(find.text('کپی شد'), findsOneWidget);
@@ -196,7 +224,7 @@ void main() {
     await tester.pump(const Duration(seconds: 61));
   });
 
-  testWidgets('tapping the balance copies its Latin number',
+  testWidgets('tapping the balance copies nothing (R-085)',
       (WidgetTester tester) async {
     installClipboardMock();
     addTearDown(uninstallClipboardMock);
@@ -206,15 +234,24 @@ void main() {
       cvvStore: CvvStore(vault: InMemorySecretVault()),
     );
 
+    // The balance has no copy icon and no tap action: it is display
+    // only, so tapping it leaves the clipboard untouched.
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is IconButton && widget.tooltip == 'کپی مقدار',
+      ),
+      findsNothing,
+    );
     await tester.tap(find.text('۱٬۲۳۴٬۵۶۷ تومان'));
     await tester.pumpAndSettle();
-    expect(copied, '1234567');
+    expect(copied, isNull);
     // Let the clipboard auto-clear timer (S-S3) fire.
     await tester.pump(const Duration(seconds: 61));
   });
 
   testWidgets(
-      'edit dialog: bank name is shown but not editable, CVV2 goes to '
+      'details view: bank name is shown but not editable, CVV2 goes to '
       'the vault and expiry is saved', (WidgetTester tester) async {
     final vault = InMemorySecretVault();
     await vault.write('locket_cvv_acc-1', '123');
@@ -252,6 +289,12 @@ void main() {
           ?.text,
       '10/29',
     );
+    // The details sheet is taller than the old edit sheet (read-only
+    // rows on top of the fields), so the action row can sit below
+    // the fold on the 800x600 test surface: scroll it into view
+    // before tapping Save, the way a user would scroll the sheet.
+    await tester.ensureVisible(find.text('Save'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
@@ -261,11 +304,20 @@ void main() {
     expect(updated!.cardNumber, '6037999988776655');
     expect(await vault.read('locket_cvv_acc-1'), '456');
     expect(updated!.toJson().containsKey('cvv2'), isFalse);
-    // The card now shows the new CVV2.
-    expect(find.text('456'), findsOneWidget);
+    // The details view now shows the new CVV2 (it is not on the
+    // card face since R-085). The CVV2 edit field holds the same
+    // value, so match the read-only row's Text widget only.
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is Text && widget.data == '456',
+      ),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('edit dialog rejects a 2-digit CVV2 and stays open',
+  testWidgets('details view rejects a 2-digit CVV2 and stays open',
       (WidgetTester tester) async {
     var changed = false;
     await pumpCard(
@@ -278,15 +330,17 @@ void main() {
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
     await tester.enterText(textFieldByLabel('CVV2'), '12');
+    await tester.ensureVisible(find.text('Save'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
     expect(find.text('CVV2 must be 3 or 4 digits.'), findsOneWidget);
-    expect(find.text('Edit'), findsOneWidget);
+    expect(find.text('Account details'), findsOneWidget);
     expect(changed, isFalse);
   });
 
-  testWidgets('edit dialog rejects an invalid expiry and stays open',
+  testWidgets('details view rejects an invalid expiry and stays open',
       (WidgetTester tester) async {
     var changed = false;
     await pumpCard(
@@ -300,6 +354,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(textFieldByLabel('Expiry date'), '1328');
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Save'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
@@ -307,7 +363,7 @@ void main() {
       find.text('Expiry must be MM/YY with a valid month.'),
       findsOneWidget,
     );
-    expect(find.text('Edit'), findsOneWidget);
+    expect(find.text('Account details'), findsOneWidget);
     expect(changed, isFalse);
   });
 
@@ -325,10 +381,12 @@ void main() {
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
     await tester.enterText(textFieldByLabel('CVV2'), '789');
+    await tester.ensureVisible(find.text('Save'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Edit'), findsOneWidget);
+    expect(find.text('Account details'), findsOneWidget);
     expect(changed, isFalse);
     expect(vault.values.containsKey('locket_cvv_acc-1'), isFalse);
   });

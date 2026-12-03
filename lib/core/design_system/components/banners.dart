@@ -117,7 +117,7 @@ void showLocketSnackBar(
           ? null
           : SnackBarAction(
               label: actionLabel,
-              textColor: colors.primary,
+              textColor: colors.onInverseSurface,
               onPressed: onAction,
             ),
       shape: RoundedRectangleBorder(

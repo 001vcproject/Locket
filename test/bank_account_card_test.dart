@@ -46,15 +46,19 @@ void main() {
     await pumpCard(tester);
 
     expect(find.text('Mellat'), findsWidgets);
-    // R-063: the card shows every number in full — no masking and
-    // no eye icon anywhere on the card.
+    // R-085 (supersedes R-063 on this point): the face shows only
+    // the bank name, card number, account number and balance. CVV2,
+    // expiry and IBAN live only in the details view behind the gear,
+    // so the face shows none of them — and no eye icon anywhere.
     expect(find.text('6037 9911 2345 6789'), findsOneWidget);
     expect(find.text('1234 5678 90'), findsOneWidget);
-    expect(find.text('IR 1234 5678 9012 3456 7890 1234'), findsOneWidget);
     expect(find.text('1,200,000 Toman'), findsOneWidget);
+    expect(find.textContaining('IR'), findsNothing);
     expect(find.textContaining('••'), findsNothing);
     expect(find.byIcon(Icons.visibility_outlined), findsNothing);
     expect(find.byIcon(Icons.visibility_off_outlined), findsNothing);
+    // The refresh pill and the last-update time are on the face.
+    expect(find.text('Refresh'), findsOneWidget);
   });
 
   testWidgets('the card never masks: every number stays fully visible',
@@ -64,21 +68,27 @@ void main() {
     expect(find.byIcon(Icons.visibility_outlined), findsNothing);
     expect(find.byIcon(Icons.visibility_off_outlined), findsNothing);
     expect(find.text('6037 9911 2345 6789'), findsOneWidget);
-    expect(find.text('IR 1234 5678 9012 3456 7890 1234'), findsOneWidget);
     expect(find.textContaining('••'), findsNothing);
   });
 
-  testWidgets('gear icon opens the edit dialog, history button works',
+  testWidgets('gear icon opens the details view, history button works',
       (WidgetTester tester) async {
     var historyOpened = false;
     await pumpCard(tester, onHistory: () => historyOpened = true);
 
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
-    expect(find.text('Edit'), findsOneWidget);
+    expect(find.text('Account details'), findsOneWidget);
+    // The hidden values live here, each with a copy button.
+    expect(find.text('IR 1234 5678 9012 3456 7890 1234'), findsOneWidget);
+    // The details sheet is taller than the old edit sheet, so the
+    // action row can sit below the fold on the 800x600 test surface:
+    // scroll it into view before tapping Cancel.
+    await tester.ensureVisible(find.text('Cancel'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
-    expect(find.text('Edit'), findsNothing);
+    expect(find.text('Account details'), findsNothing);
 
     await tester.tap(find.text('View history'));
     expect(historyOpened, isTrue);

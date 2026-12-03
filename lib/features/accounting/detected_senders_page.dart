@@ -394,8 +394,7 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
                   child: Text(
                     AppStrings.t('smsPermissionExplanation', locale),
                     style: LocketTypography.bodyMedium.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      height: 1.5,
+                      color: scheme.onSurface,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -564,9 +563,8 @@ class _DetectedSenderCardState extends State<DetectedSenderCard> {
                   alignment: Alignment.center,
                   child: Text(
                     initial,
-                    style: LocketTypography.titleMedium.copyWith(
+                    style: LocketTypography.avatarInitial.copyWith(
                       color: scheme.onSurface,
-                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -629,9 +627,8 @@ class _DetectedSenderCardState extends State<DetectedSenderCard> {
                 children: [
                   Text(
                     AppStrings.t('sampleMessage', locale),
-                    style: LocketTypography.caption.copyWith(
+                    style: LocketTypography.overlineLabel.copyWith(
                       color: scheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: LocketSpacing.xs),
@@ -640,7 +637,7 @@ class _DetectedSenderCardState extends State<DetectedSenderCard> {
                     maxLines: _expanded ? null : 3,
                     overflow:
                         _expanded ? null : TextOverflow.ellipsis,
-                    style: LocketTypography.bodySmall,
+                    style: LocketTypography.bodyMedium,
                   ),
                   Align(
                     alignment: AlignmentDirectional.centerStart,

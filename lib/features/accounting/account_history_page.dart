@@ -231,10 +231,10 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                     // adjustment documents are told apart by icon,
                     // label and the signed amount — never by a coloured
                     // avatar, so the kind never depends on colour.
-                    final subtitle = doc.statedBalanceToman == null
-                        ? _formatDate(doc.createdAtMillis)
-                        : '${_formatDate(doc.createdAtMillis)}\n'
-                            '${AppStrings.t('statedBalance', locale)}: '
+                    final subtitle = _formatDate(doc.createdAtMillis);
+                    final subtitleDetail = doc.statedBalanceToman == null
+                        ? null
+                        : '${AppStrings.t('statedBalance', locale)}: '
                             '${formatToman(doc.statedBalanceToman!, locale)}';
                     return Padding(
                       padding: const EdgeInsets.only(
@@ -246,6 +246,7 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                           icon: _kindIcon(doc.kind),
                           title: _kindLabel(doc.kind),
                           subtitle: subtitle,
+                          subtitleDetail: subtitleDetail,
                           // U-M3: a 180 px amount slot left 12-40 px
                           // for the title at 320 px wide, so the kind
                           // label ellipsized to one or two characters.

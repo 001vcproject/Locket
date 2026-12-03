@@ -609,9 +609,8 @@ class AssetBarChart extends StatelessWidget {
                     // wide, so a long value wraps instead of clipping.
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: LocketTypography.labelMedium.copyWith(
+                    style: LocketTypography.titleSmall.copyWith(
                       color: scheme.onSurface,
-                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 2),

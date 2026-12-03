@@ -218,10 +218,23 @@ void main() {
       );
       await tester.pumpAndSettle();
       // Balance and card number are localized (R-060/R-063); the IBAN
-      // keeps its Latin IR prefix.
+      // is not on the face since R-085, so no IR appears there — it
+      // keeps its Latin IR prefix in the details view instead.
       expect(find.text('۱٬۲۰۰٬۰۰۰ تومان'), findsOneWidget);
       expect(find.text('۶۰۳۷ ۹۹۱۱ ۲۳۴۵ ۶۷۸۹'), findsOneWidget);
-      expect(find.textContaining('IR'), findsOneWidget);
+      expect(find.textContaining('IR'), findsNothing);
+      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await tester.pumpAndSettle();
+      // The IBAN edit field holds the same value, so match the
+      // read-only row's Text widget only.
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Text &&
+              (widget.data ?? '').startsWith('IR'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('Bank Accounts pager label localizes in both locales',

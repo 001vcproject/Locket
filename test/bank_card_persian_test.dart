@@ -121,15 +121,25 @@ void main() {
 
     expect(find.text('بانک تجارت'), findsOneWidget);
     expect(find.text('Tejarat'), findsNothing);
-    // R-063: numbers are shown in full, never masked.
+    // R-085 (supersedes R-063 on this point): the face shows only
+    // the card number, account number and balance in full, never
+    // masked. CVV2, expiry and IBAN live only in the details view,
+    // so the face shows no IBAN and no "not registered" placeholder
+    // for them.
     expect(find.text('۶۰۳۷ ۹۹۹۹ ۸۸۷۷ ۶۶۵۵'), findsOneWidget);
     expect(find.text('۰۱۲۳ ۴۵۶۷ ۸۹۰۱ ۲'), findsOneWidget);
-    expect(find.text('IR ۱۲۰۱ ۸۰۰۰ ۰۰۰۰ ۰۰۱۲ ۳۴۵۶ ۷۸۹۰'), findsOneWidget);
+    expect(find.textContaining('IR'), findsNothing);
     expect(find.text('•••• •••• •••• ۱۸۹۸'), findsNothing);
     // Balance already followed the locale; it still does.
     expect(find.text('۱٬۲۳۴٬۵۶۷ تومان'), findsOneWidget);
-    // CVV2 and expiry were never entered: both rows show the
-    // not-registered placeholder.
+    expect(find.textContaining('ثبت نشده'), findsNothing);
+
+    // Behind the gear, the hidden values appear — with the IBAN
+    // keeping its Latin IR prefix — and the never-entered CVV2 and
+    // expiry show the not-registered placeholder there.
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('IR ۱۲۰۱ ۸۰۰۰ ۰۰۰۰ ۰۰۱۲ ۳۴۵۶ ۷۸۹۰'), findsOneWidget);
     expect(find.textContaining('ثبت نشده'), findsWidgets);
   });
 
@@ -140,7 +150,6 @@ void main() {
     expect(find.byIcon(Icons.visibility_outlined), findsNothing);
     expect(find.byIcon(Icons.visibility_off_outlined), findsNothing);
     expect(find.text('۶۰۳۷ ۹۹۹۹ ۸۸۷۷ ۶۶۵۵'), findsOneWidget);
-    expect(find.text('IR ۱۲۰۱ ۸۰۰۰ ۰۰۰۰ ۰۰۱۲ ۳۴۵۶ ۷۸۹۰'), findsOneWidget);
     expect(find.text('6037 9999 8877 6655'), findsNothing);
   });
 
@@ -183,11 +192,12 @@ void main() {
 
     await pumpCard(tester, 'fa');
 
-    // The card number row's copy button (the first icon is the new
-    // balance copy icon, U-S6); the display shows Persian digits and
-    // the copy is the Latin value.
+    // The card number row's copy button (the first copy icon on the
+    // face is the card number's; the balance has no copy icon since
+    // R-085); the display shows Persian digits and the copy is the
+    // Latin value.
     expect(find.text('۶۰۳۷ ۹۹۹۹ ۸۸۷۷ ۶۶۵۵'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.copy_outlined).at(1));
+    await tester.tap(find.byIcon(Icons.copy_outlined).at(0));
     await tester.pumpAndSettle();
 
     expect(copied, '6037 9999 8877 6655');

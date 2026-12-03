@@ -149,7 +149,6 @@ class _SettingsPageState extends State<SettingsPage> {
                                 style: LocketTypography.labelLarge.copyWith(
                                   color: LocketTheme.colorsOf(context)
                                       .onSurface,
-                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                               const SizedBox(width: LocketSpacing.xs),
@@ -208,7 +207,11 @@ class _SettingsPageState extends State<SettingsPage> {
                         LocketListRow(
                           icon: Icons.lock_outline,
                           title: AppStrings.t('lockSettings', _locale),
-                          trailing: const Icon(Icons.chevron_right),
+                          trailing: Icon(
+                            Icons.chevron_right,
+                            color: LocketTheme.colorsOf(context)
+                                .onSurfaceVariant,
+                          ),
                           onTap: _openLockSettings,
                         ),
                         const Divider(height: 1),
@@ -221,7 +224,11 @@ class _SettingsPageState extends State<SettingsPage> {
                               : null,
                           title: AppStrings.t('sync', _locale),
                           subtitle: AppStrings.t('syncSubtitle', _locale),
-                          trailing: const Icon(Icons.chevron_right),
+                          trailing: Icon(
+                            Icons.chevron_right,
+                            color: LocketTheme.colorsOf(context)
+                                .onSurfaceVariant,
+                          ),
                           onTap: _openSyncPage,
                         ),
                       ],

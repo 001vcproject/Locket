@@ -509,6 +509,12 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
                           onChanged: (updated) =>
                               _updateAccount(index, updated),
                           onViewHistory: () => _openHistory(account),
+                          // R-085: the pill on the card re-scans the
+                          // inbox (on Windows it reloads the
+                          // accounts from storage) and shows a
+                          // spinner while the scan runs.
+                          onRefresh: _refresh,
+                          isRefreshing: _scanning,
                         ),
                       ),
                     );

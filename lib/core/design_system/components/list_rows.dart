@@ -21,6 +21,7 @@ class LocketListRow extends StatelessWidget {
     required this.icon,
     required this.title,
     this.subtitle,
+    this.subtitleDetail,
     this.trailing,
     this.onTap,
     this.iconLabel,
@@ -35,6 +36,12 @@ class LocketListRow extends StatelessWidget {
 
   /// Supporting text under the title, if any.
   final String? subtitle;
+
+  /// A second supporting line under [subtitle], for a value that
+  /// must read as data, not as a caption (R-086 F-16: the stated
+  /// balance in history rows). Rendered in [LocketTypography.bodySmall]
+  /// in `onSurface`, one step larger and brighter than the caption.
+  final String? subtitleDetail;
 
   /// Widget at the row's end (chevron, switch, value, buttons).
   final Widget? trailing;
@@ -84,9 +91,8 @@ class LocketListRow extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: LocketTypography.bodyLarge.copyWith(
+                  style: LocketTypography.cardTitle.copyWith(
                     color: colors.onSurface,
-                    fontWeight: FontWeight.w600,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -98,6 +104,21 @@ class LocketListRow extends StatelessWidget {
                     style: LocketTypography.caption.copyWith(
                       color: colors.onSurfaceVariant,
                     ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+                if (subtitleDetail != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitleDetail!,
+                    style: LocketTypography.bodySmall.copyWith(
+                      color: colors.onSurface,
+                    ),
+                    // V-01 (visual pass): one line truncated the
+                    // stated balance ("Stated balance: 950,000 T…")
+                    // in the narrow history row, so the value was
+                    // unreadable. Two lines let it wrap instead.
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),

@@ -125,9 +125,10 @@ class _SyncPageState extends State<SyncPage> {
     final configured = controller != null;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(AppStrings.t('sync', locale)),
-      ),
+      // R-086 F-26: no AppBar title — the PageHeader below is the
+      // page title, shown exactly once (R-052, section A). The
+      // AppBar itself stays so the back button is still there.
+      appBar: AppBar(),
       body: SingleChildScrollView(
         child: Center(
           child: ConstrainedBox(
@@ -206,8 +207,8 @@ class _SyncPageState extends State<SyncPage> {
                 Expanded(
                   child: RichText(
                     text: TextSpan(
-                      style: LocketTypography.bodyLarge.copyWith(
-                        color: scheme.onSurface,
+                      style: LocketTypography.bodyMedium.copyWith(
+                        color: scheme.onSurfaceVariant,
                       ),
                       children: [
                         TextSpan(

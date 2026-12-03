@@ -252,6 +252,25 @@ class LocketTypography {
     fontFeatures: _numberFeatures,
   );
 
+  /// Avatar initials in a 44 px circle (R-086 F-09): the same
+  /// metrics as [titleMedium], named so the three avatar sites
+  /// share one role instead of re-stating the weight each time.
+  static const TextStyle avatarInitial = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    height: 1.35,
+  );
+
+  /// Avatar initials in a 52 px circle (R-086 F-09): the same
+  /// metrics as [titleLarge], named for the same reason.
+  static const TextStyle avatarInitialLarge = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 22,
+    fontWeight: FontWeight.w600,
+    height: 1.3,
+  );
+
   /// A small tracked section label, for example "Shortcuts" above a
   /// list. Uppercase-style tracking, never all-caps text (the caller
   /// keeps the words as written); used where a section needs a quiet
@@ -262,6 +281,31 @@ class LocketTypography {
     fontWeight: FontWeight.w600,
     // No letter-spacing, see overlineLabel (U-S7).
     height: 1.35,
+  );
+
+  /// The Material 3 text theme built from the scale above, for
+  /// [LocketTheme]. Every slot carries [onSurface] (R-086 F-01):
+  /// a [Text] whose style has no colour inherits the ambient
+  /// [DefaultTextStyle], which the theme builds from
+  /// `bodyMedium` here, so every bare DS-styled text renders in
+  /// the Ledgerly Ink instead of the Material default black87 /
+  /// white70. Call sites that need a different role colour keep
+  /// their explicit `copyWith(color: ...)`.
+  static TextTheme textThemeFor(Color onSurface) => TextTheme(
+    displayLarge: displayLarge.copyWith(color: onSurface),
+    displayMedium: displayMedium.copyWith(color: onSurface),
+    displaySmall: displaySmall.copyWith(color: onSurface),
+    headlineMedium: headlineMedium.copyWith(color: onSurface),
+    headlineSmall: headlineSmall.copyWith(color: onSurface),
+    titleLarge: titleLarge.copyWith(color: onSurface),
+    titleMedium: titleMedium.copyWith(color: onSurface),
+    titleSmall: titleSmall.copyWith(color: onSurface),
+    bodyLarge: bodyLarge.copyWith(color: onSurface),
+    bodyMedium: bodyMedium.copyWith(color: onSurface),
+    bodySmall: bodySmall.copyWith(color: onSurface),
+    labelLarge: labelLarge.copyWith(color: onSurface),
+    labelMedium: labelMedium.copyWith(color: onSurface),
+    labelSmall: labelSmall.copyWith(color: onSurface),
   );
 
   /// The Material 3 text theme built from the scale above, for

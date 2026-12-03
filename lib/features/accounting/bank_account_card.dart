@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
 import '../../core/design_system/design_system.dart';
-import '../../core/utils/clipboard.dart';import '../../core/utils/format.dart';
+import '../../core/utils/clipboard.dart';
+import '../../core/utils/format.dart';
 import '../../core/widgets/edit_sheet.dart';
 import '../daftarche/secret_vault.dart';
 import '../sms/bank_detector.dart';
@@ -11,15 +12,21 @@ import 'accounting_models.dart';
 export 'accounting_models.dart';
 import 'cvv_store.dart';
 
-
-/// Card UI for one bank account: bank identity on top, the balance as
-/// the primary figure, then the card number, account number, CVV2,
-/// expiry date and IBAN in full (R-063). There is no mask and no eye
-/// icon: every shown value is tappable and copies the original Latin
-/// value, never the Persian display, so a pasted number stays valid.
-/// The gear icon opens an edit dialog for the card details; the bank
-/// name is not editable there and the balance is never editable
-/// (R-031, R-032).
+/// Card UI for one bank account, modelled on the owner's Tejarat Bank
+/// app sample (R-085) in the Ledgerly palette. The face shows the
+/// bank name and initial-letter avatar, the card number large and
+/// grouped, the account number below it, and the balance (display
+/// only) with the last-update date/time and an outlined refresh pill.
+/// There is no mask and no eye icon anywhere on the face or in the
+/// details view. The card number and account number are tappable and
+/// copy the original Latin value, never the Persian display, so a
+/// pasted number stays valid; the balance cannot be copied. CVV2,
+/// expiry date and IBAN are NOT on the face: they live only in the
+/// details view behind the gear, each with a copy button. The
+/// account-type line from the sample is omitted: no account-type
+/// field exists in the data (see D-084). The gear opens the details
+/// view; the bank name is not editable there and the balance is never
+/// editable (R-031, R-032).
 class BankAccountCard extends StatefulWidget {
   const BankAccountCard({
     super.key,
@@ -28,6 +35,8 @@ class BankAccountCard extends StatefulWidget {
     required this.onChanged,
     this.onViewHistory,
     this.cvvStore,
+    this.onRefresh,
+    this.isRefreshing = false,
   });
 
   final BankAccount account;
@@ -38,6 +47,16 @@ class BankAccountCard extends StatefulWidget {
   /// Secure storage for the CVV2. Injectable so tests use an
   /// in-memory vault; production uses flutter_secure_storage.
   final CvvStore? cvvStore;
+
+  /// Re-scans the SMS inbox and reloads the accounts (the page-level
+  /// refresh). On Windows, where there is no SMS, it reloads the
+  /// accounts from storage instead. Null leaves the refresh pill
+  /// disabled; it is never a dead button that pretends to work.
+  final VoidCallback? onRefresh;
+
+  /// True while a refresh triggered from this card (or the page) is
+  /// running: the pill shows a spinner and cannot be pressed again.
+  final bool isRefreshing;
 
   @override
   State<BankAccountCard> createState() => _BankAccountCardState();
@@ -90,14 +109,322 @@ class _BankAccountCardState extends State<BankAccountCard> {
     );
   }
 
-  /// A value row: a small icon, the label on one side, the value on
-  /// the other, and a copy button. The whole row is tappable and
-  /// copies the value. Numbers follow the card locale (R-060, R-064):
-  /// Persian digits in Persian mode, Latin digits in English mode.
-  /// [copyText] is always the original Latin value. Numbers are always
-  /// laid out left to right, even in Persian, so digit groups never
-  /// flip (R-052 section 3).
-  Widget _valueRow(
+  /// A number on the card face (card number or account number):
+  /// grouped in fours, laid out left to right even in Persian so
+  /// digit groups never flip, tappable to copy the original Latin
+  /// value, with a copy button next to it. An empty value shows the
+  /// "not registered" placeholder instead (R-029) with no copy
+  /// button. Numbers follow the card locale (R-060, R-064): Persian
+  /// digits in Persian mode, Latin digits in English mode.
+  Widget _copyableNumber(String value, TextStyle style) {
+    final locale = widget.locale;
+    final display = value.isEmpty ? null : groupCardNumber(value, locale);
+    final copyText = value.isEmpty ? '' : groupCardNumber(value);
+    return Row(
+      children: [
+        Expanded(
+          child: display == null
+              ? _missingValue()
+              : InkWell(
+                  onTap: () => _copyValue(copyText),
+                  borderRadius:
+                      BorderRadius.circular(LocketRadii.small),
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Text(
+                      display,
+                      style: style,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+        ),
+        if (display != null)
+          IconButton(
+            icon: const Icon(Icons.copy_outlined, size: 18),
+            tooltip: AppStrings.t('copy', locale),
+            onPressed: () => _copyValue(copyText),
+          ),
+      ],
+    );
+  }
+
+  /// The last-update date/time of the balance: the newest SMS that
+  /// was actually applied to this account, falling back to the last
+  /// account modification when no SMS has been applied yet. Null
+  /// when neither exists — the face then shows no time at all, never
+  /// a made-up one.
+  String? _lastUpdateText() {
+    final millis = widget.account.lastSmsDateMillis ??
+        (widget.account.updatedAtMillis > 0
+            ? widget.account.updatedAtMillis
+            : null);
+    if (millis == null) {
+      return null;
+    }
+    return formatDateTimeMillis(millis, widget.locale);
+  }
+
+  Future<void> _openDetailsDialog() async {
+    final updated = await showEditSheet<BankAccount>(
+      context: context,
+      builder: (_) => _BankAccountDetailsDialog(
+        account: widget.account,
+        locale: widget.locale,
+        initialCvv2: _cvv2 ?? '',
+        cvvLoaded: _cvvLoaded,
+        cvvStore: _cvvStore,
+      ),
+    );
+    if (updated != null) {
+      widget.onChanged(updated);
+      // The CVV2 was saved to the vault by the dialog; reload it so
+      // the details view shows the new value next time it opens.
+      await _loadCvv2();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = widget.locale;
+    final account = widget.account;
+    final scheme = LocketTheme.colorsOf(context);
+    final colors = LocketTheme.colorsOf(context);
+    // The bank name follows the locale (R-060): "بانک تجارت" in
+    // Persian mode, "Tejarat" in English mode. The stored name is
+    // never changed; this is display only.
+    final displayName = bankDisplayName(account.bankName, locale);
+    final initial = bankAvatarInitial(displayName);
+    final lastUpdate = _lastUpdateText();
+    return LocketCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Bank identity row with the details action.
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainerHigh,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  initial,
+                  style: LocketTypography.titleMedium.copyWith(
+                    color: colors.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(width: LocketSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    displayName.isEmpty
+                        ? _missingValue()
+                        : Text(
+                            displayName,
+                            style: LocketTypography.cardTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                    if (account.sender.isNotEmpty)
+                      Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Text(
+                          account.sender,
+                          style: LocketTypography.caption.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.settings_outlined),
+                tooltip: AppStrings.t('accountDetails', locale),
+                onPressed: _openDetailsDialog,
+              ),
+            ],
+          ),
+          const SizedBox(height: LocketSpacing.lg),
+          // Card number, large and grouped, tap-to-copy as Latin.
+          _copyableNumber(
+            account.cardNumber,
+            LocketTypography.headlineSmall,
+          ),
+          const SizedBox(height: LocketSpacing.xs),
+          // Account number below it, tap-to-copy as Latin.
+          _copyableNumber(
+            account.accountNumber,
+            LocketTypography.numberText,
+          ),
+          const SizedBox(height: LocketSpacing.md),
+          const Divider(),
+          const SizedBox(height: LocketSpacing.sm),
+          // Balance (display only, never copyable) with its
+          // last-update time, and the outlined refresh pill.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      AppStrings.t('balance', locale),
+                      style: LocketTypography.overlineLabel.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: LocketSpacing.xs),
+                    // FittedBox: a very large balance scales down
+                    // instead of overflowing the card. Plain text,
+                    // not tappable: the balance is display only
+                    // (R-085) and has no copy icon or tap action.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        formatToman(account.balanceToman, locale),
+                        style: LocketTypography.balanceLarge,
+                        maxLines: 1,
+                      ),
+                    ),
+                    if (lastUpdate != null) ...[
+                      const SizedBox(height: LocketSpacing.xs),
+                      Text(
+                        lastUpdate,
+                        style: LocketTypography.caption.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: LocketSpacing.md),
+              LocketSecondaryButton(
+                label: AppStrings.t('refreshBalance', locale),
+                icon: Icons.refresh,
+                rounded: true,
+                loading: widget.isRefreshing,
+                onPressed: widget.onRefresh,
+              ),
+            ],
+          ),
+          if (widget.onViewHistory != null) ...[
+            const SizedBox(height: LocketSpacing.md),
+            LocketSecondaryButton(
+              label: AppStrings.t('viewHistory', locale),
+              icon: Icons.history,
+              expanded: true,
+              onPressed: widget.onViewHistory,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The details view for one bank account, opened from the gear icon.
+/// It first shows CVV2, expiry date and IBAN as read-only rows, each
+/// with a copy button (copied as Latin digits, R-063/R-064), and
+/// below them the edit form from R-063: card number, account number,
+/// IBAN, CVV2 and expiry are editable, the bank name is shown but
+/// not editable, and the balance is deliberately not editable here:
+/// it is the ledger sum (R-032). The CVV2 is written to the secure
+/// vault on save, never to the JSON store. It owns its text
+/// controllers and disposes them when the dialog itself is disposed,
+/// so they are never used after disposal while the dialog pops away.
+class _BankAccountDetailsDialog extends StatefulWidget {
+  const _BankAccountDetailsDialog({
+    required this.account,
+    required this.locale,
+    required this.initialCvv2,
+    required this.cvvLoaded,
+    required this.cvvStore,
+  });
+
+  final BankAccount account;
+  final String locale;
+  final String initialCvv2;
+
+  /// True once the CVV2 vault read has finished. While false the
+  /// CVV2 row shows a spinner instead of the "not registered"
+  /// placeholder, so a slow vault never looks like a missing value.
+  final bool cvvLoaded;
+  final CvvStore cvvStore;
+
+  @override
+  State<_BankAccountDetailsDialog> createState() =>
+      _BankAccountDetailsDialogState();
+}
+
+class _BankAccountDetailsDialogState
+    extends State<_BankAccountDetailsDialog> {
+  late final TextEditingController _bankNameController =
+      TextEditingController(
+        text: bankDisplayName(widget.account.bankName, widget.locale),
+      );
+  late final TextEditingController _cardController =
+      TextEditingController(text: widget.account.cardNumber);
+  late final TextEditingController _accountController =
+      TextEditingController(text: widget.account.accountNumber);
+  late final TextEditingController _ibanController =
+      TextEditingController(text: widget.account.iban);
+  late final TextEditingController _cvv2Controller =
+      TextEditingController(text: widget.initialCvv2);
+  late final TextEditingController _expiryController =
+      TextEditingController(text: widget.account.expiry);
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  String? _saveError;
+
+  @override
+  void dispose() {
+    _bankNameController.dispose();
+    _cardController.dispose();
+    _accountController.dispose();
+    _ibanController.dispose();
+    _cvv2Controller.dispose();
+    _expiryController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _copyValue(String latinText) async {
+    await ClipboardHelper.copyAndClear(latinText);
+    if (!mounted) {
+      return;
+    }
+    showLocketSnackBar(context, AppStrings.t('copied', widget.locale));
+  }
+
+  Widget _missingValue() {
+    return Text(
+      '··· ${AppStrings.t('notRegistered', widget.locale)}',
+      style: LocketTypography.bodyMedium.copyWith(
+        color: LocketTheme.colorsOf(context).onSurfaceVariant,
+      ),
+    );
+  }
+
+  /// A read-only row in the details view: a small icon, the label on
+  /// one side, the value on the other, and a copy button. The whole
+  /// row is tappable and copies the value. Numbers follow the locale
+  /// (R-060, R-064): Persian digits in Persian mode, Latin digits in
+  /// English mode. [copyText] is always the original Latin value.
+  /// Numbers are always laid out left to right, even in Persian, so
+  /// digit groups never flip (R-052 section 3).
+  Widget _detailRow(
     String label,
     String? displayValue,
     String copyText, {
@@ -165,259 +492,14 @@ class _BankAccountCardState extends State<BankAccountCard> {
     );
   }
 
-  /// A grouped-number row (card number, account number, IBAN): the
-  /// value is grouped in fours for display and copied grouped in
-  /// Latin digits, exactly as the English display shows it.
-  Widget _numberRow(
-    String label,
-    String value, {
-    required IconData icon,
-    bool iban = false,
-  }) {
+  /// A grouped-number row (IBAN): the value is grouped in fours for
+  /// display and copied grouped in Latin digits, exactly as the
+  /// English display shows it.
+  Widget _ibanRow(String label, String value) {
     final locale = widget.locale;
-    final display = value.isEmpty
-        ? null
-        : (iban ? groupIban(value, locale) : groupCardNumber(value, locale));
-    final copyText = value.isEmpty
-        ? ''
-        : (iban ? groupIban(value) : groupCardNumber(value));
-    return _valueRow(label, display, copyText, icon: icon);
-  }
-
-  Future<void> _openEditDialog() async {
-    final updated = await showEditSheet<BankAccount>(
-      context: context,
-      builder: (_) => _BankAccountEditDialog(
-        account: widget.account,
-        locale: widget.locale,
-        initialCvv2: _cvv2 ?? '',
-        cvvStore: _cvvStore,
-      ),
-    );
-    if (updated != null) {
-      widget.onChanged(updated);
-      // The CVV2 was saved to the vault by the dialog; reload it so
-      // the card shows the new value immediately.
-      await _loadCvv2();
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final locale = widget.locale;
-    final account = widget.account;
-    final scheme = LocketTheme.colorsOf(context);
-    final colors = LocketTheme.colorsOf(context);
-    // The bank name follows the locale (R-060): "بانک تجارت" in
-    // Persian mode, "Tejarat" in English mode. The stored name is
-    // never changed; this is display only.
-    final displayName = bankDisplayName(account.bankName, locale);
-    final initial = bankAvatarInitial(displayName);
-    return LocketCard(
-      child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Bank identity row with the edit action.
-            Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: colors.surfaceContainerHigh,
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    initial,
-                    style: LocketTypography.titleMedium.copyWith(
-                      color: colors.onSurface,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: LocketSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      displayName.isEmpty
-                          ? _missingValue()
-                          : Text(
-                              displayName,
-                              style: LocketTypography.cardTitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                      if (account.sender.isNotEmpty)
-                        Directionality(
-                          textDirection: TextDirection.ltr,
-                          child: Text(
-                            account.sender,
-                            style: LocketTypography.caption.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.settings_outlined),
-                  tooltip: AppStrings.t('edit', locale),
-                  onPressed: _openEditDialog,
-                ),
-              ],
-            ),
-            const SizedBox(height: LocketSpacing.lg),
-            // Balance: the primary figure of the card, read-only.
-            // Tapping it copies the Latin grouped number (R-063).
-            Row(
-              children: [
-                Text(
-                  AppStrings.t('balance', locale),
-                  style: LocketTypography.overlineLabel.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(width: LocketSpacing.xs),
-                // U-S6: the balance copies on tap (R-063) but nothing
-                // said so; the copy icon marks it like every other
-                // value row on this card, and it copies too.
-                IconButton(
-                  icon: const Icon(Icons.copy_outlined, size: 14),
-                  tooltip: AppStrings.t('copyAmount', locale),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  onPressed: () =>
-                      _copyValue('${account.balanceToman}'),
-                ),
-              ],
-            ),
-            const SizedBox(height: LocketSpacing.xs),
-            // FittedBox: a very large balance scales down instead of
-            // overflowing the card.
-            InkWell(
-              // Copy the raw number, without thousand separators, so
-              // it can be pasted into another app as a plain number.
-              onTap: () =>
-                  _copyValue('${account.balanceToman}'),
-              borderRadius: BorderRadius.circular(LocketRadii.small),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  formatToman(account.balanceToman, locale),
-                  style: LocketTypography.balanceLarge,
-                  maxLines: 1,
-                ),
-              ),
-            ),
-            const SizedBox(height: LocketSpacing.md),
-            const Divider(),
-            const SizedBox(height: LocketSpacing.sm),
-            _numberRow(
-              AppStrings.t('cardNumber', locale),
-              account.cardNumber,
-              icon: Icons.credit_card,
-            ),
-            _numberRow(
-              AppStrings.t('accountNumber', locale),
-              account.accountNumber,
-              icon: Icons.account_balance_wallet_outlined,
-            ),
-            _valueRow(
-              AppStrings.t('cvv2', locale),
-              _cvv2 == null || _cvv2!.isEmpty
-                  ? null
-                  : toLocalizedDigits(_cvv2!, locale),
-              _cvv2 ?? '',
-              icon: Icons.lock_outlined,
-              loading: !_cvvLoaded,
-            ),
-            _valueRow(
-              AppStrings.t('expiry', locale),
-              account.expiry.isEmpty
-                  ? null
-                  : toLocalizedDigits(account.expiry, locale),
-              account.expiry,
-              icon: Icons.date_range_outlined,
-            ),
-            _numberRow(
-              AppStrings.t('iban', locale),
-              account.iban,
-              icon: Icons.tag,
-              iban: true,
-            ),
-            if (widget.onViewHistory != null) ...[
-              const SizedBox(height: LocketSpacing.md),
-              LocketSecondaryButton(
-                label: AppStrings.t('viewHistory', locale),
-                icon: Icons.history,
-                expanded: true,
-                onPressed: widget.onViewHistory,
-              ),
-            ],
-          ],
-        ),
-    );
-  }
-}
-
-/// The edit dialog for one bank account. It owns its text controllers
-/// and disposes them when the dialog itself is disposed, so they are
-/// never used after disposal while the dialog pops away. The balance
-/// is deliberately not editable here: it is the ledger sum (R-032).
-/// The bank name is shown but not editable (R-063). The CVV2 is
-/// written to the secure vault on save, never to the JSON store.
-class _BankAccountEditDialog extends StatefulWidget {
-  const _BankAccountEditDialog({
-    required this.account,
-    required this.locale,
-    required this.initialCvv2,
-    required this.cvvStore,
-  });
-
-  final BankAccount account;
-  final String locale;
-  final String initialCvv2;
-  final CvvStore cvvStore;
-
-  @override
-  State<_BankAccountEditDialog> createState() =>
-      _BankAccountEditDialogState();
-}
-
-class _BankAccountEditDialogState extends State<_BankAccountEditDialog> {
-  late final TextEditingController _bankNameController =
-      TextEditingController(
-        text: bankDisplayName(widget.account.bankName, widget.locale),
-      );
-  late final TextEditingController _cardController =
-      TextEditingController(text: widget.account.cardNumber);
-  late final TextEditingController _accountController =
-      TextEditingController(text: widget.account.accountNumber);
-  late final TextEditingController _ibanController =
-      TextEditingController(text: widget.account.iban);
-  late final TextEditingController _cvv2Controller =
-      TextEditingController(text: widget.initialCvv2);
-  late final TextEditingController _expiryController =
-      TextEditingController(text: widget.account.expiry);
-  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  bool _obscureCvv2 = true;
-  String? _saveError;
-
-  @override
-  void dispose() {
-    _bankNameController.dispose();
-    _cardController.dispose();
-    _accountController.dispose();
-    _ibanController.dispose();
-    _cvv2Controller.dispose();
-    _expiryController.dispose();
-    super.dispose();
+    final display = value.isEmpty ? null : groupIban(value, locale);
+    final copyText = value.isEmpty ? '' : groupIban(value);
+    return _detailRow(label, display, copyText, icon: Icons.tag);
   }
 
   /// Formats the expiry input as MM/YY while the owner types digits.
@@ -489,16 +571,40 @@ class _BankAccountEditDialogState extends State<_BankAccountEditDialog> {
   @override
   Widget build(BuildContext context) {
     final locale = widget.locale;
-    // U-S15: the edit form is the shared EditBottomSheet, not a raw
+    // U-S15: the details view is the shared EditBottomSheet, not a raw
     // AlertDialog, so it matches every other form in the app. The
-    // CVV2 field has an eye toggle (obscured by default) instead of
-    // hiding the value with no way to check it.
+    // hidden values (CVV2, expiry, IBAN) are read-only rows at the
+    // top, each with a copy button; the edit fields follow below.
+    // There is no eye icon anywhere (R-085): the CVV2 is shown in
+    // full in its row above, so the field needs no reveal toggle.
     return EditBottomSheet(
-      title: AppStrings.t('edit', locale),
+      title: AppStrings.t('accountDetails', locale),
       formKey: _formKey,
       locale: locale,
       onSave: _save,
       fields: [
+        _detailRow(
+          AppStrings.t('cvv2', locale),
+          widget.initialCvv2.isEmpty
+              ? null
+              : toLocalizedDigits(widget.initialCvv2, locale),
+          widget.initialCvv2,
+          icon: Icons.lock_outlined,
+          loading: !widget.cvvLoaded,
+        ),
+        _detailRow(
+          AppStrings.t('expiry', locale),
+          widget.account.expiry.isEmpty
+              ? null
+              : toLocalizedDigits(widget.account.expiry, locale),
+          widget.account.expiry,
+          icon: Icons.date_range_outlined,
+        ),
+        _ibanRow(
+          AppStrings.t('iban', locale),
+          widget.account.iban,
+        ),
+        const Divider(),
         // The bank name is shown for context but cannot be changed
         // here (R-063): the account came from SMS detection and
         // its bank is part of its identity.
@@ -536,23 +642,7 @@ class _BankAccountEditDialogState extends State<_BankAccountEditDialog> {
           controller: _cvv2Controller,
           keyboardType: TextInputType.number,
           textDirection: TextDirection.ltr,
-          obscureText: _obscureCvv2,
           label: AppStrings.t('cvv2', locale),
-          suffixIcon: IconButton(
-            icon: Icon(
-              _obscureCvv2
-                  ? Icons.visibility_outlined
-                  : Icons.visibility_off_outlined,
-            ),
-            tooltip: _obscureCvv2
-                ? AppStrings.t('showPassword', locale)
-                : AppStrings.t('hidePassword', locale),
-            onPressed: () {
-              setState(() {
-                _obscureCvv2 = !_obscureCvv2;
-              });
-            },
-          ),
           validator: (value) {
             final cvv2 = toLatinDigits((value ?? '').trim());
             if (cvv2.isNotEmpty && !RegExp(r'^\d{3,4}$').hasMatch(cvv2)) {

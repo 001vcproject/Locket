@@ -26,6 +26,22 @@ This file records the important technical and design decisions, with the reasons
 
 ## Decisions
 
+### D-085: Fix text colours/sizes at the theme level, not per site (R-086)
+- Date: 2026-12-03
+- Status: Active
+- Decision: The R-086 audit (TYPOGRAPHY_AUDIT_R086.md, 30 findings: 3 high, 6 medium, 21 low) found the systematic cause of the owner's complaint (F-01): `LocketTypography` set no colour on any style, so every `Text` with a DS style but no explicit colour rendered in the Material defaults (black87 light / white70 dark) instead of Ledgerly Ink. The fix is theme-level: `LocketTheme` now uses a new `LocketTypography.textThemeFor(onSurface)`, so all 14 Material text slots carry Ink `#1E2A32` / Dark Ink `#EDEFEA`, and the ambient `DefaultTextStyle` gives every bare DS-styled `Text` the Ink colour; popup/dropdown menu styles also carry `onSurface`. No per-site colours were added for the 22 affected sites. The other two high findings were fixed locally: the snackbar Undo action now uses `onInverseSurface` (was 1.99:1 light / 1.80:1 dark), and `LocketSecondaryButton` gained optional `foregroundColor`/`borderColor` overrides so the QR camera-error screen (dark-paper background in both themes) passes dark ink (was 1.21:1 in light theme). Three small DS roles were added where site fixes needed them (`avatarInitial` / `avatarInitialLarge`; list-row titles reuse `cardTitle`; the TOTP code reuses `numberText` and drops its `letterSpacing: 2`). F-08 (quiet 11 px Dashboard headers) and F-30 (14 px brand mark) are kept intentional, no change. V-02 from the visual pass (Settings theme segments wrap their English labels at phone width) is a segment-width/layout matter, not inconsistent typography, and is left as-is — outside the R-086 scope.
+- Reason: A theme-level fix corrects all 22 sites at once and prevents the same bug from returning on the next screen; per-site colours would have left the root cause in place.
+- Alternatives considered: Explicit colour at all 22 sites (rejected: scattered, and the next bare style would repeat the bug); changing the palette (rejected: the palette was never the problem — every DS token colour pair already passes 4.5:1).
+- Related requirements: R-086, R-075, D-052, D-053
+
+### D-084: Bank card face follows the Tejarat sample; hidden values live only in the details view (R-085)
+- Date: 2026-12-03
+- Status: Active
+- Decision: The card face shows only the bank name with the initial-letter avatar, the card number large and grouped in 4s, the account number, the balance (display only, not copyable) with its last-update date/time, an outlined refresh pill, and the gear icon. CVV2, expiry date and IBAN are not on the face; they appear only in the details view behind the gear as read-only rows, each with a copy button (copied as Latin digits). The edit ability from R-063 stays in that same view (card number, account number, IBAN, CVV2, expiry editable; bank name not editable). There is no eye icon anywhere, including the CVV2 edit field, whose reveal toggle was removed. The refresh pill runs the existing page-level inbox re-scan (account reload from storage on Windows) and shows a loading state while scanning. The account-type line from the sample is omitted: `BankAccount` has no account-type field, and neither `sender` (an SMS sender id) nor `accountClue` (a routing fragment) is an account type, so no type is invented, no field is added, and no model or sync-schema change is made. The last-update time is `lastSmsDateMillis`, falling back to `updatedAtMillis`, and is omitted entirely when neither exists.
+- Reason: Matches the owner's sample layout in the Ledgerly palette while keeping the data model, sync schema, and CVV2 secure-storage rules unchanged; inventing an account type would be fake data.
+- Alternatives considered: Deriving a type from the sender name (rejected: the sender identifies the bank, not the account kind); adding a stored account-type field with a migration (rejected: there is no source for the values, and no model change was requested).
+- Related requirements: R-085, R-063 (superseded on the face layout and on balance copyability), R-029, R-031, R-032, R-060, R-064
+
 ### D-083: Remove FLAG_SECURE so the owner can take screenshots again (R-084)
 - Date: 2026-12-03
 - Status: Active

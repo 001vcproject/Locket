@@ -273,7 +273,7 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
                 Text(
                   _label('forgotPinIntro'),
                   style: LocketTypography.bodyMedium.copyWith(
-                    color: scheme.onSurfaceVariant,
+                    color: scheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: LocketSpacing.lg),
@@ -315,7 +315,7 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
                 Text(
                   _label('forgotPinNewPin'),
                   style: LocketTypography.bodyMedium.copyWith(
-                    color: scheme.onSurfaceVariant,
+                    color: scheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: LocketSpacing.lg),

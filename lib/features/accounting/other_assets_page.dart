@@ -285,7 +285,10 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                         children: [
                           const Icon(Icons.edit_outlined, size: 18),
                           const SizedBox(width: LocketSpacing.sm),
-                          Text(AppStrings.t('edit', locale)),
+                          Text(
+                            AppStrings.t('edit', locale),
+                            style: LocketTypography.bodyMedium,
+                          ),
                         ],
                       ),
                     ),
@@ -299,7 +302,12 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                             color: scheme.error.color,
                           ),
                           const SizedBox(width: LocketSpacing.sm),
-                          Text(AppStrings.t('delete', locale)),
+                          Text(
+                            AppStrings.t('delete', locale),
+                            style: LocketTypography.bodyMedium.copyWith(
+                              color: scheme.error.color,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -313,7 +321,7 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                 Expanded(
                   child: Text(
                     _formatAmount(asset),
-                    style: LocketTypography.signedAmount,
+                    style: LocketTypography.numberText,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

@@ -26,6 +26,8 @@ on:
       # R-083: same gap for the pentest doc — pushing PENTEST_R083.md
       # triggered run 47184517783 (cancelled, code already green).
       - "PENTEST_*.md"
+      # R-086: same gap for the typography audit doc.
+      - "TYPOGRAPHY_AUDIT*.md"
   pull_request:
 
 permissions:

@@ -187,7 +187,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                 Text(
                   AppStrings.t('pinHint', locale),
                   style: LocketTypography.bodyMedium.copyWith(
-                    color: scheme.onSurfaceVariant,
+                    color: scheme.onSurface,
                   ),
                   textAlign: TextAlign.center,
                 ),

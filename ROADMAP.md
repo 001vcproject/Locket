@@ -137,6 +137,12 @@ Goal: Resolve the owner's decisions on the 6 items from D-062/D-063: E2E passphr
 - [x] Forgot-PIN path (R-082, D-081, 2026-12-03, on main): "Forgot PIN?" link on the lock screen, ownership proved by a fresh Supabase password sign-in, new PIN replaces only the hash; `flutter analyze` clean, 928 tests pass (15 new); no version bump, no release; verified only in widget tests, not on a real phone.
 - [x] Strix pentest (R-083, D-082, PENTEST_R083.md): Cancelled by the owner on 2026-12-03 ("skip Strix") — no LLM API key and no Docker on this machine, so no run took place and there are no findings.
 
+### Phase 3.7: Bank card like the Tejarat sample + text colours/sizes fixed (R-085, R-086)
+Goal: Redesign the bank card to the owner's Tejarat Bank app sample in the Ledgerly palette, and audit/fix text colours and sizes app-wide — visually, with rendered screenshots.
+
+- [x] Bank card redesign (R-085, D-084, 2026-12-03, on main): face shows avatar + bank name, large grouped card number, account number, display-only balance with last-update time and an outlined refresh pill wired to the inbox re-scan; CVV2/expiry/IBAN only in the details view behind the gear, each with a copy button; no eye icon anywhere; account-type line omitted (no such field, no type invented); `flutter analyze` clean, 936 tests pass (8 new); verified in widget tests and test-harness renders (face + details, light/dark x fa/en, inspected visually), not on a real phone.
+- [x] Text colour/size audit and fix (R-086, D-085, TYPOGRAPHY_AUDIT_R086.md, 2026-12-03, on main): 30 findings; systematic cause F-01 (DS styles carried no colour) fixed at the theme level; snackbar Undo and QR error button contrast fixed; F-08/F-30 kept intentional; visual pass over 24 harness renders, one truncation fixed (V-01); `flutter analyze` clean, 943 tests pass (7 new); verified in widget tests and test-harness renders, not on a real phone.
+
 ### Phase 3.6: Screenshots allowed again (R-084)
 Goal: Let the owner take screenshots and screen recordings of Locket again, after FLAG_SECURE (added in the v0.9.0 audit) blocked them.
 

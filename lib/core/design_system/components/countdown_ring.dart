@@ -103,7 +103,6 @@ class _LocketCountdownRingState extends State<LocketCountdownRing> {
             widget.label,
             style: LocketTypography.labelMedium.copyWith(
               color: colors.onSurface,
-              fontWeight: FontWeight.w600,
             ),
           ),
         ],

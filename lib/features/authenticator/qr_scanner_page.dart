@@ -163,6 +163,8 @@ class _QrScannerPageState extends State<QrScannerPage> {
               const SizedBox(height: LocketSpacing.md),
               LocketSecondaryButton(
                 label: AppStrings.t('enterManually', widget.locale),
+                foregroundColor: LocketColors.darkInk,
+                borderColor: LocketColors.darkInk.withValues(alpha: 0.5),
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ],
@@ -252,7 +254,7 @@ class _QrScannerPageState extends State<QrScannerPage> {
                           height: 240,
                           decoration: BoxDecoration(
                             border: Border.all(
-                              color: Colors.white,
+                              color: LocketColors.darkInk,
                               width: 2,
                             ),
                             borderRadius: BorderRadius.circular(
@@ -270,14 +272,16 @@ class _QrScannerPageState extends State<QrScannerPage> {
                         builder: (context, state, _) {
                           final on = state.torchState == TorchState.on;
                           return Material(
-                            color: Colors.black54,
+                            color: LocketColors.darkPaper.withValues(
+                              alpha: 0.54,
+                            ),
                             shape: const CircleBorder(),
                             child: IconButton(
                               icon: Icon(
                                 on
                                     ? Icons.flashlight_on
                                     : Icons.flashlight_off,
-                                color: Colors.white,
+                                color: LocketColors.darkInk,
                               ),
                               tooltip: AppStrings.t(
                                 on ? 'torchOff' : 'torchOn',
@@ -311,7 +315,9 @@ class _QrScannerPageState extends State<QrScannerPage> {
                             _notice ??
                                 AppStrings.t('scanQrHint', widget.locale),
                             style: LocketTypography.bodyMedium.copyWith(
-                              color: scheme.onSurface,
+                              color: _notice != null
+                                  ? scheme.error.color
+                                  : scheme.onSurface,
                             ),
                             textAlign: TextAlign.center,
                           ),

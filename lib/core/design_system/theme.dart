@@ -78,7 +78,7 @@ class LocketTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: colors.surface,
       fontFamily: LocketTypography.fontFamily,
-      textTheme: LocketTypography.textTheme,
+      textTheme: LocketTypography.textThemeFor(colors.onSurface),
       textSelectionTheme: TextSelectionThemeData(
         cursorColor: colors.primary,
         selectionColor: colors.primary.withValues(alpha: 0.25),
@@ -317,7 +317,7 @@ class LocketTheme {
           color: colors.onSurface,
         ),
         contentTextStyle: LocketTypography.bodyMedium.copyWith(
-          color: colors.onSurfaceVariant,
+          color: colors.onSurface,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(LocketRadii.extraLarge),
@@ -330,7 +330,9 @@ class LocketTheme {
           borderRadius: BorderRadius.circular(LocketRadii.medium),
           side: BorderSide(color: hairline),
         ),
-        textStyle: LocketTypography.bodyMedium,
+        textStyle: LocketTypography.bodyMedium.copyWith(
+          color: colors.onSurface,
+        ),
       ),
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
@@ -386,7 +388,9 @@ class LocketTheme {
         ),
       ),
       dropdownMenuTheme: DropdownMenuThemeData(
-        textStyle: LocketTypography.bodyMedium,
+        textStyle: LocketTypography.bodyMedium.copyWith(
+          color: colors.onSurface,
+        ),
       ),
       // Round 3 (D-073): one transition everywhere — a fade with a
       // small rise — instead of a different builder per platform.

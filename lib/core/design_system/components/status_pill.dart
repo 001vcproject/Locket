@@ -56,7 +56,6 @@ class LocketStatusPill extends StatelessWidget {
             label,
             style: LocketTypography.labelMedium.copyWith(
               color: colors.onSurface,
-              fontWeight: FontWeight.w600,
             ),
           ),
         ],

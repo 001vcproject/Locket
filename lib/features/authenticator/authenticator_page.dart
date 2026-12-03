@@ -381,7 +381,7 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                   children: [
                     Text(
                       title,
-                      style: LocketTypography.titleMedium.copyWith(
+                      style: LocketTypography.cardTitle.copyWith(
                         color: scheme.onSurface,
                       ),
                     ),
@@ -412,7 +412,6 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                       code.isEmpty ? '••••••' : groupCode(code),
                       style: LocketTypography.numberText.copyWith(
                         color: scheme.onSurface,
-                        letterSpacing: 2,
                       ),
                     ),
                   ),
@@ -446,7 +445,10 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                   padding: const EdgeInsets.all(4),
                   iconSize: 20,
                 ),
-                icon: const Icon(Icons.delete_outline),
+                icon: Icon(
+                  Icons.delete_outline,
+                  color: scheme.error.color,
+                ),
                 tooltip: AppStrings.t('delete', widget.locale),
                 onPressed: () => _deleteAccount(account),
               ),

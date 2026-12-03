@@ -302,7 +302,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                 const SizedBox(height: LocketSpacing.lg),
                 Text(
                   AppStrings.t('pinCheckFailed', _locale),
-                  style: LocketTypography.bodyLarge.copyWith(
+                  style: LocketTypography.bodyMedium.copyWith(
                     color: scheme.error.color,
                   ),
                   textAlign: TextAlign.center,
