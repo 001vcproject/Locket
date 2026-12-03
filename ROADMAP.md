@@ -135,7 +135,12 @@ Goal: Resolve the owner's decisions on the 6 items from D-062/D-063: E2E passphr
 
 - [x] Close Supabase self-registration (R-081, D-080, 2026-12-03): `disable_signup` false -> true via the Management API, verified by read-back; all other Auth settings unchanged; the owner's existing sign-in keeps working.
 - [x] Forgot-PIN path (R-082, D-081, 2026-12-03, on main): "Forgot PIN?" link on the lock screen, ownership proved by a fresh Supabase password sign-in, new PIN replaces only the hash; `flutter analyze` clean, 928 tests pass (15 new); no version bump, no release; verified only in widget tests, not on a real phone.
-- [ ] Strix pentest (R-083, D-082, PENTEST_R083.md): BLOCKED — no LLM API key and no Docker on this machine, so no run took place and there are no findings. Unblock: the owner supplies an LLM API key with model name, and Docker installed and running.
+- [x] Strix pentest (R-083, D-082, PENTEST_R083.md): Cancelled by the owner on 2026-12-03 ("skip Strix") — no LLM API key and no Docker on this machine, so no run took place and there are no findings.
+
+### Phase 3.6: Screenshots allowed again (R-084)
+Goal: Let the owner take screenshots and screen recordings of Locket again, after FLAG_SECURE (added in the v0.9.0 audit) blocked them.
+
+- [x] Remove FLAG_SECURE (R-084, D-083, D-057 replaced, 2026-12-03, on main): `FLAG_SECURE` call and import removed from `MainActivity.onCreate`, the only place it was set; all other R-077 security measures unchanged; `flutter analyze` clean, 928 tests pass; no version bump, no release — screenshots work again only with the next release build, verified only in tests and CI, not on a real phone.
 
 ## Ideas parking lot
 

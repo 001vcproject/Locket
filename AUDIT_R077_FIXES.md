@@ -25,7 +25,7 @@ widget tests, and CI — not on a real phone or Windows.
 | U-M5 | Fixed | Bank avatar initial uses the second word after "بانک" ("بانک تجارت" -> "ت") instead of "ب" for every bank. |
 | U-M6 | Fixed | Other Assets rows are two lines (name/kind + menu on top, amount + unit + copy below) with no shrinking FittedBox. |
 | S-M1 | Blocked on owner decision | Passphrase-based end-to-end encryption for synced secrets is NOT implemented: it conflicts with the owner's explicit R-070 choice to sync secrets as-is. See D-062. |
-| S-M2 | Fixed | `MainActivity` sets `FLAG_SECURE` in `onCreate`: screenshots, screen recordings and the recents thumbnail show a blank surface. See D-057. |
+| S-M2 | Fixed | `MainActivity` sets `FLAG_SECURE` in `onCreate`: screenshots, screen recordings and the recents thumbnail show a blank surface. See D-057. Removed again on 2026-12-03 at the owner's request (R-084, D-083) — screenshots and recordings work again; all other R-077 security measures stay in place. |
 | S-M3 | Fixed | `android:allowBackup="false"` in `AndroidManifest.xml`: no plaintext JSON backup to the Google account. See D-058. |
 
 ## Should-fix (51)

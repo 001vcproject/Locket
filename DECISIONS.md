@@ -26,6 +26,15 @@ This file records the important technical and design decisions, with the reasons
 
 ## Decisions
 
+### D-083: Remove FLAG_SECURE so the owner can take screenshots again (R-084)
+- Date: 2026-12-03
+- Status: Active
+- Decision: `MainActivity.onCreate` no longer sets `WindowManager.LayoutParams.FLAG_SECURE` (the two-line call and its import were removed; the only place the flag was set). Screenshots, screen recordings, and the recents-app thumbnail show the app's content again. A comment in `onCreate` records that the removal is deliberate and the flag must not be re-added without the owner's say-so.
+- Reason: The owner found on 2026-12-03 that he could not take screenshots of Locket on his phone and asked to remove the block ("remove it, I need screenshots"). Screenshots matter more to him than this protection.
+- Trade-off accepted by the owner: without FLAG_SECURE, another app (or Android's recents thumbnail) can capture the screen while Locket shows bank accounts, card numbers, CVV2, Notebook secrets, or live Authenticator codes. Every other R-077 security measure stays in place and is unchanged: allowBackup false, PIN hash v3, Windows JSON encryption, clipboard auto-clear, SMS exact matching, BIOMETRIC_STRONG.
+- Alternatives considered: A toggle in Settings to switch the flag on and off (the owner picked full removal instead); keeping the flag and telling the owner to use another way to capture the screen (rejected: there is no other way — the flag blocks every capture path).
+- Related requirements: R-084, R-077, D-057
+
 ### D-082: Strix pentest (R-083) is blocked — no LLM key and no Docker (no run, no findings)
 - Date: 2026-12-03
 - Status: Active
@@ -233,7 +242,7 @@ This file records the important technical and design decisions, with the reasons
 
 ### D-057: FLAG_SECURE blocks screenshots and screen recording of the app (S-M2)
 - Date: 2026-12-03
-- Status: Active
+- Status: Replaced by D-083
 - Decision: `MainActivity` sets `WindowManager.LayoutParams.FLAG_SECURE` in `onCreate`. Screenshots, screen recordings, and the app's thumbnail in the recents screen now show a blank surface instead of the app's content.
 - Reason: The app shows bank balances, card numbers, CVV2 and secrets on screen; without this flag any of them can leave the device in a screenshot or a recording, including the automatic thumbnail Android takes for the recents screen.
 - Alternatives considered: Not setting the flag (rejected: the audit flagged it and it is a one-line, reversible change); setting it only on sensitive screens (rejected: the flag is window-wide, and every screen in this app is sensitive).

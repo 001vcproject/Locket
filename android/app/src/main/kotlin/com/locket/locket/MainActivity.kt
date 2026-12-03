@@ -4,7 +4,6 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import android.os.Bundle
-import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -34,13 +33,10 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // S-M2: block screenshots and screen recording (including the
-        // recents-app thumbnail) while the app shows bank details,
-        // CVV2, live TOTP codes and revealed Notebook secrets.
-        window.setFlags(
-            WindowManager.LayoutParams.FLAG_SECURE,
-            WindowManager.LayoutParams.FLAG_SECURE,
-        )
+        // R-084: no FLAG_SECURE here on purpose. The owner asked to
+        // remove it on 2026-12-03 so he can take screenshots and screen
+        // recordings of the app again (see D-083 for the accepted
+        // trade-off). Do not re-add it without the owner's say-so.
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
