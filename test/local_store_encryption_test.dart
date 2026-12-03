@@ -109,6 +109,19 @@ void main() {
       expect(await store.loadString('theme'), isNull);
     });
 
+    test('falls back to plaintext when the vault is unavailable', () async {
+      // Uninstall the vault mock: no plugin answers, so the key read
+      // throws. The write must still land (as plaintext) instead of
+      // silently losing the data — the failure CI found on Windows.
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(_secureStorageChannel, null);
+      addTearDown(_installVaultMock);
+      final store = JsonStore(encryptValues: true);
+      expect(await store.saveString('theme', 'dark'), isTrue);
+      expect(await _rawValue('theme'), 'dark');
+      expect(await store.loadString('theme'), 'dark');
+    });
+
     test('string lists round-trip encrypted', () async {
       final store = JsonStore(encryptValues: true);
       const senders = ['300033', '300012345'];

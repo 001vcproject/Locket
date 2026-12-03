@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:locket/core/storage/local_store.dart';
 import 'package:locket/core/design_system/design_system.dart';
 import 'package:locket/features/accounting/account_history_page.dart';
 import 'package:locket/features/accounting/accounting_page.dart';
@@ -100,8 +101,9 @@ void main() {
       await tester.tap(find.text('English'));
       await tester.pumpAndSettle();
 
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('locale'), 'fa');
+      // Read through the store: on Windows the raw value is encrypted
+      // (S-S7), so the plaintext is only visible through JsonStore.
+      expect(await JsonStore().loadString('locale'), 'fa');
       // The Settings page itself is now Persian.
       expect(find.text('تنظیمات'), findsOneWidget);
       expect(tester.takeException(), isNull);

@@ -149,8 +149,9 @@ void main() {
     final appAfter = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(appAfter.themeMode, ThemeMode.dark);
     // The choice reached storage, so the next cold start restores it.
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('themeMode'), 'dark');
+    // Read through the store: on Windows the raw value is encrypted
+    // (S-S7), so the plaintext is only visible through JsonStore.
+    expect(await JsonStore().loadString('themeMode'), 'dark');
   });
 
   testWidgets('a saved dark choice is restored on a cold start',

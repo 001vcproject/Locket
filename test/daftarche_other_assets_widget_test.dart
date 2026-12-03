@@ -1,6 +1,6 @@
-import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:locket/core/storage/local_store.dart';
 import 'package:locket/core/design_system/design_system.dart';
 import 'package:locket/features/accounting/other_assets_page.dart';
 import 'package:locket/features/daftarche/daftarche_page.dart';
@@ -149,8 +149,9 @@ void main() {
 
       expect(find.text('Wallet'), findsOneWidget);
       expect(find.text('50,000 Toman'), findsWidgets);
-      final prefs = await SharedPreferences.getInstance();
-      final saved = jsonDecode(prefs.getString('other_assets')!);
+      // Read through the store: on Windows the raw value is encrypted
+      // (S-S7), so the JSON is only visible through JsonStore.
+      final saved = await JsonStore().loadList('other_assets');
       expect(saved.first['name'], 'Wallet');
       expect(saved.first['amount'], 50000);
     });

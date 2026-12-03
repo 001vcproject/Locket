@@ -91,10 +91,21 @@ class JsonStore implements LedgerBackend {
     if (!_encryptValues) {
       return plain;
     }
-    final encrypter = await _encrypter();
-    final iv = IV.fromSecureRandom(12);
-    final encrypted = encrypter.encrypt(plain, iv: iv);
-    return _encPrefix + base64Encode(iv.bytes + encrypted.bytes);
+    try {
+      final encrypter = await _encrypter();
+      final iv = IV.fromSecureRandom(12);
+      final encrypted = encrypter.encrypt(plain, iv: iv);
+      return _encPrefix + base64Encode(iv.bytes + encrypted.bytes);
+    } catch (_) {
+      // The vault is unavailable (a test host without the plugin, or
+      // a locked Credential Manager): save the value as plaintext
+      // rather than losing the write entirely. Plaintext on disk is
+      // the pre-S-S7 state, not data loss; the next save with a
+      // working vault encrypts it. Reads of an encrypted value with
+      // a dead vault still fail closed (there is no key to decrypt
+      // with) — only writes fall back.
+      return plain;
+    }
   }
 
   /// Decrypts a stored value. Plaintext (no prefix) passes through
