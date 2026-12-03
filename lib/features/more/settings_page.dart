@@ -43,7 +43,7 @@ class _SettingsPageState extends State<SettingsPage> {
   late String _locale;
   late ThemeMode _themeMode;
 
-  /// The installed version, e.g. "0.8.0 (1)" (U-N9): when the owner
+  /// The installed version, e.g. "0.9.0 (1)" (U-N9): when the owner
   /// reports a bug from his phone, the first question ("which
   /// version?") now has an in-app answer. Empty until the platform
   /// answers; a failed lookup simply leaves the row hidden.
