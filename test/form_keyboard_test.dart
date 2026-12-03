@@ -5,12 +5,20 @@ import 'package:locket/features/accounting/other_assets_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'vault_mock.dart';
+
 /// Verifies that the add/edit forms stay usable with the keyboard open
 /// (R-052 section 8): the sheet content scrolls above the keyboard and
 /// the Save action remains reachable.
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    // A persisting vault fake (see vault_mock.dart): the Notebook
+    // page seeds its presets through JsonStore on load, and on
+    // Windows that save needs a vault — without one the bounded
+    // wait leaves a pending timer that fails the test teardown.
+    fakeVault.clear();
+    installPersistingVaultMock();
   });
 
   Future<void> pumpWithKeyboard(
