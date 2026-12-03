@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/app_shell.dart';
 import 'package:locket/core/security/pin_lock.dart';
-import 'package:locket/core/theme/app_theme.dart';
+import 'package:locket/core/design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -212,7 +212,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: LocketTheme.lightTheme,
           home: AppShell(
           locale: 'en',
           onLocaleChanged: (_) {},
@@ -241,7 +241,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: LocketTheme.lightTheme,
           home: AppShell(
           locale: 'en',
           onLocaleChanged: (_) {},
@@ -266,7 +266,7 @@ void main() {
       failReads = true;
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: LocketTheme.lightTheme,
           home: const PinSetupScreen(locale: 'en'),
         ),
       );
@@ -284,7 +284,7 @@ void main() {
         (tester) async {
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: LocketTheme.lightTheme,
           home: const PinSetupScreen(locale: 'en'),
         ),
       );

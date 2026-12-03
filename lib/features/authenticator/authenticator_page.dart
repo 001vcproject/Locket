@@ -6,9 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/l10n/app_strings.dart';
-import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_typography.dart';
-import '../../core/utils/format.dart';
+import '../../core/design_system/design_system.dart';import '../../core/utils/format.dart';
 import '../../core/widgets/edit_sheet.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/page_header.dart';
@@ -43,9 +41,10 @@ class AuthenticatorSheetResult {
 /// showing its current code with a countdown ring for the seconds left
 /// in the current period.
 ///
-/// Codes are generated on this device from secrets that live only in
-/// the secret vault; the page reads each secret once on load and keeps
-/// it in memory only while the page is alive. Codes are identifiers:
+/// Codes are generated on this device from secrets held in the
+/// secret vault (and synced through the owner's private sync, R-070);
+/// the page reads each secret once on load and keeps it in memory
+/// only while the page is alive. Codes are identifiers:
 /// they are shown with Latin digits, laid out left-to-right, and
 /// copied verbatim, in both locales (R-055). The countdown number is
 /// a user-facing number and follows the locale digits.
@@ -308,22 +307,9 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
   Widget _countdownRing(AuthenticatorAccount account) {
     final remaining = totpRemainingSeconds(_now, period: account.period);
     final fraction = remaining / account.period;
-    return SizedBox(
-      width: 48,
-      height: 48,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          CircularProgressIndicator(
-            value: fraction,
-            strokeWidth: 4,
-          ),
-          Text(
-            toLocalizedDigits(remaining.toString(), widget.locale),
-            style: AppTypography.bodyMedium,
-          ),
-        ],
-      ),
+    return LocketCountdownRing(
+      progress: fraction,
+      label: toLocalizedDigits(remaining.toString(), widget.locale),
     );
   }
 
@@ -336,10 +322,10 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
     final subtitle = account.issuer.isEmpty
         ? null
         : account.accountName;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
+    return LocketCard(
+      module: LocketModule.authenticator,
+      padding: const EdgeInsets.all(LocketSpacing.lg),
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -350,15 +336,15 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                     children: [
                       Text(
                         title,
-                        style: AppTypography.titleMedium.copyWith(
+                        style: LocketTypography.titleMedium.copyWith(
                           color: scheme.onSurface,
                         ),
                       ),
                       if (subtitle != null) ...[
-                        const SizedBox(height: AppSpacing.xs),
+                        const SizedBox(height: LocketSpacing.xs),
                         Text(
                           subtitle,
-                          style: AppTypography.bodyMedium.copyWith(
+                          style: LocketTypography.bodyMedium.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
                         ),
@@ -369,7 +355,7 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                 _countdownRing(account),
               ],
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: LocketSpacing.md),
             Row(
               children: [
                 Expanded(
@@ -381,7 +367,7 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                         code.isEmpty
                             ? '••••••'
                             : groupCode(code),
-                        style: AppTypography.numberText.copyWith(
+                        style: LocketTypography.numberText.copyWith(
                           color: scheme.onSurface,
                           letterSpacing: 2,
                         ),
@@ -408,7 +394,6 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
             ),
           ],
         ),
-      ),
     );
   }
 
@@ -423,11 +408,11 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
         child: const Icon(Icons.add),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.xxl),
+        padding: const EdgeInsets.all(LocketSpacing.xxl),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(
-              maxWidth: AppLayout.maxContentWidth,
+              maxWidth: LocketLayout.maxContentWidth,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -439,7 +424,7 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                     widget.locale,
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xl),
+                const SizedBox(height: LocketSpacing.xl),
                 if (_loading)
                   const Center(child: CircularProgressIndicator())
                 else if (_accounts.isEmpty)
@@ -486,13 +471,13 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                   )
                 else
                   for (var i = 0; i < _accounts.length; i++) ...[
-                    if (i > 0) const SizedBox(height: AppSpacing.md),
+                    if (i > 0) const SizedBox(height: LocketSpacing.md),
                     _accountCard(_accounts[i]),
                   ],
-                const SizedBox(height: AppSpacing.xxl),
+                const SizedBox(height: LocketSpacing.xxl),
                 Text(
                   AppStrings.t('authenticatorPrivacyNote', widget.locale),
-                  style: AppTypography.bodySmall.copyWith(
+                  style: LocketTypography.bodySmall.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
                   textAlign: TextAlign.center,
@@ -577,15 +562,16 @@ Future<AuthenticatorSheetResult?> showAuthenticatorSheet({
             },
             fields: [
               if (onScan != null)
-                FilledButton.tonalIcon(
+                LocketSecondaryButton(
+                  label: AppStrings.t('scanQrCode', locale),
+                  icon: Icons.qr_code_scanner,
+                  expanded: true,
                   onPressed: scan,
-                  icon: const Icon(Icons.qr_code_scanner),
-                  label: Text(AppStrings.t('scanQrCode', locale)),
                 ),
               if (scannedNotice)
                 Text(
                   AppStrings.t('scannedQrFilled', locale),
-                  style: AppTypography.bodySmall.copyWith(
+                  style: LocketTypography.bodySmall.copyWith(
                     color: Theme.of(context).colorScheme.primary,
                   ),
                 ),

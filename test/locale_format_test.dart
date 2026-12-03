@@ -4,7 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/app_shell.dart';
-import 'package:locket/core/theme/app_theme.dart';
+import 'package:locket/core/design_system/design_system.dart';
 import 'package:locket/core/utils/format.dart';
 import 'package:locket/features/accounting/bank_account_card.dart';
 import 'package:locket/features/accounting/bank_accounts_page.dart';
@@ -169,7 +169,7 @@ void main() {
         (tester) async {
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: LocketTheme.lightTheme,
           locale: const Locale('fa'),
           home: Scaffold(
             body: DashboardPage(locale: 'fa', onNavigate: _noop, ratesService: offlineRatesService()),
@@ -182,7 +182,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: LocketTheme.lightTheme,
           locale: const Locale('en'),
           home: Scaffold(
             body: DashboardPage(locale: 'en', onNavigate: _noop, ratesService: offlineRatesService()),
@@ -198,7 +198,7 @@ void main() {
         (tester) async {
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: LocketTheme.lightTheme,
           locale: const Locale('fa'),
           home: Scaffold(
             body: BankAccountCard(
@@ -228,7 +228,7 @@ void main() {
         (tester) async {
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: LocketTheme.lightTheme,
           locale: const Locale('fa'),
           home: Scaffold(
               body: BankAccountsPage(
@@ -247,7 +247,7 @@ void main() {
       for (final locale in ['en', 'fa']) {
         await tester.pumpWidget(
           MaterialApp(
-            theme: AppTheme.lightTheme,
+            theme: LocketTheme.lightTheme,
             home: Scaffold(body: DetectedSendersPage(locale: locale)),
           ),
         );
@@ -255,7 +255,7 @@ void main() {
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(
           MaterialApp(
-            theme: AppTheme.lightTheme,
+            theme: LocketTheme.lightTheme,
             home: Scaffold(body: SyncPage(locale: locale)),
           ),
         );
@@ -281,7 +281,7 @@ void main() {
       );
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: LocketTheme.lightTheme,
           locale: const Locale('fa'),
           home: Scaffold(
             body: DaftarchePage(locale: 'fa', store: store),
@@ -313,7 +313,7 @@ void main() {
       for (final locale in ['en', 'fa']) {
         await tester.pumpWidget(
           MaterialApp(
-            theme: AppTheme.lightTheme,
+            theme: LocketTheme.lightTheme,
             locale: Locale(locale),
             home: Scaffold(
               body: ProfileDetailPage(
@@ -335,7 +335,7 @@ void main() {
         (tester) async {
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: LocketTheme.lightTheme,
           locale: const Locale('fa'),
           home: Scaffold(
             body: Column(
@@ -430,7 +430,7 @@ void main() {
 /// supported locales, so a fa locale really activates RTL.
 MaterialApp testApp({required String locale, required Widget home}) {
   return MaterialApp(
-    theme: AppTheme.lightTheme,
+    theme: LocketTheme.lightTheme,
     locale: Locale(locale),
     supportedLocales: const [Locale('en'), Locale('fa')],
     localizationsDelegates: const [
@@ -460,7 +460,7 @@ class _SwitchingHarnessState extends State<_SwitchingHarness> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      theme: AppTheme.lightTheme,
+      theme: LocketTheme.lightTheme,
       locale: Locale(_locale),
       supportedLocales: const [Locale('en'), Locale('fa')],
       localizationsDelegates: const [

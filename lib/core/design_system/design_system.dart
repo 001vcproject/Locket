@@ -5,9 +5,8 @@
 /// reusable components. Screens import this file and nothing else
 /// from the Design System.
 ///
-/// Phase 1 (this file's scope): the system is built and tested but
-/// not yet wired into `main.dart` — see D-048. Phase 2 wires
-/// [LocketTheme] in and migrates the screens onto these components.
+/// Phase 2 (R-072): the system is wired into `main.dart` and every
+/// screen is built on these components (D-048 is superseded).
 library;
 
 export 'colors.dart';

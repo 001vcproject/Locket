@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:locket/core/theme/app_theme.dart';
+import 'package:locket/core/design_system/design_system.dart';
 import 'package:locket/features/authenticator/authenticator_page.dart';
 import 'package:locket/features/authenticator/authenticator_store.dart';
 import 'package:locket/features/authenticator/totp.dart';
@@ -63,7 +63,7 @@ void main() {
     mockClipboard(tester);
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.lightTheme,
+        theme: LocketTheme.lightTheme,
         home: AuthenticatorPage(
           locale: locale,
           store: store,
@@ -243,7 +243,7 @@ void main() {
     // explicit pumps instead of pumpAndSettle.
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.lightTheme,
+        theme: LocketTheme.lightTheme,
         home: AuthenticatorPage(
           locale: 'en',
           store: store,

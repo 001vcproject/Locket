@@ -1,9 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
-import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_typography.dart';
-import '../../core/utils/format.dart';
+import '../../core/design_system/design_system.dart';import '../../core/utils/format.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/info_banner.dart';
 import '../sms/sms_models.dart';
@@ -262,15 +260,15 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
             height: 8,
             margin: const EdgeInsets.symmetric(horizontal: 4),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadii.full),
+              borderRadius: BorderRadius.circular(LocketRadii.full),
               color: active ? scheme.primary : scheme.outline,
             ),
           );
         }),
-        const SizedBox(width: AppSpacing.md),
+        const SizedBox(width: LocketSpacing.md),
         Text(
           pageLabel,
-          style: AppTypography.labelMedium.copyWith(
+          style: LocketTypography.labelMedium.copyWith(
             color: scheme.onSurfaceVariant,
           ),
         ),
@@ -290,7 +288,7 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            const SizedBox(height: AppSpacing.xxxl),
+            const SizedBox(height: LocketSpacing.xxxl),
             EmptyState(
               icon: Icons.account_balance,
               title: AppStrings.t('noBankAccounts', locale),
@@ -317,16 +315,16 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
           onRefresh: _refresh,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(AppSpacing.pagePadding),
+            padding: const EdgeInsets.all(LocketSpacing.pagePadding),
             children: [
               Row(
                 children: [
-                  FilledButton.icon(
+                  LocketPrimaryButton(
+                    label: AppStrings.t('checkSms', locale),
+                    icon: Icons.sms,
                     onPressed: _openDetectedSenders,
-                    icon: const Icon(Icons.sms),
-                    label: Text(AppStrings.t('checkSms', locale)),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
+                  const SizedBox(width: LocketSpacing.sm),
                   IconButton.outlined(
                     icon: _scanning
                         ? const SizedBox(
@@ -343,11 +341,11 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
                 ],
               ),
               if (_scanning) ...[
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: LocketSpacing.md),
                 const LinearProgressIndicator(),
               ],
               if (_sms.supportsSms && !_permissionGranted) ...[
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: LocketSpacing.md),
                 InfoBanner(
                   severity: BannerSeverity.warning,
                   message: AppStrings.t('smsPermissionNeeded', locale),
@@ -356,17 +354,17 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
                 ),
               ],
               if (!_sms.supportsSms) ...[
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: LocketSpacing.md),
                 InfoBanner(
                   severity: BannerSeverity.info,
                   message: AppStrings.t('smsUnavailableNote', locale),
                 ),
               ],
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: LocketSpacing.md),
               Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(
-                    maxWidth: AppLayout.maxPagerCardWidth,
+                    maxWidth: LocketLayout.maxPagerCardWidth,
                   ),
                   child: SizedBox(
                     height: pagerHeight,
@@ -386,7 +384,7 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
                           alignment: Alignment.center,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.xs,
+                              horizontal: LocketSpacing.xs,
                             ),
                             child: SingleChildScrollView(
                               child: BankAccountCard(
@@ -406,12 +404,12 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
                   ),
                 ),
               ),
-              const SizedBox(height: AppSpacing.lg),
+              const SizedBox(height: LocketSpacing.lg),
               if (_accounts.length > 1) _pagerDots(),
-              const SizedBox(height: AppSpacing.sm),
+              const SizedBox(height: LocketSpacing.sm),
               Text(
                 AppStrings.t('smsRescanNote', locale),
-                style: AppTypography.caption.copyWith(
+                style: LocketTypography.caption.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 textAlign: TextAlign.center,

@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:locket/core/theme/app_theme.dart';
+import 'package:locket/core/design_system/design_system.dart';
 import 'package:locket/features/dashboard/daily_rates_card.dart';
 import 'package:locket/features/dashboard/dashboard_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,7 +22,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.lightTheme,
+        theme: LocketTheme.lightTheme,
         home: Scaffold(
           body: DashboardPage(
             locale: 'en',
@@ -86,24 +86,27 @@ void main() {
       (WidgetTester tester) async {
     await pumpDashboard(tester);
 
-    Color cardBackground(Finder finder) {
-      final card = tester.widget<Card>(finder);
-      return card.color ?? Theme.of(tester.element(finder)).cardColor;
+    // Phase 2 (R-072): cards are Design System LocketCards, which
+    // paint a Container in the system's surface colour. The rates
+    // card, the summary cards and the chart card all share it, and
+    // none of them is the cobalt primary.
+    // A Design System card paints its surface on its own top-level
+    // Material (the first Material under the card). Deeper Materials
+    // belong to the buttons inside the card and must not be counted.
+    Color cardSurface(Finder finder) {
+      final material = tester.widget<Material>(
+        find.descendant(of: finder, matching: find.byType(Material)).first,
+      );
+      return material.color!;
     }
 
-    // On the Dashboard the rates card is the first Card, followed by
-    // the summary cards, shortcut tiles and the chart card — all plain
-    // Cards with no colour override.
-    final ratesCard = find.descendant(
-      of: find.byType(DailyRatesCard),
-      matching: find.byType(Card),
-    );
-    final summaryCard = find.byType(Card).at(1);
-    expect(cardBackground(ratesCard), cardBackground(summaryCard));
-    expect(
-      cardBackground(ratesCard),
-      isNot(AppTheme.lightTheme.colorScheme.primary),
-    );
+    final ratesSurface = cardSurface(find.byType(DailyRatesCard));
+    final heroSurface = cardSurface(find.byType(DashboardPage));
+    final surface =
+        LocketColors.scheme(Brightness.light).surfaceContainerLowest;
+    expect(ratesSurface, surface);
+    expect(heroSurface, surface);
+    expect(ratesSurface, isNot(LocketColors.cobalt));
   });
 
   testWidgets('shortcut tiles navigate', (WidgetTester tester) async {
@@ -114,7 +117,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.lightTheme,
+        theme: LocketTheme.lightTheme,
         home: Scaffold(
           body: DashboardPage(
             locale: 'en',

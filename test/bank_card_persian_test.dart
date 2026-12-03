@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:locket/core/theme/app_theme.dart';
+import 'package:locket/core/design_system/design_system.dart';
 import 'package:locket/core/utils/format.dart';
 import 'package:locket/features/accounting/bank_account_card.dart';
 import 'package:locket/features/accounting/cvv_store.dart';
@@ -95,7 +95,7 @@ void main() {
   Future<void> pumpCard(WidgetTester tester, String locale) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.lightTheme,
+        theme: LocketTheme.lightTheme,
         home: Scaffold(
           body: SingleChildScrollView(
             child: BankAccountCard(

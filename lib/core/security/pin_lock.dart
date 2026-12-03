@@ -5,10 +5,9 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:material_ui/material_ui.dart';
+import '../design_system/design_system.dart';
 
 import '../l10n/app_strings.dart';
-import '../theme/app_spacing.dart';
-import '../theme/app_typography.dart';
 import '../utils/format.dart';
 import 'biometric_service.dart';
 
@@ -565,35 +564,6 @@ class _LockScreenState extends State<LockScreen> {
     return KeyEventResult.ignored;
   }
 
-  Widget _pinDots(int pinLength) {
-    final scheme = Theme.of(context).colorScheme;
-    final hasError = _error != null;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(6, (index) {
-        final filled = index < pinLength;
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
-          width: filled ? 18 : 14,
-          height: filled ? 18 : 14,
-          margin: const EdgeInsets.symmetric(horizontal: 6),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: hasError
-                ? scheme.error
-                : filled
-                    ? scheme.primary
-                    : scheme.surfaceContainerHighest,
-            border: Border.all(
-              color: hasError ? scheme.error : scheme.outline,
-              width: 1,
-            ),
-          ),
-        );
-      }),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final locale = widget.locale;
@@ -606,34 +576,9 @@ class _LockScreenState extends State<LockScreen> {
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.xxl),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  // Keys fit narrow phones and stay reasonable on
-                  // desktop; short windows shrink the keypad too.
-                  final byWidth =
-                      ((constraints.maxWidth - AppSpacing.lg * 2) / 3)
-                          .clamp(56.0, 78.0);
-                  final byHeight =
-                      ((constraints.maxHeight - 360) / 4).clamp(56.0, 78.0);
-                  final keySize =
-                      math.max(56.0, math.min(byWidth, byHeight));
-                  Widget keyButton(String label, {VoidCallback? onPressed}) {
-                    return SizedBox(
-                      width: keySize,
-                      height: keySize,
-                      child: FilledButton.tonal(
-                        onPressed: onPressed,
-                        style: FilledButton.styleFrom(
-                          shape: const CircleBorder(),
-                          padding: EdgeInsets.zero,
-                          textStyle: AppTypography.titleLarge,
-                        ),
-                        child: Text(label),
-                      ),
-                    );
-                  }
-
+              padding: const EdgeInsets.all(LocketSpacing.xxl),
+              child: Builder(
+                builder: (context) {
                   return Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -651,141 +596,54 @@ class _LockScreenState extends State<LockScreen> {
                           color: scheme.onPrimaryContainer,
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.lg),
+                      const SizedBox(height: LocketSpacing.lg),
                       Text(
                         AppStrings.t('appTitle', locale),
-                        style: AppTypography.pageTitle,
+                        style: LocketTypography.pageTitle,
                       ),
-                      const SizedBox(height: AppSpacing.sm),
+                      const SizedBox(height: LocketSpacing.sm),
                       Text(
                         AppStrings.t('enterPin', locale),
-                        style: AppTypography.sectionTitle,
+                        style: LocketTypography.sectionTitle,
                       ),
-                      const SizedBox(height: AppSpacing.xs),
+                      const SizedBox(height: LocketSpacing.xs),
                       Text(
                         AppStrings.t('pinHint', locale),
-                        style: AppTypography.bodyMedium.copyWith(
+                        style: LocketTypography.bodyMedium.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
                         textAlign: TextAlign.center,
                       ),
-                      const SizedBox(height: AppSpacing.xxl),
-                      _pinDots(_pin.length),
-                      const SizedBox(height: AppSpacing.sm),
-                      SizedBox(
-                        height: 24,
-                        child: _error == null
-                            ? null
-                            : Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.error_outline,
-                                    size: 18,
-                                    color: scheme.error,
-                                  ),
-                                  const SizedBox(width: AppSpacing.xs),
-                                  Flexible(
-                                    child: Text(
-                                      _error!,
-                                      style:
-                                          AppTypography.bodyMedium.copyWith(
-                                        color: scheme.error,
-                                      ),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                      const SizedBox(height: LocketSpacing.xxl),
+                      LocketPinKeypad(
+                        filledCount: _pin.length,
+                        pinLength: 6,
+                        locale: locale,
+                        errorText: _error,
+                        showFingerprint: _fingerprintAvailable,
+                        onFingerprint: _promptBiometric,
+                        enabled: !_verifying && !_promptingBiometric,
+                        onDigit: _addDigit,
+                        onBackspace: _backspace,
                       ),
-                      const SizedBox(height: AppSpacing.lg),
-                      for (final row in [
-                        ['1', '2', '3'],
-                        ['4', '5', '6'],
-                        ['7', '8', '9'],
-                      ])
-                        Padding(
-                          padding:
-                              const EdgeInsets.only(bottom: AppSpacing.md),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              for (var i = 0; i < row.length; i++) ...[
-                                if (i > 0)
-                                  SizedBox(width: AppSpacing.lg),
-                                keyButton(
-                                  toLocalizedDigits(row[i], locale),
-                                  onPressed: () => _addDigit(row[i]),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SizedBox(width: keySize),
-                          SizedBox(width: AppSpacing.lg),
-                          keyButton(
-                            toLocalizedDigits('0', locale),
-                            onPressed: () => _addDigit('0'),
-                          ),
-                          SizedBox(width: AppSpacing.lg),
-                          SizedBox(
-                            width: keySize,
-                            height: keySize,
-                            child: IconButton(
-                              onPressed: _backspace,
-                              tooltip: AppStrings.t('backspace', locale),
-                              icon: const Icon(
-                                Icons.backspace_outlined,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.xxl),
+                      const SizedBox(height: LocketSpacing.xxl),
                       SizedBox(
-                        width: keySize * 3 + AppSpacing.lg * 2,
-                        child: FilledButton(
-                          onPressed:
-                              _pin.length >= 4 && !_verifying
-                                  ? _unlock
-                                  : null,
-                          child: _verifying
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : Text(AppStrings.t('unlock', locale)),
+                        width: 72 * 3 + LocketSpacing.sm * 2,
+                        child: LocketPrimaryButton(
+                          label: AppStrings.t('unlock', locale),
+                          expanded: true,
+                          onPressed: _pin.length >= 4 && !_verifying
+                              ? _unlock
+                              : null,
                         ),
                       ),
-                      // Fingerprint unlock: only on supported Android
-                      // devices with the setting enabled. The prompt is
-                      // cancelled or fails -> the PIN keypad above stays
-                      // the fallback (R-024).
-                      if (_fingerprintAvailable) ...[
-                        const SizedBox(height: AppSpacing.lg),
-                        _promptingBiometric
-                            ? const SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : IconButton.filledTonal(
-                                onPressed: _promptBiometric,
-                                tooltip: AppStrings.t(
-                                  'unlockWithFingerprint',
-                                  locale,
-                                ),
-                                icon: const Icon(Icons.fingerprint),
-                                iconSize: 30,
-                              ),
+                      if (_verifying) ...[
+                        const SizedBox(height: LocketSpacing.lg),
+                        const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
                       ],
                     ],
                   );
@@ -952,10 +810,10 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
       ),
       body: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.xxl),
+          padding: const EdgeInsets.all(LocketSpacing.xxl),
           child: ConstrainedBox(
             constraints: const BoxConstraints(
-              maxWidth: AppLayout.maxFormWidth,
+              maxWidth: LocketLayout.maxFormWidth,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -976,16 +834,16 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: LocketSpacing.lg),
                 Text(
                   AppStrings.t('pinHint', locale),
-                  style: AppTypography.bodyMedium.copyWith(
+                  style: LocketTypography.bodyMedium.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
                   textAlign: TextAlign.center,
                 ),
                 if (_error != null) ...[
-                  const SizedBox(height: AppSpacing.lg),
+                  const SizedBox(height: LocketSpacing.lg),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -994,11 +852,11 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                         size: 18,
                         color: scheme.error,
                       ),
-                      const SizedBox(width: AppSpacing.xs),
+                      const SizedBox(width: LocketSpacing.xs),
                       Flexible(
                         child: Text(
                           _error!,
-                          style: AppTypography.bodyMedium.copyWith(
+                          style: LocketTypography.bodyMedium.copyWith(
                             color: scheme.error,
                           ),
                         ),
@@ -1006,7 +864,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                     ],
                   ),
                 ],
-                const SizedBox(height: AppSpacing.xxl),
+                const SizedBox(height: LocketSpacing.xxl),
                 if (_loadingHasPin)
                   const Center(child: CircularProgressIndicator())
                 else if (_loadError) ...[
@@ -1018,11 +876,11 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                         size: 18,
                         color: scheme.error,
                       ),
-                      const SizedBox(width: AppSpacing.xs),
+                      const SizedBox(width: LocketSpacing.xs),
                       Flexible(
                         child: Text(
                           AppStrings.t('pinCheckFailed', locale),
-                          style: AppTypography.bodyMedium.copyWith(
+                          style: LocketTypography.bodyMedium.copyWith(
                             color: scheme.error,
                           ),
                           textAlign: TextAlign.center,
@@ -1030,8 +888,9 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.xxl),
-                  FilledButton(
+                  const SizedBox(height: LocketSpacing.xxl),
+                  LocketPrimaryButton(
+                    label: AppStrings.t('tryAgain', locale),
                     onPressed: () {
                       setState(() {
                         _loadingHasPin = true;
@@ -1039,7 +898,6 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                       });
                       _load();
                     },
-                    child: Text(AppStrings.t('tryAgain', locale)),
                   ),
                 ] else ...[
                   if (_hasPin) ...[
@@ -1055,7 +913,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                             const Icon(Icons.lock_outline, size: 20),
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.md),
+                    const SizedBox(height: LocketSpacing.md),
                   ],
                   TextField(
                     controller: _pinController,
@@ -1069,7 +927,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                           const Icon(Icons.password, size: 20),
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.md),
+                  const SizedBox(height: LocketSpacing.md),
                   TextField(
                     controller: _confirmController,
                     obscureText: true,
@@ -1087,21 +945,22 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                   // existing PIN. On Windows the switch never appears;
                   // the lock stays PIN only there, honestly.
                   if (_hasPin && _fingerprintCapable) ...[
-                    const SizedBox(height: AppSpacing.lg),
+                    const SizedBox(height: LocketSpacing.lg),
                     SwitchListTile(
                       value: _biometricEnabled,
                       onChanged: _toggleBiometric,
                       title: Text(
                         AppStrings.t('fingerprintUnlockSetting', locale),
-                        style: AppTypography.bodyLarge,
+                        style: LocketTypography.bodyLarge,
                       ),
                       secondary: const Icon(Icons.fingerprint),
                     ),
                   ],
-                  const SizedBox(height: AppSpacing.xxl),
-                  FilledButton(
+                  const SizedBox(height: LocketSpacing.xxl),
+                  LocketPrimaryButton(
+                    label: AppStrings.t('save', locale),
+                    expanded: true,
                     onPressed: _save,
-                    child: Text(AppStrings.t('save', locale)),
                   ),
                 ],
               ],

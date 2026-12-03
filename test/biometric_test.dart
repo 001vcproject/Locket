@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/app_shell.dart';
 import 'package:locket/core/security/biometric_service.dart';
 import 'package:locket/core/security/pin_lock.dart';
-import 'package:locket/core/theme/app_theme.dart';
+import 'package:locket/core/design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -245,7 +245,7 @@ void main() {
         {required BiometricService service}) async {
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: LocketTheme.lightTheme,
           home: LockScreen(locale: 'en', onUnlocked: () {}, biometricService: service),
         ),
       );
@@ -263,7 +263,7 @@ void main() {
       var unlocked = false;
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: LocketTheme.lightTheme,
           home: LockScreen(
             locale: 'en',
             onUnlocked: () => unlocked = true,
@@ -288,7 +288,7 @@ void main() {
       var unlocked = false;
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: LocketTheme.lightTheme,
           home: LockScreen(
             locale: 'en',
             onUnlocked: () => unlocked = false,
@@ -316,7 +316,7 @@ void main() {
       );
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: LocketTheme.lightTheme,
           home: LockScreen(
             locale: 'en',
             onUnlocked: () {},
@@ -366,7 +366,7 @@ void main() {
       var unlocked = false;
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: LocketTheme.lightTheme,
           home: LockScreen(
             locale: 'en',
             onUnlocked: () => unlocked = true,
@@ -398,7 +398,7 @@ void main() {
       );
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: LocketTheme.lightTheme,
           home: PinSetupScreen(
             locale: 'en',
             biometricService: BiometricService(androidOverride: true),
@@ -423,7 +423,7 @@ void main() {
       );
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: LocketTheme.lightTheme,
           home: PinSetupScreen(
             locale: 'en',
             biometricService: BiometricService(androidOverride: true),
@@ -451,7 +451,7 @@ void main() {
       );
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: LocketTheme.lightTheme,
           home: PinSetupScreen(
             locale: 'en',
             biometricService: BiometricService(androidOverride: true),
@@ -471,7 +471,7 @@ void main() {
       );
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: LocketTheme.lightTheme,
           home: PinSetupScreen(
             locale: 'en',
             biometricService: BiometricService(androidOverride: true),
@@ -490,7 +490,7 @@ void main() {
       fakeVault['locket_pin_hash'] = pinHash('123456');
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: LocketTheme.lightTheme,
           home: AppShell(
           locale: 'en',
           onLocaleChanged: (_) {},
@@ -532,7 +532,7 @@ void main() {
       fakeVault['locket_pin_hash'] = pinHash('123456');
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: LocketTheme.lightTheme,
           home: AppShell(
           locale: 'en',
           onLocaleChanged: (_) {},

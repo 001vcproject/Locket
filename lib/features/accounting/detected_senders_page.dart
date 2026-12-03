@@ -1,9 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
-import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_typography.dart';
-import '../../core/utils/format.dart';
+import '../../core/design_system/design_system.dart';import '../../core/utils/format.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/info_banner.dart';
 import '../accounting/ledger_store.dart';
@@ -340,10 +338,10 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               const CircularProgressIndicator(),
-              const SizedBox(height: AppSpacing.lg),
+              const SizedBox(height: LocketSpacing.lg),
               Text(
                 AppStrings.t('scanning', locale),
-                style: AppTypography.bodyMedium.copyWith(
+                style: LocketTypography.bodyMedium.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -355,7 +353,7 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
         final scheme = Theme.of(context).colorScheme;
         return Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.xxl),
+            padding: const EdgeInsets.all(LocketSpacing.xxl),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -373,12 +371,12 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
                     color: scheme.onPrimaryContainer,
                   ),
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: LocketSpacing.lg),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 420),
                   child: Text(
                     AppStrings.t('smsPermissionExplanation', locale),
-                    style: AppTypography.bodyMedium.copyWith(
+                    style: LocketTypography.bodyMedium.copyWith(
                       color: scheme.onSurfaceVariant,
                       height: 1.5,
                     ),
@@ -386,7 +384,7 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
                   ),
                 ),
                 if (_state == _PageState.denied) ...[
-                  const SizedBox(height: AppSpacing.lg),
+                  const SizedBox(height: LocketSpacing.lg),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 420),
                     child: InfoBanner(
@@ -396,16 +394,14 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
                     ),
                   ),
                 ],
-                const SizedBox(height: AppSpacing.xl),
-                FilledButton.icon(
+                const SizedBox(height: LocketSpacing.xl),
+                LocketPrimaryButton(
+                  label: AppStrings.t('allowSmsAccess', locale),
+                  icon: Icons.sms,
                   onPressed: _requestPermission,
-                  icon: const Icon(Icons.sms, size: 18),
-                  label: Text(
-                    AppStrings.t('allowSmsAccess', locale),
-                  ),
                 ),
                 if (_state == _PageState.denied) ...[
-                  const SizedBox(height: AppSpacing.sm),
+                  const SizedBox(height: LocketSpacing.sm),
                   TextButton(
                     onPressed: () => _smsService.openSettings(),
                     child: Text(
@@ -431,16 +427,16 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
         return Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(
-              maxWidth: AppLayout.maxContentWidth,
+              maxWidth: LocketLayout.maxContentWidth,
             ),
             child: ListView.builder(
-              padding: const EdgeInsets.all(AppSpacing.pagePadding),
+              padding: const EdgeInsets.all(LocketSpacing.pagePadding),
               itemCount: _candidates.length + 1,
               itemBuilder: (context, index) {
                 if (index == 0) {
                   return Padding(
                     padding: const EdgeInsets.only(
-                      bottom: AppSpacing.cardGap,
+                      bottom: LocketSpacing.cardGap,
                     ),
                     child: InfoBanner(
                       severity: BannerSeverity.info,
@@ -452,7 +448,7 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
                 final candidate = _candidates[index - 1];
                 return Padding(
                   padding: const EdgeInsets.only(
-                    bottom: AppSpacing.cardGap,
+                    bottom: LocketSpacing.cardGap,
                   ),
                   child: DetectedSenderCard(
                     candidate: candidate,
@@ -496,10 +492,9 @@ class DetectedSenderCard extends StatelessWidget {
     final initial = candidate.bankName.isNotEmpty
         ? candidate.bankName.characters.first
         : '?';
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.cardPadding),
-        child: Column(
+    return LocketCard(
+      module: LocketModule.accounting,
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -508,23 +503,27 @@ class DetectedSenderCard extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: scheme.primaryContainer,
+                    color: LocketTheme.colorsOf(context)
+                        .module(LocketModule.accounting)
+                        .container,
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
                   child: Text(
                     initial,
-                    style: AppTypography.titleMedium.copyWith(
-                      color: scheme.onPrimaryContainer,
+                    style: LocketTypography.titleMedium.copyWith(
+                      color: LocketTheme.colorsOf(context)
+                          .module(LocketModule.accounting)
+                          .accent,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
-                const SizedBox(width: AppSpacing.md),
+                const SizedBox(width: LocketSpacing.md),
                 Expanded(
                   child: Text(
                     candidate.bankName,
-                    style: AppTypography.cardTitle,
+                    style: LocketTypography.cardTitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -537,22 +536,22 @@ class DetectedSenderCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: LocketSpacing.md),
             Row(
               children: [
                 Text(
                   '${AppStrings.t('sender', locale)}:',
-                  style: AppTypography.bodyMedium.copyWith(
+                  style: LocketTypography.bodyMedium.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(width: AppSpacing.sm),
+                const SizedBox(width: LocketSpacing.sm),
                 Flexible(
                   child: Directionality(
                     textDirection: TextDirection.ltr,
                     child: Text(
                       candidate.sender,
-                      style: AppTypography.numberText,
+                      style: LocketTypography.numberText,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -560,17 +559,17 @@ class DetectedSenderCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: LocketSpacing.md),
             // The sample message in a quoted container so it reads as
             // message content, not page copy.
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(AppSpacing.md),
+              padding: const EdgeInsets.all(LocketSpacing.md),
               decoration: BoxDecoration(
                 color: scheme.surfaceContainerHighest.withValues(
                   alpha: 0.55,
                 ),
-                borderRadius: BorderRadius.circular(AppRadii.medium),
+                borderRadius: BorderRadius.circular(LocketRadii.medium),
                 border: Border.all(
                   color: scheme.outlineVariant.withValues(alpha: 0.55),
                 ),
@@ -580,22 +579,22 @@ class DetectedSenderCard extends StatelessWidget {
                 children: [
                   Text(
                     AppStrings.t('sampleMessage', locale),
-                    style: AppTypography.caption.copyWith(
+                    style: LocketTypography.caption.copyWith(
                       color: scheme.onSurfaceVariant,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.xs),
+                  const SizedBox(height: LocketSpacing.xs),
                   Text(
                     candidate.sampleBody,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTypography.bodySmall,
+                    style: LocketTypography.bodySmall,
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: LocketSpacing.md),
             Row(
               children: [
                 Icon(
@@ -603,11 +602,11 @@ class DetectedSenderCard extends StatelessWidget {
                   size: 16,
                   color: scheme.onSurfaceVariant,
                 ),
-                const SizedBox(width: AppSpacing.xs),
+                const SizedBox(width: LocketSpacing.xs),
                 Flexible(
                   child: Text(
                     dateText,
-                    style: AppTypography.caption.copyWith(
+                    style: LocketTypography.caption.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
@@ -616,21 +615,20 @@ class DetectedSenderCard extends StatelessWidget {
                 // Ignore stays quiet and far from Confirm, so the
                 // destructive-in-spirit action is never tapped by
                 // accident (R-052 section E).
-                TextButton(
+                LocketTextButton(
+                  label: AppStrings.t('ignore', locale),
                   onPressed: onIgnore,
-                  child: Text(AppStrings.t('ignore', locale)),
                 ),
-                const SizedBox(width: AppSpacing.md),
-                FilledButton.icon(
+                const SizedBox(width: LocketSpacing.md),
+                LocketPrimaryButton(
+                  label: AppStrings.t('confirm', locale),
+                  icon: Icons.check,
                   onPressed: onConfirm,
-                  icon: const Icon(Icons.check, size: 18),
-                  label: Text(AppStrings.t('confirm', locale)),
                 ),
               ],
             ),
           ],
         ),
-      ),
     );
   }
 }

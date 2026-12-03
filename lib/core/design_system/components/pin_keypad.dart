@@ -90,12 +90,25 @@ class LocketPinKeypad extends StatelessWidget {
         ),
         if (errorText != null) ...[
           const SizedBox(height: LocketSpacing.md),
-          Text(
-            errorText!,
-            style: LocketTypography.bodyMedium.copyWith(
-              color: colors.error.color,
-            ),
-            textAlign: TextAlign.center,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.error_outline,
+                size: 18,
+                color: colors.error.color,
+              ),
+              const SizedBox(width: LocketSpacing.xs),
+              Flexible(
+                child: Text(
+                  errorText!,
+                  style: LocketTypography.bodyMedium.copyWith(
+                    color: colors.error.color,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
           ),
         ],
         const SizedBox(height: LocketSpacing.xxl),

@@ -5,11 +5,10 @@
 /// [LocketSpacing]) and resolves the token set for the current theme
 /// brightness through [colorsOf].
 ///
-/// Wiring decision (D-048): in Phase 1 the new theme is built and
-/// tested but NOT wired into `main.dart` — the app keeps running on
-/// the old `AppTheme` so every existing screen stays exactly as it is
-/// while the system lands. Phase 2 wires `LocketTheme` into `main.dart`
-/// and migrates the screens onto it.
+/// Wiring decision: Phase 1 built and tested this theme unwired
+/// (D-048); Phase 2 wired `LocketTheme` into `main.dart` and migrated
+/// every screen onto it, so the old `AppTheme` is gone and this is
+/// the only theme the app runs on.
 library;
 
 import 'package:material_ui/material_ui.dart';

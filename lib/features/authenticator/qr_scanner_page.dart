@@ -2,9 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../core/l10n/app_strings.dart';
-import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_typography.dart';
-import 'totp.dart';
+import '../../core/design_system/design_system.dart';import 'totp.dart';
 
 /// Full-screen QR code scanner for the Authenticator add flow
 /// (R-059, R-069).
@@ -118,11 +116,13 @@ class _QrScannerPageState extends State<QrScannerPage> {
   /// fully shown; "Enter manually" goes back to the add form.
   Widget _onCameraError(BuildContext context, MobileScannerException error) {
     final scheme = Theme.of(context).colorScheme;
+    // The camera states stay dark in both themes (a camera surface),
+    // but the colour is the Design System charcoal, never pure black.
     return ColoredBox(
-      color: Colors.black,
+      color: LocketColors.charcoal,
       child: Center(
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xxl),
+          padding: const EdgeInsets.all(LocketSpacing.xxl),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -131,27 +131,27 @@ class _QrScannerPageState extends State<QrScannerPage> {
                 size: 40,
                 color: scheme.onSurface,
               ),
-              const SizedBox(height: AppSpacing.lg),
+              const SizedBox(height: LocketSpacing.lg),
               Text(
                 AppStrings.t('cameraStartFailed', widget.locale),
-                style: AppTypography.bodyLarge.copyWith(
+                style: LocketTypography.bodyLarge.copyWith(
                   color: scheme.onSurface,
                 ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: AppSpacing.xxl),
-              FilledButton(
+              const SizedBox(height: LocketSpacing.xxl),
+              LocketPrimaryButton(
+                label: AppStrings.t('tryAgain', widget.locale),
                 onPressed: () {
                   setState(() {
                     _scannerKey++;
                   });
                 },
-                child: Text(AppStrings.t('tryAgain', widget.locale)),
               ),
-              const SizedBox(height: AppSpacing.md),
-              OutlinedButton(
+              const SizedBox(height: LocketSpacing.md),
+              LocketSecondaryButton(
+                label: AppStrings.t('enterManually', widget.locale),
                 onPressed: () => Navigator.of(context).pop(),
-                child: Text(AppStrings.t('enterManually', widget.locale)),
               ),
             ],
           ),
@@ -170,7 +170,7 @@ class _QrScannerPageState extends State<QrScannerPage> {
       body: _notSupported
           ? Center(
               child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.xxl),
+                padding: const EdgeInsets.all(LocketSpacing.xxl),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -179,18 +179,16 @@ class _QrScannerPageState extends State<QrScannerPage> {
                       size: 40,
                       color: scheme.onSurfaceVariant,
                     ),
-                    const SizedBox(height: AppSpacing.lg),
+                    const SizedBox(height: LocketSpacing.lg),
                     Text(
                       AppStrings.t('scanNotAvailable', widget.locale),
-                      style: AppTypography.bodyLarge,
+                      style: LocketTypography.bodyLarge,
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: AppSpacing.xxl),
-                    FilledButton(
+                    const SizedBox(height: LocketSpacing.xxl),
+                    LocketPrimaryButton(
+                      label: AppStrings.t('enterManually', widget.locale),
                       onPressed: () => Navigator.of(context).pop(),
-                      child: Text(
-                        AppStrings.t('enterManually', widget.locale),
-                      ),
                     ),
                   ],
                 ),
@@ -200,17 +198,19 @@ class _QrScannerPageState extends State<QrScannerPage> {
               // The camera has not started yet: show a loading
               // placeholder while the route transition settles (R-069).
               ? ColoredBox(
-                  color: Colors.black,
+                  color: LocketColors.charcoal,
                   child: Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const CircularProgressIndicator(),
-                        const SizedBox(height: AppSpacing.lg),
+                        const CircularProgressIndicator(
+                          color: LocketColors.ivory,
+                        ),
+                        const SizedBox(height: LocketSpacing.lg),
                         Text(
                           AppStrings.t('scanQrHint', widget.locale),
-                          style: AppTypography.bodyMedium.copyWith(
-                            color: Colors.white,
+                          style: LocketTypography.bodyMedium.copyWith(
+                            color: LocketColors.ivory,
                           ),
                           textAlign: TextAlign.center,
                         ),
@@ -230,23 +230,23 @@ class _QrScannerPageState extends State<QrScannerPage> {
                     Align(
                       alignment: Alignment.bottomCenter,
                       child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.xxl),
+                        padding: const EdgeInsets.all(LocketSpacing.xxl),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.lg,
-                            vertical: AppSpacing.md,
+                            horizontal: LocketSpacing.lg,
+                            vertical: LocketSpacing.md,
                           ),
                           decoration: BoxDecoration(
                             color: scheme.surfaceContainerHighest.withValues(
                               alpha: 0.92,
                             ),
                             borderRadius:
-                                BorderRadius.circular(AppRadii.large),
+                                BorderRadius.circular(LocketRadii.large),
                           ),
                           child: Text(
                             _notice ??
                                 AppStrings.t('scanQrHint', widget.locale),
-                            style: AppTypography.bodyMedium.copyWith(
+                            style: LocketTypography.bodyMedium.copyWith(
                               color: scheme.onSurface,
                             ),
                             textAlign: TextAlign.center,

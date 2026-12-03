@@ -1,9 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
-import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_typography.dart';
-import '../../core/widgets/edit_sheet.dart';
+import '../../core/design_system/design_system.dart';import '../../core/widgets/edit_sheet.dart';
 import 'notebook_models.dart';
 import 'notebook_store.dart';
 
@@ -86,10 +84,10 @@ class _CredentialEditSheetState extends State<_CredentialEditSheet> {
             width: 320,
             child: widget.presets.isEmpty
                 ? Padding(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    padding: const EdgeInsets.all(LocketSpacing.lg),
                     child: Text(
                       AppStrings.t('noResults', widget.locale),
-                      style: AppTypography.bodyMedium.copyWith(
+                      style: LocketTypography.bodyMedium.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
                       textAlign: TextAlign.center,
@@ -109,7 +107,7 @@ class _CredentialEditSheetState extends State<_CredentialEditSheet> {
                         ),
                         title: Text(
                           preset.title,
-                          style: AppTypography.bodyLarge.copyWith(
+                          style: LocketTypography.bodyLarge.copyWith(
                             color: scheme.onSurface,
                           ),
                         ),
@@ -120,11 +118,12 @@ class _CredentialEditSheetState extends State<_CredentialEditSheet> {
                   ),
           ),
           actions: [
-            TextButton(
+            LocketTextButton(
+              label: AppStrings.t('cancel', widget.locale),
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(AppStrings.t('cancel', widget.locale)),
             ),
-            TextButton(
+            LocketTextButton(
+              label: AppStrings.t('managePresets', widget.locale),
               onPressed: () async {
                 Navigator.of(dialogContext).pop();
                 await showPresetManagerSheet(
@@ -133,7 +132,6 @@ class _CredentialEditSheetState extends State<_CredentialEditSheet> {
                   store: widget.store,
                 );
               },
-              child: Text(AppStrings.t('managePresets', widget.locale)),
             ),
           ],
         );
@@ -240,7 +238,7 @@ Future<void> showPresetManagerSheet({
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    constraints: const BoxConstraints(maxWidth: AppLayout.maxFormWidth),
+    constraints: const BoxConstraints(maxWidth: LocketLayout.maxFormWidth),
     builder: (_) => _PresetManagerSheet(locale: locale, store: store),
   );
 }
@@ -352,20 +350,14 @@ class _PresetManagerSheetState extends State<_PresetManagerSheet> {
             '${AppStrings.t('removePresetNote', widget.locale)}',
           ),
           actions: [
-            TextButton(
+            LocketTextButton(
+              label: AppStrings.t('cancel', widget.locale),
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(AppStrings.t('cancel', widget.locale)),
             ),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor:
-                    Theme.of(dialogContext).colorScheme.error,
-                foregroundColor:
-                    Theme.of(dialogContext).colorScheme.onError,
-              ),
+            LocketDangerButton(
+              label: AppStrings.t('delete', widget.locale),
+              icon: Icons.delete_outline,
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              icon: const Icon(Icons.delete_outline, size: 18),
-              label: Text(AppStrings.t('delete', widget.locale)),
             ),
           ],
         );
@@ -390,9 +382,9 @@ class _PresetManagerSheetState extends State<_PresetManagerSheet> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                AppSpacing.xxl,
-                AppSpacing.md,
-                AppSpacing.xxl,
+                LocketSpacing.xxl,
+                LocketSpacing.md,
+                LocketSpacing.xxl,
                 0,
               ),
               child: Row(
@@ -400,7 +392,7 @@ class _PresetManagerSheetState extends State<_PresetManagerSheet> {
                   Expanded(
                     child: Text(
                       AppStrings.t('presetsTitle', locale),
-                      style: AppTypography.sectionTitle.copyWith(
+                      style: LocketTypography.sectionTitle.copyWith(
                         color: scheme.onSurface,
                       ),
                     ),
@@ -416,9 +408,9 @@ class _PresetManagerSheetState extends State<_PresetManagerSheet> {
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.xxl,
-                  AppSpacing.xs,
-                  AppSpacing.xxl,
+                  LocketSpacing.xxl,
+                  LocketSpacing.xs,
+                  LocketSpacing.xxl,
                   0,
                 ),
                 child: Row(
@@ -428,11 +420,11 @@ class _PresetManagerSheetState extends State<_PresetManagerSheet> {
                       size: 18,
                       color: scheme.error,
                     ),
-                    const SizedBox(width: AppSpacing.xs),
+                    const SizedBox(width: LocketSpacing.xs),
                     Expanded(
                       child: Text(
                         _error!,
-                        style: AppTypography.bodySmall.copyWith(
+                        style: LocketTypography.bodySmall.copyWith(
                           color: scheme.error,
                         ),
                       ),
@@ -442,9 +434,9 @@ class _PresetManagerSheetState extends State<_PresetManagerSheet> {
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                AppSpacing.xxl,
-                AppSpacing.md,
-                AppSpacing.xxl,
+                LocketSpacing.xxl,
+                LocketSpacing.md,
+                LocketSpacing.xxl,
                 0,
               ),
               child: TextField(
@@ -469,17 +461,17 @@ class _PresetManagerSheetState extends State<_PresetManagerSheet> {
                       ? Center(
                           child: Text(
                             AppStrings.t('noResults', locale),
-                            style: AppTypography.bodyMedium.copyWith(
+                            style: LocketTypography.bodyMedium.copyWith(
                               color: scheme.onSurfaceVariant,
                             ),
                           ),
                         )
                       : ListView.builder(
                           padding: const EdgeInsets.fromLTRB(
-                            AppSpacing.xxl,
-                            AppSpacing.md,
-                            AppSpacing.xxl,
-                            AppSpacing.xxl,
+                            LocketSpacing.xxl,
+                            LocketSpacing.md,
+                            LocketSpacing.xxl,
+                            LocketSpacing.xxl,
                           ),
                           itemCount: _presets.length,
                           itemBuilder: (context, index) {
@@ -493,7 +485,7 @@ class _PresetManagerSheetState extends State<_PresetManagerSheet> {
                               ),
                               title: Text(
                                 preset.title,
-                                style: AppTypography.bodyLarge.copyWith(
+                                style: LocketTypography.bodyLarge.copyWith(
                                   color: scheme.onSurface,
                                 ),
                               ),
@@ -573,13 +565,13 @@ class _RenamePresetDialogState extends State<_RenamePresetDialog> {
         ),
       ),
       actions: [
-        TextButton(
+        LocketTextButton(
+          label: AppStrings.t('cancel', widget.locale),
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(AppStrings.t('cancel', widget.locale)),
         ),
-        FilledButton(
+        LocketPrimaryButton(
+          label: AppStrings.t('save', widget.locale),
           onPressed: () => Navigator.of(context).pop(_controller.text),
-          child: Text(AppStrings.t('save', widget.locale)),
         ),
       ],
     );

@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import '../design_system/design_system.dart';
 
 import '../l10n/app_strings.dart';
-import '../theme/app_spacing.dart';
-import '../theme/app_typography.dart';
 
 /// A Material 3 bottom sheet for add/edit forms, shared by Daftarche and
-/// Other Assets. It has a drag handle, a title with a close button,
+/// Other Assets. Phase 2 (R-072): its actions are the Design System
+/// buttons, so every form saves with the same cobalt primary action. It has a drag handle, a title with a close button,
 /// labelled fields and Cancel/Save actions. The Save button validates
 /// the form first and only then calls [onSave]; [onSave] pops the sheet
 /// with the new value. On wide screens the sheet is capped at a readable
@@ -35,10 +35,10 @@ class EditBottomSheet extends StatelessWidget {
       child: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
-            AppSpacing.xxl,
-            AppSpacing.md,
-            AppSpacing.xxl,
-            AppSpacing.xxl,
+            LocketSpacing.xxl,
+            LocketSpacing.md,
+            LocketSpacing.xxl,
+            LocketSpacing.xxl,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -50,17 +50,17 @@ class EditBottomSheet extends StatelessWidget {
                   height: 4,
                   decoration: BoxDecoration(
                     color: scheme.outlineVariant,
-                    borderRadius: BorderRadius.circular(AppRadii.full),
+                    borderRadius: BorderRadius.circular(LocketRadii.full),
                   ),
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: LocketSpacing.md),
               Row(
                 children: [
                   Expanded(
                     child: Text(
                       title,
-                      style: AppTypography.sectionTitle.copyWith(
+                      style: LocketTypography.sectionTitle.copyWith(
                         color: scheme.onSurface,
                       ),
                     ),
@@ -72,7 +72,7 @@ class EditBottomSheet extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: LocketSpacing.md),
               Form(
                 key: formKey,
                 child: Column(
@@ -80,30 +80,32 @@ class EditBottomSheet extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     for (var i = 0; i < fields.length; i++) ...[
-                      if (i > 0) const SizedBox(height: AppSpacing.md),
+                      if (i > 0) const SizedBox(height: LocketSpacing.md),
                       fields[i],
                     ],
                   ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.xxl),
+              const SizedBox(height: LocketSpacing.xxl),
               Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton(
+                    child: LocketSecondaryButton(
+                      label: AppStrings.t('cancel', locale),
                       onPressed: () => Navigator.of(context).pop(),
-                      child: Text(AppStrings.t('cancel', locale)),
+                      expanded: true,
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.md),
+                  const SizedBox(width: LocketSpacing.md),
                   Expanded(
-                    child: FilledButton(
+                    child: LocketPrimaryButton(
+                      label: AppStrings.t('save', locale),
+                      expanded: true,
                       onPressed: () {
                         if (formKey.currentState?.validate() ?? false) {
                           onSave();
                         }
                       },
-                      child: Text(AppStrings.t('save', locale)),
                     ),
                   ),
                 ],
@@ -128,7 +130,7 @@ Future<T?> showEditSheet<T>({
     isScrollControlled: true,
     useSafeArea: true,
     constraints: const BoxConstraints(
-      maxWidth: AppLayout.maxFormWidth,
+      maxWidth: LocketLayout.maxFormWidth,
     ),
     builder: builder,
   );
@@ -147,52 +149,15 @@ Future<bool> showDeleteConfirm({
   String? customTitle,
   String? customBody,
 }) async {
-  final scheme = Theme.of(context).colorScheme;
-  final confirmed = await showDialog<bool>(
+  // Phase 2 (R-072): the Design System delete dialog owns the layout;
+  // this wrapper keeps the old call sites and their custom title/body.
+  final confirmed = await showLocketDeleteConfirm(
     context: context,
-    builder: (dialogContext) {
-      return AlertDialog(
-        icon: Icon(
-          Icons.delete_outline,
-          color: scheme.error,
-          size: 28,
-        ),
-        title: Text(
-          customTitle ?? AppStrings.t('deleteConfirmTitle', locale),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              itemName,
-              style: AppTypography.titleMedium.copyWith(
-                color: scheme.onSurface,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              customBody ?? AppStrings.t('deleteConfirmBody', locale),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(AppStrings.t('cancel', locale)),
-          ),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: scheme.error,
-              foregroundColor: scheme.onError,
-            ),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            icon: const Icon(Icons.delete_outline, size: 18),
-            label: Text(AppStrings.t('delete', locale)),
-          ),
-        ],
-      );
-    },
+    title: customTitle ?? AppStrings.t('deleteConfirmTitle', locale),
+    body: customBody ?? AppStrings.t('deleteConfirmBody', locale),
+    itemName: itemName,
+    deleteLabel: AppStrings.t('delete', locale),
+    cancelLabel: AppStrings.t('cancel', locale),
   );
   return confirmed == true;
 }

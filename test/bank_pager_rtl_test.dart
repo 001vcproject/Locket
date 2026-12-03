@@ -1,8 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:locket/core/theme/app_theme.dart';
+import 'package:locket/core/design_system/design_system.dart';
 import 'package:locket/features/accounting/bank_accounts_page.dart';
 import 'package:locket/features/accounting/cvv_store.dart';
-import 'package:locket/core/theme/app_spacing.dart' show AppLayout;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -31,7 +30,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.lightTheme,
+        theme: LocketTheme.lightTheme,
         home: Scaffold(
           body: BankAccountsPage(
             locale: locale,
@@ -84,7 +83,7 @@ void main() {
     final pageView = tester.widget<PageView>(find.byType(PageView));
     expect(pageView.reverse, isTrue);
     // The pager never stretches across the whole desktop window; it is
-    // capped by AppLayout.maxPagerCardWidth.
+    // capped by LocketLayout.maxPagerCardWidth.
     final box = tester.renderObject<RenderBox>(
       find.ancestor(
         of: find.byType(PageView),
@@ -93,7 +92,7 @@ void main() {
     );
     expect(
       box.size.width,
-      lessThanOrEqualTo(AppLayout.maxPagerCardWidth),
+      lessThanOrEqualTo(LocketLayout.maxPagerCardWidth),
     );
   });
 }

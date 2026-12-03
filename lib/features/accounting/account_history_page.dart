@@ -1,9 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
-import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_typography.dart';
-import '../../core/utils/format.dart';
+import '../../core/design_system/design_system.dart';import '../../core/utils/format.dart';
 import '../../core/widgets/empty_state.dart';
 import '../sms/bank_detector.dart';
 import 'bank_account_card.dart';
@@ -73,15 +71,17 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
 
   /// Signed amount: an explicit sign character plus the full Toman
   /// formatting, so direction never depends on colour alone.
-  Widget _amountText(int amount, ColorScheme scheme) {
-    final color = amount < 0 ? scheme.error : scheme.primary;
+  Widget _amountText(int amount, LocketColorScheme colors) {
+    // Semantic colours (R-072): a loss is the error colour, a gain
+    // the success colour — never a module colour.
+    final color = amount < 0 ? colors.error.color : colors.success.color;
     final sign = amount < 0 ? '−' : '+';
     final digits = formatToman(amount.abs(), widget.locale);
     return Directionality(
       textDirection: TextDirection.ltr,
       child: Text(
         '$sign$digits',
-        style: AppTypography.signedAmount.copyWith(color: color),
+        style: LocketTypography.signedAmount.copyWith(color: color),
         maxLines: 1,
       ),
     );
@@ -98,7 +98,7 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(
-            maxWidth: AppLayout.maxContentWidth,
+            maxWidth: LocketLayout.maxContentWidth,
           ),
           child: _documents.isEmpty
               ? Center(
@@ -111,7 +111,7 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                   ),
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.all(AppSpacing.pagePadding),
+                  padding: const EdgeInsets.all(LocketSpacing.pagePadding),
                   itemCount: _documents.length + 1,
                   itemBuilder: (context, index) {
                     if (index == 0) {
@@ -119,11 +119,11 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                       // history belongs to, and its current balance.
                       return Card(
                         margin: const EdgeInsets.only(
-                          bottom: AppSpacing.cardGap,
+                          bottom: LocketSpacing.cardGap,
                         ),
                         child: Padding(
                           padding: const EdgeInsets.all(
-                            AppSpacing.cardPadding,
+                            LocketSpacing.cardPadding,
                           ),
                           child: Row(
                             children: [
@@ -131,17 +131,21 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                                 width: 44,
                                 height: 44,
                                 decoration: BoxDecoration(
-                                  color: scheme.primaryContainer,
+                                  color: LocketTheme.colorsOf(context)
+                                      .module(LocketModule.accounting)
+                                      .container,
                                   shape: BoxShape.circle,
                                 ),
                                 alignment: Alignment.center,
                                 child: Icon(
                                   Icons.account_balance,
-                                  color: scheme.onPrimaryContainer,
+                                  color: LocketTheme.colorsOf(context)
+                                      .module(LocketModule.accounting)
+                                      .accent,
                                   size: 22,
                                 ),
                               ),
-                              const SizedBox(width: AppSpacing.md),
+                              const SizedBox(width: LocketSpacing.md),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment:
@@ -154,7 +158,7 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                                               widget.account.bankName,
                                               locale,
                                             ),
-                                      style: AppTypography.cardTitle,
+                                      style: LocketTypography.cardTitle,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
@@ -166,7 +170,7 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                                               widget.account.cardNumber,
                                               locale,
                                             ),
-                                      style: AppTypography.caption
+                                      style: LocketTypography.caption
                                           .copyWith(
                                         color:
                                             scheme.onSurfaceVariant,
@@ -189,7 +193,7 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                                       AppStrings.t(
                                           'currentBalance', locale),
                                       style:
-                                          AppTypography.caption.copyWith(
+                                          LocketTypography.caption.copyWith(
                                         color: scheme.onSurfaceVariant,
                                       ),
                                     ),
@@ -204,7 +208,7 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                                           locale,
                                         ),
                                         style:
-                                            AppTypography.balanceCompact,
+                                            LocketTypography.balanceCompact,
                                         maxLines: 1,
                                       ),
                                     ),
@@ -219,7 +223,7 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                     final doc = _documents[index - 1];
                     return Card(
                       margin: const EdgeInsets.only(
-                        bottom: AppSpacing.cardGap,
+                        bottom: LocketSpacing.cardGap,
                       ),
                       child: ListTile(
                         leading: CircleAvatar(
@@ -240,7 +244,7 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                         ),
                         title: Text(
                           _kindLabel(doc.kind),
-                          style: AppTypography.cardTitle,
+                          style: LocketTypography.cardTitle,
                         ),
                         subtitle: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -266,7 +270,7 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                             fit: BoxFit.scaleDown,
                             alignment:
                                 AlignmentDirectional.centerEnd,
-                            child: _amountText(doc.amountToman, scheme),
+                            child: _amountText(doc.amountToman, LocketTheme.colorsOf(context)),
                           ),
                         ),
                       ),

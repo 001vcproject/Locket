@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:locket/core/theme/app_theme.dart';
+import 'package:locket/core/design_system/design_system.dart';
 import 'package:locket/features/dashboard/daily_rates_card.dart';
 import 'package:locket/features/rates/daily_rates.dart';
 import 'package:material_ui/material_ui.dart';
@@ -191,7 +191,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: LocketTheme.lightTheme,
           home: Scaffold(
             body: SingleChildScrollView(
               child: DailyRatesCard(locale: locale, service: service),

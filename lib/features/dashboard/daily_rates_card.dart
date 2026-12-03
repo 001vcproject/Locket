@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/design_system/design_system.dart';
 import '../../core/l10n/app_strings.dart';
-import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_typography.dart';
 import '../../core/utils/format.dart';
 import '../rates/daily_rates.dart';
 
@@ -120,21 +119,21 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
 
   Widget _rateRow(String label, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      padding: const EdgeInsets.symmetric(vertical: LocketSpacing.sm),
       child: Row(
         children: [
           Expanded(
             child: Text(
               label,
-              style: AppTypography.bodyMedium,
+              style: LocketTypography.bodyMedium,
             ),
           ),
-          const SizedBox(width: AppSpacing.md),
+          const SizedBox(width: LocketSpacing.md),
           Directionality(
             textDirection: TextDirection.ltr,
             child: Text(
               value,
-              style: AppTypography.numberText.copyWith(
+              style: LocketTypography.numberText.copyWith(
                 fontWeight: FontWeight.w700,
               ),
               textAlign: TextAlign.end,
@@ -150,10 +149,9 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
     final locale = widget.locale;
     final scheme = Theme.of(context).colorScheme;
     final rates = _rates;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.cardPadding),
-        child: Column(
+    return LocketCard(
+      module: LocketModule.dashboard,
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -161,7 +159,7 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
                 Expanded(
                   child: Text(
                     AppStrings.t('dailyRates', locale),
-                    style: AppTypography.titleMedium.copyWith(
+                    style: LocketTypography.titleMedium.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -172,11 +170,11 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
                       '{time}',
                       _timeOfDay(rates.fetchedAtMillis),
                     ),
-                    style: AppTypography.caption.copyWith(
+                    style: LocketTypography.caption.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
-                const SizedBox(width: AppSpacing.sm),
+                const SizedBox(width: LocketSpacing.sm),
                 if (_loading)
                   const SizedBox(
                     width: 20,
@@ -192,25 +190,25 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
               ],
             ),
             if (_failed && rates != null) ...[
-              const SizedBox(height: AppSpacing.xs),
+              const SizedBox(height: LocketSpacing.xs),
               Row(
                 children: [
                   Icon(
                     Icons.warning_amber_outlined,
                     size: 16,
-                    color: scheme.onSurfaceVariant,
+                    color: LocketTheme.colorsOf(context).warning.color,
                   ),
-                  const SizedBox(width: AppSpacing.xs),
+                  const SizedBox(width: LocketSpacing.xs),
                   Text(
                     AppStrings.t('ratesUpdateFailed', locale),
-                    style: AppTypography.caption.copyWith(
+                    style: LocketTypography.caption.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
                 ],
               ),
             ],
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: LocketSpacing.sm),
             if (rates != null) ...[
               _rateRow(
                 AppStrings.t('goldPerGram', locale),
@@ -241,23 +239,22 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
             ] else ...[
               Text(
                 AppStrings.t('ratesEmpty', locale),
-                style: AppTypography.bodyMedium,
+                style: LocketTypography.bodyMedium,
               ),
-              const SizedBox(height: AppSpacing.sm),
+              const SizedBox(height: LocketSpacing.sm),
               Text(
                 AppStrings.t('ratesUnavailable', locale),
-                style: AppTypography.caption.copyWith(
+                style: LocketTypography.caption.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
-              FilledButton(
+              const SizedBox(height: LocketSpacing.md),
+              LocketPrimaryButton(
+                label: AppStrings.t('tryAgain', locale),
                 onPressed: _loading ? null : _refresh,
-                child: Text(AppStrings.t('tryAgain', locale)),
               ),
             ],
           ],
-        ),
       ),
     );
   }

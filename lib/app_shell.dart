@@ -1,13 +1,12 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'core/design_system/design_system.dart';
 
 import 'core/l10n/app_strings.dart';
 import 'core/security/biometric_service.dart';
 import 'core/security/pin_lock.dart';
 import 'core/sync/sync_controller.dart';
-import 'core/theme/app_spacing.dart';
-import 'core/theme/app_typography.dart';
 import 'features/accounting/accounting_page.dart';
 import 'features/authenticator/authenticator_page.dart';
 import 'features/daftarche/daftarche_page.dart';
@@ -217,16 +216,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   Widget _brandMark(ColorScheme scheme) {
     return Container(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.xs,
+        horizontal: LocketSpacing.md,
+        vertical: LocketSpacing.xs,
       ),
       decoration: BoxDecoration(
         color: scheme.primaryContainer,
-        borderRadius: BorderRadius.circular(AppRadii.full),
+        borderRadius: BorderRadius.circular(LocketRadii.full),
       ),
       child: Text(
         AppStrings.t('appTitle', _locale),
-        style: AppTypography.titleSmall.copyWith(
+        style: LocketTypography.titleSmall.copyWith(
           color: scheme.onPrimaryContainer,
         ),
       ),
@@ -247,7 +246,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       return Scaffold(
         body: Center(
           child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.xxl),
+            padding: const EdgeInsets.all(LocketSpacing.xxl),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -256,18 +255,18 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                   size: 40,
                   color: scheme.error,
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: LocketSpacing.lg),
                 Text(
                   AppStrings.t('pinCheckFailed', _locale),
-                  style: AppTypography.bodyLarge.copyWith(
+                  style: LocketTypography.bodyLarge.copyWith(
                     color: scheme.error,
                   ),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: AppSpacing.xxl),
-                FilledButton(
+                const SizedBox(height: LocketSpacing.xxl),
+                LocketPrimaryButton(
+                  label: AppStrings.t('tryAgain', _locale),
                   onPressed: _retryPinCheck,
-                  child: Text(AppStrings.t('tryAgain', _locale)),
                 ),
               ],
             ),
@@ -287,8 +286,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }
     final scheme = Theme.of(context).colorScheme;
     final width = MediaQuery.of(context).size.width;
-    final isCompact = width < AppLayout.compact;
-    final isExpanded = width >= AppLayout.expanded;
+    final isCompact = width < LocketLayout.compact;
+    final isExpanded = width >= LocketLayout.expanded;
     final destinations = [
       NavigationDestination(
         icon: const Icon(Icons.dashboard_outlined),
@@ -344,8 +343,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             minExtendedWidth: 200,
             leading: Padding(
               padding: const EdgeInsets.only(
-                top: AppSpacing.lg,
-                bottom: AppSpacing.lg,
+                top: LocketSpacing.lg,
+                bottom: LocketSpacing.lg,
               ),
               child: CircleAvatar(
                 radius: 20,

@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/security/pin_lock.dart';
-import 'package:locket/core/theme/app_theme.dart';
+import 'package:locket/core/design_system/design_system.dart';
 import 'package:locket/core/utils/format.dart';
 import 'package:locket/features/authenticator/authenticator_page.dart';
 import 'package:locket/features/authenticator/authenticator_store.dart';
@@ -72,7 +72,7 @@ void main() {
       await PinLock().setPin('123456');
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: LocketTheme.lightTheme,
           home: LockScreen(locale: 'fa', onUnlocked: () {}),
         ),
       );
@@ -105,7 +105,7 @@ void main() {
       );
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: LocketTheme.lightTheme,
           home: AuthenticatorPage(locale: 'fa', store: store),
         ),
       );

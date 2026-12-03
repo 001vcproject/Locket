@@ -4,9 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
 import '../../core/storage/local_store.dart';
-import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_typography.dart';
-import '../../core/utils/format.dart';
+import '../../core/design_system/design_system.dart';import '../../core/utils/format.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/page_header.dart';
 import '../accounting/bank_account_card.dart';
@@ -98,11 +96,11 @@ class _DashboardPageState extends State<DashboardPage> {
     required String value,
     required String support,
   }) {
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.cardPadding),
-        child: Column(
+    final colors = LocketTheme.colorsOf(context);
+    final moduleColors = colors.module(LocketModule.dashboard);
+    return LocketCard(
+      module: LocketModule.dashboard,
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -111,28 +109,28 @@ class _DashboardPageState extends State<DashboardPage> {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: scheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(AppRadii.medium),
+                    color: moduleColors.container,
+                    borderRadius: BorderRadius.circular(LocketRadii.medium),
                   ),
                   alignment: Alignment.center,
                   child: Icon(
                     icon,
                     size: 22,
-                    color: scheme.onPrimaryContainer,
+                    color: moduleColors.accent,
                   ),
                 ),
-                const SizedBox(width: AppSpacing.md),
+                const SizedBox(width: LocketSpacing.md),
                 Expanded(
                   child: Text(
                     label,
-                    style: AppTypography.bodyMedium.copyWith(
-                      color: scheme.onSurfaceVariant,
+                    style: LocketTypography.bodyMedium.copyWith(
+                      color: colors.onSurfaceVariant,
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: LocketSpacing.md),
             // FittedBox: a long value scales down instead of
             // overflowing the narrow card.
             FittedBox(
@@ -140,63 +138,65 @@ class _DashboardPageState extends State<DashboardPage> {
               alignment: AlignmentDirectional.centerStart,
               child: Text(
                 value,
-                style: AppTypography.balanceSmall,
+                style: LocketTypography.balanceSmall,
                 maxLines: 1,
               ),
             ),
-            const SizedBox(height: AppSpacing.xs),
+            const SizedBox(height: LocketSpacing.xs),
             Text(
               support,
-              style: AppTypography.caption.copyWith(
-                color: scheme.onSurfaceVariant,
+              style: LocketTypography.caption.copyWith(
+                color: colors.onSurfaceVariant,
               ),
             ),
           ],
         ),
-      ),
     );
   }
 
   /// Shortcut tile: icon, label, chevron. Shortcuts stay secondary to
-  /// the financial information above (R-052 section B).
-  Widget _shortcutTile(String label, IconData icon, VoidCallback onTap) {
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.cardPadding),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: scheme.secondaryContainer,
-                  borderRadius: BorderRadius.circular(AppRadii.medium),
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  icon,
-                  size: 22,
-                  color: scheme.onSecondaryContainer,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Text(
-                  label,
-                  style: AppTypography.cardTitle,
-                ),
-              ),
-              Icon(
-                Icons.chevron_right,
-                color: scheme.onSurfaceVariant,
-              ),
-            ],
+  /// the financial information above (R-052 section B). Each tile
+  /// carries the accent of the module it opens to (Accounting teal,
+  /// Notebook violet), so the destination is recognisable at a glance.
+  Widget _shortcutTile(
+    String label,
+    IconData icon,
+    VoidCallback onTap,
+    LocketModule module,
+  ) {
+    final colors = LocketTheme.colorsOf(context);
+    final moduleColors = colors.module(module);
+    return LocketCard(
+      module: module,
+      onTap: onTap,
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: moduleColors.container,
+              borderRadius: BorderRadius.circular(LocketRadii.medium),
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              icon,
+              size: 22,
+              color: moduleColors.accent,
+            ),
           ),
-        ),
+          const SizedBox(width: LocketSpacing.md),
+          Expanded(
+            child: Text(
+              label,
+              style: LocketTypography.cardTitle,
+            ),
+          ),
+          Icon(
+            Icons.chevron_right,
+            color: colors.onSurfaceVariant,
+          ),
+        ],
       ),
     );
   }
@@ -205,17 +205,18 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget build(BuildContext context) {
     final locale = widget.locale;
     final scheme = Theme.of(context).colorScheme;
+    final colors = LocketTheme.colorsOf(context);
     final totals = _categoryTotals;
     final hasChartData = totals.values.any((value) => value > 0);
     final width = MediaQuery.of(context).size.width;
-    final pagePadding = AppLayout.pagePaddingFor(width);
-    final isWide = width >= AppLayout.expanded;
+    final pagePadding = LocketLayout.pagePaddingFor(width);
+    final isWide = width >= LocketLayout.expanded;
     return RefreshIndicator(
       onRefresh: _load,
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(
-            maxWidth: AppLayout.maxContentWidth,
+            maxWidth: LocketLayout.maxContentWidth,
           ),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -224,16 +225,16 @@ class _DashboardPageState extends State<DashboardPage> {
               PageHeader(
                 title: AppStrings.t('dashboard', locale),
                 subtitle: AppStrings.t('dashboardSubtitle', locale),
+                module: LocketModule.dashboard,
               ),
-              const SizedBox(height: AppSpacing.xl),
-              // Scoped total-balance hero.
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(AppSpacing.xl),
-                decoration: BoxDecoration(
-                  color: scheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(AppRadii.extraLarge),
-                ),
+              const SizedBox(height: LocketSpacing.xl),
+              // Scoped total-balance hero, built on the owner's
+              // Light/Dark reference (D-047): ivory surface in light,
+              // charcoal surface in dark, a very large bold balance, a
+              // cobalt-tint "Active" pill, a short cobalt progress bar
+              // showing the bank share of the total, and one large
+              // fully-rounded cobalt primary action.
+              LocketCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -242,18 +243,23 @@ class _DashboardPageState extends State<DashboardPage> {
                         Icon(
                           Icons.account_balance_wallet,
                           size: 20,
-                          color: scheme.onPrimaryContainer,
+                          color: colors.onSurfaceVariant,
                         ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Text(
-                          AppStrings.t('totalBalance', locale),
-                          style: AppTypography.overlineLabel.copyWith(
-                            color: scheme.onPrimaryContainer,
+                        const SizedBox(width: LocketSpacing.sm),
+                        Expanded(
+                          child: Text(
+                            AppStrings.t('totalBalance', locale),
+                            style: LocketTypography.overlineLabel.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
                           ),
+                        ),
+                        LocketStatusPill(
+                          label: AppStrings.t('active', locale),
                         ),
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.sm),
+                    const SizedBox(height: LocketSpacing.sm),
                     // FittedBox: a very large total scales down instead
                     // of overflowing the hero panel.
                     FittedBox(
@@ -261,44 +267,64 @@ class _DashboardPageState extends State<DashboardPage> {
                       alignment: AlignmentDirectional.centerStart,
                       child: Text(
                         formatToman(_totalBalance, locale),
-                        style: AppTypography.balanceHero.copyWith(
-                          color: scheme.onPrimaryContainer,
+                        style: LocketTypography.balanceHero.copyWith(
+                          color: colors.onSurface,
                         ),
                         maxLines: 1,
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.sm),
+                    const SizedBox(height: LocketSpacing.sm),
                     Text(
                       AppStrings.t('totalBalanceScope', locale),
-                      style: AppTypography.bodyMedium.copyWith(
-                        color: scheme.onPrimaryContainer.withValues(
-                          alpha: 0.85,
-                        ),
+                      style: LocketTypography.bodyMedium.copyWith(
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.lg),
+                    const SizedBox(height: LocketSpacing.lg),
+                    // Cobalt progress: the share of the total held in
+                    // bank accounts (cash makes up the rest).
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(LocketRadii.full),
+                      child: LinearProgressIndicator(
+                        value: _totalBalance <= 0
+                            ? 0
+                            : (_bankTotal / _totalBalance).clamp(0, 1),
+                        minHeight: 6,
+                        backgroundColor: colors.surfaceContainerHigh,
+                        color: colors.primary,
+                      ),
+                    ),
+                    const SizedBox(height: LocketSpacing.lg),
                     // Wrap, not Row: the chips must never overflow on
                     // narrow phones or large text scales.
                     Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.sm,
+                      spacing: LocketSpacing.sm,
+                      runSpacing: LocketSpacing.sm,
                       children: [
                         _heroChip(
                           AppStrings.t('bankAccounts', locale),
                           formatNumber(_accounts.length, locale),
-                          scheme,
+                          colors,
                         ),
                         _heroChip(
                           AppStrings.t('otherAssets', locale),
                           formatNumber(_assets.length, locale),
-                          scheme,
+                          colors,
                         ),
                       ],
+                    ),
+                    const SizedBox(height: LocketSpacing.lg),
+                    LocketPrimaryButton(
+                      label: AppStrings.t('checkSms', locale),
+                      icon: Icons.sms_outlined,
+                      rounded: true,
+                      expanded: true,
+                      onPressed: () => widget.onNavigate(1),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.sectionGap),
+              const SizedBox(height: LocketSpacing.sectionGap),
               // Daily market rates (R-065): fetched from TGJU when the
               // Dashboard opens and on manual refresh; the card handles
               // its own loading, cache and error states.
@@ -306,12 +332,12 @@ class _DashboardPageState extends State<DashboardPage> {
                 locale: locale,
                 service: widget.ratesService,
               ),
-              const SizedBox(height: AppSpacing.sectionGap),
-              Text(
-                AppStrings.t('overview', locale),
-                style: AppTypography.sectionTitle,
+              const SizedBox(height: LocketSpacing.sectionGap),
+              LocketSectionHeader(
+                title: AppStrings.t('overview', locale),
+                module: LocketModule.dashboard,
               ),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: LocketSpacing.md),
               // Below ~360px the two cards would each be under 140px
               // wide, so they stack full-width instead of sitting
               // side by side. IntrinsicHeight keeps the side-by-side
@@ -327,7 +353,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         '${formatNumber(_accounts.length, locale)} '
                         '${AppStrings.t('bankAccounts', locale)}',
                   ),
-                  const SizedBox(height: AppSpacing.cardGap),
+                  const SizedBox(height: LocketSpacing.cardGap),
                   _summaryCard(
                     icon: Icons.pie_chart,
                     label: AppStrings.t('assetsCount', locale),
@@ -350,7 +376,7 @@ class _DashboardPageState extends State<DashboardPage> {
                               '${AppStrings.t('bankAccounts', locale)}',
                         ),
                       ),
-                      const SizedBox(width: AppSpacing.cardGap),
+                      const SizedBox(width: LocketSpacing.cardGap),
                       Expanded(
                         child: _summaryCard(
                           icon: Icons.pie_chart,
@@ -362,12 +388,12 @@ class _DashboardPageState extends State<DashboardPage> {
                     ],
                   ),
                 ),
-              const SizedBox(height: AppSpacing.sectionGap),
-              Text(
-                AppStrings.t('shortcuts', locale),
-                style: AppTypography.sectionTitle,
+              const SizedBox(height: LocketSpacing.sectionGap),
+              LocketSectionHeader(
+                title: AppStrings.t('shortcuts', locale),
+                module: LocketModule.dashboard,
               ),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: LocketSpacing.md),
               if (isWide)
                 Row(
                   children: [
@@ -376,14 +402,16 @@ class _DashboardPageState extends State<DashboardPage> {
                         AppStrings.t('accounting', locale),
                         Icons.account_balance,
                         () => widget.onNavigate(1),
+                        LocketModule.accounting,
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.cardGap),
+                    const SizedBox(width: LocketSpacing.cardGap),
                     Expanded(
                       child: _shortcutTile(
                         AppStrings.t('daftarche', locale),
                         Icons.menu_book,
                         () => widget.onNavigate(2),
+                        LocketModule.notebook,
                       ),
                     ),
                   ],
@@ -393,31 +421,32 @@ class _DashboardPageState extends State<DashboardPage> {
                   AppStrings.t('accounting', locale),
                   Icons.account_balance,
                   () => widget.onNavigate(1),
+                  LocketModule.accounting,
                 ),
-                const SizedBox(height: AppSpacing.cardGap),
+                const SizedBox(height: LocketSpacing.cardGap),
                 _shortcutTile(
                   AppStrings.t('daftarche', locale),
                   Icons.menu_book,
                   () => widget.onNavigate(2),
+                  LocketModule.notebook,
                 ),
               ],
-              const SizedBox(height: AppSpacing.sectionGap),
-              Text(
-                AppStrings.t('charts', locale),
-                style: AppTypography.sectionTitle,
+              const SizedBox(height: LocketSpacing.sectionGap),
+              LocketSectionHeader(
+                title: AppStrings.t('charts', locale),
+                module: LocketModule.dashboard,
               ),
-              const SizedBox(height: AppSpacing.md),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.cardPadding),
-                  child: hasChartData
+              const SizedBox(height: LocketSpacing.md),
+              LocketCard(
+                module: LocketModule.dashboard,
+                child: hasChartData
                       ? Column(
                           children: [
                             AssetBarChart(totals: totals, locale: locale),
-                            const SizedBox(height: AppSpacing.md),
+                            const SizedBox(height: LocketSpacing.md),
                             Text(
                               AppStrings.t('chartUnitsNote', locale),
-                              style: AppTypography.caption.copyWith(
+                              style: LocketTypography.caption.copyWith(
                                 color: scheme.onSurfaceVariant,
                               ),
                               textAlign: TextAlign.center,
@@ -431,9 +460,8 @@ class _DashboardPageState extends State<DashboardPage> {
                           actionLabel: AppStrings.t('accounting', locale),
                           onAction: () => widget.onNavigate(1),
                         ),
-                ),
               ),
-              const SizedBox(height: AppSpacing.sm),
+              const SizedBox(height: LocketSpacing.sm),
             ],
           ),
         ),
@@ -441,20 +469,21 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  Widget _heroChip(String label, String count, ColorScheme scheme) {
+  Widget _heroChip(String label, String count, LocketColorScheme colors) {
+    final moduleColors = colors.module(LocketModule.dashboard);
     return Container(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.xs,
+        horizontal: LocketSpacing.md,
+        vertical: LocketSpacing.xs,
       ),
       decoration: BoxDecoration(
-        color: scheme.onPrimaryContainer.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(AppRadii.full),
+        color: moduleColors.container,
+        borderRadius: BorderRadius.circular(LocketRadii.full),
       ),
       child: Text(
         '$count $label',
-        style: AppTypography.labelMedium.copyWith(
-          color: scheme.onPrimaryContainer,
+        style: LocketTypography.labelMedium.copyWith(
+          color: moduleColors.onContainer,
         ),
       ),
     );
@@ -494,11 +523,12 @@ class AssetBarChart extends StatelessWidget {
         locale == 'fa' ? kinds.reversed.toList() : kinds;
     final maxValue = totals.values.fold<double>(0, math.max);
     final scheme = Theme.of(context).colorScheme;
+    final colors = LocketTheme.colorsOf(context);
     final barColors = [
-      scheme.primary,
-      scheme.secondary,
-      scheme.tertiary,
-      scheme.primary.withValues(alpha: 0.55),
+      colors.primary,
+      colors.module(LocketModule.dashboard).accent,
+      colors.module(LocketModule.accounting).accent,
+      colors.module(LocketModule.notebook).accent,
     ];
     return Column(
       children: [
@@ -514,7 +544,7 @@ class AssetBarChart extends StatelessWidget {
                     // wide, so a long value wraps instead of clipping.
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTypography.labelMedium.copyWith(
+                    style: LocketTypography.labelMedium.copyWith(
                       color: scheme.onSurface,
                       fontWeight: FontWeight.w700,
                     ),
@@ -525,7 +555,7 @@ class AssetBarChart extends StatelessWidget {
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTypography.labelSmall.copyWith(
+                    style: LocketTypography.labelSmall.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
@@ -534,7 +564,7 @@ class AssetBarChart extends StatelessWidget {
             );
           }).toList(),
         ),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: LocketSpacing.sm),
         SizedBox(
           height: 150,
           child: CustomPaint(
@@ -550,7 +580,7 @@ class AssetBarChart extends StatelessWidget {
             child: const SizedBox.expand(),
           ),
         ),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: LocketSpacing.sm),
         Row(
           children: displayKinds.map((kind) {
             return Expanded(
@@ -561,7 +591,7 @@ class AssetBarChart extends StatelessWidget {
                 // the room on a phone-width chart.
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: AppTypography.labelMedium.copyWith(
+                style: LocketTypography.labelMedium.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
               ),
@@ -610,7 +640,7 @@ class _BarChartPainter extends CustomPainter {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           Rect.fromLTWH(left, baselineY - barHeight, barWidth, barHeight),
-          const Radius.circular(AppRadii.small),
+          const Radius.circular(LocketRadii.small),
         ),
         barPaint,
       );

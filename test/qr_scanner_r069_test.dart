@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:locket/core/theme/app_theme.dart';
+import 'package:locket/core/design_system/design_system.dart';
 import 'package:locket/features/authenticator/qr_scanner_page.dart';
 import 'package:locket/features/authenticator/totp.dart';
 import 'package:material_ui/material_ui.dart';
@@ -111,7 +111,7 @@ void main() {
   }) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.lightTheme,
+        theme: LocketTheme.lightTheme,
         home: _ScannerHost(startDelay: startDelay),
       ),
     );

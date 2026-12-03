@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:locket/core/theme/app_theme.dart';
+import 'package:locket/core/design_system/design_system.dart';
 import 'package:locket/features/accounting/bank_account_card.dart';
 import 'package:locket/features/accounting/cvv_store.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,7 +21,7 @@ void main() {
   Future<void> pumpCard(WidgetTester tester, {VoidCallback? onHistory}) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.lightTheme,
+        theme: LocketTheme.lightTheme,
         home: Scaffold(
           body: SingleChildScrollView(
             child: BankAccountCard(
@@ -88,7 +88,7 @@ void main() {
       (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.lightTheme,
+        theme: LocketTheme.lightTheme,
         home: Scaffold(
           body: SingleChildScrollView(
             child: BankAccountCard(

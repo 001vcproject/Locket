@@ -1,9 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
-import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_typography.dart';
-import '../../core/utils/format.dart';
+import '../../core/design_system/design_system.dart';import '../../core/utils/format.dart';
 import '../../core/widgets/edit_sheet.dart';
 import '../../core/widgets/empty_state.dart';
 import 'daftarche_page.dart';
@@ -357,45 +355,48 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
             tooltip: AppStrings.t('deleteProfile', locale),
             onPressed: _confirmDeleteProfile,
           ),
-          const SizedBox(width: AppSpacing.sm),
+          const SizedBox(width: LocketSpacing.sm),
         ],
       ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(
-            maxWidth: AppLayout.maxContentWidth,
+            maxWidth: LocketLayout.maxContentWidth,
           ),
           child: ListView(
             padding: const EdgeInsets.fromLTRB(
-              AppSpacing.pagePadding,
-              AppSpacing.pagePadding,
-              AppSpacing.pagePadding,
-              AppSpacing.pagePadding + AppSpacing.xxxl,
+              LocketSpacing.pagePadding,
+              LocketSpacing.pagePadding,
+              LocketSpacing.pagePadding,
+              LocketSpacing.pagePadding + LocketSpacing.xxxl,
             ),
             children: [
               // Identity header.
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.cardPadding),
-                  child: Row(
+              LocketCard(
+                module: LocketModule.notebook,
+                child: Row(
                     children: [
                       Container(
                         width: 52,
                         height: 52,
                         decoration: BoxDecoration(
-                          color: scheme.tertiaryContainer,
+                          color: LocketTheme.colorsOf(context)
+                              .module(LocketModule.notebook)
+                              .container,
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
                         child: Text(
                           initial,
-                          style: AppTypography.titleLarge.copyWith(
-                            color: scheme.onTertiaryContainer,
+                          style: LocketTypography.titleLarge.copyWith(
+                            color: LocketTheme.colorsOf(context)
+                                .module(LocketModule.notebook)
+                                .accent,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
-                      const SizedBox(width: AppSpacing.md),
+                      const SizedBox(width: LocketSpacing.md),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -404,7 +405,7 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
                               textDirection: TextDirection.ltr,
                               child: Text(
                                 profile.email,
-                                style: AppTypography.cardTitle.copyWith(
+                                style: LocketTypography.cardTitle.copyWith(
                                   color: scheme.onSurface,
                                 ),
                                 maxLines: 1,
@@ -412,10 +413,10 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
                               ),
                             ),
                             if (profile.description.isNotEmpty) ...[
-                              const SizedBox(height: AppSpacing.xs),
+                              const SizedBox(height: LocketSpacing.xs),
                               Text(
                                 profile.description,
-                                style: AppTypography.bodySmall.copyWith(
+                                style: LocketTypography.bodySmall.copyWith(
                                   color: scheme.onSurfaceVariant,
                                 ),
                               ),
@@ -435,9 +436,8 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
                       ),
                     ],
                   ),
-                ),
               ),
-              const SizedBox(height: AppSpacing.cardGap),
+              const SizedBox(height: LocketSpacing.cardGap),
 
               // Email password (optional secret of the profile).
               _SecretRow(
@@ -460,18 +460,16 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
                         )
                     : null,
               ),
-              const SizedBox(height: AppSpacing.sectionGap),
+              const SizedBox(height: LocketSpacing.sectionGap),
 
               // Credentials section.
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      '${AppStrings.t('credentials', locale)}'
-                      ' (${_credentialCountLabel(_credentials.length)})',
-                      style: AppTypography.sectionTitle.copyWith(
-                        color: scheme.onSurface,
-                      ),
+                    child: LocketSectionHeader(
+                      title: '${AppStrings.t('credentials', locale)}'
+                          ' (${_credentialCountLabel(_credentials.length)})',
+                      module: LocketModule.notebook,
                     ),
                   ),
                   IconButton(
@@ -481,7 +479,7 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
                   ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.sm),
+              const SizedBox(height: LocketSpacing.sm),
               if (_credentials.isEmpty)
                 EmptyState(
                   icon: Icons.vpn_key_outlined,
@@ -493,7 +491,7 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
                 for (final credential in _credentials)
                   Padding(
                     padding: const EdgeInsets.only(
-                      bottom: AppSpacing.cardGap,
+                      bottom: LocketSpacing.cardGap,
                     ),
                     child: _CredentialCard(
                       credential: credential,
@@ -537,7 +535,7 @@ Widget maskedSecretText({required Color color}) {
     textDirection: TextDirection.ltr,
     child: Text(
       '•' * 10,
-      style: AppTypography.numberText.copyWith(color: color),
+      style: LocketTypography.numberText.copyWith(color: color),
     ),
   );
 }
@@ -553,14 +551,14 @@ Widget revealedSecretText({
   if (value == null || value.isEmpty) {
     return Text(
       AppStrings.t('valueUnavailable', locale),
-      style: AppTypography.bodySmall.copyWith(color: scheme.error),
+      style: LocketTypography.bodySmall.copyWith(color: scheme.error),
     );
   }
   return Directionality(
     textDirection: TextDirection.ltr,
     child: Text(
       value,
-      style: AppTypography.numberText.copyWith(color: scheme.onSurface),
+      style: LocketTypography.numberText.copyWith(color: scheme.onSurface),
       // A long unbroken token or API key ellipsizes instead of
       // overflowing the row; the copy action still copies the whole
       // value.
@@ -596,26 +594,25 @@ class _SecretRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final isHidden = exists && !revealed;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.cardPadding),
-        child: Column(
+    return LocketCard(
+      module: LocketModule.notebook,
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               label,
-              style: AppTypography.overlineLabel.copyWith(
+              style: LocketTypography.overlineLabel.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: AppSpacing.xs),
+            const SizedBox(height: LocketSpacing.xs),
             Row(
               children: [
                 Expanded(
                   child: !exists
                       ? Text(
                           '··· ${AppStrings.t('notRegistered', locale)}',
-                          style: AppTypography.bodyMedium.copyWith(
+                          style: LocketTypography.bodyMedium.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
                         )
@@ -655,7 +652,6 @@ class _SecretRow extends StatelessWidget {
             ),
           ],
         ),
-      ),
     );
   }
 }
@@ -686,10 +682,9 @@ class _CredentialCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.cardPadding),
-        child: Column(
+    return LocketCard(
+      module: LocketModule.notebook,
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -697,13 +692,15 @@ class _CredentialCard extends StatelessWidget {
                 Icon(
                   Icons.vpn_key_outlined,
                   size: 18,
-                  color: scheme.primary,
+                  color: LocketTheme.colorsOf(context)
+                      .module(LocketModule.notebook)
+                      .accent,
                 ),
-                const SizedBox(width: AppSpacing.sm),
+                const SizedBox(width: LocketSpacing.sm),
                 Expanded(
                   child: Text(
                     credential.title,
-                    style: AppTypography.cardTitle.copyWith(
+                    style: LocketTypography.cardTitle.copyWith(
                       color: scheme.onSurface,
                     ),
                     maxLines: 2,
@@ -730,7 +727,7 @@ class _CredentialCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.xs),
+            const SizedBox(height: LocketSpacing.xs),
             Row(
               children: [
                 Expanded(
@@ -767,7 +764,6 @@ class _CredentialCard extends StatelessWidget {
             ),
           ],
         ),
-      ),
     );
   }
 }

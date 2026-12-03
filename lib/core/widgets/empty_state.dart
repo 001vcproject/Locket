@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/app_spacing.dart';
-import '../theme/app_typography.dart';
+import '../design_system/design_system.dart';
 
 /// A consistent empty/error state used on every screen: an icon in a
 /// tonal circle, one short title, one short explanation, and the next
@@ -9,6 +8,10 @@ import '../theme/app_typography.dart';
 /// (R-050, R-052). The [tone] picks the icon container colour; the
 /// meaning is always carried by the title and message text too, never
 /// by colour alone.
+///
+/// Phase 2 (R-072): this widget is a thin wrapper over the Design
+/// System [LocketEmptyState], so every empty state in the app shares
+/// the system's tokens.
 enum EmptyStateTone { neutral, primary, error }
 
 class EmptyState extends StatelessWidget {
@@ -35,74 +38,19 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final Color containerColor;
-    final Color iconColor;
-    switch (tone) {
-      case EmptyStateTone.neutral:
-        containerColor = scheme.surfaceContainerHigh;
-        iconColor = scheme.onSurfaceVariant;
-      case EmptyStateTone.primary:
-        containerColor = scheme.primaryContainer;
-        iconColor = scheme.onPrimaryContainer;
-      case EmptyStateTone.error:
-        containerColor = scheme.errorContainer;
-        iconColor = scheme.onErrorContainer;
-    }
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.xxl),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 88,
-            height: 88,
-            decoration: BoxDecoration(
-              color: containerColor,
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: Icon(icon, size: 40, color: iconColor),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Text(
-            title,
-            style: AppTypography.sectionTitle.copyWith(
-              color: scheme.onSurface,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          if (message != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Text(
-                message!,
-                style: AppTypography.bodyMedium.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ],
-          if (actionLabel != null && onAction != null) ...[
-            const SizedBox(height: AppSpacing.xl),
-            FilledButton(
-              onPressed: onAction,
-              child: Text(actionLabel!),
-            ),
-          ],
-          if (secondaryActionLabel != null && onSecondaryAction != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            TextButton(
-              onPressed: onSecondaryAction,
-              child: Text(secondaryActionLabel!),
-            ),
-          ],
-        ],
-      ),
+    return LocketEmptyState(
+      icon: icon,
+      title: title,
+      message: message,
+      actionLabel: actionLabel,
+      onAction: onAction,
+      secondaryActionLabel: secondaryActionLabel,
+      onSecondaryAction: onSecondaryAction,
+      tone: switch (tone) {
+        EmptyStateTone.neutral => LocketEmptyStateTone.neutral,
+        EmptyStateTone.primary => LocketEmptyStateTone.primary,
+        EmptyStateTone.error => LocketEmptyStateTone.error,
+      },
     );
   }
 }

@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:locket/core/theme/app_theme.dart';
+import 'package:locket/core/design_system/design_system.dart';
 import 'package:locket/features/daftarche/daftarche_page.dart';
 import 'package:locket/features/daftarche/notebook_store.dart';
 import 'package:material_ui/material_ui.dart';
@@ -46,7 +46,7 @@ void main() {
   Future<void> pumpList(WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.lightTheme,
+        theme: LocketTheme.lightTheme,
         home: Scaffold(body: DaftarchePage(locale: 'en', store: store)),
       ),
     );

@@ -2,7 +2,7 @@
 
 This is the plan for the future: what gets built, and in what order. `STATUS.md` looks at the present and `REQUIREMENTS.md` records what I asked for, while this file looks ahead. Every item here should trace back to a requirement. It's written in English only.
 
-Last updated: 2026-12-03 (Phase 1 of the R-072 redesign done: unified Design System on main, 641 tests pass — R-072, D-047, D-048)
+Last updated: 2026-12-03 (Phase 2 of the R-072 redesign done: all screens rebuilt on the Design System, 660 tests pass — R-072, D-049, D-050)
 
 ---
 
@@ -100,7 +100,7 @@ Goal: Rebuild the whole app UI/UX from scratch — Swiss Modern style, Playful b
 
 - [x] Phase 0 — Audit: inventory the whole app (51 lib files, 13 routes/pages, 6 sheets/dialogs, shared and feature widgets, current tokens, "must not lose" list, test map) in `REDESIGN_AUDIT.md`; no code changed (R-072)
 - [x] Phase 1 — Unified Design System under `lib/core/design_system/`: Electric Cobalt #536DFE primary, Charcoal/Ivory brand base, one purposeful accent per module, independent semantic success/warning/error colours, Vazirmatn-only typography scale, spacing, radii, elevation, icons, reusable components; light/dark × fa/en from the same tokens; built and tested but not wired into main.dart yet (D-048) so no screen changes in this phase (R-072, D-047, D-048); 641 tests pass locally, `flutter analyze` clean
-- [ ] Phase 2 — Rebuild all screens on the Design System (Dashboard, Accounting, Notebook, Authenticator, More/Settings, sync page, lock screens, sheets/dialogs/empty states), keeping every feature and flow working; fix the stale Sync page privacy note found in the audit (R-072)
+- [x] Phase 2 — Rebuild all screens on the Design System (Dashboard, Accounting, Notebook, Authenticator, More/Settings, sync page, lock screens, sheets/dialogs/empty states), keeping every feature and flow working; fix the stale Sync page privacy note found in the audit (R-072, D-050); LocketTheme wired in, old theme deleted, 660 tests pass locally, `flutter analyze` clean; verified only in widget tests and CI, not on a real phone yet. The R-074 icon fix (full uncropped logo, D-049) rode in the same push.
 - [ ] Publish v0.7.0 as a GitHub Release through GitHub Actions once all phases are complete and verified on main (R-073); APK fingerprint must verify against the permanent release key so it installs over v0.6.0 with no uninstall
 - [ ] Owner review of v0.6.0 on his phone (R-060 to R-068); only the owner can set Verified
 - [ ] Add a new feature as a separate module, when the owner asks for it (R-003)

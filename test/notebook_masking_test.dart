@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:locket/core/theme/app_theme.dart';
+import 'package:locket/core/design_system/design_system.dart';
 import 'package:locket/features/daftarche/daftarche_page.dart';
 import 'package:locket/features/daftarche/notebook_store.dart';
 import 'package:locket/features/daftarche/profile_detail_page.dart';
@@ -40,7 +40,7 @@ void main() {
   Future<void> pumpDetail(WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.lightTheme,
+        theme: LocketTheme.lightTheme,
         home: Scaffold(
           body: ProfileDetailPage(
             locale: 'en',
@@ -57,7 +57,7 @@ void main() {
       (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.lightTheme,
+        theme: LocketTheme.lightTheme,
         home: Scaffold(
           body: DaftarchePage(locale: 'en', store: store),
         ),

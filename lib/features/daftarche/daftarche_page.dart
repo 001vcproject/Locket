@@ -2,9 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
-import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_typography.dart';
-import '../../core/utils/format.dart';
+import '../../core/design_system/design_system.dart';import '../../core/utils/format.dart';
 import '../../core/widgets/edit_sheet.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/info_banner.dart';
@@ -227,16 +225,16 @@ class _DaftarchePageState extends State<DaftarchePage> {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(
-            maxWidth: AppLayout.maxContentWidth,
+            maxWidth: LocketLayout.maxContentWidth,
           ),
           child: Column(
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.pagePadding,
-                  AppSpacing.pagePadding,
-                  AppSpacing.pagePadding,
-                  AppSpacing.sm,
+                  LocketSpacing.pagePadding,
+                  LocketSpacing.pagePadding,
+                  LocketSpacing.pagePadding,
+                  LocketSpacing.sm,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -244,22 +242,14 @@ class _DaftarchePageState extends State<DaftarchePage> {
                     PageHeader(
                       title: AppStrings.t('daftarche', locale),
                       subtitle: AppStrings.t('notebookSubtitle', locale),
+                      module: LocketModule.notebook,
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                    TextField(
+                    const SizedBox(height: LocketSpacing.md),
+                    LocketSearchField(
                       controller: _searchController,
-                      decoration: InputDecoration(
-                        hintText: AppStrings.t('searchProfiles', locale),
-                        prefixIcon: const Icon(Icons.search),
-                        suffixIcon: searching
-                            ? IconButton(
-                                icon: const Icon(Icons.clear),
-                                tooltip:
-                                    AppStrings.t('clearSearch', locale),
-                                onPressed: _searchController.clear,
-                              )
-                            : null,
-                      ),
+                      hint: AppStrings.t('searchProfiles', locale),
+                      onClear:
+                          searching ? () => _searchController.clear() : null,
                     ),
                   ],
                 ),
@@ -267,10 +257,10 @@ class _DaftarchePageState extends State<DaftarchePage> {
               if (_migrationFailed)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.pagePadding,
+                    LocketSpacing.pagePadding,
                     0,
-                    AppSpacing.pagePadding,
-                    AppSpacing.sm,
+                    LocketSpacing.pagePadding,
+                    LocketSpacing.sm,
                   ),
                   child: InfoBanner(
                     severity: BannerSeverity.warning,
@@ -317,10 +307,10 @@ class _DaftarchePageState extends State<DaftarchePage> {
                           )
                         : ListView.builder(
                             padding: const EdgeInsets.fromLTRB(
-                              AppSpacing.pagePadding,
-                              AppSpacing.sm,
-                              AppSpacing.pagePadding,
-                              AppSpacing.pagePadding + AppSpacing.xxxl,
+                              LocketSpacing.pagePadding,
+                              LocketSpacing.sm,
+                              LocketSpacing.pagePadding,
+                              LocketSpacing.pagePadding + LocketSpacing.xxxl,
                             ),
                             itemCount: filtered.length,
                             itemBuilder: (context, index) {
@@ -330,7 +320,7 @@ class _DaftarchePageState extends State<DaftarchePage> {
                                       const <NotebookCredential>[];
                               return Padding(
                                 padding: const EdgeInsets.only(
-                                  bottom: AppSpacing.cardGap,
+                                  bottom: LocketSpacing.cardGap,
                                 ),
                                 child: _ProfileCard(
                                   profile: profile,
@@ -383,33 +373,32 @@ class _ProfileCard extends StatelessWidget {
     final initial = profile.email.isNotEmpty
         ? profile.email.characters.first.toUpperCase()
         : '?';
-    return Card(
+    final moduleColors =
+        LocketTheme.colorsOf(context).module(LocketModule.notebook);
+    return LocketCard(
+      module: LocketModule.notebook,
+      onTap: onOpen,
       child: Tooltip(
         message: AppStrings.t('openProfile', locale),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadii.large),
-          onTap: onOpen,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.cardPadding),
-            child: Row(
+        child: Row(
               children: [
                 Container(
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: scheme.tertiaryContainer,
+                    color: moduleColors.container,
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
                   child: Text(
                     initial,
-                    style: AppTypography.titleMedium.copyWith(
-                      color: scheme.onTertiaryContainer,
+                    style: LocketTypography.titleMedium.copyWith(
+                      color: moduleColors.accent,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
-                const SizedBox(width: AppSpacing.md),
+                const SizedBox(width: LocketSpacing.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -418,7 +407,7 @@ class _ProfileCard extends StatelessWidget {
                         textDirection: TextDirection.ltr,
                         child: Text(
                           profile.email,
-                          style: AppTypography.cardTitle.copyWith(
+                          style: LocketTypography.cardTitle.copyWith(
                             color: scheme.onSurface,
                           ),
                           maxLines: 1,
@@ -426,17 +415,17 @@ class _ProfileCard extends StatelessWidget {
                         ),
                       ),
                       if (profile.description.isNotEmpty) ...[
-                        const SizedBox(height: AppSpacing.xs),
+                        const SizedBox(height: LocketSpacing.xs),
                         Text(
                           profile.description,
-                          style: AppTypography.bodySmall.copyWith(
+                          style: LocketTypography.bodySmall.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],
-                      const SizedBox(height: AppSpacing.xs),
+                      const SizedBox(height: LocketSpacing.xs),
                       Row(
                         children: [
                           Icon(
@@ -444,10 +433,10 @@ class _ProfileCard extends StatelessWidget {
                             size: 14,
                             color: scheme.onSurfaceVariant,
                           ),
-                          const SizedBox(width: AppSpacing.xs),
+                          const SizedBox(width: LocketSpacing.xs),
                           Text(
                             credentialCountLabel,
-                            style: AppTypography.labelMedium.copyWith(
+                            style: LocketTypography.labelMedium.copyWith(
                               color: scheme.onSurfaceVariant,
                             ),
                           ),
@@ -463,8 +452,6 @@ class _ProfileCard extends StatelessWidget {
               ],
             ),
           ),
-        ),
-      ),
     );
   }
 }

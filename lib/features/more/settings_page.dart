@@ -3,9 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/security/pin_lock.dart';
 import '../../core/sync/sync_controller.dart';
-import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_typography.dart';
-import '../sync/sync_page.dart';
+import '../../core/design_system/design_system.dart';import '../sync/sync_page.dart';
 
 /// Settings area (R-056): everything that used to sit in the top app
 /// bar — language, lock settings, synchronization — now lives here,
@@ -119,21 +117,28 @@ class _SettingsPageState extends State<SettingsPage> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(
-              maxWidth: AppLayout.maxFormWidth,
+              maxWidth: LocketLayout.maxFormWidth,
             ),
             child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.pagePadding),
-              child: Card(
+              padding: const EdgeInsets.all(LocketSpacing.pagePadding),
+              child: LocketCard(
+                module: LocketModule.more,
+                padding: EdgeInsets.zero,
                 child: Column(
                   children: [
                     ListTile(
-                      leading: const Icon(Icons.language_outlined),
+                      leading: Icon(
+                        Icons.language_outlined,
+                        color: LocketTheme.colorsOf(context)
+                            .module(LocketModule.more)
+                            .accent,
+                      ),
                       title: Text(AppStrings.t('language', _locale)),
                       trailing: Text(
                         // The code of the language this switches to,
                         // as the old top-bar toggle showed it.
                         _locale == 'en' ? 'FA' : 'EN',
-                        style: AppTypography.labelLarge.copyWith(
+                        style: LocketTypography.labelLarge.copyWith(
                           color: scheme.primary,
                           fontWeight: FontWeight.w700,
                         ),
@@ -142,7 +147,12 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                     const Divider(height: 1),
                     ListTile(
-                      leading: const Icon(Icons.dark_mode_outlined),
+                      leading: Icon(
+                        Icons.dark_mode_outlined,
+                        color: LocketTheme.colorsOf(context)
+                            .module(LocketModule.more)
+                            .accent,
+                      ),
                       title: Text(AppStrings.t('darkTheme', _locale)),
                       trailing: Switch(
                         value: _isDark,
@@ -152,7 +162,12 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                     const Divider(height: 1),
                     ListTile(
-                      leading: const Icon(Icons.lock_outline),
+                      leading: Icon(
+                        Icons.lock_outline,
+                        color: LocketTheme.colorsOf(context)
+                            .module(LocketModule.more)
+                            .accent,
+                      ),
                       title: Text(AppStrings.t('lockSettings', _locale)),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: _openLockSettings,
@@ -163,6 +178,11 @@ class _SettingsPageState extends State<SettingsPage> {
                         widget.syncController?.error != null
                             ? Icons.cloud_off_outlined
                             : Icons.cloud_sync_outlined,
+                        color: widget.syncController?.error != null
+                            ? LocketTheme.colorsOf(context).error.color
+                            : LocketTheme.colorsOf(context)
+                                .module(LocketModule.more)
+                                .accent,
                       ),
                       title: Text(AppStrings.t('sync', _locale)),
                       subtitle: Text(AppStrings.t('syncSubtitle', _locale)),

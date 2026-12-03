@@ -2,9 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
 import '../../core/sync/sync_controller.dart';
-import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_typography.dart';
-import '../../core/widgets/page_header.dart';
+import '../../core/design_system/design_system.dart';import '../../core/widgets/page_header.dart';
 import 'settings_page.dart';
 
 /// More section (R-056): the fourth main navigation destination. It is
@@ -48,11 +46,11 @@ class MorePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
-    final pagePadding = AppLayout.pagePaddingFor(width);
+    final pagePadding = LocketLayout.pagePaddingFor(width);
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(
-          maxWidth: AppLayout.maxContentWidth,
+          maxWidth: LocketLayout.maxContentWidth,
         ),
         child: ListView(
           padding: EdgeInsets.all(pagePadding),
@@ -60,18 +58,19 @@ class MorePage extends StatelessWidget {
             PageHeader(
               title: AppStrings.t('more', locale),
               subtitle: AppStrings.t('moreSubtitle', locale),
+              module: LocketModule.more,
             ),
-            const SizedBox(height: AppSpacing.xl),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.settings_outlined),
-                title: Text(
-                  AppStrings.t('settings', locale),
-                  style: AppTypography.titleMedium,
-                ),
-                subtitle: Text(AppStrings.t('settingsSubtitle', locale)),
+            const SizedBox(height: LocketSpacing.xl),
+            LocketCard(
+              module: LocketModule.more,
+              padding: EdgeInsets.zero,
+              child: LocketListRow(
+                icon: Icons.settings_outlined,
+                title: AppStrings.t('settings', locale),
+                subtitle: AppStrings.t('settingsSubtitle', locale),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => _openSettings(context),
+                module: LocketModule.more,
               ),
             ),
           ],

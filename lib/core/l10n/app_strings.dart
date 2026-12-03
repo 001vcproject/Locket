@@ -102,8 +102,9 @@ class AppStrings {
       'syncPassword': 'Password',
       'syncSignOut': 'Sign out',
       'syncPrivacyNote':
-          'Your accounting data is synchronized. Notebook secret values '
-          'never leave this device.',
+          'Your accounting data, Notebook secrets and Authenticator '
+          'secrets are synchronized through your private sync, so they '
+          'appear on your other devices too.',
       'syncRetry': 'Retry',
       'syncSignInFailed': 'Sign-in failed. Please try again.',
       'syncErrorNetwork':
@@ -254,11 +255,12 @@ class AppStrings {
       'noAccounts': 'No authenticator accounts yet.',
       'authenticatorEmptyHint':
           'Scan the QR code a service shows you, or enter its secret by hand, to see its codes here.',
+      'active': 'Active',
       'addAccount': 'Add account',
       'editAccount': 'Edit account',
       'deleteAccount': 'Delete account',
       'deleteAccountBody':
-          'This deletes the account and its secret from this device. This cannot be undone.',
+          'This deletes the account and its secret from this device and your other synced devices. This cannot be undone.',
       'scanQrCode': 'Scan QR code',
       'scanQrHint':
           'Point the camera at the QR code shown by the service.',
@@ -382,8 +384,9 @@ class AppStrings {
       'syncPassword': 'گذرواژه',
       'syncSignOut': 'خروج از حساب',
       'syncPrivacyNote':
-          'داده‌های حسابداری شما همگام می‌شود؛ مقدارهای محرمانه دفترچه '
-          'هرگز از این دستگاه خارج نمی‌شوند.',
+          'داده‌های حسابداری، مقدارهای محرمانه دفترچه و کلیدهای احراز '
+          'هویت شما از طریق همگام‌سازی خصوصی شما همگام می‌شوند و روی '
+          'دستگاه‌های دیگرتان هم نمایش داده می‌شوند.',
       'syncRetry': 'تلاش دوباره',
       'syncSignInFailed': 'ورود ناموفق بود. دوباره تلاش کنید.',
       'syncErrorNetwork':
@@ -532,11 +535,12 @@ class AppStrings {
       'noAccounts': 'هنوز حسابی برای احراز هویت ثبت نشده است.',
       'authenticatorEmptyHint':
           'کد QR نمایش‌داده‌شده توسط سرویس را اسکن کنید یا کلید آن را به‌صورت دستی وارد کنید تا کدهای آن اینجا نمایش داده شود.',
+      'active': 'فعال',
       'addAccount': 'افزودن حساب',
       'editAccount': 'ویرایش حساب',
       'deleteAccount': 'حذف حساب',
       'deleteAccountBody':
-          'با این کار حساب و کلید آن از این دستگاه حذف می‌شود و قابل بازگشت نیست.',
+          'با این کار حساب و کلید آن از این دستگاه و دستگاه‌های دیگر همگام‌شده با شما حذف می‌شود و قابل بازگشت نیست.',
       'scanQrCode': 'اسکن کد QR',
       'scanQrHint':
           'دوربین را به‌سمت کد QR نمایش‌داده‌شده توسط سرویس بگیرید.',

@@ -6,7 +6,7 @@ import 'package:locket/core/sync/realtime_source.dart';
 import 'package:locket/core/sync/sync_controller.dart';
 import 'package:locket/core/sync/sync_models.dart';
 import 'package:locket/core/sync/sync_transport.dart';
-import 'package:locket/core/theme/app_theme.dart';
+import 'package:locket/core/design_system/design_system.dart';
 import 'package:locket/features/sync/sync_page.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -185,7 +185,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: LocketTheme.lightTheme,
           home: Scaffold(
             body: SyncPage(controller: controller, locale: 'fa'),
           ),

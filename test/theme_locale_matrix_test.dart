@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:locket/core/theme/app_theme.dart';
+import 'package:locket/core/design_system/design_system.dart';
 import 'package:locket/features/accounting/bank_accounts_page.dart';
 import 'package:locket/features/accounting/detected_senders_page.dart';
 import 'package:locket/features/daftarche/daftarche_page.dart';
@@ -70,8 +70,8 @@ void main() {
     );
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.lightTheme,
-        darkTheme: AppTheme.darkTheme,
+        theme: LocketTheme.lightTheme,
+        darkTheme: LocketTheme.darkTheme,
         themeMode:
             brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
         home: Builder(builder: builder),

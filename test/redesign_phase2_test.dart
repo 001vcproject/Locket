@@ -1,0 +1,163 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:locket/core/design_system/design_system.dart';
+import 'package:locket/core/l10n/app_strings.dart';
+import 'package:locket/core/security/pin_lock.dart';
+import 'package:locket/features/dashboard/dashboard_page.dart';
+import 'package:locket/main.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fake_rates_service.dart';
+
+/// Phase 2 of the redesign (R-072): the Design System is wired into
+/// the app and every screen is rebuilt on it. These tests pin the
+/// Phase 2 outcomes that the older screen tests do not: the live
+/// theme, the Dashboard built on the owner's Light/Dark reference,
+/// the module accent bars, the Design System lock keypad, and the
+/// fixed sync copy (R-070).
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'),
+      (MethodCall call) async => null,
+    );
+  });
+
+  group('the Design System is wired into the app (D-048 superseded)', () {
+    testWidgets('MyApp runs on LocketTheme, not the old theme',
+        (tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(const MyApp());
+      await tester.pumpAndSettle();
+      final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+      expect(app.theme?.colorScheme.surface, LocketColors.ivory);
+      expect(app.theme?.colorScheme.primary, LocketColors.cobalt);
+      expect(app.darkTheme?.colorScheme.surface, LocketColors.charcoal);
+      expect(app.darkTheme?.colorScheme.primary, LocketColors.cobalt);
+    });
+  });
+
+  group('Dashboard follows the owner Light/Dark reference (D-047)', () {
+    Future<void> pumpDashboard(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(400, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LocketTheme.lightTheme,
+          home: Scaffold(
+            body: DashboardPage(
+              locale: 'en',
+              onNavigate: (_) {},
+              ratesService: offlineRatesService(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('hero has the Active pill and a cobalt primary action',
+        (tester) async {
+      await pumpDashboard(tester);
+      expect(find.byType(LocketStatusPill), findsOneWidget);
+      expect(find.text('Active'), findsOneWidget);
+      // The Dashboard primary action is one large fully-rounded
+      // cobalt button (the reference's "+ Add account" style). The
+      // empty states below it have their own primary buttons, so
+      // pick out the rounded expanded one.
+      final primary = tester.widgetList<LocketPrimaryButton>(
+        find.byType(LocketPrimaryButton),
+      ).where((b) => b.rounded && b.expanded).toList();
+      expect(primary, hasLength(1));
+      expect(primary.first.label, 'Check SMS');
+      // Cobalt progress bar under the hero balance.
+      final progress = tester.widget<LinearProgressIndicator>(
+        find.byType(LinearProgressIndicator),
+      );
+      expect(progress.color, LocketColors.cobalt);
+    });
+
+    testWidgets('Dashboard cards carry the sky module accent',
+        (tester) async {
+      await pumpDashboard(tester);
+      final cards = tester
+          .widgetList<LocketCard>(find.byType(LocketCard))
+          .where((c) => c.module == LocketModule.dashboard)
+          .toList();
+      expect(cards, isNotEmpty);
+    });
+
+    testWidgets('hero balance is the very large bold style',
+        (tester) async {
+      await pumpDashboard(tester);
+      final balance = tester.widget<Text>(find.text('0 Toman').first);
+      expect(balance.style?.fontSize,
+          LocketTypography.balanceHero.fontSize);
+      expect(balance.style?.fontWeight, FontWeight.w800);
+    });
+  });
+
+  group('lock screen uses the Design System keypad', () {
+    testWidgets('LockScreen renders LocketPinKeypad', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LocketTheme.lightTheme,
+          home: LockScreen(locale: 'en', onUnlocked: () {}),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(LocketPinKeypad), findsOneWidget);
+      expect(find.text('Enter PIN'), findsOneWidget);
+      // The Unlock action is the Design System primary button.
+      expect(find.byType(LocketPrimaryButton), findsOneWidget);
+    });
+  });
+
+  group('sync copy no longer says secrets never leave the device (R-070)',
+      () {
+    test('syncPrivacyNote says secrets sync through the private sync', () {
+      for (final locale in ['en', 'fa']) {
+        final note = AppStrings.t('syncPrivacyNote', locale);
+        expect(note, isNot(contains('never leave')));
+        expect(note, isNot(contains('هرگز')));
+      }
+      expect(
+        AppStrings.t('syncPrivacyNote', 'en').toLowerCase(),
+        contains('sync'),
+      );
+      expect(
+        AppStrings.t('syncPrivacyNote', 'fa'),
+        contains('همگام'),
+      );
+      expect(
+        AppStrings.t('syncPrivacyNote', 'en'),
+        contains('Authenticator'),
+      );
+    });
+
+    test('deleteAccountBody says the deletion reaches synced devices',
+        () {
+      expect(
+        AppStrings.t('deleteAccountBody', 'en'),
+        contains('other synced devices'),
+      );
+      expect(
+        AppStrings.t('deleteAccountBody', 'fa'),
+        contains('دستگاه‌های دیگر'),
+      );
+    });
+
+    test('the Active pill label exists in both languages', () {
+      expect(AppStrings.t('active', 'en'), 'Active');
+      expect(AppStrings.t('active', 'fa'), 'فعال');
+    });
+  });
+}

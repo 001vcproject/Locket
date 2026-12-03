@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:locket/core/theme/app_theme.dart';
+import 'package:locket/core/design_system/design_system.dart';
 import 'package:locket/features/accounting/account_history_page.dart';
 import 'package:locket/features/accounting/accounting_page.dart';
 import 'package:locket/features/accounting/bank_account_card.dart';
@@ -39,7 +39,7 @@ void main() {
   Future<void> pumpPage(WidgetTester tester, Widget page) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.lightTheme,
+        theme: LocketTheme.lightTheme,
         home: Scaffold(body: page),
       ),
     );
@@ -135,6 +135,15 @@ void main() {
 
       // The huge hero total renders instead of overflowing.
       expect(find.textContaining('Toman'), findsWidgets);
+      // The Phase 2 hero is taller (Active pill, cobalt progress and
+      // the large primary button), so at 320px the second summary
+      // card starts below the fold; scroll it into view first —
+      // ListView only builds visible children.
+      await tester.scrollUntilVisible(
+        find.text('Assets Count'),
+        200,
+      );
+      await tester.pumpAndSettle();
       // Below ~360px the summary cards stack: the second card's
       // label sits below the first card, not beside it.
       final firstTop =

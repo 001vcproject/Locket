@@ -8,7 +8,7 @@ import 'core/l10n/app_strings.dart';
 import 'core/storage/local_store.dart';
 import 'core/sync/supabase_transport.dart';
 import 'core/sync/sync_controller.dart';
-import 'core/theme/app_theme.dart';
+import 'core/design_system/design_system.dart';
 import 'features/daftarche/secret_vault.dart';
 
 /// SharedPreferences key for the saved locale choice (R-055). The
@@ -111,8 +111,8 @@ class _MyAppState extends State<MyApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: AppStrings.t('appTitle', _locale),
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
+      theme: LocketTheme.lightTheme,
+      darkTheme: LocketTheme.darkTheme,
       themeMode: _themeMode,
       locale: Locale(_locale),
       supportedLocales: const [

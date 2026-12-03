@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
-import '../../core/theme/app_spacing.dart';
-import '../../core/widgets/page_header.dart';
+import '../../core/design_system/design_system.dart';import '../../core/widgets/page_header.dart';
 import 'bank_accounts_page.dart';
 import 'other_assets_page.dart';
 
@@ -35,14 +34,14 @@ class _AccountingPageState extends State<AccountingPage> {
         Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(
-              maxWidth: AppLayout.maxContentWidth,
+              maxWidth: LocketLayout.maxContentWidth,
             ),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
-                AppSpacing.pagePadding,
-                AppSpacing.pagePadding,
-                AppSpacing.pagePadding,
-                AppSpacing.sm,
+                LocketSpacing.pagePadding,
+                LocketSpacing.pagePadding,
+                LocketSpacing.pagePadding,
+                LocketSpacing.sm,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -50,8 +49,9 @@ class _AccountingPageState extends State<AccountingPage> {
                   PageHeader(
                     title: AppStrings.t('accounting', locale),
                     subtitle: AppStrings.t('accountingSubtitle', locale),
+                    module: LocketModule.accounting,
                   ),
-                  const SizedBox(height: AppSpacing.md),
+                  const SizedBox(height: LocketSpacing.md),
                   SegmentedButton<int>(
                     segments: [
                       ButtonSegment(

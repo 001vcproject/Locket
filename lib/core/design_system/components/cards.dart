@@ -49,11 +49,11 @@ class LocketCard extends StatelessWidget {
               content,
             ],
           );
-    final Widget decorated = Container(
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerLowest,
+    final Widget decorated = Material(
+      color: colors.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(LocketRadii.large),
-        border: Border.all(color: hairline),
+        side: BorderSide(color: hairline),
       ),
       clipBehavior: Clip.antiAlias,
       child: card,

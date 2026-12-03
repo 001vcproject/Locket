@@ -3,9 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/sync/realtime_source.dart';
 import '../../core/sync/sync_controller.dart';
-import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_typography.dart';
-import '../../core/utils/format.dart';
+import '../../core/design_system/design_system.dart';import '../../core/utils/format.dart';
 import '../../core/widgets/info_banner.dart';
 import '../../core/widgets/page_header.dart';
 
@@ -136,15 +134,16 @@ class _SyncPageState extends State<SyncPage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
             child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.pagePadding),
+              padding: const EdgeInsets.all(LocketSpacing.pagePadding),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   PageHeader(
                     title: AppStrings.t('sync', locale),
                     subtitle: AppStrings.t('syncSubtitle', locale),
+                    module: LocketModule.more,
                   ),
-                  const SizedBox(height: AppSpacing.sectionGap),
+                  const SizedBox(height: LocketSpacing.sectionGap),
                   if (!configured) ...[
                     InfoBanner(
                       message:
@@ -165,14 +164,14 @@ class _SyncPageState extends State<SyncPage> {
                         actionLabel: AppStrings.t('syncRetry', locale),
                         onAction: controller.synchronize,
                       ),
-                      const SizedBox(height: AppSpacing.md),
+                      const SizedBox(height: LocketSpacing.md),
                     ],
                     if (controller.signedIn) ...[
                       _statusCard(scheme, controller, locale),
                     ] else ...[
                       _authForm(scheme, controller, locale),
                     ],
-                    const SizedBox(height: AppSpacing.sectionGap),
+                    const SizedBox(height: LocketSpacing.sectionGap),
                     InfoBanner(
                       message: AppStrings.t('syncPrivacyNote', locale),
                       severity: BannerSeverity.info,
@@ -189,10 +188,9 @@ class _SyncPageState extends State<SyncPage> {
 
   Widget _statusCard(ColorScheme scheme, SyncController controller,
       String locale) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.cardPadding),
-        child: Column(
+    return LocketCard(
+      module: LocketModule.more,
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
@@ -204,11 +202,11 @@ class _SyncPageState extends State<SyncPage> {
                   size: 20,
                   color: scheme.primary,
                 ),
-                const SizedBox(width: AppSpacing.sm),
+                const SizedBox(width: LocketSpacing.sm),
                 Expanded(
                   child: RichText(
                     text: TextSpan(
-                      style: AppTypography.bodyLarge.copyWith(
+                      style: LocketTypography.bodyLarge.copyWith(
                         color: scheme.onSurface,
                       ),
                       children: [
@@ -220,7 +218,7 @@ class _SyncPageState extends State<SyncPage> {
                             textDirection: TextDirection.ltr,
                             child: Text(
                               controller.email ?? '',
-                              style: AppTypography.bodyLarge,
+                              style: LocketTypography.bodyLarge,
                             ),
                           ),
                         ),
@@ -230,63 +228,60 @@ class _SyncPageState extends State<SyncPage> {
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: LocketSpacing.md),
             Row(
               children: [
                 Text(
                   '${AppStrings.t('syncLastSync', locale)}: ',
-                  style: AppTypography.bodyMedium.copyWith(
+                  style: LocketTypography.bodyMedium.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
                 Text(
                   _formatLastSync(controller.lastSyncMs),
-                  style: AppTypography.bodyMedium,
+                  style: LocketTypography.bodyMedium,
                 ),
               ],
             ),
             if (controller.realtimeState != RealtimeState.disconnected) ...[
-              const SizedBox(height: AppSpacing.sm),
+              const SizedBox(height: LocketSpacing.sm),
               Row(
                 children: [
                   Text(
                     '${AppStrings.t('syncRealtime', locale)}: ',
-                    style: AppTypography.bodyMedium.copyWith(
+                    style: LocketTypography.bodyMedium.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
-                  Text(
-                    _realtimeLabel(controller.realtimeState, locale),
-                    style: AppTypography.bodyMedium,
-                  ),
+                  if (controller.realtimeState == RealtimeState.connected)
+                    LocketStatusPill(
+                      label: _realtimeLabel(controller.realtimeState, locale),
+                    )
+                  else
+                    Text(
+                      _realtimeLabel(controller.realtimeState, locale),
+                      style: LocketTypography.bodyMedium,
+                    ),
                 ],
               ),
             ],
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: LocketSpacing.lg),
             Row(
               children: [
                 Expanded(
-                  child: FilledButton.icon(
+                  child: LocketPrimaryButton(
+                    label: AppStrings.t(
+                      controller.syncing ? 'syncRunning' : 'syncNow',
+                      locale,
+                    ),
+                    icon: controller.syncing ? null : Icons.sync,
+                    expanded: true,
                     onPressed: controller.syncing
                         ? null
                         : controller.synchronize,
-                    icon: controller.syncing
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2),
-                          )
-                        : const Icon(Icons.sync),
-                    label: Text(
-                      AppStrings.t(
-                        controller.syncing ? 'syncRunning' : 'syncNow',
-                        locale,
-                      ),
-                    ),
                   ),
                 ),
-                const SizedBox(width: AppSpacing.md),
+                const SizedBox(width: LocketSpacing.md),
                 IconButton.outlined(
                   tooltip: AppStrings.t('syncSignOut', locale),
                   onPressed:
@@ -297,16 +292,14 @@ class _SyncPageState extends State<SyncPage> {
             ),
           ],
         ),
-      ),
     );
   }
 
   Widget _authForm(ColorScheme scheme, SyncController controller,
       String locale) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.cardPadding),
-        child: Form(
+    return LocketCard(
+      module: LocketModule.more,
+      child: Form(
           key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -333,7 +326,7 @@ class _SyncPageState extends State<SyncPage> {
                   return null;
                 },
               ),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: LocketSpacing.md),
               TextFormField(
                 controller: _password,
                 obscureText: _obscurePassword,
@@ -362,52 +355,41 @@ class _SyncPageState extends State<SyncPage> {
                 },
               ),
               if (_formError != null) ...[
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: LocketSpacing.md),
                 InfoBanner(
                   message: _formError!,
                   severity: BannerSeverity.error,
                 ),
               ],
-              const SizedBox(height: AppSpacing.lg),
-              FilledButton(
-                onPressed: _submitting
-                    ? null
-                    : _submit,
-                child: _submitting
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child:
-                            CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(
-                        AppStrings.t(
-                          _signUpMode ? 'syncSignUp' : 'syncSignIn',
-                          locale,
-                        ),
-                      ),
+              const SizedBox(height: LocketSpacing.lg),
+              LocketPrimaryButton(
+                label: AppStrings.t(
+                  _signUpMode ? 'syncSignUp' : 'syncSignIn',
+                  locale,
+                ),
+                expanded: true,
+                onPressed: _submitting ? null : _submit,
               ),
-              const SizedBox(height: AppSpacing.sm),
-              TextButton(
-                onPressed: _submitting
-                    ? null
-                    : () {
-                        setState(() {
-                          _signUpMode = !_signUpMode;
-                          _formError = null;
-                        });
-                      },
-                child: Text(
-                  AppStrings.t(
+              const SizedBox(height: LocketSpacing.sm),
+              Center(
+                child: LocketTextButton(
+                  label: AppStrings.t(
                     _signUpMode ? 'syncToSignIn' : 'syncToSignUp',
                     locale,
                   ),
+                  onPressed: _submitting
+                      ? null
+                      : () {
+                          setState(() {
+                            _signUpMode = !_signUpMode;
+                            _formError = null;
+                          });
+                        },
                 ),
               ),
             ],
           ),
         ),
-      ),
     );
   }
 }

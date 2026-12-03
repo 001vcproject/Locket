@@ -2,9 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
-import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_typography.dart';
-import '../../core/utils/format.dart';
+import '../../core/design_system/design_system.dart';import '../../core/utils/format.dart';
 import '../daftarche/secret_vault.dart';
 import '../sms/bank_detector.dart';
 import 'cvv_store.dart';
@@ -209,7 +207,7 @@ class _BankAccountCardState extends State<BankAccountCard> {
   Widget _missingValue() {
     return Text(
       '··· ${AppStrings.t('notRegistered', widget.locale)}',
-      style: AppTypography.bodyMedium.copyWith(
+      style: LocketTypography.bodyMedium.copyWith(
         color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
     );
@@ -243,16 +241,16 @@ class _BankAccountCardState extends State<BankAccountCard> {
                 textDirection: TextDirection.ltr,
                 child: Text(
                   displayValue,
-                  style: AppTypography.numberText,
+                  style: LocketTypography.numberText,
                   textAlign: TextAlign.end,
                 ),
               );
     final canCopy = !loading && displayValue != null;
     return InkWell(
       onTap: canCopy ? () => _copyValue(copyText) : null,
-      borderRadius: BorderRadius.circular(AppRadii.small),
+      borderRadius: BorderRadius.circular(LocketRadii.small),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+        padding: const EdgeInsets.symmetric(vertical: LocketSpacing.xs),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -261,14 +259,14 @@ class _BankAccountCardState extends State<BankAccountCard> {
               size: 18,
               color: scheme.onSurfaceVariant,
             ),
-            const SizedBox(width: AppSpacing.sm),
+            const SizedBox(width: LocketSpacing.sm),
             Text(
               label,
-              style: AppTypography.bodyMedium.copyWith(
+              style: LocketTypography.bodyMedium.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(width: AppSpacing.md),
+            const SizedBox(width: LocketSpacing.md),
             // Expanded bounds the value to the remaining width, so long
             // numbers and long "not registered" placeholders can never
             // overflow the row; text wraps instead.
@@ -339,10 +337,9 @@ class _BankAccountCardState extends State<BankAccountCard> {
     final initial = displayName.isNotEmpty
         ? displayName.characters.first
         : '?';
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.cardPadding),
-        child: Column(
+    return LocketCard(
+      module: LocketModule.accounting,
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Bank identity row with the edit action.
@@ -352,19 +349,23 @@ class _BankAccountCardState extends State<BankAccountCard> {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: scheme.primaryContainer,
+                    color: LocketTheme.colorsOf(context)
+                        .module(LocketModule.accounting)
+                        .container,
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
                   child: Text(
                     initial,
-                    style: AppTypography.titleMedium.copyWith(
-                      color: scheme.onPrimaryContainer,
+                    style: LocketTypography.titleMedium.copyWith(
+                      color: LocketTheme.colorsOf(context)
+                          .module(LocketModule.accounting)
+                          .accent,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
-                const SizedBox(width: AppSpacing.md),
+                const SizedBox(width: LocketSpacing.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -373,7 +374,7 @@ class _BankAccountCardState extends State<BankAccountCard> {
                           ? _missingValue()
                           : Text(
                               displayName,
-                              style: AppTypography.cardTitle,
+                              style: LocketTypography.cardTitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -382,7 +383,7 @@ class _BankAccountCardState extends State<BankAccountCard> {
                           textDirection: TextDirection.ltr,
                           child: Text(
                             account.sender,
-                            style: AppTypography.caption.copyWith(
+                            style: LocketTypography.caption.copyWith(
                               color: scheme.onSurfaceVariant,
                             ),
                             maxLines: 1,
@@ -399,16 +400,16 @@ class _BankAccountCardState extends State<BankAccountCard> {
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: LocketSpacing.lg),
             // Balance: the primary figure of the card, read-only.
             // Tapping it copies the Latin grouped number (R-063).
             Text(
               AppStrings.t('balance', locale),
-              style: AppTypography.overlineLabel.copyWith(
+              style: LocketTypography.overlineLabel.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: AppSpacing.xs),
+            const SizedBox(height: LocketSpacing.xs),
             // FittedBox: a very large balance scales down instead of
             // overflowing the card.
             InkWell(
@@ -416,20 +417,20 @@ class _BankAccountCardState extends State<BankAccountCard> {
               // it can be pasted into another app as a plain number.
               onTap: () =>
                   _copyValue('${account.balanceToman}'),
-              borderRadius: BorderRadius.circular(AppRadii.small),
+              borderRadius: BorderRadius.circular(LocketRadii.small),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerStart,
                 child: Text(
                   formatToman(account.balanceToman, locale),
-                  style: AppTypography.balanceLarge,
+                  style: LocketTypography.balanceLarge,
                   maxLines: 1,
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: LocketSpacing.md),
             const Divider(),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: LocketSpacing.sm),
             _numberRow(
               AppStrings.t('cardNumber', locale),
               account.cardNumber,
@@ -464,19 +465,16 @@ class _BankAccountCardState extends State<BankAccountCard> {
               iban: true,
             ),
             if (widget.onViewHistory != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.tonalIcon(
-                  onPressed: widget.onViewHistory,
-                  icon: const Icon(Icons.history, size: 18),
-                  label: Text(AppStrings.t('viewHistory', locale)),
-                ),
+              const SizedBox(height: LocketSpacing.md),
+              LocketSecondaryButton(
+                label: AppStrings.t('viewHistory', locale),
+                icon: Icons.history,
+                expanded: true,
+                onPressed: widget.onViewHistory,
               ),
             ],
           ],
         ),
-      ),
     );
   }
 }
@@ -635,7 +633,7 @@ class _BankAccountEditDialogState extends State<_BankAccountEditDialog> {
                 labelText: AppStrings.t('bankName', locale),
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: LocketSpacing.md),
             TextField(
               controller: _cardController,
               keyboardType: TextInputType.number,
@@ -644,7 +642,7 @@ class _BankAccountEditDialogState extends State<_BankAccountEditDialog> {
                 labelText: AppStrings.t('cardNumber', locale),
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: LocketSpacing.md),
             TextField(
               controller: _accountController,
               keyboardType: TextInputType.number,
@@ -653,7 +651,7 @@ class _BankAccountEditDialogState extends State<_BankAccountEditDialog> {
                 labelText: AppStrings.t('accountNumber', locale),
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: LocketSpacing.md),
             TextField(
               controller: _ibanController,
               textDirection: TextDirection.ltr,
@@ -663,7 +661,7 @@ class _BankAccountEditDialogState extends State<_BankAccountEditDialog> {
                 errorText: _ibanError,
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: LocketSpacing.md),
             TextField(
               controller: _cvv2Controller,
               keyboardType: TextInputType.number,
@@ -674,7 +672,7 @@ class _BankAccountEditDialogState extends State<_BankAccountEditDialog> {
                 errorText: _cvv2Error,
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: LocketSpacing.md),
             TextField(
               controller: _expiryController,
               keyboardType: TextInputType.number,
@@ -687,10 +685,10 @@ class _BankAccountEditDialogState extends State<_BankAccountEditDialog> {
               ),
             ),
             if (_saveError != null) ...[
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: LocketSpacing.md),
               Text(
                 _saveError!,
-                style: AppTypography.bodyMedium.copyWith(
+                style: LocketTypography.bodyMedium.copyWith(
                   color: Theme.of(context).colorScheme.error,
                 ),
               ),
@@ -699,13 +697,13 @@ class _BankAccountEditDialogState extends State<_BankAccountEditDialog> {
         ),
       ),
       actions: [
-        TextButton(
+        LocketTextButton(
+          label: AppStrings.t('cancel', locale),
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(AppStrings.t('cancel', locale)),
         ),
-        FilledButton(
+        LocketPrimaryButton(
+          label: AppStrings.t('save', locale),
           onPressed: _save,
-          child: Text(AppStrings.t('save', locale)),
         ),
       ],
     );

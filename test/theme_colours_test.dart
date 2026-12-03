@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:locket/core/design_system/design_system.dart';
 import 'package:locket/core/storage/local_store.dart';
-import 'package:locket/core/theme/app_theme.dart';
 import 'package:locket/features/dashboard/daily_rates_card.dart';
 import 'package:locket/main.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,12 +11,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_rates_service.dart';
 
-/// Theme colours (R-067): the owner's two brand colours, charcoal
-/// #343A40 and cream #FEFBED, built into explicit light and dark
-/// schemes, with WCAG contrast checked in code rather than by eye.
+/// Theme colours after the Phase 2 rebuild (R-072, D-047): the owner's
+/// two brand colours, charcoal #343A40 and cream #FEFBED, as the
+/// surfaces, with Electric Cobalt #536DFE as the single primary in
+/// BOTH themes, one accent per module, and independent semantic
+/// colours. Contrast is checked in code rather than by eye.
 void main() {
   const charcoal = Color(0xFF343A40);
   const cream = Color(0xFFFEFBED);
+  const cobalt = Color(0xFF536DFE);
 
   /// WCAG 2.1 relative luminance of an opaque colour.
   double luminance(Color color) {
@@ -39,29 +42,34 @@ void main() {
     return (hi + 0.05) / (lo + 0.05);
   }
 
-  group('brand colours (R-067)', () {
-    test('light scheme is cream-based with charcoal text and primary', () {
-      final scheme = AppTheme.lightTheme.colorScheme;
+  group('brand colours (R-067, R-072)', () {
+    test('light scheme is cream-based with charcoal text', () {
+      final scheme = LocketTheme.lightTheme.colorScheme;
       expect(scheme.surface, cream);
       expect(scheme.onSurface, charcoal);
-      expect(scheme.primary, charcoal);
-      expect(scheme.onPrimary, cream);
       expect(scheme.inverseSurface, charcoal);
       expect(scheme.onInverseSurface, cream);
     });
 
-    test('dark scheme is charcoal-based with cream text and primary', () {
-      final scheme = AppTheme.darkTheme.colorScheme;
+    test('dark scheme is charcoal-based with cream text', () {
+      final scheme = LocketTheme.darkTheme.colorScheme;
       expect(scheme.surface, charcoal);
       expect(scheme.onSurface, cream);
-      expect(scheme.primary, cream);
-      expect(scheme.onPrimary, charcoal);
       expect(scheme.inverseSurface, cream);
       expect(scheme.onInverseSurface, charcoal);
     });
 
+    test('the primary is the same raw cobalt in both themes (D-047)', () {
+      expect(LocketTheme.lightTheme.colorScheme.primary, cobalt);
+      expect(LocketTheme.darkTheme.colorScheme.primary, cobalt);
+      expect(LocketTheme.lightTheme.colorScheme.primary,
+          LocketTheme.darkTheme.colorScheme.primary);
+      expect(LocketTheme.lightTheme.colorScheme.onPrimary,
+          const Color(0xFFFFFFFF));
+    });
+
     test('light container tones are cream tints, darkest last', () {
-      final scheme = AppTheme.lightTheme.colorScheme;
+      final scheme = LocketTheme.lightTheme.colorScheme;
       final tones = [
         scheme.surfaceContainerLowest,
         scheme.surfaceContainerLow,
@@ -77,7 +85,7 @@ void main() {
     });
 
     test('dark container tones are charcoal tints, lightest last', () {
-      final scheme = AppTheme.darkTheme.colorScheme;
+      final scheme = LocketTheme.darkTheme.colorScheme;
       final tones = [
         scheme.surfaceContainerLowest,
         scheme.surfaceContainerLow,
@@ -92,32 +100,35 @@ void main() {
       expect(luminance(tones.last), lessThan(luminance(cream)));
     });
 
-    test('no teal or green survives in either scheme', () {
-      for (final scheme in [
-        AppTheme.lightTheme.colorScheme,
-        AppTheme.darkTheme.colorScheme,
-      ]) {
-        for (final color in [
-          scheme.primary,
-          scheme.secondary,
-          scheme.tertiary,
-          scheme.surface,
-          scheme.primaryContainer,
-        ]) {
-          // Teal/green would have green clearly above red and blue.
-          expect(
-            (color.g * 255.0).round() - (color.r * 255.0).round(),
-            lessThan(0x30),
-          );
-        }
-      }
+    test('each module has its own accent colour (D-047)', () {
+      final light = LocketColors.scheme(Brightness.light);
+      final dark = LocketColors.scheme(Brightness.dark);
+      final lightAccents = LocketModule.values
+          .map((m) => light.module(m).accent)
+          .toSet();
+      final darkAccents = LocketModule.values
+          .map((m) => dark.module(m).accent)
+          .toSet();
+      // Five modules, five distinct accents per theme.
+      expect(lightAccents.length, LocketModule.values.length);
+      expect(darkAccents.length, LocketModule.values.length);
+      expect(light.module(LocketModule.dashboard).accent,
+          const Color(0xFF0369A1));
+      expect(light.module(LocketModule.accounting).accent,
+          const Color(0xFF0F766E));
+      expect(light.module(LocketModule.notebook).accent,
+          const Color(0xFF6D28D9));
+      expect(light.module(LocketModule.authenticator).accent,
+          const Color(0xFFBE185D));
+      expect(light.module(LocketModule.more).accent,
+          const Color(0xFF475569));
     });
   });
 
   group('contrast (WCAG, normal text needs 4.5:1)', () {
     for (final entry in {
-      'light': AppTheme.lightTheme.colorScheme,
-      'dark': AppTheme.darkTheme.colorScheme,
+      'light': LocketTheme.lightTheme.colorScheme,
+      'dark': LocketTheme.darkTheme.colorScheme,
     }.entries) {
       final name = entry.key;
       final scheme = entry.value;
@@ -127,9 +138,15 @@ void main() {
             greaterThanOrEqualTo(4.5));
       });
 
-      test('$name: button text on primary is at least 4.5:1', () {
-        expect(contrast(scheme.onPrimary, scheme.primary),
-            greaterThanOrEqualTo(4.5));
+      test('$name: white button text on raw cobalt is the owner-chosen 4.21:1 (D-047)',
+          () {
+        // The owner pointed at this exact combination in the
+        // Light/Dark reference: raw cobalt with white text. It is
+        // below the 4.5:1 text bar and above the 3:1 large-text bar,
+        // so pin the number instead of hiding it.
+        final ratio = contrast(scheme.onPrimary, scheme.primary);
+        expect(ratio, greaterThanOrEqualTo(4.2));
+        expect(ratio, lessThan(4.5));
       });
 
       test('$name: text on primary container is at least 4.5:1', () {
@@ -176,19 +193,14 @@ void main() {
 
   group('dashboard chart bars against the card background', () {
     test('every bar colour is visible on the card in both themes', () {
-      for (final scheme in [
-        AppTheme.lightTheme.colorScheme,
-        AppTheme.darkTheme.colorScheme,
-      ]) {
-        final card = scheme.surfaceContainerLowest;
+      for (final brightness in [Brightness.light, Brightness.dark]) {
+        final colors = LocketColors.scheme(brightness);
+        final card = colors.surfaceContainerLowest;
         final barColors = [
-          scheme.primary,
-          scheme.secondary,
-          scheme.tertiary,
-          Color.alphaBlend(
-            scheme.primary.withValues(alpha: 0.55),
-            card,
-          ),
+          colors.primary,
+          colors.module(LocketModule.dashboard).accent,
+          colors.module(LocketModule.accounting).accent,
+          colors.module(LocketModule.notebook).accent,
         ];
         // Bars are graphics, not text: 3:1 is the bar to clear.
         for (final bar in barColors) {
@@ -214,10 +226,10 @@ void main() {
                     locale: 'en',
                     service: offlineRatesService(),
                   ),
-                  // The sibling summary and chart cards are plain
-                  // Cards with no colour override, so a plain Card
-                  // is the reference for "the other cards".
-                  const Card(child: SizedBox(height: 8)),
+                  // The sibling summary and chart cards are Design
+                  // System cards with no colour override, so a plain
+                  // LocketCard is the reference for "the other cards".
+                  const LocketCard(child: SizedBox(height: 8)),
                 ],
               ),
             ),
@@ -227,40 +239,46 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    /// The effective background of a Card: its own colour, or the
-    /// theme's card colour when none is set.
-    Color cardBackground(WidgetTester tester, Finder finder) {
-      final card = tester.widget<Card>(finder);
-      final theme = Theme.of(tester.element(finder));
-      return card.color ?? theme.cardColor;
+    /// The surface colours painted by the Design System cards under
+    /// [finder]: LocketCard paints a Container in the system surface.
+    // A Design System card paints its surface on its own top-level
+    // Material (the first Material under the card). Deeper Materials
+    // belong to the buttons inside the card and must not be counted.
+    Color cardSurface(WidgetTester tester, Finder finder) {
+      final material = tester.widget<Material>(
+        find.descendant(of: finder, matching: find.byType(Material)).first,
+      );
+      return material.color!;
     }
 
     testWidgets('light mode: same surface as the other cards',
         (tester) async {
-      await pumpCard(tester, theme: AppTheme.lightTheme);
-      final ratesCard = find.descendant(
-        of: find.byType(DailyRatesCard),
-        matching: find.byType(Card),
-      );
-      final siblingCard = find.byType(Card).last;
-      final background = cardBackground(tester, ratesCard);
-      expect(background, cardBackground(tester, siblingCard));
-      expect(background, isNot(AppTheme.lightTheme.colorScheme.primary));
-      expect(background, isNot(const Color(0xFF14532D)));
+      await pumpCard(tester, theme: LocketTheme.lightTheme);
+      final ratesSurface =
+          cardSurface(tester, find.byType(DailyRatesCard));
+      final siblingSurface =
+          cardSurface(tester, find.byType(LocketCard).last);
+      final surface =
+          LocketColors.scheme(Brightness.light).surfaceContainerLowest;
+      expect(ratesSurface, surface);
+      expect(siblingSurface, surface);
+      expect(ratesSurface, isNot(cobalt));
+      expect(ratesSurface, isNot(const Color(0xFF14532D)));
     });
 
     testWidgets('dark mode: same surface as the other cards',
         (tester) async {
-      await pumpCard(tester, theme: AppTheme.darkTheme);
-      final ratesCard = find.descendant(
-        of: find.byType(DailyRatesCard),
-        matching: find.byType(Card),
-      );
-      final siblingCard = find.byType(Card).last;
-      final background = cardBackground(tester, ratesCard);
-      expect(background, cardBackground(tester, siblingCard));
-      expect(background, isNot(AppTheme.darkTheme.colorScheme.primary));
-      expect(background, isNot(const Color(0xFF14532D)));
+      await pumpCard(tester, theme: LocketTheme.darkTheme);
+      final ratesSurface =
+          cardSurface(tester, find.byType(DailyRatesCard));
+      final siblingSurface =
+          cardSurface(tester, find.byType(LocketCard).last);
+      final surface =
+          LocketColors.scheme(Brightness.dark).surfaceContainerLowest;
+      expect(ratesSurface, surface);
+      expect(siblingSurface, surface);
+      expect(ratesSurface, isNot(cobalt));
+      expect(ratesSurface, isNot(const Color(0xFF14532D)));
     });
   });
 
@@ -303,6 +321,7 @@ void main() {
       final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
       expect(app.themeMode, ThemeMode.dark);
       expect(app.darkTheme?.colorScheme.surface, charcoal);
+      expect(app.darkTheme?.colorScheme.primary, cobalt);
     });
 
     testWidgets('saved light opens the light theme', (tester) async {
@@ -318,6 +337,7 @@ void main() {
       final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
       expect(app.themeMode, ThemeMode.light);
       expect(app.theme?.colorScheme.surface, cream);
+      expect(app.theme?.colorScheme.primary, cobalt);
     });
   });
 }

@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:locket/core/theme/app_theme.dart';
+import 'package:locket/core/design_system/design_system.dart';
 import 'package:locket/features/accounting/other_assets_page.dart';
 import 'package:locket/features/daftarche/daftarche_page.dart';
 import 'package:locket/features/daftarche/notebook_store.dart';
@@ -19,7 +19,7 @@ void main() {
   Future<void> pumpPage(WidgetTester tester, Widget page) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.lightTheme,
+        theme: LocketTheme.lightTheme,
         home: Scaffold(body: page),
       ),
     );

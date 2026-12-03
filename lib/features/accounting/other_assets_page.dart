@@ -3,9 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
 import '../../core/storage/local_store.dart';
-import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_typography.dart';
-import '../../core/utils/format.dart';
+import '../../core/design_system/design_system.dart';import '../../core/utils/format.dart';
 import '../../core/utils/ids.dart';
 import '../../core/widgets/edit_sheet.dart';
 import '../../core/widgets/empty_state.dart';
@@ -244,27 +242,29 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
   Widget _assetRow(OtherAsset asset, int realIndex) {
     final locale = widget.locale;
     final scheme = Theme.of(context).colorScheme;
-    return Card(
-      margin: const EdgeInsets.only(bottom: AppSpacing.cardGap),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.cardPadding),
+    final moduleColors =
+        LocketTheme.colorsOf(context).module(LocketModule.accounting);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: LocketSpacing.cardGap),
+      child: LocketCard(
+        module: LocketModule.accounting,
         child: Row(
           children: [
             Container(
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: scheme.secondaryContainer,
-                borderRadius: BorderRadius.circular(AppRadii.medium),
+                color: moduleColors.container,
+                borderRadius: BorderRadius.circular(LocketRadii.medium),
               ),
               alignment: Alignment.center,
               child: Icon(
                 assetKindIcon(asset.kind),
                 size: 22,
-                color: scheme.onSecondaryContainer,
+                color: moduleColors.accent,
               ),
             ),
-            const SizedBox(width: AppSpacing.md),
+            const SizedBox(width: LocketSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -273,21 +273,21 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                     asset.name.isEmpty
                         ? assetKindLabel(asset.kind, locale)
                         : asset.name,
-                    style: AppTypography.cardTitle,
+                    style: LocketTypography.cardTitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 2),
                   Text(
                     assetKindLabel(asset.kind, locale),
-                    style: AppTypography.caption.copyWith(
+                    style: LocketTypography.caption.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: AppSpacing.sm),
+            const SizedBox(width: LocketSpacing.sm),
             // Flexible + FittedBox: long amounts scale down instead of
             // overflowing the row on narrow screens or large text.
             Flexible(
@@ -299,13 +299,13 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                     alignment: AlignmentDirectional.centerEnd,
                     child: Text(
                       _formatAmount(asset),
-                      style: AppTypography.signedAmount,
+                      style: LocketTypography.signedAmount,
                       maxLines: 1,
                     ),
                   ),
                   Text(
                     assetUnitLabel(asset.kind, locale),
-                    style: AppTypography.caption.copyWith(
+                    style: LocketTypography.caption.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
@@ -332,7 +332,7 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                   child: Row(
                     children: [
                       const Icon(Icons.edit_outlined, size: 18),
-                      const SizedBox(width: AppSpacing.sm),
+                      const SizedBox(width: LocketSpacing.sm),
                       Text(AppStrings.t('edit', locale)),
                     ],
                   ),
@@ -346,7 +346,7 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                         size: 18,
                         color: scheme.error,
                       ),
-                      const SizedBox(width: AppSpacing.sm),
+                      const SizedBox(width: LocketSpacing.sm),
                       Text(AppStrings.t('delete', locale)),
                     ],
                   ),
@@ -363,23 +363,23 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
   Widget _totalsCard(Map<String, double> totals) {
     final locale = widget.locale;
     final scheme = Theme.of(context).colorScheme;
-    return Card(
-      margin: const EdgeInsets.only(bottom: AppSpacing.cardGap),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.cardPadding),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: LocketSpacing.cardGap),
+      child: LocketCard(
+        module: LocketModule.accounting,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              AppStrings.t('totalAssets', locale),
-              style: AppTypography.sectionTitle,
+            LocketSectionHeader(
+              title: AppStrings.t('totalAssets', locale),
+              module: LocketModule.accounting,
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: LocketSpacing.md),
             for (final kind in assetKinds)
               if (totals.containsKey(kind))
                 Padding(
                   padding: const EdgeInsets.symmetric(
-                    vertical: AppSpacing.xs,
+                    vertical: LocketSpacing.xs,
                   ),
                   child: Row(
                     children: [
@@ -388,11 +388,11 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                         size: 20,
                         color: scheme.onSurfaceVariant,
                       ),
-                      const SizedBox(width: AppSpacing.sm),
+                      const SizedBox(width: LocketSpacing.sm),
                       Expanded(
                         child: Text(
                           assetKindLabel(kind, locale),
-                          style: AppTypography.bodyMedium,
+                          style: LocketTypography.bodyMedium,
                         ),
                       ),
                       // Flexible + FittedBox, like the asset rows: a
@@ -409,7 +409,7 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                                 amount: totals[kind]!,
                               ),
                             ),
-                            style: AppTypography.numberText,
+                            style: LocketTypography.numberText,
                             maxLines: 1,
                           ),
                         ),
@@ -440,34 +440,27 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(
-              AppSpacing.pagePadding,
-              AppSpacing.sm,
-              AppSpacing.pagePadding,
-              AppSpacing.sm,
+              LocketSpacing.pagePadding,
+              LocketSpacing.sm,
+              LocketSpacing.pagePadding,
+              LocketSpacing.sm,
             ),
-            child: TextField(
+            child: LocketSearchField(
               controller: _searchController,
-              decoration: InputDecoration(
-                hintText: AppStrings.t('searchAssets', locale),
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: searching
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        tooltip: AppStrings.t('clearSearch', locale),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() {
-                            _query = '';
-                          });
-                        },
-                      )
-                    : null,
-              ),
+              hint: AppStrings.t('searchAssets', locale),
               onChanged: (value) {
                 setState(() {
                   _query = value;
                 });
               },
+              onClear: searching
+                  ? () {
+                      _searchController.clear();
+                      setState(() {
+                        _query = '';
+                      });
+                    }
+                  : null,
             ),
           ),
           Expanded(
@@ -496,14 +489,14 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                 : Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(
-                        maxWidth: AppLayout.maxContentWidth,
+                        maxWidth: LocketLayout.maxContentWidth,
                       ),
                       child: ListView.builder(
                         padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.pagePadding,
-                          AppSpacing.sm,
-                          AppSpacing.pagePadding,
-                          AppSpacing.pagePadding + AppSpacing.xxxl,
+                          LocketSpacing.pagePadding,
+                          LocketSpacing.sm,
+                          LocketSpacing.pagePadding,
+                          LocketSpacing.pagePadding + LocketSpacing.xxxl,
                         ),
                         itemCount: filtered.length + (showTotals ? 1 : 0),
                         itemBuilder: (context, listIndex) {
