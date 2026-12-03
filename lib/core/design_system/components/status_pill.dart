@@ -1,13 +1,10 @@
-/// Status pill of the Design System (R-072).
+/// Status pill of the Design System (R-075, D-052).
 ///
-/// The small status pill from the owner's Light/Dark reference
-/// (`~/workspace/goals/locket/design-ref-light-dark-cobalt.jpg`): a
-/// cobalt tint — pale blue in light mode, dark blue in dark mode —
-/// with cobalt-step text, for example "Active". It is a cobalt tint,
-/// never a separate green: status here is an identity state, not the
-/// semantic success colour. The text uses the darker/lighter cobalt
-/// step ([cobaltStrong] / [cobaltLight]) so it clears 4.5:1 on its
-/// tint; raw cobalt text on the tint would not.
+/// A small neutral pill, for example "Active": a quiet container
+/// tone with surface text and a small dot. Status is shown by the
+/// text (and the dot), never by a loud colour — an identity state
+/// like "Active" is not a status that needs a colour at all. The
+/// text clears 4.5:1 on its container in both themes.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -26,7 +23,7 @@ class LocketStatusPill extends StatelessWidget {
   /// Pill text, for example "Active".
   final String label;
 
-  /// Whether to show the small cobalt dot before the label.
+  /// Whether to show the small dot before the label.
   final bool showDot;
 
   @override
@@ -34,7 +31,7 @@ class LocketStatusPill extends StatelessWidget {
     final colors = LocketTheme.colorsOf(context);
     return Container(
       decoration: BoxDecoration(
-        color: colors.primaryContainer,
+        color: colors.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(LocketRadii.full),
       ),
       padding: const EdgeInsets.symmetric(
@@ -49,7 +46,7 @@ class LocketStatusPill extends StatelessWidget {
               width: 6,
               height: 6,
               decoration: BoxDecoration(
-                color: colors.onPrimaryContainer,
+                color: colors.onSurfaceVariant,
                 shape: BoxShape.circle,
               ),
             ),
@@ -58,8 +55,8 @@ class LocketStatusPill extends StatelessWidget {
           Text(
             label,
             style: LocketTypography.labelMedium.copyWith(
-              color: colors.onPrimaryContainer,
-              fontWeight: FontWeight.w700,
+              color: colors.onSurface,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],

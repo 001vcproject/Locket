@@ -1,16 +1,13 @@
-/// Section headers of the Design System (R-072).
+/// Section headers of the Design System (R-075, D-052).
 ///
 /// The heading of a section inside a page: a section title, an
-/// optional subtitle, and an optional trailing action. When a module
-/// is given, a short thick accent bar in the module colour stands
-/// before the title — the Swiss Modern rule that marks a section
-/// without extra decoration.
+/// optional subtitle, and an optional trailing action. No coloured
+/// rules or accent bars: the title and the whitespace around it mark
+/// the section.
 library;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../colors.dart';
-import '../spacing.dart';
 import '../theme.dart';
 import '../typography.dart';
 import 'buttons.dart';
@@ -22,14 +19,12 @@ class LocketSectionHeader extends StatelessWidget {
     this.subtitle,
     this.actionLabel,
     this.onAction,
-    this.module,
   });
 
   final String title;
   final String? subtitle;
   final String? actionLabel;
   final VoidCallback? onAction;
-  final LocketModule? module;
 
   @override
   Widget build(BuildContext context) {
@@ -40,17 +35,6 @@ class LocketSectionHeader extends StatelessWidget {
       children: [
         Row(
           children: [
-            if (module != null) ...[
-              Container(
-                width: 4,
-                height: 20,
-                decoration: BoxDecoration(
-                  color: colors.module(module!).accent,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(width: LocketSpacing.sm),
-            ],
             Expanded(
               child: Text(
                 title,

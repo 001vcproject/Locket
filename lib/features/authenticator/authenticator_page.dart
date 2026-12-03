@@ -323,7 +323,6 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
         ? null
         : account.accountName;
     return LocketCard(
-      module: LocketModule.authenticator,
       padding: const EdgeInsets.all(LocketSpacing.lg),
       child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

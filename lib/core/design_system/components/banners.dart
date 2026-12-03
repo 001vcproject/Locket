@@ -1,11 +1,12 @@
-/// Snackbars and banners of the Design System (R-072).
+/// Snackbars and banners of the Design System (R-075, D-052).
 ///
 /// Notices come in two shapes with the same severity language:
 /// [LocketBanner] is an inline card on the page; [showLocketSnackBar]
 /// is a short floating message after an action (for example "Copied").
-/// Severities are info (primary), success, warning and error; each
-/// has its own icon and container tone, and the meaning is always
-/// carried by the message text too, never by colour alone.
+/// Severities are info (the quiet teal soft container), success,
+/// warning and error (the muted semantic containers); each has its
+/// own icon and container tone, and the meaning is always carried by
+/// the message text too, never by colour alone.
 library;
 
 import 'package:material_ui/material_ui.dart';

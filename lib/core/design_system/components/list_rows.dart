@@ -1,16 +1,15 @@
-/// List rows of the Design System (R-072).
+/// List rows of the Design System (R-075, D-052).
 ///
 /// One row pattern for every list in the app (settings, assets,
 /// profiles, credentials): a 44 px icon tile, a title, an optional
 /// subtitle, and a trailing widget (chevron, switch, value, or action
-/// buttons). The icon tile is tinted with the module accent when
-/// [module] is given, otherwise with the neutral container tone.
-/// Meaning is always carried by the text too, never by colour alone.
+/// buttons). The icon tile is always the neutral container tone —
+/// no module or accent tint. Meaning is always carried by the text
+/// too, never by colour alone.
 library;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../colors.dart';
 import '../icons.dart';
 import '../spacing.dart';
 import '../theme.dart';
@@ -24,7 +23,6 @@ class LocketListRow extends StatelessWidget {
     this.subtitle,
     this.trailing,
     this.onTap,
-    this.module,
     this.iconLabel,
   });
 
@@ -43,37 +41,24 @@ class LocketListRow extends StatelessWidget {
   /// Tap action for the whole row, if any.
   final VoidCallback? onTap;
 
-  /// Module whose accent tints the icon tile. Null means neutral.
-  final LocketModule? module;
-
   /// Accessibility label for the icon, announced with the row.
   final String? iconLabel;
 
   @override
   Widget build(BuildContext context) {
     final colors = LocketTheme.colorsOf(context);
-    final Color tileColor;
-    final Color tileIconColor;
-    if (module == null) {
-      tileColor = colors.surfaceContainerHigh;
-      tileIconColor = colors.onSurfaceVariant;
-    } else {
-      final moduleColors = colors.module(module!);
-      tileColor = moduleColors.container;
-      tileIconColor = moduleColors.accent;
-    }
     final Widget tile = Container(
       width: 44,
       height: 44,
       decoration: BoxDecoration(
-        color: tileColor,
+        color: colors.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(LocketRadii.medium),
       ),
       alignment: Alignment.center,
       child: Icon(
         icon,
         size: LocketIconSizes.medium,
-        color: tileIconColor,
+        color: colors.onSurfaceVariant,
         semanticLabel: iconLabel,
       ),
     );

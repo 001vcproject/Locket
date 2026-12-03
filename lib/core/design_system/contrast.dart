@@ -1,4 +1,4 @@
-/// WCAG 2.1 contrast helpers for the Locket Design System (R-072).
+/// WCAG 2.1 contrast helpers for the Locket Design System (R-075).
 ///
 /// The token values in [LocketColors] were chosen so every text pair
 /// this file can measure clears 4.5:1; the design-system tests assert

@@ -2,8 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Theme matrix for the Design System (R-072): every component is
-/// rendered in light/dark x fa/en and must render without exceptions.
+/// Theme matrix for the Design System (R-075, D-052): every component
+/// is rendered in light/dark x fa/en and must render without exceptions.
 /// This is the Phase 1 equivalent of the old 6-screen render matrix
 /// (theme_locale_matrix_test.dart), extended to the new components.
 /// It does not assert layout beauty — only that the system holds
@@ -33,11 +33,9 @@ void main() {
                 const LocketSectionHeader(
                   title: 'Dashboard',
                   subtitle: 'A quick overview',
-                  module: LocketModule.dashboard,
                 ),
                 const SizedBox(height: 12),
                 const LocketCard(
-                  module: LocketModule.dashboard,
                   child: Text('Total balance card'),
                 ),
                 const SizedBox(height: 12),
@@ -46,7 +44,6 @@ void main() {
                   title: 'Bank Accounts',
                   subtitle: 'Two accounts',
                   trailing: Icon(Icons.chevron_right),
-                  module: LocketModule.accounting,
                 ),
                 const SizedBox(height: 12),
                 const Row(
@@ -77,11 +74,7 @@ void main() {
                   children: [
                     LocketChip(label: 'Cash', selected: true),
                     SizedBox(width: 8),
-                    LocketChip(
-                      label: 'Notebook',
-                      selected: true,
-                      module: LocketModule.notebook,
-                    ),
+                    LocketChip(label: 'Notebook', selected: true),
                     SizedBox(width: 8),
                     LocketStatusPill(label: 'Active'),
                   ],
@@ -116,11 +109,7 @@ void main() {
                   children: [
                     LocketCountdownRing(progress: 0.5, label: '15'),
                     SizedBox(width: 12),
-                    LocketCountdownRing(
-                      progress: 0.25,
-                      label: '8',
-                      module: LocketModule.dashboard,
-                    ),
+                    LocketCountdownRing(progress: 0.25, label: '8'),
                   ],
                 ),
               ],

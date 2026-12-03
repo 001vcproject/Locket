@@ -1,14 +1,15 @@
-/// Theme wiring for the Locket Design System (R-072, D-048).
+/// Theme wiring for the Locket Design System (R-075, D-051).
 ///
 /// [LocketTheme] builds a Material 3 [ThemeData] from the Design
 /// System tokens ([LocketColorScheme], [LocketTypography],
 /// [LocketSpacing]) and resolves the token set for the current theme
 /// brightness through [colorsOf].
 ///
-/// Wiring decision: Phase 1 built and tested this theme unwired
-/// (D-048); Phase 2 wired `LocketTheme` into `main.dart` and migrated
-/// every screen onto it, so the old `AppTheme` is gone and this is
-/// the only theme the app runs on.
+/// This is the only theme the app runs on: `LocketTheme` is wired
+/// into `main.dart` and every screen is built on it. The navigation
+/// indicator is a neutral surface tone, never a colour tint (D-051,
+/// kept by D-052); the single accent (deep teal) is used sparingly —
+/// primary actions, focus, selection, progress — and never as a wash.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -45,11 +46,10 @@ class LocketTheme {
       onSecondary: colors.onSecondary,
       secondaryContainer: colors.secondaryContainer,
       onSecondaryContainer: colors.onSecondaryContainer,
-      tertiary: colors.module(LocketModule.notebook).accent,
-      onTertiary: colors.onSurface,
-      tertiaryContainer: colors.module(LocketModule.notebook).container,
-      onTertiaryContainer:
-          colors.module(LocketModule.notebook).onContainer,
+      tertiary: colors.primary,
+      onTertiary: colors.onPrimary,
+      tertiaryContainer: colors.primaryContainer,
+      onTertiaryContainer: colors.onPrimaryContainer,
       error: colors.error.color,
       onError: colors.onError,
       errorContainer: colors.errorContainer,
@@ -66,7 +66,7 @@ class LocketTheme {
       outlineVariant: colors.outlineVariant,
       inverseSurface: colors.inverseSurface,
       onInverseSurface: colors.onInverseSurface,
-      surfaceTint: colors.primary,
+      surfaceTint: colors.surface,
       shadow: const Color(0xFF000000),
       scrim: const Color(0xFF000000),
     );
@@ -109,13 +109,13 @@ class LocketTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: colors.surfaceContainer,
-        indicatorColor: colors.primaryContainer,
+        indicatorColor: colors.surfaceContainerHighest,
         height: 72,
         elevation: 0,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         iconTheme: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return IconThemeData(color: colors.onPrimaryContainer);
+            return IconThemeData(color: colors.onSurface);
           }
           return IconThemeData(color: colors.onSurfaceVariant);
         }),
@@ -133,10 +133,10 @@ class LocketTheme {
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: colors.surface,
-        indicatorColor: colors.primaryContainer,
+        indicatorColor: colors.surfaceContainerHighest,
         groupAlignment: -1.0,
         useIndicator: true,
-        selectedIconTheme: IconThemeData(color: colors.onPrimaryContainer),
+        selectedIconTheme: IconThemeData(color: colors.onSurface),
         unselectedIconTheme:
             IconThemeData(color: colors.onSurfaceVariant),
         selectedLabelTextStyle: LocketTypography.labelMedium.copyWith(
@@ -181,23 +181,22 @@ class LocketTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor:
-            colors.surfaceContainerHighest.withValues(alpha: 0.55),
+        fillColor: colors.surfaceContainerLowest,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: LocketSpacing.lg,
           vertical: LocketSpacing.md,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(LocketRadii.medium),
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(color: hairline),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(LocketRadii.medium),
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(color: hairline),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(LocketRadii.medium),
-          borderSide: BorderSide(color: colors.primary, width: 2),
+          borderSide: BorderSide(color: colors.primary, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(LocketRadii.medium),

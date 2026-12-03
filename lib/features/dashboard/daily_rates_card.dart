@@ -150,7 +150,6 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
     final scheme = Theme.of(context).colorScheme;
     final rates = _rates;
     return LocketCard(
-      module: LocketModule.dashboard,
       child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

@@ -330,6 +330,7 @@ class _BankAccountCardState extends State<BankAccountCard> {
     final locale = widget.locale;
     final account = widget.account;
     final scheme = Theme.of(context).colorScheme;
+    final colors = LocketTheme.colorsOf(context);
     // The bank name follows the locale (R-060): "بانک تجارت" in
     // Persian mode, "Tejarat" in English mode. The stored name is
     // never changed; this is display only.
@@ -338,7 +339,6 @@ class _BankAccountCardState extends State<BankAccountCard> {
         ? displayName.characters.first
         : '?';
     return LocketCard(
-      module: LocketModule.accounting,
       child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -349,19 +349,15 @@ class _BankAccountCardState extends State<BankAccountCard> {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: LocketTheme.colorsOf(context)
-                        .module(LocketModule.accounting)
-                        .container,
+                    color: colors.surfaceContainerHigh,
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
                   child: Text(
                     initial,
                     style: LocketTypography.titleMedium.copyWith(
-                      color: LocketTheme.colorsOf(context)
-                          .module(LocketModule.accounting)
-                          .accent,
-                      fontWeight: FontWeight.w700,
+                      color: colors.onSurface,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),

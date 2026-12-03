@@ -10,12 +10,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_rates_service.dart';
 
-/// Phase 2 of the redesign (R-072): the Design System is wired into
-/// the app and every screen is rebuilt on it. These tests pin the
-/// Phase 2 outcomes that the older screen tests do not: the live
-/// theme, the Dashboard built on the owner's Light/Dark reference,
-/// the module accent bars, the Design System lock keypad, and the
-/// fixed sync copy (R-070).
+/// Phase 2 of the redesign (R-072) as reworked by R-075 (D-052):
+/// the Design System is wired into the app and every screen is built
+/// on it. These tests pin the outcomes that the older screen tests do
+/// not: the live theme, the Dashboard hero, the absence of module
+/// accent bars, the Design System lock keypad, and the fixed sync
+/// copy (R-070).
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -36,14 +36,14 @@ void main() {
       await tester.pumpWidget(const MyApp());
       await tester.pumpAndSettle();
       final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
-      expect(app.theme?.colorScheme.surface, LocketColors.ivory);
-      expect(app.theme?.colorScheme.primary, LocketColors.cobalt);
-      expect(app.darkTheme?.colorScheme.surface, LocketColors.charcoal);
-      expect(app.darkTheme?.colorScheme.primary, LocketColors.cobalt);
+      expect(app.theme?.colorScheme.surface, LocketColors.paper);
+      expect(app.theme?.colorScheme.primary, LocketColors.teal);
+      expect(app.darkTheme?.colorScheme.surface, LocketColors.darkPaper);
+      expect(app.darkTheme?.colorScheme.primary, LocketColors.tealLight);
     });
   });
 
-  group('Dashboard follows the owner Light/Dark reference (D-047)', () {
+  group('Dashboard hero (D-052)', () {
     Future<void> pumpDashboard(WidgetTester tester) async {
       tester.view.physicalSize = const Size(400, 1400);
       tester.view.devicePixelRatio = 1.0;
@@ -64,44 +64,49 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('hero has the Active pill and a cobalt primary action',
+    testWidgets('hero has the Active pill and a teal primary action',
         (tester) async {
       await pumpDashboard(tester);
       expect(find.byType(LocketStatusPill), findsOneWidget);
       expect(find.text('Active'), findsOneWidget);
       // The Dashboard primary action is one large fully-rounded
-      // cobalt button (the reference's "+ Add account" style). The
-      // empty states below it have their own primary buttons, so
-      // pick out the rounded expanded one.
+      // teal button. The empty states below it have their own
+      // primary buttons, so pick out the rounded expanded one.
       final primary = tester.widgetList<LocketPrimaryButton>(
         find.byType(LocketPrimaryButton),
       ).where((b) => b.rounded && b.expanded).toList();
       expect(primary, hasLength(1));
       expect(primary.first.label, 'Check SMS');
-      // Cobalt progress bar under the hero balance.
+      // Teal progress bar under the hero balance.
       final progress = tester.widget<LinearProgressIndicator>(
         find.byType(LinearProgressIndicator),
       );
-      expect(progress.color, LocketColors.cobalt);
+      expect(progress.color, LocketColors.teal);
     });
 
-    testWidgets('Dashboard cards carry the sky module accent',
+    testWidgets('Dashboard cards carry no module accent bar',
         (tester) async {
       await pumpDashboard(tester);
-      final cards = tester
-          .widgetList<LocketCard>(find.byType(LocketCard))
-          .where((c) => c.module == LocketModule.dashboard)
-          .toList();
-      expect(cards, isNotEmpty);
+      expect(find.byType(LocketCard), findsWidgets);
+      // The old 4 px accent bar was a Container with a fixed height
+      // of 4; no such bar exists anywhere on the Dashboard now.
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Container &&
+              widget.constraints?.maxHeight == 4,
+        ),
+        findsNothing,
+      );
     });
 
-    testWidgets('hero balance is the very large bold style',
+    testWidgets('hero balance is the very large light style',
         (tester) async {
       await pumpDashboard(tester);
       final balance = tester.widget<Text>(find.text('0 Toman').first);
       expect(balance.style?.fontSize,
           LocketTypography.balanceHero.fontSize);
-      expect(balance.style?.fontWeight, FontWeight.w800);
+      expect(balance.style?.fontWeight, FontWeight.w300);
     });
   });
 

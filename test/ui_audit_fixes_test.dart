@@ -135,7 +135,7 @@ void main() {
 
       // The huge hero total renders instead of overflowing.
       expect(find.textContaining('Toman'), findsWidgets);
-      // The Phase 2 hero is taller (Active pill, cobalt progress and
+      // The Phase 2 hero is taller (Active pill, teal progress and
       // the large primary button), so at 320px the second summary
       // card starts below the fold; scroll it into view first —
       // ListView only builds visible children.

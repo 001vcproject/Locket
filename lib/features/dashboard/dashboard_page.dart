@@ -97,9 +97,7 @@ class _DashboardPageState extends State<DashboardPage> {
     required String support,
   }) {
     final colors = LocketTheme.colorsOf(context);
-    final moduleColors = colors.module(LocketModule.dashboard);
     return LocketCard(
-      module: LocketModule.dashboard,
       child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -109,14 +107,14 @@ class _DashboardPageState extends State<DashboardPage> {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: moduleColors.container,
+                    color: colors.surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(LocketRadii.medium),
                   ),
                   alignment: Alignment.center,
                   child: Icon(
                     icon,
                     size: 22,
-                    color: moduleColors.accent,
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(width: LocketSpacing.md),
@@ -155,19 +153,16 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   /// Shortcut tile: icon, label, chevron. Shortcuts stay secondary to
-  /// the financial information above (R-052 section B). Each tile
-  /// carries the accent of the module it opens to (Accounting teal,
-  /// Notebook violet), so the destination is recognisable at a glance.
+  /// the financial information above (R-052 section B). Tiles are
+  /// neutral: the destination is recognisable by its icon and label,
+  /// never by a colour.
   Widget _shortcutTile(
     String label,
     IconData icon,
     VoidCallback onTap,
-    LocketModule module,
   ) {
     final colors = LocketTheme.colorsOf(context);
-    final moduleColors = colors.module(module);
     return LocketCard(
-      module: module,
       onTap: onTap,
       child: Row(
         children: [
@@ -175,14 +170,14 @@ class _DashboardPageState extends State<DashboardPage> {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: moduleColors.container,
+              color: colors.surfaceContainerHigh,
               borderRadius: BorderRadius.circular(LocketRadii.medium),
             ),
             alignment: Alignment.center,
             child: Icon(
               icon,
               size: 22,
-              color: moduleColors.accent,
+              color: colors.onSurfaceVariant,
             ),
           ),
           const SizedBox(width: LocketSpacing.md),
@@ -225,15 +220,13 @@ class _DashboardPageState extends State<DashboardPage> {
               PageHeader(
                 title: AppStrings.t('dashboard', locale),
                 subtitle: AppStrings.t('dashboardSubtitle', locale),
-                module: LocketModule.dashboard,
               ),
               const SizedBox(height: LocketSpacing.xl),
-              // Scoped total-balance hero, built on the owner's
-              // Light/Dark reference (D-047): ivory surface in light,
-              // charcoal surface in dark, a very large bold balance, a
-              // cobalt-tint "Active" pill, a short cobalt progress bar
-              // showing the bank share of the total, and one large
-              // fully-rounded cobalt primary action.
+              // Scoped total-balance hero (D-051, kept by D-052):
+              // light-weight display balance, a neutral "Active" pill,
+              // a short teal progress bar showing the bank share of
+              // the total, and one large fully-rounded teal primary
+              // action.
               LocketCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -281,7 +274,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       ),
                     ),
                     const SizedBox(height: LocketSpacing.lg),
-                    // Cobalt progress: the share of the total held in
+                    // Teal progress: the share of the total held in
                     // bank accounts (cash makes up the rest).
                     ClipRRect(
                       borderRadius: BorderRadius.circular(LocketRadii.full),
@@ -335,7 +328,6 @@ class _DashboardPageState extends State<DashboardPage> {
               const SizedBox(height: LocketSpacing.sectionGap),
               LocketSectionHeader(
                 title: AppStrings.t('overview', locale),
-                module: LocketModule.dashboard,
               ),
               const SizedBox(height: LocketSpacing.md),
               // Below ~360px the two cards would each be under 140px
@@ -391,7 +383,6 @@ class _DashboardPageState extends State<DashboardPage> {
               const SizedBox(height: LocketSpacing.sectionGap),
               LocketSectionHeader(
                 title: AppStrings.t('shortcuts', locale),
-                module: LocketModule.dashboard,
               ),
               const SizedBox(height: LocketSpacing.md),
               if (isWide)
@@ -402,7 +393,6 @@ class _DashboardPageState extends State<DashboardPage> {
                         AppStrings.t('accounting', locale),
                         Icons.account_balance,
                         () => widget.onNavigate(1),
-                        LocketModule.accounting,
                       ),
                     ),
                     const SizedBox(width: LocketSpacing.cardGap),
@@ -411,7 +401,6 @@ class _DashboardPageState extends State<DashboardPage> {
                         AppStrings.t('daftarche', locale),
                         Icons.menu_book,
                         () => widget.onNavigate(2),
-                        LocketModule.notebook,
                       ),
                     ),
                   ],
@@ -421,24 +410,20 @@ class _DashboardPageState extends State<DashboardPage> {
                   AppStrings.t('accounting', locale),
                   Icons.account_balance,
                   () => widget.onNavigate(1),
-                  LocketModule.accounting,
                 ),
                 const SizedBox(height: LocketSpacing.cardGap),
                 _shortcutTile(
                   AppStrings.t('daftarche', locale),
                   Icons.menu_book,
                   () => widget.onNavigate(2),
-                  LocketModule.notebook,
                 ),
               ],
               const SizedBox(height: LocketSpacing.sectionGap),
               LocketSectionHeader(
                 title: AppStrings.t('charts', locale),
-                module: LocketModule.dashboard,
               ),
               const SizedBox(height: LocketSpacing.md),
               LocketCard(
-                module: LocketModule.dashboard,
                 child: hasChartData
                       ? Column(
                           children: [
@@ -470,20 +455,19 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _heroChip(String label, String count, LocketColorScheme colors) {
-    final moduleColors = colors.module(LocketModule.dashboard);
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: LocketSpacing.md,
         vertical: LocketSpacing.xs,
       ),
       decoration: BoxDecoration(
-        color: moduleColors.container,
+        color: colors.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(LocketRadii.full),
       ),
       child: Text(
         '$count $label',
         style: LocketTypography.labelMedium.copyWith(
-          color: moduleColors.onContainer,
+          color: colors.onSurface,
         ),
       ),
     );
@@ -524,11 +508,13 @@ class AssetBarChart extends StatelessWidget {
     final maxValue = totals.values.fold<double>(0, math.max);
     final scheme = Theme.of(context).colorScheme;
     final colors = LocketTheme.colorsOf(context);
+    // One teal accent bar, the rest neutral tones: the chart shows
+    // amounts, not module identities.
     final barColors = [
       colors.primary,
-      colors.module(LocketModule.dashboard).accent,
-      colors.module(LocketModule.accounting).accent,
-      colors.module(LocketModule.notebook).accent,
+      colors.onSurface,
+      colors.onSurfaceVariant,
+      colors.outline,
     ];
     return Column(
       children: [

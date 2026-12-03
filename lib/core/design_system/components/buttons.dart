@@ -1,10 +1,17 @@
-/// Buttons of the Design System (R-072).
+/// Buttons of the Design System (R-075, D-052).
 ///
-/// Three variants, one visual language: primary is a filled Electric
-/// Cobalt button, secondary is an outlined button, text is a quiet
-/// button. All three use the Design System tokens, work in light/dark
-/// and RTL/LTR from the same code, and keep the 48 px minimum touch
-/// target. Labels are passed in already localized by the caller.
+/// Three variants, one visual language: primary is a filled Deep Teal
+/// button (white text in light, dark-paper text in dark — both clear
+/// 4.5:1 with no exception), secondary is an outlined button with
+/// neutral text, text is a quiet neutral button. All three use the
+/// Design System tokens, work in light/dark and RTL/LTR from the same
+/// code, and keep the 48 px minimum touch target. Labels are passed
+/// in already localized by the caller.
+///
+/// The text button is deliberately neutral (surface text, not teal):
+/// teal text clears 4.5:1 on the plain surface but not on the filled
+/// containers a text button can sit on (cards, banners), while the
+/// neutral text clears everywhere.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -12,11 +19,10 @@ import 'package:material_ui/material_ui.dart';
 import '../spacing.dart';
 import '../theme.dart';
 
-/// The filled primary action: Electric Cobalt background, contrasting
+/// The filled primary action: Deep Teal background, contrasting
 /// label. Used once per screen for the main action. With [rounded]
-/// the button is fully rounded (pill-shaped): the Dashboard primary
-/// action from the owner's Light/Dark reference, for example
-/// "+ Add account".
+/// the button is fully rounded (pill-shaped); false keeps the
+/// standard 12 px corners.
 class LocketPrimaryButton extends StatelessWidget {
   const LocketPrimaryButton({
     super.key,
@@ -32,8 +38,8 @@ class LocketPrimaryButton extends StatelessWidget {
   final IconData? icon;
   final bool expanded;
 
-  /// Fully-rounded (pill) shape, the reference's primary-action
-  /// button. False keeps the standard 12 px corners.
+  /// Fully-rounded (pill) shape. False keeps the standard 12 px
+  /// corners.
   final bool rounded;
 
   @override
@@ -69,8 +75,8 @@ class LocketPrimaryButton extends StatelessWidget {
   }
 }
 
-/// The secondary action: outlined, same label style, primary-coloured
-/// text. Used for the alternative action next to a primary button.
+/// The secondary action: outlined, same label style, neutral text.
+/// Used for the alternative action next to a primary button.
 class LocketSecondaryButton extends StatelessWidget {
   const LocketSecondaryButton({
     super.key,
@@ -92,7 +98,7 @@ class LocketSecondaryButton extends StatelessWidget {
         ? OutlinedButton(
             onPressed: onPressed,
             style: OutlinedButton.styleFrom(
-              foregroundColor: colors.primary,
+              foregroundColor: colors.onSurface,
               side: BorderSide(color: colors.outlineVariant),
             ),
             child: Text(label),
@@ -100,7 +106,7 @@ class LocketSecondaryButton extends StatelessWidget {
         : OutlinedButton.icon(
             onPressed: onPressed,
             style: OutlinedButton.styleFrom(
-              foregroundColor: colors.primary,
+              foregroundColor: colors.onSurface,
               side: BorderSide(color: colors.outlineVariant),
             ),
             icon: Icon(icon, size: 20),
@@ -111,8 +117,8 @@ class LocketSecondaryButton extends StatelessWidget {
   }
 }
 
-/// The quiet action: no fill, no border, primary-coloured text. Used
-/// for secondary actions inside sheets, banners and empty states.
+/// The quiet action: no fill, no border, neutral text. Used for
+/// secondary actions inside sheets, banners and empty states.
 class LocketTextButton extends StatelessWidget {
   const LocketTextButton({
     super.key,
@@ -129,7 +135,7 @@ class LocketTextButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = LocketTheme.colorsOf(context);
     final style = TextButton.styleFrom(
-      foregroundColor: colors.primary,
+      foregroundColor: colors.onSurface,
     );
     if (icon == null) {
       return TextButton(
@@ -148,7 +154,8 @@ class LocketTextButton extends StatelessWidget {
 }
 
 /// A destructive action button (for example "Delete" in a confirm
-/// dialog): filled with the semantic error colour.
+/// dialog): filled with the semantic error colour (warm clay in
+/// light, muted clay in dark), with contrasting text.
 class LocketDangerButton extends StatelessWidget {
   const LocketDangerButton({
     super.key,

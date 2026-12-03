@@ -1,12 +1,12 @@
-/// Text inputs of the Design System (R-072).
+/// Text inputs of the Design System (R-075, D-052).
 ///
-/// One filled input style for every form in the app: filled with a
-/// pale container tone, 12 px corners, no border at rest, a 2 px
-/// primary border when focused, a 2 px error border on error. The
-/// label, hint, helper and error text all come from the Design System
-/// typography. Direction and digit handling stay with the caller and
-/// the central formatter (R-055, R-064); this widget never formats
-/// values itself.
+/// One input style for every form in the app: a plain surface with
+/// a hairline border at rest, 12 px corners, a 1.5 px teal border
+/// when focused, a 2 px error border on error. The label, hint,
+/// helper and error text all come from the Design System typography.
+/// Direction and digit handling stay with the caller and the central
+/// formatter (R-055, R-064); this widget never formats values
+/// itself.
 library;
 
 import 'package:material_ui/material_ui.dart';

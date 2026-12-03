@@ -131,17 +131,13 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                                 width: 44,
                                 height: 44,
                                 decoration: BoxDecoration(
-                                  color: LocketTheme.colorsOf(context)
-                                      .module(LocketModule.accounting)
-                                      .container,
+                                  color: scheme.surfaceContainerHigh,
                                   shape: BoxShape.circle,
                                 ),
                                 alignment: Alignment.center,
                                 child: Icon(
                                   Icons.account_balance,
-                                  color: LocketTheme.colorsOf(context)
-                                      .module(LocketModule.accounting)
-                                      .accent,
+                                  color: scheme.onSurfaceVariant,
                                   size: 22,
                                 ),
                               ),

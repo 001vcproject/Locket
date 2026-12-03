@@ -4,9 +4,8 @@
 /// Every screen and component uses these values instead of hard-coded
 /// numbers, so the look stays consistent and can be tuned in one place.
 /// Values match the previous central scale ([AppSpacing]) where the
-/// redesign keeps them, so the Phase 2 migration stays mechanical; the
-/// section gap grows to 32 to give the Swiss Modern layout its generous
-/// whitespace.
+/// redesign keeps them; the section gap is 32 to give the layout its
+/// generous whitespace (D-051, kept by D-052).
 library;
 
 class LocketSpacing {
@@ -31,7 +30,7 @@ class LocketSpacing {
   /// Gap between cards in a list.
   static const double cardGap = 12;
 
-  /// Gap between sections on a page. Swiss Modern whitespace: one
+  /// Gap between sections on a page. Generous whitespace: one
   /// clear beat between sections.
   static const double sectionGap = 32;
 

@@ -122,16 +122,13 @@ class _SettingsPageState extends State<SettingsPage> {
             child: Padding(
               padding: const EdgeInsets.all(LocketSpacing.pagePadding),
               child: LocketCard(
-                module: LocketModule.more,
                 padding: EdgeInsets.zero,
                 child: Column(
                   children: [
                     ListTile(
                       leading: Icon(
                         Icons.language_outlined,
-                        color: LocketTheme.colorsOf(context)
-                            .module(LocketModule.more)
-                            .accent,
+                        color: scheme.onSurfaceVariant,
                       ),
                       title: Text(AppStrings.t('language', _locale)),
                       trailing: Text(
@@ -149,9 +146,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(
                         Icons.dark_mode_outlined,
-                        color: LocketTheme.colorsOf(context)
-                            .module(LocketModule.more)
-                            .accent,
+                        color: scheme.onSurfaceVariant,
                       ),
                       title: Text(AppStrings.t('darkTheme', _locale)),
                       trailing: Switch(
@@ -164,9 +159,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(
                         Icons.lock_outline,
-                        color: LocketTheme.colorsOf(context)
-                            .module(LocketModule.more)
-                            .accent,
+                        color: scheme.onSurfaceVariant,
                       ),
                       title: Text(AppStrings.t('lockSettings', _locale)),
                       trailing: const Icon(Icons.chevron_right),
@@ -180,9 +173,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             : Icons.cloud_sync_outlined,
                         color: widget.syncController?.error != null
                             ? LocketTheme.colorsOf(context).error.color
-                            : LocketTheme.colorsOf(context)
-                                .module(LocketModule.more)
-                                .accent,
+                            : scheme.onSurfaceVariant,
                       ),
                       title: Text(AppStrings.t('sync', _locale)),
                       subtitle: Text(AppStrings.t('syncSubtitle', _locale)),

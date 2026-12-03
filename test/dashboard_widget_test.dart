@@ -89,7 +89,7 @@ void main() {
     // Phase 2 (R-072): cards are Design System LocketCards, which
     // paint a Container in the system's surface colour. The rates
     // card, the summary cards and the chart card all share it, and
-    // none of them is the cobalt primary.
+    // none of them is the teal primary.
     // A Design System card paints its surface on its own top-level
     // Material (the first Material under the card). Deeper Materials
     // belong to the buttons inside the card and must not be counted.
@@ -106,7 +106,7 @@ void main() {
         LocketColors.scheme(Brightness.light).surfaceContainerLowest;
     expect(ratesSurface, surface);
     expect(heroSurface, surface);
-    expect(ratesSurface, isNot(LocketColors.cobalt));
+    expect(ratesSurface, isNot(LocketColors.teal));
   });
 
   testWidgets('shortcut tiles navigate', (WidgetTester tester) async {

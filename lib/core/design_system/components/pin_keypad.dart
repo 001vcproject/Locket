@@ -1,4 +1,4 @@
-/// PIN keypad styling of the Design System (R-072).
+/// PIN keypad styling of the Design System (R-075, D-052).
 ///
 /// The lock screen keypad as a reusable presentational widget: PIN
 /// dots, the digit grid (1-9, 0, backspace), an optional fingerprint
@@ -127,7 +127,7 @@ class LocketPinKeypad extends StatelessWidget {
                 child: Icon(
                   Icons.fingerprint,
                   size: 32,
-                  color: colors.primary,
+                  color: colors.onSurfaceVariant,
                 ),
                 onPressed: enabled ? onFingerprint : null,
                 label: 'Fingerprint',

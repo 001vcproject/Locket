@@ -1,4 +1,4 @@
-/// Iconography rules for the Locket Design System (R-072).
+/// Iconography rules for the Locket Design System (R-075).
 ///
 /// Material outlined icons only; no custom icon set, no illustrations.
 /// The rule is simple and mechanical for Phase 2: an icon is outlined

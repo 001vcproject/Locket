@@ -1,22 +1,21 @@
-/// Empty states of the Design System (R-072).
+/// Empty states of the Design System (R-075, D-052).
 ///
 /// A consistent empty/error state for every screen: an icon in a
 /// tonal circle, one short title, one short explanation, and the next
 /// actions as buttons. The [tone] picks the icon container colour;
 /// the meaning is always carried by the title and message text too,
-/// never by colour alone. A module tone tints the circle with the
-/// module accent instead of the primary.
+/// never by colour alone. The accent tone is the quiet teal soft
+/// container, never a saturated fill.
 library;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../colors.dart';
 import '../spacing.dart';
 import '../theme.dart';
 import '../typography.dart';
 import 'buttons.dart';
 
-enum LocketEmptyStateTone { neutral, primary, error, module }
+enum LocketEmptyStateTone { neutral, primary, error }
 
 class LocketEmptyState extends StatelessWidget {
   const LocketEmptyState({
@@ -29,7 +28,6 @@ class LocketEmptyState extends StatelessWidget {
     this.secondaryActionLabel,
     this.onSecondaryAction,
     this.tone = LocketEmptyStateTone.primary,
-    this.module,
   });
 
   final IconData icon;
@@ -40,7 +38,6 @@ class LocketEmptyState extends StatelessWidget {
   final String? secondaryActionLabel;
   final VoidCallback? onSecondaryAction;
   final LocketEmptyStateTone tone;
-  final LocketModule? module;
 
   @override
   Widget build(BuildContext context) {
@@ -57,11 +54,6 @@ class LocketEmptyState extends StatelessWidget {
       case LocketEmptyStateTone.error:
         containerColor = colors.errorContainer;
         iconColor = colors.onErrorContainer;
-      case LocketEmptyStateTone.module:
-        final moduleColors =
-            colors.module(module ?? LocketModule.dashboard);
-        containerColor = moduleColors.container;
-        iconColor = moduleColors.accent;
     }
     return Padding(
       padding: const EdgeInsets.all(LocketSpacing.xxl),

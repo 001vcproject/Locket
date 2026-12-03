@@ -1,67 +1,55 @@
-/// Colour tokens for the Locket Design System (R-072, D-047).
+/// Colour tokens for the Locket Design System (R-075, D-052).
 ///
 /// One place owns every colour the app may use. Screens and components
 /// read these tokens (through [LocketTheme]) and never hard-code a hex
 /// value of their own.
 ///
-/// The palette follows the owner's Light/Dark reference
-/// (`~/workspace/goals/locket/design-ref-light-dark-cobalt.jpg`):
-/// - Brand base: Charcoal #343A40 and Ivory #FEFBED, kept from the
-///   owner's logo (D-042, D-043). Ivory is the light surface, Charcoal
-///   is the dark surface; text is Charcoal on light, Ivory on dark.
-/// - Primary interactive colour: Electric Cobalt #536DFE (R-072), the
-///   single strong interactive colour in BOTH themes — the same cobalt
-///   button, the same cobalt pill tint family, the same cobalt
-///   progress, in light and in dark. The reference shows white text on
-///   that cobalt button; white on #536DFE is 4.21:1, below the 4.5:1
-///   text bar and above the 3:1 large-text bar — the owner pointed at
-///   this exact combination, so the button keeps raw cobalt and the
-///   exception is recorded here and in D-047 rather than hidden. All
-///   other text pairs in the system clear 4.5:1.
-/// - The "Active" status pill is a cobalt tint, not a separate green:
-///   a pale blue tint in light mode, a dark blue tint in dark mode.
-///   The pill text is not raw cobalt (3.43:1 on the light tint) but
-///   the darker/lighter cobalt step ([cobaltStrong] /
-///   [cobaltLight]), which clears 4.5:1 on its tint.
-/// - One accent per module, harmonious with cobalt and purposeful:
-///   Dashboard sky (open, airy overview), Accounting teal (money,
-///   calm), Notebook violet (notes, creativity), Authenticator rose
-///   (security, stands out on purpose), More slate (neutral, settings).
-///   Each accent has a light and a dark value, both clearing 4.5:1 as
-///   text on their theme's surface, plus a pale container tone whose
-///   text is the accent itself (also 4.5:1 or better).
-/// - Semantic colours (success / warning / error) are their own token
-///   family, independent of the module accents: a status is never told
-///   by a module colour, and a module is never identified by a status
-///   colour.
+/// The palette is the "Ledgerly" personal-budgeting design system
+/// (https://tool-foundry-io.lovable.app/skills/design-system-generator):
+/// a complete, published light + dark palette for a calm personal
+/// finance app, with every contrast ratio computed from the hex values
+/// with the WCAG 2.1 formula. All ratios quoted here were re-verified
+/// from the hex values with the same formula in
+/// `lib/core/design_system/contrast.dart` (see the contrast tests)
+/// instead of taken on trust.
+///
+/// - Light theme: warm Paper #FAF8F4 background, Ink #1E2A32 text,
+///   white Surface cards, Deep Teal #1F5F5B as the ONE accent.
+/// - Dark theme: Dark Paper #12191D background (never pure black),
+///   Dark Ink #EDEFEA text, Dark Surface #1B2429 cards, light teal
+///   #6FC2B6 as the ONE accent.
+/// - The primary button clears 4.5:1 in both themes with no
+///   exception (D-052): light uses the deep teal fill #1F5F5B with
+///   white text (7.38:1); dark uses the light teal fill #6FC2B6 with
+///   dark-paper text (8.51:1).
+/// - There are no per-module colours: modules are distinguished by
+///   layout, typography and icons, never by colour.
+/// - Semantic colours are muted so status never competes with the
+///   teal accent: On Track green #2E7550 / #7CCB9C, Heads-up amber
+///   #8A5A00 / #E8B860, Over clay #A84530 / #E9917C (a warm clay,
+///   not alarm red, on purpose).
+/// - The container ramps (surfaceContainerLowest … Highest and the
+///   dark semantic containers) are stepped from the published Paper/
+///   Surface values; every text pair on them was re-checked to 4.5:1.
+/// - The logo (cream #FEFBED rounded square, charcoal #343A40 mark)
+///   sits with this palette: the light Paper is a warm off-white
+///   next to the logo's cream, and the Ink is a near-black next to
+///   the logo's charcoal, so the launcher icon and lock-screen mark
+///   read as part of the same family.
 library;
 
 import 'package:material_ui/material_ui.dart';
 
-/// The five navigation modules of the app. Each one owns a single
-/// accent colour in the Design System.
+/// The five navigation modules of the app. The enum is an identity
+/// for navigation icons ([LocketIcons]) only — it owns no colour.
+/// Modules are distinguished by layout, typography and icons, never
+/// by colour (D-051, kept by D-052).
 enum LocketModule {
   dashboard,
   accounting,
   notebook,
   authenticator,
   more,
-}
-
-/// The identity colours of one module: the [accent] is used for icons
-/// and small text on the theme surface, [container] is the pale tint
-/// behind module tiles and highlights, and [onContainer] is the text
-/// colour on that container (the accent itself, checked to 4.5:1).
-class ModuleColors {
-  const ModuleColors({
-    required this.accent,
-    required this.container,
-    required this.onContainer,
-  });
-
-  final Color accent;
-  final Color container;
-  final Color onContainer;
 }
 
 /// One semantic (status) colour: [color] for text and icons on the
@@ -79,9 +67,9 @@ class SemanticColors {
   final Color onContainer;
 }
 
-/// The full colour set for one theme (light or dark). Surface, text
-/// and border roles are the charcoal/cream roles of D-043; the
-/// interactive roles are the new Electric Cobalt system of D-047.
+/// The full colour set for one theme (light or dark). Surfaces, text
+/// and borders follow the Ledgerly palette (D-052); the interactive
+/// roles are its single Deep Teal accent.
 class LocketColorScheme {
   const LocketColorScheme({
     required this.brightness,
@@ -111,12 +99,11 @@ class LocketColorScheme {
     required this.onError,
     required this.errorContainer,
     required this.onErrorContainer,
-    required this.modules,
   });
 
   final Brightness brightness;
 
-  // Surfaces and text (charcoal/cream brand base).
+  // Surfaces and text (Ledgerly Paper / Ink).
   final Color surface;
   final Color onSurface;
   final Color onSurfaceVariant;
@@ -130,7 +117,7 @@ class LocketColorScheme {
   final Color inverseSurface;
   final Color onInverseSurface;
 
-  // Interactive (Electric Cobalt).
+  // Interactive (Deep Teal, one accent only).
   final Color primary;
   final Color onPrimary;
   final Color primaryContainer;
@@ -140,7 +127,7 @@ class LocketColorScheme {
   final Color secondaryContainer;
   final Color onSecondaryContainer;
 
-  // Semantic (independent of the module colours).
+  // Semantic (muted, independent of the teal accent).
   final SemanticColors success;
   final SemanticColors warning;
   final SemanticColors error;
@@ -148,192 +135,127 @@ class LocketColorScheme {
   final Color errorContainer;
   final Color onErrorContainer;
 
-  /// Module identity colours, keyed by module.
-  final Map<LocketModule, ModuleColors> modules;
-
-  /// The identity colours of one module in this theme.
-  ModuleColors module(LocketModule module) => modules[module]!;
-
   /// The light theme's colour set.
   static const LocketColorScheme light = LocketColorScheme(
     brightness: Brightness.light,
-    surface: LocketColors.ivory,
-    onSurface: LocketColors.charcoal,
-    onSurfaceVariant: Color(0xFF555B62),
+    surface: LocketColors.paper,
+    onSurface: LocketColors.ink,
+    onSurfaceVariant: Color(0xFF56636C),
     surfaceContainerLowest: Color(0xFFFFFFFF),
-    surfaceContainerLow: Color(0xFFFDF9EA),
-    surfaceContainer: Color(0xFFF7F1DC),
-    surfaceContainerHigh: Color(0xFFEFE7CC),
-    surfaceContainerHighest: Color(0xFFE6DDBE),
-    outline: Color(0xFF757B81),
-    outlineVariant: Color(0xFFD5CFBB),
-    inverseSurface: LocketColors.charcoal,
-    onInverseSurface: LocketColors.ivory,
-    primary: LocketColors.cobalt,
+    surfaceContainerLow: Color(0xFFF6F3EC),
+    surfaceContainer: Color(0xFFF1EEE8),
+    surfaceContainerHigh: Color(0xFFE9E5DB),
+    surfaceContainerHighest: Color(0xFFE4DFD3),
+    outline: Color(0xFF7D8A84),
+    outlineVariant: Color(0xFFDDE2DF),
+    inverseSurface: LocketColors.ink,
+    onInverseSurface: LocketColors.paper,
+    primary: LocketColors.teal,
     onPrimary: Color(0xFFFFFFFF),
-    primaryContainer: Color(0xFFE2E7FF),
-    onPrimaryContainer: LocketColors.cobaltStrong,
-    secondary: Color(0xFF5F656C),
-    onSecondary: LocketColors.ivory,
-    secondaryContainer: Color(0xFFE8E2CF),
-    onSecondaryContainer: LocketColors.charcoal,
+    primaryContainer: Color(0xFFE3F0EE),
+    onPrimaryContainer: LocketColors.teal,
+    secondary: Color(0xFF56636C),
+    onSecondary: Color(0xFFFFFFFF),
+    secondaryContainer: Color(0xFFF1EEE8),
+    onSecondaryContainer: LocketColors.ink,
     success: SemanticColors(
-      color: Color(0xFF15803D),
-      container: Color(0xFFF5F6E6),
-      onContainer: Color(0xFF15803D),
+      color: Color(0xFF2E7550),
+      container: Color(0xFFE4F1E9),
+      onContainer: Color(0xFF2E7550),
     ),
     warning: SemanticColors(
-      color: Color(0xFFB45309),
-      container: Color(0xFFFBF4E4),
-      onContainer: Color(0xFFB45309),
+      color: Color(0xFF8A5A00),
+      container: Color(0xFFFBEFD5),
+      onContainer: Color(0xFF8A5A00),
     ),
     error: SemanticColors(
-      color: Color(0xFFB3261E),
-      container: Color(0xFFF8EADC),
-      onContainer: Color(0xFFB3261E),
+      color: Color(0xFFA84530),
+      container: Color(0xFFF8E6E1),
+      onContainer: Color(0xFFA84530),
     ),
     onError: Color(0xFFFFFFFF),
-    errorContainer: Color(0xFFF8EADC),
-    onErrorContainer: Color(0xFFB3261E),
-    modules: {
-      LocketModule.dashboard: ModuleColors(
-        accent: Color(0xFF0369A1),
-        container: Color(0xFFEAEFE7),
-        onContainer: Color(0xFF0369A1),
-      ),
-      LocketModule.accounting: ModuleColors(
-        accent: Color(0xFF0F766E),
-        container: Color(0xFFEBF0E3),
-        onContainer: Color(0xFF0F766E),
-      ),
-      LocketModule.notebook: ModuleColors(
-        accent: Color(0xFF6D28D9),
-        container: Color(0xFFF2EAEB),
-        onContainer: Color(0xFF6D28D9),
-      ),
-      LocketModule.authenticator: ModuleColors(
-        accent: Color(0xFFBE185D),
-        container: Color(0xFFF9E9E1),
-        onContainer: Color(0xFFBE185D),
-      ),
-      LocketModule.more: ModuleColors(
-        accent: Color(0xFF475569),
-        container: Color(0xFFEFEEE2),
-        onContainer: Color(0xFF475569),
-      ),
-    },
+    errorContainer: Color(0xFFF8E6E1),
+    onErrorContainer: Color(0xFFA84530),
   );
 
-  /// The dark theme's colour set. Surfaces stay charcoal (never pure
-  /// black); accents and semantic colours are the lighter values that
-  /// still clear 4.5:1 on charcoal.
+  /// The dark theme's colour set. Surfaces stay deep teal-tinted
+  /// charcoal (never pure black); the teal accent and semantic
+  /// colours are the lighter values that still clear 4.5:1 on them.
   static const LocketColorScheme dark = LocketColorScheme(
     brightness: Brightness.dark,
-    surface: LocketColors.charcoal,
-    onSurface: LocketColors.ivory,
-    onSurfaceVariant: Color(0xFFC9C2AC),
-    surfaceContainerLowest: Color(0xFF2B3036),
-    surfaceContainerLow: Color(0xFF2F353B),
-    surfaceContainer: Color(0xFF3A4046),
-    surfaceContainerHigh: Color(0xFF42484E),
-    surfaceContainerHighest: Color(0xFF4A5056),
-    outline: Color(0xFF878D94),
-    outlineVariant: Color(0xFF4A5056),
-    inverseSurface: LocketColors.ivory,
-    onInverseSurface: LocketColors.charcoal,
-    primary: LocketColors.cobalt,
-    onPrimary: Color(0xFFFFFFFF),
-    primaryContainer: Color(0xFF2B355E),
-    onPrimaryContainer: LocketColors.cobaltLight,
-    secondary: Color(0xFFD8D2BE),
-    onSecondary: LocketColors.charcoal,
-    secondaryContainer: Color(0xFF4E545A),
-    onSecondaryContainer: LocketColors.ivory,
+    surface: LocketColors.darkPaper,
+    onSurface: LocketColors.darkInk,
+    onSurfaceVariant: Color(0xFFA3AEB4),
+    surfaceContainerLowest: Color(0xFF161F24),
+    surfaceContainerLow: Color(0xFF1B2429),
+    surfaceContainer: Color(0xFF222D33),
+    surfaceContainerHigh: Color(0xFF28363D),
+    surfaceContainerHighest: Color(0xFF2F3F47),
+    outline: Color(0xFF6E7B81),
+    outlineVariant: Color(0xFF2A343B),
+    inverseSurface: LocketColors.darkInk,
+    onInverseSurface: LocketColors.darkPaper,
+    primary: LocketColors.tealLight,
+    onPrimary: LocketColors.darkPaper,
+    primaryContainer: Color(0xFF24343A),
+    onPrimaryContainer: LocketColors.tealLight,
+    secondary: Color(0xFFA3AEB4),
+    onSecondary: LocketColors.darkPaper,
+    secondaryContainer: Color(0xFF28363D),
+    onSecondaryContainer: LocketColors.darkInk,
     success: SemanticColors(
-      color: Color(0xFF4ADE80),
-      container: Color(0xFF37534A),
-      onContainer: Color(0xFF4ADE80),
+      color: Color(0xFF7CCB9C),
+      container: Color(0xFF22392C),
+      onContainer: Color(0xFF7CCB9C),
     ),
     warning: SemanticColors(
-      color: Color(0xFFFBBF24),
-      container: Color(0xFF524E3C),
-      onContainer: Color(0xFFFBBF24),
+      color: Color(0xFFE8B860),
+      container: Color(0xFF3A3220),
+      onContainer: Color(0xFFE8B860),
     ),
     error: SemanticColors(
-      color: Color(0xFFF2B8B5),
-      container: Color(0xFF504D52),
-      onContainer: Color(0xFFF2B8B5),
+      color: Color(0xFFE9917C),
+      container: Color(0xFF3D2A26),
+      onContainer: Color(0xFFE9917C),
     ),
-    onError: Color(0xFF601410),
-    errorContainer: Color(0xFF504D52),
-    onErrorContainer: Color(0xFFF2B8B5),
-    modules: {
-      LocketModule.dashboard: ModuleColors(
-        accent: Color(0xFF38BDF8),
-        container: Color(0xFF34444F),
-        onContainer: Color(0xFF38BDF8),
-      ),
-      LocketModule.accounting: ModuleColors(
-        accent: Color(0xFF2DD4BF),
-        container: Color(0xFF335153),
-        onContainer: Color(0xFF2DD4BF),
-      ),
-      LocketModule.notebook: ModuleColors(
-        accent: Color(0xFFC4B5FD),
-        container: Color(0xFF4A4C5C),
-        onContainer: Color(0xFFC4B5FD),
-      ),
-      LocketModule.authenticator: ModuleColors(
-        accent: Color(0xFFF9A8D4),
-        container: Color(0xFF524A56),
-        onContainer: Color(0xFFF9A8D4),
-      ),
-      LocketModule.more: ModuleColors(
-        accent: Color(0xFFB6C2D2),
-        container: Color(0xFF484E56),
-        onContainer: Color(0xFFB6C2D2),
-      ),
-    },
+    onError: LocketColors.darkPaper,
+    errorContainer: Color(0xFF3D2A26),
+    onErrorContainer: Color(0xFFE9917C),
   );
 }
 
-/// Brand and primary colour constants of the Design System.
+/// Brand and accent colour constants of the Design System, from the
+/// Ledgerly palette (D-052).
 class LocketColors {
-  /// Dark charcoal brand colour (R-067): surface in dark, text in
-  /// light. Kept from the owner's logo.
-  static const Color charcoal = Color(0xFF343A40);
+  /// Warm off-white paper (Ledgerly "Paper"): the light-theme
+  /// background. Never pure white behind content.
+  static const Color paper = Color(0xFFFAF8F4);
 
-  /// Warm off-white cream brand colour (R-067): surface in light,
-  /// text in dark. Kept from the owner's logo.
-  static const Color ivory = Color(0xFFFEFBED);
+  /// Near-black ink (Ledgerly "Ink"): all body text, headings and
+  /// amounts in the light theme. 13.82:1 on Paper.
+  static const Color ink = Color(0xFF1E2A32);
 
-  /// Electric Cobalt, the primary interactive colour (R-072) and the
-  /// single strong accent in BOTH themes, per the owner's Light/Dark
-  /// reference: the same cobalt button, pill tint family and progress
-  /// in light and in dark. Used as the filled primary surface with
-  /// white text (4.21:1 — the owner's chosen combination, recorded in
-  /// D-047) and for large display text, indicators and decorative
-  /// marks.
-  static const Color cobalt = Color(0xFF536DFE);
+  /// Deep Teal (Ledgerly "Primary"): the single accent in the light
+  /// theme — primary buttons, links, active nav. White text on it
+  /// is 7.38:1; teal text on Paper is 6.96:1.
+  static const Color teal = Color(0xFF1F5F5B);
 
-  /// Darker cobalt step: text on the light cobalt tint (the "Active"
-  /// pill, 5.04:1) and anywhere cobalt text must clear 4.5:1 on ivory.
-  static const Color cobaltStrong = Color(0xFF3D4FE0);
+  /// Dark app background (Ledgerly "Dark Paper"): never pure black.
+  static const Color darkPaper = Color(0xFF12191D);
 
-  /// Lighter cobalt step: text on the dark cobalt tint (the "Active"
-  /// pill, 5.94:1) and anywhere cobalt text must clear 4.5:1 on
-  /// charcoal.
-  static const Color cobaltLight = Color(0xFFA5B4FC);
+  /// Light ink (Ledgerly "Dark Ink"): body text in the dark theme.
+  /// 15.34:1 on Dark Paper.
+  static const Color darkInk = Color(0xFFEDEFEA);
+
+  /// Light teal (Ledgerly "Dark Primary"): the single accent in the
+  /// dark theme. Dark-paper text on it is 8.51:1; teal text on Dark
+  /// Paper is also 8.51:1.
+  static const Color tealLight = Color(0xFF6FC2B6);
 
   /// The colour set for a theme brightness.
   static LocketColorScheme scheme(Brightness brightness) {
     return brightness == Brightness.light
         ? LocketColorScheme.light
         : LocketColorScheme.dark;
-  }
-
-  /// The module identity colours for a module in a theme brightness.
-  static ModuleColors module(LocketModule module, Brightness brightness) {
-    return scheme(brightness).module(module);
   }
 }

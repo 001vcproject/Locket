@@ -242,26 +242,23 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
   Widget _assetRow(OtherAsset asset, int realIndex) {
     final locale = widget.locale;
     final scheme = Theme.of(context).colorScheme;
-    final moduleColors =
-        LocketTheme.colorsOf(context).module(LocketModule.accounting);
     return Padding(
       padding: const EdgeInsets.only(bottom: LocketSpacing.cardGap),
       child: LocketCard(
-        module: LocketModule.accounting,
         child: Row(
           children: [
             Container(
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: moduleColors.container,
+                color: scheme.surfaceContainerHigh,
                 borderRadius: BorderRadius.circular(LocketRadii.medium),
               ),
               alignment: Alignment.center,
               child: Icon(
                 assetKindIcon(asset.kind),
                 size: 22,
-                color: moduleColors.accent,
+                color: scheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(width: LocketSpacing.md),
@@ -366,13 +363,11 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
     return Padding(
       padding: const EdgeInsets.only(bottom: LocketSpacing.cardGap),
       child: LocketCard(
-        module: LocketModule.accounting,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             LocketSectionHeader(
               title: AppStrings.t('totalAssets', locale),
-              module: LocketModule.accounting,
             ),
             const SizedBox(height: LocketSpacing.md),
             for (final kind in assetKinds)

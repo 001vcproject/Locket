@@ -58,11 +58,9 @@ class MorePage extends StatelessWidget {
             PageHeader(
               title: AppStrings.t('more', locale),
               subtitle: AppStrings.t('moreSubtitle', locale),
-              module: LocketModule.more,
             ),
             const SizedBox(height: LocketSpacing.xl),
             LocketCard(
-              module: LocketModule.more,
               padding: EdgeInsets.zero,
               child: LocketListRow(
                 icon: Icons.settings_outlined,
@@ -70,7 +68,6 @@ class MorePage extends StatelessWidget {
                 subtitle: AppStrings.t('settingsSubtitle', locale),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => _openSettings(context),
-                module: LocketModule.more,
               ),
             ),
           ],

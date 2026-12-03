@@ -7,26 +7,20 @@ import '../design_system/design_system.dart';
 /// bar stays minimal (brand + global actions), so the page title lives
 /// here exactly once and is never duplicated (R-052, section A).
 ///
-/// Phase 2 (R-072): the title uses the Design System's large bold
-/// page title (30 px, w800, Swiss Modern), and [module] paints a
-/// short accent rule under the title in the owning module's colour,
-/// so each section carries its identity without recolouring the page.
+/// The title uses the Design System's page title (30 px, w600);
+/// no coloured rule sits under it (D-051, kept by D-052): a page is
+/// identified by its title, never by a colour.
 class PageHeader extends StatelessWidget {
   const PageHeader({
     super.key,
     required this.title,
     this.subtitle,
     this.actions,
-    this.module,
   });
 
   final String title;
   final String? subtitle;
   final List<Widget>? actions;
-
-  /// The module that owns this page; its accent colours the small
-  /// rule under the title. Null keeps the header neutral.
-  final LocketModule? module;
 
   @override
   Widget build(BuildContext context) {
@@ -44,17 +38,6 @@ class PageHeader extends StatelessWidget {
                   color: colors.onSurface,
                 ),
               ),
-              if (module != null) ...[
-                const SizedBox(height: LocketSpacing.sm),
-                Container(
-                  width: 48,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: colors.module(module!).accent,
-                    borderRadius: BorderRadius.circular(LocketRadii.full),
-                  ),
-                ),
-              ],
               if (subtitle != null) ...[
                 const SizedBox(height: LocketSpacing.xs),
                 Text(

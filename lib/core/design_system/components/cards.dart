@@ -1,19 +1,15 @@
-/// Cards of the Design System (R-072).
+/// Cards of the Design System (R-075, D-052).
 ///
 /// A flat card: surfaceContainerLowest background, hairline border,
-/// zero elevation, 16 px corners. The layered-surface rule of the old
-/// system is kept — the scaffold sits on `surface`, cards sit one
-/// layer above it — so the new cards feel like the same product while
-/// the colours change.
-///
-/// A card may carry a module identity: when [module] is given, a thin
-/// accent bar in the module colour runs along the top edge, so a
-/// module's cards are recognizable at a glance without a colour wash.
+/// zero elevation, 16 px corners. The layered-surface rule is kept —
+/// the scaffold sits on `surface`, cards sit one layer above it — so
+/// cards read as quiet panels on the paper background. No accent
+/// bars, no module colours: a card is identified by its content,
+/// never by a coloured edge.
 library;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../colors.dart';
 import '../spacing.dart';
 import '../theme.dart';
 
@@ -22,33 +18,17 @@ class LocketCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(LocketSpacing.cardPadding),
-    this.module,
     this.onTap,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
-  final LocketModule? module;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = LocketTheme.colorsOf(context);
     final hairline = colors.outlineVariant.withValues(alpha: 0.55);
-    final Widget content = Padding(padding: padding, child: child);
-    final Widget card = module == null
-        ? content
-        : Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(
-                height: 4,
-                color: colors.module(module!).accent,
-              ),
-              content,
-            ],
-          );
     final Widget decorated = Material(
       color: colors.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
@@ -56,7 +36,7 @@ class LocketCard extends StatelessWidget {
         side: BorderSide(color: hairline),
       ),
       clipBehavior: Clip.antiAlias,
-      child: card,
+      child: Padding(padding: padding, child: child),
     );
     if (onTap == null) return decorated;
     return Material(

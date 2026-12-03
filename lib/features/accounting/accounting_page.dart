@@ -49,7 +49,6 @@ class _AccountingPageState extends State<AccountingPage> {
                   PageHeader(
                     title: AppStrings.t('accounting', locale),
                     subtitle: AppStrings.t('accountingSubtitle', locale),
-                    module: LocketModule.accounting,
                   ),
                   const SizedBox(height: LocketSpacing.md),
                   SegmentedButton<int>(

@@ -242,7 +242,6 @@ class _DaftarchePageState extends State<DaftarchePage> {
                     PageHeader(
                       title: AppStrings.t('daftarche', locale),
                       subtitle: AppStrings.t('notebookSubtitle', locale),
-                      module: LocketModule.notebook,
                     ),
                     const SizedBox(height: LocketSpacing.md),
                     LocketSearchField(
@@ -373,10 +372,7 @@ class _ProfileCard extends StatelessWidget {
     final initial = profile.email.isNotEmpty
         ? profile.email.characters.first.toUpperCase()
         : '?';
-    final moduleColors =
-        LocketTheme.colorsOf(context).module(LocketModule.notebook);
     return LocketCard(
-      module: LocketModule.notebook,
       onTap: onOpen,
       child: Tooltip(
         message: AppStrings.t('openProfile', locale),
@@ -386,15 +382,15 @@ class _ProfileCard extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: moduleColors.container,
+                    color: scheme.surfaceContainerHigh,
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
                   child: Text(
                     initial,
                     style: LocketTypography.titleMedium.copyWith(
-                      color: moduleColors.accent,
-                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),

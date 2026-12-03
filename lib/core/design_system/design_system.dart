@@ -1,4 +1,4 @@
-/// The unified Design System for Locket (R-072, D-047).
+/// The unified Design System for Locket (R-075, D-052).
 ///
 /// One import gives every token and component the app may use:
 /// colours, typography, spacing, icons, the theme builder, and the

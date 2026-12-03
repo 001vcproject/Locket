@@ -493,7 +493,6 @@ class DetectedSenderCard extends StatelessWidget {
         ? candidate.bankName.characters.first
         : '?';
     return LocketCard(
-      module: LocketModule.accounting,
       child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -503,19 +502,15 @@ class DetectedSenderCard extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: LocketTheme.colorsOf(context)
-                        .module(LocketModule.accounting)
-                        .container,
+                    color: scheme.surfaceContainerHigh,
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
                   child: Text(
                     initial,
                     style: LocketTypography.titleMedium.copyWith(
-                      color: LocketTheme.colorsOf(context)
-                          .module(LocketModule.accounting)
-                          .accent,
-                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),

@@ -1,4 +1,4 @@
-/// Bottom sheets and dialogs of the Design System (R-072).
+/// Bottom sheets and dialogs of the Design System (R-075, D-052).
 ///
 /// All add/edit forms open as a bottom sheet with the same shell: a
 /// drag handle, a section-title heading, a close button, the form with

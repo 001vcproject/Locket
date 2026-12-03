@@ -4,8 +4,8 @@ import '../design_system/design_system.dart';
 import '../l10n/app_strings.dart';
 
 /// A Material 3 bottom sheet for add/edit forms, shared by Daftarche and
-/// Other Assets. Phase 2 (R-072): its actions are the Design System
-/// buttons, so every form saves with the same cobalt primary action. It has a drag handle, a title with a close button,
+/// Other Assets. Its actions are the Design System buttons, so every
+/// form saves with the same teal primary action. It has a drag handle, a title with a close button,
 /// labelled fields and Cancel/Save actions. The Save button validates
 /// the form first and only then calls [onSave]; [onSave] pops the sheet
 /// with the new value. On wide screens the sheet is capped at a readable

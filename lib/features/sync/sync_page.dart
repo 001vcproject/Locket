@@ -141,7 +141,6 @@ class _SyncPageState extends State<SyncPage> {
                   PageHeader(
                     title: AppStrings.t('sync', locale),
                     subtitle: AppStrings.t('syncSubtitle', locale),
-                    module: LocketModule.more,
                   ),
                   const SizedBox(height: LocketSpacing.sectionGap),
                   if (!configured) ...[
@@ -189,7 +188,6 @@ class _SyncPageState extends State<SyncPage> {
   Widget _statusCard(ColorScheme scheme, SyncController controller,
       String locale) {
     return LocketCard(
-      module: LocketModule.more,
       child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -298,7 +296,6 @@ class _SyncPageState extends State<SyncPage> {
   Widget _authForm(ColorScheme scheme, SyncController controller,
       String locale) {
     return LocketCard(
-      module: LocketModule.more,
       child: Form(
           key: _formKey,
           child: Column(

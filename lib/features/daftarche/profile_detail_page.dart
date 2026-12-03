@@ -373,26 +373,21 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
             children: [
               // Identity header.
               LocketCard(
-                module: LocketModule.notebook,
                 child: Row(
                     children: [
                       Container(
                         width: 52,
                         height: 52,
                         decoration: BoxDecoration(
-                          color: LocketTheme.colorsOf(context)
-                              .module(LocketModule.notebook)
-                              .container,
+                          color: scheme.surfaceContainerHigh,
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
                         child: Text(
                           initial,
                           style: LocketTypography.titleLarge.copyWith(
-                            color: LocketTheme.colorsOf(context)
-                                .module(LocketModule.notebook)
-                                .accent,
-                            fontWeight: FontWeight.w700,
+                            color: scheme.onSurface,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -469,7 +464,6 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
                     child: LocketSectionHeader(
                       title: '${AppStrings.t('credentials', locale)}'
                           ' (${_credentialCountLabel(_credentials.length)})',
-                      module: LocketModule.notebook,
                     ),
                   ),
                   IconButton(
@@ -595,7 +589,6 @@ class _SecretRow extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final isHidden = exists && !revealed;
     return LocketCard(
-      module: LocketModule.notebook,
       child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -683,7 +676,6 @@ class _CredentialCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return LocketCard(
-      module: LocketModule.notebook,
       child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -692,9 +684,7 @@ class _CredentialCard extends StatelessWidget {
                 Icon(
                   Icons.vpn_key_outlined,
                   size: 18,
-                  color: LocketTheme.colorsOf(context)
-                      .module(LocketModule.notebook)
-                      .accent,
+                  color: scheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: LocketSpacing.sm),
                 Expanded(

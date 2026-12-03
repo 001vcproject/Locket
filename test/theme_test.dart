@@ -2,29 +2,34 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Phase 2 (R-072): the old AppTheme is gone; the single source of
-/// truth is the Design System's LocketTheme, LocketTypography and
-/// LocketSpacing.
+/// The single source of truth is the Design System's LocketTheme,
+/// LocketTypography and LocketSpacing (R-075, D-052).
 void main() {
   group('LocketTheme', () {
-    test('uses the owner\'s two brand colours as the surfaces (R-067)', () {
-      expect(LocketColors.charcoal, const Color(0xFF343A40));
-      expect(LocketColors.ivory, const Color(0xFFFEFBED));
+    test('uses the researched Ledgerly palette as the surfaces (D-052)',
+        () {
+      expect(LocketColors.paper, const Color(0xFFFAF8F4));
+      expect(LocketColors.ink, const Color(0xFF1E2A32));
+      expect(LocketColors.teal, const Color(0xFF1F5F5B));
+      expect(LocketColors.darkPaper, const Color(0xFF12191D));
+      expect(LocketColors.darkInk, const Color(0xFFEDEFEA));
+      expect(LocketColors.tealLight, const Color(0xFF6FC2B6));
       expect(LocketTheme.lightTheme.colorScheme.brightness, Brightness.light);
       expect(LocketTheme.darkTheme.colorScheme.brightness, Brightness.dark);
-      // Light: cream surface with charcoal text; dark: charcoal
-      // surface with cream text. The two themes are inverses of each
-      // other — except the primary, which is the same cobalt in both.
-      expect(LocketTheme.lightTheme.colorScheme.surface, LocketColors.ivory);
+      // Light: paper surface with ink text; dark: dark-paper surface
+      // with dark-ink text. The primary is stepped per theme — deep
+      // teal in light, light teal in dark — so its label clears 4.5:1
+      // in both (D-052).
+      expect(LocketTheme.lightTheme.colorScheme.surface, LocketColors.paper);
       expect(LocketTheme.lightTheme.colorScheme.onSurface,
-          LocketColors.charcoal);
+          LocketColors.ink);
       expect(LocketTheme.darkTheme.colorScheme.surface,
-          LocketColors.charcoal);
-      expect(LocketTheme.darkTheme.colorScheme.onSurface, LocketColors.ivory);
-      expect(LocketTheme.lightTheme.colorScheme.primary,
-          LocketColors.cobalt);
+          LocketColors.darkPaper);
+      expect(LocketTheme.darkTheme.colorScheme.onSurface,
+          LocketColors.darkInk);
+      expect(LocketTheme.lightTheme.colorScheme.primary, LocketColors.teal);
       expect(LocketTheme.darkTheme.colorScheme.primary,
-          LocketColors.cobalt);
+          LocketColors.tealLight);
     });
 
     test('uses Vazirmatn as the only font family', () {
@@ -61,7 +66,7 @@ void main() {
   group('LocketTypography', () {
     test('has a clear hierarchy for titles, sections and balances', () {
       expect(LocketTypography.pageTitle.fontSize, 30);
-      expect(LocketTypography.pageTitle.fontWeight, FontWeight.w800);
+      expect(LocketTypography.pageTitle.fontWeight, FontWeight.w600);
       expect(LocketTypography.sectionTitle.fontSize, 18);
       expect(LocketTypography.balanceLarge.fontSize, 32);
       expect(LocketTypography.balanceMedium.fontSize, 22);

@@ -117,9 +117,9 @@ class _QrScannerPageState extends State<QrScannerPage> {
   Widget _onCameraError(BuildContext context, MobileScannerException error) {
     final scheme = Theme.of(context).colorScheme;
     // The camera states stay dark in both themes (a camera surface),
-    // but the colour is the Design System charcoal, never pure black.
+    // but the colour is the Design System dark paper, never pure black.
     return ColoredBox(
-      color: LocketColors.charcoal,
+      color: LocketColors.darkPaper,
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(LocketSpacing.xxl),
@@ -198,19 +198,19 @@ class _QrScannerPageState extends State<QrScannerPage> {
               // The camera has not started yet: show a loading
               // placeholder while the route transition settles (R-069).
               ? ColoredBox(
-                  color: LocketColors.charcoal,
+                  color: LocketColors.darkPaper,
                   child: Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const CircularProgressIndicator(
-                          color: LocketColors.ivory,
+                          color: LocketColors.darkInk,
                         ),
                         const SizedBox(height: LocketSpacing.lg),
                         Text(
                           AppStrings.t('scanQrHint', widget.locale),
                           style: LocketTypography.bodyMedium.copyWith(
-                            color: LocketColors.ivory,
+                            color: LocketColors.darkInk,
                           ),
                           textAlign: TextAlign.center,
                         ),

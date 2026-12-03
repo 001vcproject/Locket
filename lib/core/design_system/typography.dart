@@ -1,19 +1,23 @@
-/// Typography scale for the Locket Design System (R-072, R-040 to
+/// Typography scale for the Locket Design System (R-075, R-040 to
 /// R-047).
 ///
 /// Vazirmatn is the ONLY font family, bundled locally, weights 100-900.
 /// No screen defines its own font size, weight or line height.
 ///
-/// Swiss Modern direction: a strong hierarchy (display 700, page
-/// titles 800), tight tracking on large text, generous line height on
-/// body text, and generous whitespace around it (see
-/// [LocketSpacing.sectionGap]).
+/// Quiet luxury / private banking direction (D-051, kept by D-052): an editorial
+/// hierarchy — light-weight display numerals for balances, small
+/// tracked section labels, generous whitespace around it (see
+/// [LocketSpacing.sectionGap]), tight tracking on large text,
+/// generous line height on body text. Bold is for emphasis, not the
+/// default: nothing in the scale is heavier than w600, and the large
+/// display styles are light (w300).
 ///
-/// Role names are kept from the existing central Typography System
-/// ([AppTypography]) where sensible — pageTitle, sectionTitle,
-/// cardTitle, balanceHero/Large/Medium/Small/Compact, caption,
-/// overlineLabel, numberText, signedAmount — so the Phase 2 screen
-/// migration is mechanical: same role, new values.
+/// Role names are kept from the previous Typography System where
+/// sensible — pageTitle, sectionTitle, cardTitle,
+/// balanceHero/Large/Medium/Small/Compact, caption, overlineLabel,
+/// numberText, signedAmount — so call sites keep working; new roles
+/// ([displayNumeral], [sectionLabel]) are added only where the
+/// system needs them.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -27,59 +31,59 @@ class LocketTypography {
     FontFeature.tabularFigures(),
   ];
 
-  // Material 3 type scale slots, all in Vazirmatn, Swiss Modern
-  // treatment: heavier display/headline weights, tight tracking.
+  // Material 3 type scale slots, all in Vazirmatn, editorial
+  // treatment: light display weights, medium titles, tight tracking.
 
   static const TextStyle displayLarge = TextStyle(
     fontFamily: fontFamily,
     fontSize: 57,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w300,
     letterSpacing: -1.0,
     height: 1.1,
   );
   static const TextStyle displayMedium = TextStyle(
     fontFamily: fontFamily,
     fontSize: 45,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w300,
     letterSpacing: -0.75,
     height: 1.12,
   );
   static const TextStyle displaySmall = TextStyle(
     fontFamily: fontFamily,
     fontSize: 36,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w300,
     letterSpacing: -0.5,
     height: 1.15,
   );
   static const TextStyle headlineMedium = TextStyle(
     fontFamily: fontFamily,
     fontSize: 28,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w400,
     letterSpacing: -0.25,
     height: 1.2,
   );
   static const TextStyle headlineSmall = TextStyle(
     fontFamily: fontFamily,
     fontSize: 24,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w500,
     height: 1.25,
   );
   static const TextStyle titleLarge = TextStyle(
     fontFamily: fontFamily,
     fontSize: 22,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     height: 1.3,
   );
   static const TextStyle titleMedium = TextStyle(
     fontFamily: fontFamily,
     fontSize: 16,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     height: 1.35,
   );
   static const TextStyle titleSmall = TextStyle(
     fontFamily: fontFamily,
     fontSize: 14,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     height: 1.35,
   );
   static const TextStyle bodyLarge = TextStyle(
@@ -128,7 +132,7 @@ class LocketTypography {
   static const TextStyle pageTitle = TextStyle(
     fontFamily: fontFamily,
     fontSize: 30,
-    fontWeight: FontWeight.w800,
+    fontWeight: FontWeight.w600,
     letterSpacing: -0.25,
     height: 1.2,
   );
@@ -137,7 +141,7 @@ class LocketTypography {
   static const TextStyle sectionTitle = TextStyle(
     fontFamily: fontFamily,
     fontSize: 18,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     height: 1.3,
   );
 
@@ -145,26 +149,27 @@ class LocketTypography {
   static const TextStyle cardTitle = TextStyle(
     fontFamily: fontFamily,
     fontSize: 16,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     height: 1.35,
   );
 
   /// The hero balance on the Dashboard header: the largest financial
-  /// figure in the app.
+  /// figure in the app. Light weight on purpose: the number itself
+  /// carries the hierarchy, not boldness.
   static const TextStyle balanceHero = TextStyle(
     fontFamily: fontFamily,
     fontSize: 40,
-    fontWeight: FontWeight.w800,
+    fontWeight: FontWeight.w300,
     letterSpacing: -0.5,
     height: 1.2,
     fontFeatures: _numberFeatures,
   );
 
-  /// The main balance on a bank card: large, bold, easy to read.
+  /// The main balance on a bank card: large and light, easy to read.
   static const TextStyle balanceLarge = TextStyle(
     fontFamily: fontFamily,
     fontSize: 32,
-    fontWeight: FontWeight.w800,
+    fontWeight: FontWeight.w300,
     letterSpacing: -0.25,
     height: 1.25,
     fontFeatures: _numberFeatures,
@@ -174,7 +179,7 @@ class LocketTypography {
   static const TextStyle balanceMedium = TextStyle(
     fontFamily: fontFamily,
     fontSize: 22,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w400,
     height: 1.3,
     fontFeatures: _numberFeatures,
   );
@@ -184,7 +189,7 @@ class LocketTypography {
   static const TextStyle balanceSmall = TextStyle(
     fontFamily: fontFamily,
     fontSize: 20,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w500,
     height: 1.3,
     fontFeatures: _numberFeatures,
   );
@@ -194,7 +199,7 @@ class LocketTypography {
   static const TextStyle balanceCompact = TextStyle(
     fontFamily: fontFamily,
     fontSize: 16,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     height: 1.35,
     fontFeatures: _numberFeatures,
   );
@@ -207,14 +212,14 @@ class LocketTypography {
     height: 1.4,
   );
 
-  /// Small label above a value, for example "Total Balance". Swiss
-  /// Modern overline: spaced capitals-style tracking, never all-caps
-  /// text (the caller keeps the words as written).
+  /// Small label above a value, for example "Total Balance".
+  /// Editorial overline: spaced capitals-style tracking, never
+  /// all-caps text (the caller keeps the words as written).
   static const TextStyle overlineLabel = TextStyle(
     fontFamily: fontFamily,
     fontSize: 12,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 0.8,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 1.2,
     height: 1.35,
   );
 
@@ -222,7 +227,7 @@ class LocketTypography {
   static const TextStyle numberText = TextStyle(
     fontFamily: fontFamily,
     fontSize: 15,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w500,
     height: 1.4,
     fontFeatures: _numberFeatures,
   );
@@ -231,9 +236,33 @@ class LocketTypography {
   static const TextStyle signedAmount = TextStyle(
     fontFamily: fontFamily,
     fontSize: 14,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     height: 1.35,
     fontFeatures: _numberFeatures,
+  );
+
+  /// A large display numeral, for example a balance shown on its own
+  /// outside the Dashboard hero. Same light treatment as
+  /// [balanceHero]: the size carries the hierarchy, not the weight.
+  static const TextStyle displayNumeral = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 40,
+    fontWeight: FontWeight.w300,
+    letterSpacing: -0.5,
+    height: 1.2,
+    fontFeatures: _numberFeatures,
+  );
+
+  /// A small tracked section label, for example "Shortcuts" above a
+  /// list. Uppercase-style tracking, never all-caps text (the caller
+  /// keeps the words as written); used where a section needs a quiet
+  /// label rather than a bold title.
+  static const TextStyle sectionLabel = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 11,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 1.2,
+    height: 1.35,
   );
 
   /// The Material 3 text theme built from the scale above, for

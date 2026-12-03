@@ -2,11 +2,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Behaviour tests for every Design System component (R-072): each
-/// component is pumped in the light theme and its callbacks, states
-/// and rendered content are asserted. The light/dark x fa/en matrix
-/// lives in design_system_theme_matrix_test.dart; this file is about
-/// what the components do.
+/// Behaviour tests for every Design System component (R-075, D-052):
+/// each component is pumped in the light theme and its callbacks,
+/// states and rendered content are asserted. The light/dark x fa/en
+/// matrix lives in design_system_theme_matrix_test.dart; this file is
+/// about what the components do.
 void main() {
   Future<void> pump(
     WidgetTester tester,
@@ -98,7 +98,7 @@ void main() {
       expect(pressed, isTrue);
     });
 
-    testWidgets('enabled primary button is raw cobalt in both themes',
+    testWidgets('enabled primary button is the teal fill in both themes',
         (tester) async {
       for (final brightness in [Brightness.light, Brightness.dark]) {
         await pump(
@@ -112,10 +112,12 @@ void main() {
         final button = tester.widget<FilledButton>(
           find.byType(FilledButton),
         );
+        // Light: deep teal fill; dark: light teal fill (D-052 — the
+        // fill is theme-dependent so the label clears 4.5:1).
         expect(
           button.style?.backgroundColor?.resolve({}),
-          LocketColors.cobalt,
-          reason: 'reference: the same cobalt button in $brightness',
+          LocketColors.scheme(brightness).primary,
+          reason: 'primary fill in $brightness',
         );
       }
     });
@@ -142,8 +144,9 @@ void main() {
     });
   });
 
-  group('status pill (owner Light/Dark reference)', () {
-    testWidgets('pill shows its label on the cobalt tint', (tester) async {
+  group('status pill', () {
+    testWidgets('pill shows its label on a neutral container',
+        (tester) async {
       for (final brightness in [Brightness.light, Brightness.dark]) {
         await pump(
           tester,
@@ -157,19 +160,19 @@ void main() {
                 widget is Container &&
                 widget.decoration is BoxDecoration &&
                 (widget.decoration as BoxDecoration).color ==
-                    LocketColors.scheme(brightness).primaryContainer,
+                    LocketColors.scheme(brightness).surfaceContainerHigh,
           ),
         );
         expect(
           (pill.decoration as BoxDecoration).color,
-          LocketColors.scheme(brightness).primaryContainer,
+          LocketColors.scheme(brightness).surfaceContainerHigh,
         );
-        // The pill text is the cobalt step on its tint, 4.5:1 or
-        // better in both themes.
+        // Neutral pill text on its container, 4.5:1 or better in
+        // both themes.
         expect(
           contrastRatio(
-            LocketColors.scheme(brightness).onPrimaryContainer,
-            LocketColors.scheme(brightness).primaryContainer,
+            LocketColors.scheme(brightness).onSurface,
+            LocketColors.scheme(brightness).surfaceContainerHigh,
           ),
           greaterThanOrEqualTo(4.5),
         );
@@ -192,28 +195,37 @@ void main() {
       expect(tapped, isTrue);
     });
 
-    testWidgets('card with a module shows the module accent bar',
+    testWidgets('card is flat with a hairline border, no accent bar',
         (tester) async {
       await pump(
         tester,
         const LocketCard(
-          module: LocketModule.notebook,
           child: Text('Notebook card'),
         ),
       );
       expect(find.text('Notebook card'), findsOneWidget);
-      final bar = tester.widget<Container>(
+      // No 4 px accent bar anywhere in the card.
+      expect(
         find.byWidgetPredicate(
           (widget) =>
-              widget is Container &&
+              widget is Container && widget.color == LocketColors.teal,
+        ),
+        findsNothing,
+      );
+      final card = tester.widget<Material>(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Material &&
+              widget.shape is RoundedRectangleBorder &&
               widget.color ==
-                  LocketColorScheme.light
-                      .module(LocketModule.notebook)
-                      .accent,
+                  LocketColorScheme.light.surfaceContainerLowest,
         ),
       );
-      expect(bar.color,
-          LocketColorScheme.light.module(LocketModule.notebook).accent);
+      final shape = card.shape as RoundedRectangleBorder;
+      expect(
+        shape.side.color,
+        LocketColorScheme.light.outlineVariant.withValues(alpha: 0.55),
+      );
     });
 
     testWidgets('list row shows title, subtitle, trailing and tap',
@@ -236,14 +248,12 @@ void main() {
       expect(tapped, isTrue);
     });
 
-    testWidgets('list row with a module tints its icon tile',
-        (tester) async {
+    testWidgets('list row icon tile is neutral', (tester) async {
       await pump(
         tester,
         const LocketListRow(
           icon: Icons.account_balance_outlined,
           title: 'Accounting',
-          module: LocketModule.accounting,
         ),
       );
       final tile = tester.widget<Container>(
@@ -252,16 +262,12 @@ void main() {
               widget is Container &&
               widget.decoration is BoxDecoration &&
               (widget.decoration as BoxDecoration).color ==
-                  LocketColorScheme.light
-                      .module(LocketModule.accounting)
-                      .container,
+                  LocketColorScheme.light.surfaceContainerHigh,
         ),
       );
       expect(
         (tile.decoration as BoxDecoration).color,
-        LocketColorScheme.light
-            .module(LocketModule.accounting)
-            .container,
+        LocketColorScheme.light.surfaceContainerHigh,
       );
     });
   });
@@ -331,20 +337,19 @@ void main() {
       expect(selected, isTrue);
     });
 
-    testWidgets('module chip uses the module container when selected',
+    testWidgets('selected chip uses the neutral highest container',
         (tester) async {
       await pump(
         tester,
         const LocketChip(
           label: 'Notebook',
           selected: true,
-          module: LocketModule.notebook,
         ),
       );
       final chip = tester.widget<ChoiceChip>(find.byType(ChoiceChip));
       expect(
         chip.selectedColor,
-        LocketColorScheme.light.module(LocketModule.notebook).container,
+        LocketColorScheme.light.surfaceContainerHighest,
       );
     });
   });
@@ -359,7 +364,6 @@ void main() {
           subtitle: 'Jump to a section',
           actionLabel: 'See all',
           onAction: () => acted = true,
-          module: LocketModule.dashboard,
         ),
       );
       expect(find.text('Shortcuts'), findsOneWidget);
