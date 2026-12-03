@@ -363,6 +363,14 @@ change, no production code touched. The retry push re-ran CI with
 success (run 47158149660, both jobs green); the result is recorded
 in STATUS.md.
 
+After the docs push, one more process gap surfaced: the docs push
+itself triggered CI run 47161480576, because the `paths-ignore` list
+in `ci.yml` did not cover the audit docs (`AUDIT_*.md`,
+`REDESIGN_AUDIT*.md`) — only the standing docs. The run was
+cancelled (it tested nothing new: the code was identical to the
+green `f783e2b3`), and the two patterns were added to `paths-ignore`
+so future audit-doc pushes stay docs-only.
+
 ## Honest limitations
 
 Verified only in widget tests and CI, not on a real phone or Windows:

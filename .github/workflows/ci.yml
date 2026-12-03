@@ -17,6 +17,12 @@ on:
       - "ROADMAP.md"
       - "MANUAL_DEVICE_TESTING.md"
       - "UI_UX_REDESIGN_BRIEF.md"
+      # Round 4: the audit and redesign-audit docs were missing here,
+      # so pushing AUDIT_R077_ROUND4.md triggered a full CI run for a
+      # docs-only change (run 47161480576, cancelled — the code was
+      # already green). Audit docs are docs too.
+      - "AUDIT_*.md"
+      - "REDESIGN_AUDIT*.md"
   pull_request:
 
 permissions:
