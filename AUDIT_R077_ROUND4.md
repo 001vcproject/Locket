@@ -344,6 +344,24 @@ should, 0 nice open (excluding the owner-decision blocks above).
 Verification: `flutter analyze` clean, full `flutter test` green
 (913 tests pass, was 907; 6 new: 2 nav-bar, 4 round-4).
 
+## CI follow-up (Windows job, first push)
+
+The first Round 4 code push (commit `8f2df9d4`) ran CI run 47153379994:
+the Android job passed (`analyze-test-android` success) and the
+Windows job failed on exactly one test out of 913 —
+`realtime_sync_test.dart`: "a realtime delete tombstone removes the
+local row" (912 passed, 1 failed). The failure is a timing flake in
+the test, not a Round 4 regression: the test waits a fixed 200 ms for
+a debounced (10 ms) realtime flush, and the loaded two-core Windows
+runner starved that window, so the assertion ran before the flush.
+The Round 4 changes do not touch the apply path — `_loadMirror`
+behaves identically for the test's `MemoryBackend` — and the same
+test passes locally (6/6 in isolation, full suite green) and passed
+Windows CI in Round 3. Fix: `settle()` in `test/realtime_sync_test.dart`
+now waits one second (20x headroom over the <50 ms flush), test-only
+change, no production code touched. The retry push re-runs CI; the
+result is recorded in STATUS.md.
+
 ## Honest limitations
 
 Verified only in widget tests and CI, not on a real phone or Windows:

@@ -85,9 +85,17 @@ Future<SyncController> signedInController(
 }
 
 /// Waits for the debounced realtime flush (and any fallback sync) to
-/// finish.
+/// finish. One second, not 200 ms: the flush itself takes under 50 ms
+/// (10 ms debounce plus a few async store calls), but the Windows CI
+/// runner shares two cores between every concurrently running test
+/// file, and a 200 ms window was once starved long enough for the
+/// tombstone test to assert before the flush ran (CI run 47153379994:
+/// 912 passed, 1 failed on that test alone, while the same suite
+/// passes locally and on the Android job). A fixed one-second wait
+/// keeps the test fast locally and gives the loaded runner 20x
+/// headroom.
 Future<void> settle() async {
-  await Future<void>.delayed(const Duration(milliseconds: 200));
+  await Future<void>.delayed(const Duration(milliseconds: 1000));
 }
 
 void main() {
