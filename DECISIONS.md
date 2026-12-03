@@ -26,6 +26,14 @@ This file records the important technical and design decisions, with the reasons
 
 ## Decisions
 
+### D-055: Round 1 audit uses three parallel passes plus Strix as an OWASP taxonomy reference, not a checklist (R-077, R-078)
+- Date: 2026-12-03
+- Status: Active
+- Decision: The R-077 Round 1 audit is three parallel passes — code & architecture, UI/UX, and security — each read-only against main head 3ce7f23 (v0.8.0), merged into one document (`AUDIT_R077.md`) with duplicates merged, conflicts flagged, and owner-decision items separated from routine fixes. Strix (https://github.com/usestrix/strix) is used as an OWASP Top 10:2025 taxonomy reference for the security pass, not as a checklist: Strix is an AI penetration-testing tool (CLI plus managed cloud, autonomous agents with a Docker sandbox and an LLM API key that probe a running app/API and report only vulnerabilities they can prove), and there is no 1:1 "Strix checklist" for this app. Its taxonomy (OWASP Top 10:2025 plus the OWASP API Security Top 10) maps cleanly onto the findings, and its workflow practices (code review first, live two-account pentest, CI scanning with SARIF, rank by proven impact, re-scan after fixes) are adopted where they fit. Strix has no mobile-specific checks (Android Keystore, `FLAG_SECURE`, Auto Backup, SMS trust, Windows DPAPI), so the manual audit covers those and a Strix run would not have found them.
+- Reason: Three parallel passes cover code, design and security without one pass's lens hiding another's findings; the merge step (dedup, conflicts, owner decisions) keeps the fix round from doing the same work twice or fixing a disputed claim. Strix as a taxonomy (not a checklist) keeps R-078 honest: it adds no new checklist items, and the two things it would add — a live two-account RLS/API probe and LLM-keyed CI scanning — both need owner approval (external LLM key, Docker, real exploit traffic against the live Supabase project, runner minutes against the D-036 free-plan budget).
+- Alternatives considered: One sequential audit by a single pass (rejected: a single lens misses cross-cutting issues, and the three passes genuinely found different defects); treating Strix as a checklist to tick off (rejected: no such checklist exists, and pretending one does would manufacture findings); running Strix live against the Supabase project now (rejected: needs the owner's explicit go-ahead — see AUDIT_R077.md, "Owner-decision items").
+- Related requirements: R-077, R-078, D-036, D-045
+
 ### D-054: Phase 2 screen rebuild on the Ledgerly Design System (R-075)
 - Date: 2026-12-03
 - Status: Active
