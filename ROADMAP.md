@@ -2,7 +2,7 @@
 
 This is the plan for the future: what gets built, and in what order. `STATUS.md` looks at the present and `REQUIREMENTS.md` records what I asked for, while this file looks ahead. Every item here should trace back to a requirement. It's written in English only.
 
-Last updated: 2026-12-03 (Phase 2 of the R-072 redesign done: all screens rebuilt on the Design System, 660 tests pass — R-072, D-049, D-050)
+Last updated: 2026-12-03 (Phase 1 of the R-075 redesign done: Design System reworked to the researched Ledgerly palette, D-052; v0.7.0 released but its design rejected by the owner)
 
 ---
 
@@ -105,6 +105,14 @@ Goal: Rebuild the whole app UI/UX from scratch — Swiss Modern style, Playful b
 - [ ] Owner review of v0.6.0 on his phone (R-060 to R-068); only the owner can set Verified
 - [ ] Add a new feature as a separate module, when the owner asks for it (R-003)
 - [ ] Update `REQUIREMENTS.md`, `STATUS.md`, and `DECISIONS.md` after each feature (R-003)
+
+### Phase 3.2: Redesign again — quiet luxury (R-075)
+Goal: Redo the redesign from scratch with Muse's own judgment after the owner rejected the v0.7.0 (R-072) design — "quiet luxury / private banking": one warm Brass/Gold accent, no per-module colours, muted semantics, editorial Vazirmatn typography, hairline surfaces. Keep every feature, all business logic, data models, storage and security; keep the logo and the uncropped icon (R-074). No new version or release unless the owner asks (R-049).
+
+- [x] Phase 0 — Audit: audit the v0.7.0 design against the code in `REDESIGN_AUDIT_R075.md` (cobalt dominance, five module accents, oversized hero, cobalt "Active" pill, loud semantics, w800 typography, cobalt nav indicator; Charcoal/Ivory, Vazirmatn, hairline structure, uncropped icon and all features to keep); spot-check the R-072 feature inventory — it still holds; record the new direction as D-051 (R-075). Docs only, no code changed.
+- [x] Phase 1 — Rework the Design System (`lib/core/design_system/`) to the new direction: researched "Ledgerly" palette (D-052, superseding the D-051 brass/Charcoal palette at the owner's request — whole palette from the internet: warm Paper/Ink base, Deep Teal single accent, muted semantics), editorial typography, neutral navigation indicator. `flutter analyze` clean, 659 tests pass locally.
+- [ ] Phase 2 — Rebuild all screens on the reworked Design System, keeping every feature and flow working.
+- [ ] Owner review of the new design on his phone; only the owner can set Verified.
 
 ## Ideas parking lot
 
