@@ -14,7 +14,7 @@ import 'cvv_store.dart';
 
 /// Card UI for one bank account, modelled on the owner's Tejarat Bank
 /// app sample (R-085) in the Electric Cobalt direction (R-093). The
-/// face is one cobalt-to-pink gradient flood ([LocketGradientCard]),
+/// face is one solid cobalt flood ([LocketGradientCard]),
 /// the same for every bank — banks are told apart by name and logo,
 /// never by colour — with white text throughout: the bank name and
 /// initial-letter avatar, the card number large and grouped, the
@@ -103,8 +103,8 @@ class _BankAccountCardState extends State<BankAccountCard> {
   }
 
   Widget _missingValue() {
-    // On the gradient face every text is white, including the
-    // placeholder (R-093): white on the cobalt gradient start is
+    // On the solid cobalt face every text is white, including the
+    // placeholder (R-093): white on solid cobalt is
     // 6.06:1 in light mode and 4.69:1 in dark mode.
     return Text(
       '··· ${AppStrings.t('notRegistered', widget.locale)}',
@@ -125,8 +125,8 @@ class _BankAccountCardState extends State<BankAccountCard> {
     final locale = widget.locale;
     final display = value.isEmpty ? null : groupCardNumber(value, locale);
     final copyText = value.isEmpty ? '' : groupCardNumber(value);
-    // White copy icon: the numbers sit on the gradient face.
-    final onGradient = LocketTheme.colorsOf(context).onPrimary;
+    // White copy icon: the numbers sit on the solid cobalt face.
+    final onCobalt = LocketTheme.colorsOf(context).onPrimary;
     return Row(
       children: [
         Expanded(
@@ -149,7 +149,7 @@ class _BankAccountCardState extends State<BankAccountCard> {
         ),
         if (display != null)
           IconButton(
-            icon: Icon(Icons.copy_outlined, size: 18, color: onGradient),
+            icon: Icon(Icons.copy_outlined, size: 18, color: onCobalt),
             tooltip: AppStrings.t('copy', locale),
             onPressed: () => _copyValue(copyText),
           ),
@@ -203,16 +203,16 @@ class _BankAccountCardState extends State<BankAccountCard> {
     final displayName = bankDisplayName(account.bankName, locale);
     final initial = bankAvatarInitial(displayName);
     final lastUpdate = _lastUpdateText();
-    // Every text on the gradient face is white ([onPrimary]): white
-    // on the cobalt gradient start is 6.06:1 light, 4.69:1 dark.
+    // Every text on the solid cobalt face is white ([onPrimary]):
+    // white on solid cobalt is 6.06:1 light, 4.69:1 dark.
     // The avatar tile is a solid white circle with a cobalt initial,
     // so the letter clears 4.5:1 on the tile in both themes.
-    final onGradient = colors.onPrimary;
+    final onCobalt = colors.onPrimary;
     return LocketGradientCard(
       // R-095: the content is centred vertically, so when the pager
       // stretches this card to the tallest card's height the empty
       // space splits above and below instead of pooling as a bare
-      // gradient band under the View history button.
+      // cobalt band under the View history button.
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -224,14 +224,14 @@ class _BankAccountCardState extends State<BankAccountCard> {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: onGradient,
+                  color: onCobalt,
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
                 child: Text(
                   initial,
                   style: LocketTypography.titleMedium.copyWith(
-                    color: colors.gradientStart,
+                    color: colors.primary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -246,7 +246,7 @@ class _BankAccountCardState extends State<BankAccountCard> {
                         : Text(
                             displayName,
                             style: LocketTypography.cardTitle.copyWith(
-                              color: onGradient,
+                              color: onCobalt,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -257,7 +257,7 @@ class _BankAccountCardState extends State<BankAccountCard> {
                         child: Text(
                           account.sender,
                           style: LocketTypography.caption.copyWith(
-                            color: onGradient,
+                            color: onCobalt,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -267,7 +267,7 @@ class _BankAccountCardState extends State<BankAccountCard> {
                 ),
               ),
               IconButton(
-                icon: Icon(Icons.settings_outlined, color: onGradient),
+                icon: Icon(Icons.settings_outlined, color: onCobalt),
                 tooltip: AppStrings.t('accountDetails', locale),
                 onPressed: _openDetailsDialog,
               ),
@@ -277,16 +277,16 @@ class _BankAccountCardState extends State<BankAccountCard> {
           // Card number, large and grouped, tap-to-copy as Latin.
           _copyableNumber(
             account.cardNumber,
-            LocketTypography.headlineSmall.copyWith(color: onGradient),
+            LocketTypography.headlineSmall.copyWith(color: onCobalt),
           ),
           const SizedBox(height: LocketSpacing.xs),
           // Account number below it, tap-to-copy as Latin.
           _copyableNumber(
             account.accountNumber,
-            LocketTypography.numberText.copyWith(color: onGradient),
+            LocketTypography.numberText.copyWith(color: onCobalt),
           ),
           const SizedBox(height: LocketSpacing.md),
-          Divider(color: onGradient.withValues(alpha: 0.35)),
+          Divider(color: onCobalt.withValues(alpha: 0.35)),
           const SizedBox(height: LocketSpacing.sm),
           // Balance (display only, never copyable) with its
           // last-update time, and the outlined refresh pill.
@@ -300,7 +300,7 @@ class _BankAccountCardState extends State<BankAccountCard> {
                     Text(
                       AppStrings.t('balance', locale),
                       style: LocketTypography.overlineLabel.copyWith(
-                        color: onGradient,
+                        color: onCobalt,
                       ),
                     ),
                     const SizedBox(height: LocketSpacing.xs),
@@ -314,7 +314,7 @@ class _BankAccountCardState extends State<BankAccountCard> {
                       child: Text(
                         formatToman(account.balanceToman, locale),
                         style: LocketTypography.balanceLarge.copyWith(
-                          color: onGradient,
+                          color: onCobalt,
                         ),
                         maxLines: 1,
                       ),
@@ -324,7 +324,7 @@ class _BankAccountCardState extends State<BankAccountCard> {
                       Text(
                         lastUpdate,
                         style: LocketTypography.caption.copyWith(
-                          color: onGradient,
+                          color: onCobalt,
                         ),
                       ),
                     ],
@@ -337,8 +337,8 @@ class _BankAccountCardState extends State<BankAccountCard> {
                 icon: Icons.refresh,
                 rounded: true,
                 loading: widget.isRefreshing,
-                foregroundColor: onGradient,
-                borderColor: onGradient,
+                foregroundColor: onCobalt,
+                borderColor: onCobalt,
                 onPressed: widget.onRefresh,
               ),
             ],
@@ -349,8 +349,8 @@ class _BankAccountCardState extends State<BankAccountCard> {
               label: AppStrings.t('viewHistory', locale),
               icon: Icons.history,
               expanded: true,
-              foregroundColor: onGradient,
-              borderColor: onGradient,
+              foregroundColor: onCobalt,
+              borderColor: onCobalt,
               onPressed: widget.onViewHistory,
             ),
           ],

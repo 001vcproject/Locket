@@ -138,8 +138,11 @@ class _DaftarchePageState extends State<DaftarchePage> {
   }
 
   String _credentialCount(int count, String locale) {
-    return '${formatNumber(count, locale)} '
-        '${AppStrings.t('credentialsCount', locale)}';
+    // U-S04: plural-aware in English ("1 credential" / "2
+    // credentials"); Persian uses the same word either way, so the
+    // fa strings for both keys are identical.
+    final key = count == 1 ? 'credentialCount' : 'credentialsCount';
+    return '${formatNumber(count, locale)} ${AppStrings.t(key, locale)}';
   }
 
   Future<void> _openProfile(EmailProfile profile) async {

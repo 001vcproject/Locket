@@ -119,6 +119,13 @@ class MemoryBackend implements LedgerBackend {
     return List<String>.of(stringLists[key] ?? []);
   }
 
+  /// Strict read: the in-memory fake never loses an entry, so the
+  /// strict read is the same as the lenient one here. Tests that
+  /// need an unreadable string list override this.
+  @override
+  Future<List<String>> loadStringListStrict(String key) =>
+      loadStringList(key);
+
   @override
   Future<bool> saveStringList(String key, List<String> value) async {
     if (_shouldFail(key)) {

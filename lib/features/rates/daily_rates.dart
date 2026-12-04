@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import '../../core/storage/local_store.dart';
 
@@ -139,26 +140,39 @@ class DailyRatesService {
   /// Content-Length is checked first; a chunked body is capped while
   /// it streams, so neither form can buffer unboundedly. Static so
   /// tests can pin it against a local server.
-  static Future<String> _readCappedBody(HttpClientResponse response) async {    final contentLength = response.contentLength;
+  ///
+  /// The bytes are accumulated first and decoded once at the end:
+  /// decoding each chunk separately throws when a multi-byte UTF-8
+  /// character is split across a chunk boundary, even though the
+  /// response is valid (R-096 S-S03). The cap keeps the buffer
+  /// bounded at 256 KB, so the single decode costs nothing extra.
+  static Future<String> _readCappedBody(HttpClientResponse response) async {
+    final contentLength = response.contentLength;
     if (contentLength > _maxBodyBytes) {
       throw RatesFetchException('response too large');
     }
-    final buffer = StringBuffer();
-    var bytes = 0;
+    final bytes = BytesBuilder(copy: false);
+    var total = 0;
     // No Stream.timeout() here on purpose: it never completes under
     // flutter_test's fake async (the timeout wrapper stalls even
     // when the source stream is already done), which left the rates
     // card loading forever and broke every pumpAndSettle in the
-    // suite. The read is still bounded — by the 256 KB cap below —
-    // and the request itself has the 10 s close timeout.
+    // suite. The read is bounded in time by the timeout on the
+    // joined future in [_defaultFetcher] instead, and in size by
+    // the 256 KB cap below; the request itself has the 10 s close
+    // timeout.
     await response.fold<void>(null, (_, chunk) {
-      bytes += chunk.length;
-      if (bytes > _maxBodyBytes) {
+      total += chunk.length;
+      if (total > _maxBodyBytes) {
         throw RatesFetchException('response too large');
       }
-      buffer.write(utf8.decode(chunk));
+      bytes.add(chunk);
     });
-    return buffer.toString();
+    try {
+      return utf8.decode(bytes.takeBytes());
+    } on FormatException {
+      throw RatesFetchException('unreadable response');
+    }
   }
 
   /// Test-only entry point to [_readCappedBody]: the production
@@ -175,7 +189,13 @@ class DailyRatesService {
       final request = await client.getUrl(uri);
       _headers.forEach(request.headers.set);
       final response = await request.close().timeout(_timeout);
-      final body = await _readCappedBody(response);
+      // The body read is bounded in time here, on the joined
+      // future: a stalled chunked response cannot hang the rates
+      // load on every Dashboard open (R-096 S-S03). The timeout
+      // sits on the future rather than on the stream itself, so it
+      // works under flutter_test's fake async, where Stream.timeout()
+      // never completes (see _readCappedBody).
+      final body = await _readCappedBody(response).timeout(_timeout);
       if (response.statusCode != HttpStatus.ok) {
         throw RatesFetchException('HTTP ${response.statusCode}');
       }

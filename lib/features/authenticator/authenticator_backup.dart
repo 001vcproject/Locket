@@ -247,6 +247,10 @@ class AuthenticatorBackupAccount {
   /// (via the caller's catch-all) for a missing id, a missing or
   /// empty secret, or a secret that is not valid base32 — a damaged
   /// entry must fail the whole import, never import half an account.
+  /// The TOTP settings are validated the same way by
+  /// [AuthenticatorAccount.fromJson]: an unknown algorithm, digits
+  /// other than 6 or 8, or a period outside 1..86400 refuses the
+  /// whole import (S-M01).
   factory AuthenticatorBackupAccount.fromJson(Map<String, dynamic> json) {
     final accountJson = json['account'];
     if (accountJson is! Map<String, dynamic>) {

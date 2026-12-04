@@ -6,13 +6,16 @@ import '../../core/sync/sync_controller.dart';
 import '../../core/design_system/design_system.dart';
 import '../../core/utils/format.dart';
 
-/// Synchronization page (R-026): sign in or create the owner account,
-/// see the sync state, run a manual sync, sign out. When the build has
+/// Synchronization page (R-026): sign in to the owner account, see
+/// the sync state, run a manual sync, sign out. When the build has
 /// no Supabase configuration the page explains that instead of
 /// pretending the feature exists.
 ///
-/// The page shows no secret material ever: the account email, the sync
-/// state and the privacy note are the only content besides the forms.
+/// Sign-up is deliberately not offered here: self-registration is
+/// closed on this project (R-081), so there is no account to create
+/// from the app — the server would reject the attempt. The page
+/// shows no secret material ever: the account email, the sync
+/// state and the privacy note are the only content besides the form.
 class SyncPage extends StatefulWidget {
   const SyncPage({super.key, this.controller, required this.locale});
 
@@ -27,7 +30,6 @@ class _SyncPageState extends State<SyncPage> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _email = TextEditingController();
   final TextEditingController _password = TextEditingController();
-  bool _signUpMode = false;
   bool _obscurePassword = true;
   String? _formError;
   bool _submitting = false;
@@ -76,11 +78,7 @@ class _SyncPageState extends State<SyncPage> {
       _formError = null;
     });
     try {
-      if (_signUpMode) {
-        await controller.signUp(_email.text.trim(), _password.text);
-      } else {
-        await controller.signIn(_email.text.trim(), _password.text);
-      }
+      await controller.signIn(_email.text.trim(), _password.text);
       _password.clear();
     } on Exception catch (_) {
       setState(() {
@@ -145,7 +143,7 @@ class _SyncPageState extends State<SyncPage> {
                   // hero — white cloud tile, bold title, subtitle — in
                   // place of the plain PageHeader. The title and the
                   // subtitle appear exactly once, in white on the
-                  // cobalt end of the gradient.
+                  // solid cobalt.
                   LocketGradientHero(
                     child: Row(
                       children: [
@@ -437,30 +435,10 @@ class _SyncPageState extends State<SyncPage> {
               ],
               const SizedBox(height: LocketSpacing.lg),
               LocketPrimaryButton(
-                label: AppStrings.t(
-                  _signUpMode ? 'syncSignUp' : 'syncSignIn',
-                  locale,
-                ),
+                label: AppStrings.t('syncSignIn', locale),
                 expanded: true,
                 rounded: true,
                 onPressed: _submitting ? null : _submit,
-              ),
-              const SizedBox(height: LocketSpacing.sm),
-              Center(
-                child: LocketTextButton(
-                  label: AppStrings.t(
-                    _signUpMode ? 'syncToSignIn' : 'syncToSignUp',
-                    locale,
-                  ),
-                  onPressed: _submitting
-                      ? null
-                      : () {
-                          setState(() {
-                            _signUpMode = !_signUpMode;
-                            _formError = null;
-                          });
-                        },
-                ),
               ),
             ],
           ),

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
@@ -7,13 +8,18 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/design_system/design_system.dart';
 import 'package:locket/core/security/lock_screen.dart';
+import 'package:locket/core/security/pin_recovery.dart';
 import 'package:locket/core/security/pin_setup_screen.dart';
+import 'package:locket/core/sync/realtime_source.dart';
+import 'package:locket/core/sync/sync_models.dart';
+import 'package:locket/core/sync/sync_transport.dart';
 import 'package:locket/features/accounting/account_history_page.dart';
 import 'package:locket/features/accounting/detected_senders_page.dart';
 import 'package:locket/features/accounting/ledger_store.dart';
 import 'package:locket/features/accounting/spending_report_page.dart';
 import 'package:locket/features/authenticator/authenticator_page.dart';
 import 'package:locket/features/authenticator/authenticator_store.dart';
+import 'package:locket/features/authenticator/qr_scanner_page.dart';
 import 'package:locket/features/daftarche/daftarche_page.dart';
 import 'package:locket/features/accounting/bank_accounts_page.dart';
 import 'package:locket/features/accounting/cvv_store.dart';
@@ -77,8 +83,8 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({
       'bank_accounts':
-          '[{"bankName":"بانک ملت","cardNumber":"6037991123456789","accountNumber":"","iban":"IR120570028180101607356101","balanceToman":125000000,"id":"a1","sender":"+989912345678"},'
-          '{"bankName":"بانک تجارت","cardNumber":"6037999999999999","accountNumber":"","iban":"","balanceToman":38500000,"id":"a2","sender":"+989351234567"}]',
+          '[{"bankName":"Mellat","cardNumber":"6037991123456789","accountNumber":"","iban":"IR120570028180101607356101","balanceToman":125000000,"id":"a1","sender":"+989912345678"},'
+          '{"bankName":"Tejarat","cardNumber":"6037999999999999","accountNumber":"","iban":"","balanceToman":38500000,"id":"a2","sender":"+989351234567"}]',
       'other_assets':
           '[{"kind":"cash","name":"کیف پول","amount":35000000},{"kind":"dollar","name":"USD","amount":850},{"kind":"gold","name":"طلای ۱۸","amount":12.5},{"kind":"cryptocurrency","name":"BTC","amount":0.42}]',
       // The redesigned Notebook model: profiles and credential titles
@@ -101,6 +107,9 @@ void main() {
   });
 
   /// Pumps one full-screen render and saves it as a golden PNG.
+  /// [textScale] emulates the OS large-text setting; [interact] runs
+  /// after the first settle (open a sheet, tap a button) so overlays
+  /// and dialogs can be captured too.
   Future<void> screenshot(
     WidgetTester tester,
     Widget child, {
@@ -109,6 +118,8 @@ void main() {
     required Brightness brightness,
     required String name,
     String locale = 'en',
+    double textScale = 1.0,
+    Future<void> Function(WidgetTester)? interact,
   }) async {
     tester.view.physicalSize =
         Size(size.width * pixelRatio, size.height * pixelRatio);
@@ -121,6 +132,11 @@ void main() {
     );
     await tester.pumpWidget(
       MaterialApp(
+        // A fresh key per render forces a new element tree: without
+        // it pumpWidget reuses the previous page's State (the
+        // Dashboard kept its SMS banner across renders) and its
+        // Navigator routes.
+        key: ValueKey(name),
         debugShowCheckedModeBanner: false,
         theme: LocketTheme.lightTheme,
         darkTheme: LocketTheme.darkTheme,
@@ -137,15 +153,34 @@ void main() {
           // Dashboard and Bank Accounts render inside the shell's
           // Scaffold in the real app; wrap here so the scaffold
           // background matches both themes in the renders.
-          builder: (_) => Scaffold(body: child),
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(textScale),
+            ),
+            child: Scaffold(body: child),
+          ),
         ),
       ),
     );
     await tester.pumpAndSettle();
+    if (interact != null) {
+      await interact(tester);
+      await tester.pumpAndSettle();
+    }
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/$name.png'),
     );
+    if (interact != null) {
+      // Modal routes survive a root-widget update (pumpWidget reuses
+      // the MaterialApp element, so its Navigator and its routes
+      // stay), and would leak over the next render. Pop anything the
+      // interaction opened before moving on.
+      final navigator =
+          tester.state<NavigatorState>(find.byType(Navigator).first);
+      navigator.popUntil((route) => route.isFirst);
+      await tester.pumpAndSettle();
+    }
   }
 
   const phone = Size(390, 844);
@@ -331,7 +366,7 @@ void main() {
         tester,
         AccountHistoryPage(
           account: BankAccount(
-            bankName: 'بانک ملت',
+            bankName: 'Mellat',
             cardNumber: '6037991123456789',
             accountNumber: '1234567890',
             iban: 'IR120570028180101607356101',
@@ -407,4 +442,434 @@ void main() {
   testWidgets('generates the redesign screenshot set', (tester) async {
     await runShots(tester);
   }, timeout: const Timeout(Duration(minutes: 5)));
+
+  testWidgets('generates the R-096 extended screenshot set',
+      (tester) async {
+    const narrow = Size(320, 844);
+    const short = Size(390, 600);
+    final fixedNow = DateTime.fromMillisecondsSinceEpoch(1234567890 * 1000);
+
+    Future<AuthenticatorStore> seededAuthStore() async {
+      final store = AuthenticatorStore(
+        backend: MemoryBackend(),
+        vault: InMemorySecretVault(),
+      );
+      await store.addAccount(
+        issuer: 'GitHub',
+        accountName: 'meelad@example.com',
+        secretText: 'JBSWY3DPEHPK3PXP',
+        digits: 6,
+        period: 30,
+      );
+      await store.addAccount(
+        issuer: 'Google',
+        accountName: 'meelad@example.com',
+        secretText: 'JBSWY3DPEHPK3PXP',
+        digits: 6,
+        period: 30,
+      );
+      return store;
+    }
+
+    Future<LedgerStore> seededLedger() async {
+      final ledger = LedgerStore(backend: MemoryBackend());
+      await ledger.saveDocuments([
+        LedgerDocument(
+          id: 't1',
+          accountId: 'a1',
+          kind: 'transaction',
+          amountToman: -50000,
+          description: 'Test',
+          createdAtMillis: DateTime(2026, 10, 5, 12).millisecondsSinceEpoch,
+        ),
+        LedgerDocument(
+          id: 't2',
+          accountId: 'a1',
+          kind: 'transaction',
+          amountToman: 200000,
+          description: 'Test',
+          createdAtMillis: DateTime(2026, 10, 7, 12).millisecondsSinceEpoch,
+        ),
+      ]);
+      return ledger;
+    }
+
+    // 1. Narrow 320 px renders for the overflow-prone screens.
+    for (final locale in ['en', 'fa']) {
+      for (final brightness in [Brightness.light, Brightness.dark]) {
+        final authStore = await seededAuthStore();
+        await screenshot(
+          tester,
+          AuthenticatorPage(
+            locale: locale,
+            store: authStore,
+            clock: () => fixedNow,
+          ),
+          size: narrow,
+          pixelRatio: 2,
+          brightness: brightness,
+          locale: locale,
+          name: 'r096_narrow_authenticator_${locale}_${brightness.name}',
+        );
+        final ledger = await seededLedger();
+        await screenshot(
+          tester,
+          AccountHistoryPage(
+            account: BankAccount(
+              bankName: 'Mellat',
+              cardNumber: '6037991123456789',
+              accountNumber: '1234567890',
+              iban: 'IR120570028180101607356101',
+              balanceToman: 125000000,
+              id: 'a1',
+              ledgerAccountId: 'acc-1',
+            ),
+            locale: locale,
+            ledgerStore: ledger,
+          ),
+          size: narrow,
+          pixelRatio: 2,
+          brightness: brightness,
+          locale: locale,
+          name: 'r096_narrow_history_${locale}_${brightness.name}',
+        );
+        await screenshot(
+          tester,
+          OtherAssetsPage(locale: locale),
+          size: narrow,
+          pixelRatio: 2,
+          brightness: brightness,
+          locale: locale,
+          name: 'r096_narrow_assets_${locale}_${brightness.name}',
+        );
+        final mode =
+            brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light;
+        await screenshot(
+          tester,
+          SettingsPage(
+            locale: locale,
+            onLocaleChanged: (_) {},
+            themeMode: mode,
+            onThemeModeChanged: (_) {},
+          ),
+          size: narrow,
+          pixelRatio: 2,
+          brightness: brightness,
+          locale: locale,
+          name: 'r096_narrow_settings_${locale}_${brightness.name}',
+        );
+      }
+    }
+
+    // 2. Dashboard with the SMS transaction banner (R-088): one
+    // pending SMS transaction on the seeded bank account.
+    for (final locale in ['en', 'fa']) {
+      for (final brightness in [Brightness.light, Brightness.dark]) {
+        final ledger = LedgerStore(backend: MemoryBackend());
+        await ledger.saveDocuments([
+          LedgerDocument(
+            id: 'p1',
+            accountId: 'a1',
+            kind: 'transaction',
+            amountToman: -150000,
+            description: 'Test purchase',
+            createdAtMillis:
+                DateTime(2026, 12, 4, 10).millisecondsSinceEpoch,
+          ),
+        ]);
+        await ledger.enqueuePendingReason('p1');
+        await screenshot(
+          tester,
+          DashboardPage(
+            locale: locale,
+            onNavigate: (_) {},
+            ratesService: offlineRatesService(),
+            ledgerStore: ledger,
+          ),
+          size: phone,
+          pixelRatio: 2,
+          brightness: brightness,
+          locale: locale,
+          name: 'r096_dashboard_banner_${locale}_${brightness.name}',
+        );
+      }
+    }
+
+    // 3. Short-height Dashboard (390x600).
+    await screenshot(
+      tester,
+      DashboardPage(
+        locale: 'en',
+        onNavigate: (_) {},
+        ratesService: offlineRatesService(),
+      ),
+      size: short,
+      pixelRatio: 2,
+      brightness: Brightness.light,
+      locale: 'en',
+      name: 'r096_dashboard_short_en_light',
+    );
+    await screenshot(
+      tester,
+      DashboardPage(
+        locale: 'fa',
+        onNavigate: (_) {},
+        ratesService: offlineRatesService(),
+      ),
+      size: short,
+      pixelRatio: 2,
+      brightness: Brightness.dark,
+      locale: 'fa',
+      name: 'r096_dashboard_short_fa_dark',
+    );
+
+    // 4. Large-text (1.3x) renders.
+    await screenshot(
+      tester,
+      DashboardPage(
+        locale: 'fa',
+        onNavigate: (_) {},
+        ratesService: offlineRatesService(),
+      ),
+      size: phone,
+      pixelRatio: 2,
+      brightness: Brightness.light,
+      locale: 'fa',
+      textScale: 1.3,
+      name: 'r096_textscale_dashboard_fa_light',
+    );
+    await screenshot(
+      tester,
+      SettingsPage(
+        locale: 'en',
+        onLocaleChanged: (_) {},
+        themeMode: ThemeMode.light,
+        onThemeModeChanged: (_) {},
+      ),
+      size: phone,
+      pixelRatio: 2,
+      brightness: Brightness.light,
+      locale: 'en',
+      textScale: 1.3,
+      name: 'r096_textscale_settings_en_light',
+    );
+
+    // 5. Forgot-PIN sheet (R-082), opened from the lock screen.
+    for (final locale in ['en', 'fa']) {
+      final forgotLabel =
+          locale == 'fa' ? 'رمز را فراموش کردید؟' : 'Forgot PIN?';
+      await screenshot(
+        tester,
+        LockScreen(
+          locale: locale,
+          onUnlocked: () {},
+          recoveryService: PinRecoveryService(_FakeRecoveryTransport()),
+        ),
+        size: phone,
+        pixelRatio: 2,
+        brightness: Brightness.light,
+        locale: locale,
+        name: 'r096_forgotpin_${locale}_light',
+        interact: (t) async {
+          await t.ensureVisible(find.text(forgotLabel));
+          await t.tap(find.text(forgotLabel));
+        },
+      );
+    }
+
+    // 6. QR camera-error screen (R-069): the scanner's start call
+    // throws, so the page shows its retry screen. The real camera
+    // cannot run here, so the mobile_scanner channel is mocked.
+    // The plugin also subscribes to two event channels; mock those
+    // too, or their MissingPluginExceptions fail the test.
+    for (final channelName in [
+      'dev.steenbakker.mobile_scanner/scanner/event',
+      'dev.steenbakker.mobile_scanner/scanner/deviceOrientation',
+    ]) {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockStreamHandler(
+        EventChannel(channelName),
+        _NullStreamHandler(),
+      );
+    }
+    addTearDown(() {
+      for (final channelName in [
+        'dev.steenbakker.mobile_scanner/scanner/event',
+        'dev.steenbakker.mobile_scanner/scanner/deviceOrientation',
+      ]) {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockStreamHandler(EventChannel(channelName), null);
+      }
+    });
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() {
+      debugDefaultTargetPlatformOverride = null;
+    });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('dev.steenbakker.mobile_scanner/scanner/method'),
+      (MethodCall call) async {
+        switch (call.method) {
+          case 'state':
+            return 1;
+          case 'request':
+            return true;
+          case 'start':
+            throw PlatformException(
+              code: 'camera_error',
+              message: 'Camera unavailable.',
+            );
+          default:
+            return null;
+        }
+      },
+    );
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+        const MethodChannel(
+          'dev.steenbakker.mobile_scanner/scanner/method',
+        ),
+        null,
+      );
+    });
+    for (final locale in ['en', 'fa']) {
+      await screenshot(
+        tester,
+        QrScannerPage(locale: locale, startDelay: Duration.zero),
+        size: phone,
+        pixelRatio: 2,
+        brightness: Brightness.light,
+        locale: locale,
+        name: 'r096_qrerror_${locale}_light',
+      );
+    }
+
+    // 7. Authenticator backup (new password) and restore sheets
+    // (R-091), opened from a host button.
+    Widget sheetHost(String locale, bool isRestore) => Builder(
+          builder: (context) => Center(
+            child: FilledButton(
+              onPressed: () => showBackupPasswordSheet(
+                context: context,
+                locale: locale,
+                isRestore: isRestore,
+                fileName: isRestore
+                    ? 'locket-auth-backup-2026-12-04.locketbak'
+                    : null,
+              ),
+              child: const Text('Open sheet'),
+            ),
+          ),
+        );
+    await screenshot(
+      tester,
+      sheetHost('en', false),
+      size: phone,
+      pixelRatio: 2,
+      brightness: Brightness.light,
+      locale: 'en',
+      name: 'r096_backup_en_light',
+      interact: (t) async {
+        await t.tap(find.text('Open sheet'));
+      },
+    );
+    await screenshot(
+      tester,
+      sheetHost('fa', true),
+      size: phone,
+      pixelRatio: 2,
+      brightness: Brightness.light,
+      locale: 'fa',
+      name: 'r096_restore_fa_light',
+      interact: (t) async {
+        await t.tap(find.text('Open sheet'));
+      },
+    );
+
+    // 8. Data-export confirmation dialog (R-090) over Settings.
+    for (final locale in ['en', 'fa']) {
+      final exportLabel = locale == 'fa'
+          ? 'خروجی گرفتن از داده‌ها'
+          : 'Export data';
+      await screenshot(
+        tester,
+        SettingsPage(
+          locale: locale,
+          onLocaleChanged: (_) {},
+          themeMode: ThemeMode.light,
+          onThemeModeChanged: (_) {},
+        ),
+        size: phone,
+        pixelRatio: 2,
+        brightness: Brightness.light,
+        locale: locale,
+        name: 'r096_export_${locale}_light',
+        interact: (t) async {
+          await t.ensureVisible(find.text(exportLabel).last);
+          await t.tap(find.text(exportLabel).last);
+        },
+      );
+    }
+  }, timeout: const Timeout(Duration(minutes: 5)));
+}
+
+/// Minimal fake sync transport for the forgot-PIN sheet render: the
+/// device is signed in as owner@example.com and owns one synced row,
+/// so the sheet prefills and locks the email field.
+class _FakeRecoveryTransport implements SyncTransport {
+  String? signedInEmail = 'owner@example.com';
+
+  @override
+  RealtimeSyncSource? get realtimeSource => null;
+
+  @override
+  Future<void> get ready => Future<void>.value();
+
+  @override
+  Future<bool> isSignedIn() async => signedInEmail != null;
+
+  @override
+  Future<String?> currentUserEmail() async => signedInEmail;
+
+  @override
+  Future<void> signIn(String email, String password) async {
+    if (password != 'owner-password') {
+      throw SyncAuthException('Wrong email or password.');
+    }
+    signedInEmail = email;
+  }
+
+  @override
+  Future<void> signUp(String email, String password) async {
+    signedInEmail = email;
+  }
+
+  @override
+  Future<void> signOut() async {
+    signedInEmail = null;
+  }
+
+  @override
+  Future<List<SyncRow>> fetchAll() async => const [
+        SyncRow(
+          entity: 'asset',
+          id: 'a1',
+          payload: {'name': 'Cash'},
+          updatedAtMs: 1,
+        ),
+      ];
+
+  @override
+  Future<void> upsert(List<SyncRow> rows) async {}
+}
+
+/// Accepts (and drops) the mobile_scanner event-channel subscriptions
+/// so the QR-error render does not fail on MissingPluginException.
+class _NullStreamHandler extends MockStreamHandler {
+  @override
+  void onListen(Object? arguments, MockStreamHandlerEventSink events) {}
+
+  @override
+  void onCancel(Object? arguments) {}
 }

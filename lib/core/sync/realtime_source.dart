@@ -51,6 +51,16 @@ class SupabaseRealtimeSource implements RealtimeSyncSource {
   RealtimeChannel? _channel;
   bool _started = false;
 
+  /// Retry timer for a failed subscribe (C-N07), and how many
+  /// subscribes in a row have failed. A transient failure retries
+  /// on its own instead of leaving the source "started" with no
+  /// channel until the next connectivity change; after five failures
+  /// it stops retrying and waits for the controller to restart it.
+  Timer? _retryTimer;
+  int _subscribeFailures = 0;
+  static const int _maxSubscribeRetries = 5;
+  static const Duration _subscribeRetryDelay = Duration(seconds: 5);
+
   final StreamController<SyncRow> _rowsController =
       StreamController<SyncRow>.broadcast();
   final StreamController<RealtimeState> _statesController =
@@ -106,10 +116,18 @@ class SupabaseRealtimeSource implements RealtimeSyncSource {
       channel.subscribe((status, error) {
         switch (status) {
           case RealtimeSubscribeStatus.subscribed:
+            _subscribeFailures = 0;
             _emitState(RealtimeState.connected);
           case RealtimeSubscribeStatus.timedOut:
           case RealtimeSubscribeStatus.channelError:
+            // The channel is gone: clear the started flag so the
+            // next start (the retry below, or the controller's
+            // restart on connectivity regain) can subscribe again
+            // instead of no-opping on a dead channel (C-N07).
+            _started = false;
+            _channel = null;
             _emitState(RealtimeState.offline);
+            _scheduleSubscribeRetry();
           case RealtimeSubscribeStatus.closed:
             _emitState(RealtimeState.disconnected);
         }
@@ -121,8 +139,27 @@ class SupabaseRealtimeSource implements RealtimeSyncSource {
     }
   }
 
+  /// Schedules one more subscribe attempt after a failure, bounded
+  /// by [_maxSubscribeRetries]. The timer is cancelled by [stop],
+  /// so a stopped source never restarts itself.
+  void _scheduleSubscribeRetry() {
+    _retryTimer?.cancel();
+    _subscribeFailures++;
+    if (_subscribeFailures > _maxSubscribeRetries) {
+      return;
+    }
+    _retryTimer = Timer(_subscribeRetryDelay, () {
+      if (!_started) {
+        unawaited(start());
+      }
+    });
+  }
+
   @override
   Future<void> stop() async {
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    _subscribeFailures = 0;
     final channel = _channel;
     _channel = null;
     _started = false;

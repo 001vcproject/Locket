@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:crypto/crypto.dart';
 
@@ -19,9 +20,10 @@ class LedgerDocument {
     this.smsDateMillis,
     required this.description,
     required this.createdAtMillis,
+    int? updatedAtMillis,
     this.reason = '',
     this.source = 'sms',
-  });
+  }) : updatedAtMillis = updatedAtMillis ?? createdAtMillis;
 
   final String id;
   final String accountId;
@@ -31,6 +33,15 @@ class LedgerDocument {
   final int? smsDateMillis;
   final String description;
   final int createdAtMillis;
+
+  /// Last local modification, the ordering key for last-write-wins
+  /// synchronization merges (C-S01): creation time is not a
+  /// last-modified time, so a reason set later never won against a
+  /// copy of the same SMS created later on another device. A reason
+  /// edit bumps this, and a re-applied SMS keeps it, so the reasoned
+  /// copy is the newer one. Defaults to [createdAtMillis] for
+  /// documents written before this field existed.
+  final int updatedAtMillis;
 
   /// Optional free-text reason for the transaction (R-088), '' when
   /// none was given. Stored exactly as typed, never localized.
@@ -44,6 +55,8 @@ class LedgerDocument {
   /// A copy with the given fields replaced. [reason] and [source]
   /// are covered so the reason flow (R-088) and manual entry
   /// (R-089) never need to rebuild a document by hand.
+  /// [updatedAtMillis] is covered so a reason edit can bump the
+  /// last-modified time without rebuilding the document.
   LedgerDocument copyWith({
     String? id,
     String? accountId,
@@ -53,6 +66,7 @@ class LedgerDocument {
     int? smsDateMillis,
     String? description,
     int? createdAtMillis,
+    int? updatedAtMillis,
     String? reason,
     String? source,
   }) {
@@ -65,6 +79,7 @@ class LedgerDocument {
       smsDateMillis: smsDateMillis ?? this.smsDateMillis,
       description: description ?? this.description,
       createdAtMillis: createdAtMillis ?? this.createdAtMillis,
+      updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
       reason: reason ?? this.reason,
       source: source ?? this.source,
     );
@@ -80,6 +95,9 @@ class LedgerDocument {
       smsDateMillis: (json['smsDateMillis'] as num?)?.toInt(),
       description: json['description'] as String? ?? '',
       createdAtMillis: (json['createdAtMillis'] as num?)?.toInt() ?? 0,
+      // Absent in documents written before the field existed: the
+      // constructor falls back to createdAtMillis.
+      updatedAtMillis: (json['updatedAtMillis'] as num?)?.toInt(),
       reason: json['reason'] as String? ?? '',
       source: json['source'] as String? ?? 'sms',
     );
@@ -95,6 +113,11 @@ class LedgerDocument {
       'smsDateMillis': smsDateMillis,
       'description': description,
       'createdAtMillis': createdAtMillis,
+      // The last-modified time serializes only when it differs from
+      // the creation time, so documents with default values serialize
+      // exactly as before and legacy documents read back unchanged.
+      if (updatedAtMillis != createdAtMillis)
+        'updatedAtMillis': updatedAtMillis,
       // Reason and source serialize only when they differ from the
       // defaults, so documents with default values serialize exactly
       // as before and legacy documents read back as '' / 'sms'.
@@ -139,6 +162,14 @@ class LedgerStore {
   /// this bound is a safety net, never a normal path; the oldest
   /// unhandled entries are dropped first.
   static const int maxPendingReasons = 100;
+
+  /// Most processed-SMS hashes kept (C-N05). The dedup list grows by
+  /// one 64-character hash per applied or skipped SMS and is
+  /// re-saved whole each time, so it is capped: the oldest hashes
+  /// are dropped first. Dropping an old hash is safe — re-applying
+  /// that SMS is a no-op (deterministic document ids, and the stale
+  /// guard skips anything older than the newest applied SMS).
+  static const int maxProcessedSms = 2000;
 
   /// Short stable hash used to build deterministic identifiers for
   /// entities derived from an SMS. Deterministic ids make ledger writes
@@ -188,7 +219,14 @@ class LedgerStore {
 
   Future<List<LedgerDocument>> loadDocuments() async {
     final list = await _backend.loadList(documentsKey);
-    return list.map(LedgerDocument.fromJson).toList();
+    final documents = list.map(LedgerDocument.fromJson).toList();
+    // A document with an empty id is corruption, not an empty row:
+    // damaged documents would otherwise collapse onto id '' and
+    // overwrite each other by upsert (C-S05).
+    if (documents.any((d) => d.id.isEmpty)) {
+      throw CorruptStoreException(documentsKey);
+    }
+    return documents;
   }
 
   /// Persists the documents and reports whether the write really
@@ -308,8 +346,11 @@ class LedgerStore {
   /// Sets the free-text reason of one ledger document (R-088).
   /// The reason is stored exactly as typed (Persian or English,
   /// trimmed, never localized) and capped at 200 characters.
-  /// Returns whether the save succeeded; false when no document
-  /// with [docId] exists or the save failed.
+  /// Setting a reason bumps the document's last-modified time, so
+  /// the reasoned copy wins the sync merge over a copy of the same
+  /// SMS created later on another device (C-S01). Returns whether
+  /// the save succeeded; false when no document with [docId] exists
+  /// or the save failed.
   Future<bool> setDocumentReason(String docId, String reason) async {
     final trimmed = reason.trim();
     final capped = String.fromCharCodes(trimmed.runes.take(200));
@@ -318,7 +359,10 @@ class LedgerStore {
     if (index < 0) {
       return false;
     }
-    documents[index] = documents[index].copyWith(reason: capped);
+    documents[index] = documents[index].copyWith(
+      reason: capped,
+      updatedAtMillis: DateTime.now().millisecondsSinceEpoch,
+    );
     return saveDocuments(documents);
   }
 
@@ -378,6 +422,15 @@ class LedgerStore {
 
   Future<List<String>> _loadProcessedSms() async {
     return _backend.loadStringList(processedSmsKey);
+  }
+
+  /// Persists the processed-SMS dedup list, keeping only the newest
+  /// [maxProcessedSms] hashes (C-N05).
+  Future<bool> _saveProcessedSms(List<String> processed) async {
+    final trimmed = processed.length > maxProcessedSms
+        ? processed.sublist(processed.length - maxProcessedSms)
+        : processed;
+    return _backend.saveStringList(processedSmsKey, trimmed);
   }
 
   /// Creates the account for a confirmed bank sender, or returns the
@@ -571,17 +624,17 @@ class LedgerStore {
     final lastApplied = account.lastSmsDateMillis;
     if (lastApplied != null && smsDateMillis < lastApplied) {
       processed.add(hash);
-      await _backend.saveStringList(processedSmsKey, processed);
+      await _saveProcessedSms(processed);
       return account;
     }
     if (isOtpOrAd(body)) {
       processed.add(hash);
-      await _backend.saveStringList(processedSmsKey, processed);
+      await _saveProcessedSms(processed);
       return account;
     }
     if (parsedAmount == null && statedBalance == null) {
       processed.add(hash);
-      await _backend.saveStringList(processedSmsKey, processed);
+      await _saveProcessedSms(processed);
       return account;
     }
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -596,6 +649,14 @@ class LedgerStore {
         parsedAmount != 0 &&
         !documents.any((d) => d.id == transactionId);
     if (parsedAmount != null && parsedAmount != 0) {
+      // C-S01: a re-application rebuilds the document from scratch,
+      // so the reason the owner already typed would be wiped with
+      // it. Carry the existing reason — and its last-modified time,
+      // so the reasoned copy keeps winning the sync merge — into the
+      // rebuilt document.
+      final existing = documents
+          .where((d) => d.id == transactionId)
+          .toList();
       _upsertDocById(
         documents,
         LedgerDocument(
@@ -607,6 +668,9 @@ class LedgerStore {
           smsDateMillis: smsDateMillis,
           description: 'Bank SMS',
           createdAtMillis: now,
+          updatedAtMillis:
+              existing.isEmpty ? now : existing.first.updatedAtMillis,
+          reason: existing.isEmpty ? '' : existing.first.reason,
         ),
       );
     }
@@ -647,7 +711,7 @@ class LedgerStore {
       await enqueuePendingReason(transactionId);
     }
     processed.add(hash);
-    if (!await _backend.saveStringList(processedSmsKey, processed)) {
+    if (!await _saveProcessedSms(processed)) {
       // The documents are stored but the dedup mark failed: retrying
       // the same SMS is safe because document ids are deterministic
       // (the retried application overwrites the same rows), so this is
@@ -700,9 +764,20 @@ class LedgerStore {
     if (amountToman == 0) {
       throw ArgumentError('amountToman must not be zero');
     }
+    // C-N04: the manual-entry reason carries the same 200-character
+    // cap as the SMS reason path (setDocumentReason).
+    final cappedReason =
+        String.fromCharCodes(reason.trim().runes.take(200));
     final now = DateTime.now().millisecondsSinceEpoch;
+    // C-S02: the id hashes the account, the creation millisecond, the
+    // amount, the reason AND a random component, so two identical
+    // manual entries in the same millisecond — or the same entry
+    // with a different reason — can never collide and silently
+    // overwrite each other. The format stays doc-manual-<16 hex>.
+    final randomPart =
+        math.Random.secure().nextInt(1 << 32).toRadixString(16);
     final document = LedgerDocument(
-      id: 'doc-manual-${_stableHash('${account.id}|$now|$amountToman')}',
+      id: 'doc-manual-${_stableHash('${account.id}|$now|$amountToman|$cappedReason|$randomPart')}',
       accountId: account.id,
       kind: 'transaction',
       amountToman: amountToman,
@@ -710,7 +785,7 @@ class LedgerStore {
       smsDateMillis: null,
       description: 'Manual transaction',
       createdAtMillis: now,
-      reason: reason,
+      reason: cappedReason,
       source: 'manual',
     );
     final documents = await loadDocuments();

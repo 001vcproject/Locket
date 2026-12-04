@@ -17,6 +17,7 @@
 library;
 
 import 'dart:io';
+import 'dart:math' show Random;
 
 import 'package:share_plus/share_plus.dart';
 
@@ -30,17 +31,31 @@ typedef ShareFileFunction =
 
 /// Shares [bytes] as a file named [fileName] via the platform
 /// share/save sheet.
+///
+/// The temp file carries a random suffix, so its name is unique to
+/// this share and cannot be predicted or pre-created by another
+/// process (R-096 S-S06): the caller-supplied [fileName] is kept as
+/// the name the receiving app sees, via [fileNameOverrides].
+///
+/// The temp file is deliberately left for the OS to clean up: the
+/// receiving app reads it only after the share sheet closes, so
+/// deleting it as soon as the share call returns would break the
+/// share on both Android (FileProvider URI) and Windows. Retention
+/// is accepted on that basis — the file holds data the owner
+/// explicitly chose to share, under a name nobody else can guess.
 Future<bool> shareFile({
   required String fileName,
   required List<int> bytes,
 }) async {
   try {
     // share_plus shares a file from a path, so the bytes are written
-    // to a temporary file first. The temp file is left for the OS to
-    // clean up: deleting it as soon as the share call returns could
-    // break the receiving app, which reads the file after the sheet
-    // closes.
-    final file = File('${Directory.systemTemp.path}/$fileName');
+    // to a temporary file first.
+    final suffix = Random.secure().nextInt(1 << 32).toRadixString(16);
+    final dot = fileName.lastIndexOf('.');
+    final tempName = dot > 0
+        ? '${fileName.substring(0, dot)}-$suffix${fileName.substring(dot)}'
+        : '$fileName-$suffix';
+    final file = File('${Directory.systemTemp.path}/$tempName');
     await file.writeAsBytes(bytes, flush: true);
     final result = await SharePlus.instance.share(
       ShareParams(

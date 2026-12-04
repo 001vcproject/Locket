@@ -21,6 +21,8 @@ class FakeRecoveryTransport implements SyncTransport {
     Map<String, String>? accounts,
     List<SyncRow>? rows,
     this.failNetwork = false,
+    this.signInThrowsMessage,
+    this.throwUnexpected = false,
   })  : accounts = accounts ??
             const {'owner@example.com': 'owner-password'},
         rows = rows ??
@@ -37,6 +39,15 @@ class FakeRecoveryTransport implements SyncTransport {
   final Map<String, String> accounts;
   final List<SyncRow> rows;
   bool failNetwork;
+
+  /// When set, signIn throws a [SyncAuthException] with exactly this
+  /// message, so the offline/wrong-credentials split can be tested
+  /// against wordings other than the real transport's.
+  final String? signInThrowsMessage;
+
+  /// When true, signIn throws a raw (non-auth) error, as a transport
+  /// failure outside the sign-in call would.
+  final bool throwUnexpected;
   int signInCalls = 0;
 
   @override
@@ -54,6 +65,12 @@ class FakeRecoveryTransport implements SyncTransport {
   @override
   Future<void> signIn(String email, String password) async {
     signInCalls++;
+    if (throwUnexpected) {
+      throw StateError('transport blew up');
+    }
+    if (signInThrowsMessage != null) {
+      throw SyncAuthException(signInThrowsMessage!);
+    }
     if (failNetwork) {
       throw SyncAuthException('Could not sign in. Check the connection.');
     }
@@ -217,6 +234,81 @@ void main() {
       expect(transport.signedInEmail, 'owner@example.com');
     });
 
+    test('offline is decided by connectivity, not the error wording',
+        () async {
+      // R-096 S-N04: the failure message carries no "connection"
+      // wording at all, yet the device is offline — the outcome
+      // must still be offline.
+      final transport = FakeRecoveryTransport(
+        signedInEmail: 'owner@example.com',
+        signInThrowsMessage: 'Something went wrong.',
+      );
+      final service = PinRecoveryService(
+        transport,
+        isOnline: () async => false,
+      );
+
+      expect(
+        await service.verifyOwner(
+          'owner@example.com',
+          'owner-password',
+        ),
+        PinRecoveryOutcome.offline,
+      );
+    });
+
+    test('an oddly worded failure is wrong credentials when online',
+        () async {
+      // R-096 S-N04: the same oddly worded failure with the device
+      // online is an authentication failure, not an offline one.
+      final transport = FakeRecoveryTransport(
+        signedInEmail: 'owner@example.com',
+        signInThrowsMessage: 'Something went wrong.',
+      );
+      final service = PinRecoveryService(
+        transport,
+        isOnline: () async => true,
+      );
+
+      expect(
+        await service.verifyOwner(
+          'owner@example.com',
+          'owner-password',
+        ),
+        PinRecoveryOutcome.wrongCredentials,
+      );
+    });
+
+    test('when connectivity cannot answer, the message wording decides',
+        () async {
+      // The plugin check returns null (for example under test, where
+      // no plugin is registered): the old wording fallback still
+      // applies, so a "connection" message is offline and anything
+      // else is wrong credentials.
+      final offlineTransport = FakeRecoveryTransport(
+        signedInEmail: 'owner@example.com',
+        signInThrowsMessage: 'Could not sign in. Check the connection.',
+      );
+      expect(
+        await PinRecoveryService(
+          offlineTransport,
+          isOnline: () async => null,
+        ).verifyOwner('owner@example.com', 'owner-password'),
+        PinRecoveryOutcome.offline,
+      );
+      final authTransport = FakeRecoveryTransport(
+        signedInEmail: 'owner@example.com',
+        signInThrowsMessage: 'Wrong email or password.',
+      );
+      expect(
+        await PinRecoveryService(
+          authTransport,
+          isOnline: () async => null,
+        ).verifyOwner('owner@example.com', 'owner-password'),
+        PinRecoveryOutcome.wrongCredentials,
+      );
+    });
+
     test('ownerEmail returns the signed-in account, null when signed out',
         () async {
       expect(
@@ -312,6 +404,51 @@ void main() {
       expect(find.text('Reset PIN'), findsOneWidget);
       expect(unlocked, isFalse);
       expect(transport.signedInEmail, 'owner@example.com');
+    });
+
+    testWidgets(
+        'a throwing recovery service shows an error and leaves the sheet usable',
+        (WidgetTester tester) async {
+      // R-096 C-S03: verifyOwner throwing used to leave _busy set
+      // forever with no error shown, bricking the sheet on the lock
+      // screen. The sheet must report the failure and re-enable.
+      var unlocked = false;
+      final transport = FakeRecoveryTransport(
+        signedInEmail: 'owner@example.com',
+        throwUnexpected: true,
+      );
+      await pumpLock(
+        tester,
+        recovery: PinRecoveryService(transport),
+        onUnlocked: () => unlocked = true,
+      );
+      await openSheet(tester);
+
+      await tester.enterText(
+        find.byType(TextFormField).at(1),
+        'owner-password',
+      );
+      await tester.tap(find.text('Sign in'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Could not reach the sync service. Check your connection and try again.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Reset PIN'), findsOneWidget);
+      expect(unlocked, isFalse);
+      // The sheet is usable again: a second tap reports the same
+      // error instead of sitting disabled forever.
+      await tester.tap(find.text('Sign in'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Could not reach the sync service. Check your connection and try again.',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('right password then a new PIN unlocks the app',

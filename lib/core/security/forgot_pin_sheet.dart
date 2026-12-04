@@ -136,10 +136,23 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
       _busy = true;
       _error = null;
     });
-    final outcome = await widget.recovery.verifyOwner(
-      email,
-      _passwordController.text,
-    );
+    // verifyOwner can throw (the transport's session restore, the
+    // sign-in call and the post-verification callback are all
+    // awaited inside it). An uncaught throw would leave _busy set
+    // forever with no error shown, on the lock screen — the one
+    // place the owner is stuck if the sheet misbehaves (R-096
+    // C-S03). A throw here is a transport failure, so it is
+    // reported as a connection problem and the buttons re-enable.
+    late final PinRecoveryOutcome outcome;
+    try {
+      outcome = await widget.recovery.verifyOwner(
+        email,
+        _passwordController.text,
+      );
+    } catch (_) {
+      _showError(_label('syncErrorNetwork'));
+      return;
+    }
     if (!mounted) {
       return;
     }

@@ -352,17 +352,15 @@ class _DashboardPageState extends State<DashboardPage> {
                 ),
               ],
               const SizedBox(height: LocketSpacing.xl),
-              // Bold hero (R-093, D-091): the total balance is the
-              // billboard — a cobalt -> pink gradient flood with the
+              // Bold hero (R-093, D-091, D-093): the total balance is
+              // the billboard — a solid cobalt flood with the
               // huge w800 balance in white, the counts as white
-              // pills, and the actions in white on the gradient.
+              // pills, and the actions in white on the cobalt.
               // The hero is information, not a banner: no progress
-              // bar, no decorative pill (U-N10). The gradient runs
-              // diagonally from the top-start, so the headline and
-              // balance sit on cobalt, where white reads 6.06:1
-              // (light) / 4.69:1 (dark). Round 3 (D-073): the page
-              // settles in one calm wave — hero first, then rates,
-              // overview, shortcuts, chart.
+              // bar, no decorative pill (U-N10). White reads 6.06:1
+              // (light) / 4.69:1 (dark) on the solid cobalt. Round 3
+              // (D-073): the page settles in one calm wave — hero
+              // first, then rates, overview, shortcuts, chart.
               LocketEntrance(
                 child: LocketGradientHero(
                 child: Column(
@@ -406,7 +404,12 @@ class _DashboardPageState extends State<DashboardPage> {
                     Text(
                       AppStrings.t('totalBalanceScope', locale),
                       style: LocketTypography.bodyMedium.copyWith(
-                        color: Colors.white.withValues(alpha: 0.85),
+                        // U-M02: solid white, not white at 85% —
+                        // the faded scope line was 3.85:1 in dark
+                        // mode, below the 4.5:1 bar; solid white on
+                        // the cobalt hero is 6.06:1 (light) /
+                        // 4.69:1 (dark).
+                        color: Colors.white,
                       ),
                     ),
                     const SizedBox(height: LocketSpacing.lg),
@@ -431,7 +434,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     // affordance — nothing on the page hinted that
                     // pulling refreshes. A refresh button sits next
                     // to "Check SMS" and does the same reload. Both
-                    // actions are white on the gradient, so they
+                    // actions are white on the solid cobalt, so they
                     // read on cobalt in either theme.
                     Row(
                       children: [
@@ -667,10 +670,11 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  /// White pill on the gradient hero: the count and the label in
-  /// white on translucent white, so the pill reads on cobalt in
-  /// either theme (white on the gradient start is 6.06:1 light,
-  /// 4.69:1 dark).
+  /// White pill on the solid cobalt hero: the count and the label in
+  /// white on translucent black (U-M02), so the pill reads on cobalt
+  /// in either theme. White text on the composite is 8.29:1 (light)
+  /// / 6.62:1 (dark); the old white-at-20% fill lightened the cobalt
+  /// and only reached 4.05:1 / 3.31:1.
   Widget _heroChip(String label, String count) {
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -678,7 +682,7 @@ class _DashboardPageState extends State<DashboardPage> {
         vertical: LocketSpacing.xs,
       ),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.2),
+        color: heroCountChipFill,
         borderRadius: BorderRadius.circular(LocketRadii.full),
       ),
       child: Text(
@@ -687,6 +691,36 @@ class _DashboardPageState extends State<DashboardPage> {
       ),
     );
   }
+}
+
+/// Fill of the hero count pills (U-M02): translucent black over the
+/// solid cobalt hero. White text on the pill must clear 4.5:1 in
+/// both themes; the old white-at-20% fill only reached 3.31:1
+/// (dark) / 4.05:1 (light) because it lightened the cobalt. Black
+/// at 20% darkens it instead: the painted composite is #3A3FB2 in
+/// light (8.29:1) and #494EC4 in dark (6.62:1). A constant, so the
+/// contrast test pins the exact fill the widget paints.
+const Color heroCountChipFill = Color(0x33000000);
+
+/// The Dashboard chart bar colours (C-S04): one step per category,
+/// each clearing the 3:1 graphics bar on its card surface
+/// (`surfaceContainerLowest`) in both themes. Stepping down in
+/// opacity failed the bar — in dark mode the faintest bar was
+/// 1.50:1 — because a fainter cobalt on the dark card is still
+/// dark. So the steps move toward a darker cobalt in light mode
+/// (toward black) and toward the lighter accent text colour in
+/// dark mode (toward `primaryText`): light 5.49 / 7.51 / 10.24 /
+/// 13.56:1, dark 3.69 / 4.51 / 5.49 / 6.64:1. The order matches the
+/// category order in [AssetBarChart] (cash, dollar, gold, crypto).
+List<Color> dashboardBarColors(LocketColorScheme scheme) {
+  final isDark = scheme.brightness == Brightness.dark;
+  final target = isDark ? scheme.primaryText : Colors.black;
+  final steps = isDark
+      ? const [0.0, 0.25, 0.5, 0.75]
+      : const [0.0, 0.2, 0.4, 0.6];
+  return [
+    for (final step in steps) Color.lerp(scheme.primary, target, step)!,
+  ];
 }
 
 /// Bar chart drawn with a CustomPainter (no chart dependency).
@@ -732,16 +766,11 @@ class AssetBarChart extends StatelessWidget {
     final maxValue = totals.values.fold<double>(0, math.max);
     final scheme = LocketTheme.colorsOf(context);
     final colors = LocketTheme.colorsOf(context);
-    // Bold (R-093): every bar is cobalt, stepping down in opacity
-    // from the first category — one accent carries the chart, the
-    // way one accent carries the page. The legend dots use the
-    // same colours, so each label still ties to its bar.
-    final barColors = [
-      colors.primary,
-      colors.primary.withValues(alpha: 0.7),
-      colors.primary.withValues(alpha: 0.5),
-      colors.primary.withValues(alpha: 0.35),
-    ];
+    // Bold (R-093): every bar is cobalt, stepping toward a darker
+    // cobalt in light mode and toward the lighter accent text colour
+    // in dark mode (C-S04) — see [dashboardBarColors]. The legend
+    // dots use the same colours, so each label still ties to its bar.
+    final barColors = dashboardBarColors(colors);
     return Column(
       children: [
         Row(

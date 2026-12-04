@@ -159,9 +159,12 @@ class BiometricAttempt {
 /// shade): frames are still rendered at that point, so the lock
 /// screen is on screen BEFORE the OS takes the recents-app snapshot
 /// at `hidden` (from which on the framework disables frames and
-/// nothing can render any more). Desktop windows re-lock only when
-/// actually hidden (minimized) — locking on a mere focus loss would
-/// lock the app whenever the owner clicks another window.
+/// nothing can render any more). Desktop windows re-lock on
+/// `hidden` or `inactive` too: a window that stays unlocked while
+/// another window is in front (focus loss, Alt-tab, screen share)
+/// shows bank details and secrets to anyone who can see the screen
+/// (S-S12). Locking on a mere focus loss is the intended behaviour
+/// on desktop, not an accident of the check below.
 bool shouldRelockOnLifecycle(AppLifecycleState state, bool isAndroid) {
   if (isAndroid) {
     return state == AppLifecycleState.inactive ||

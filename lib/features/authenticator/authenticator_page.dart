@@ -10,46 +10,21 @@ import '../../core/design_system/design_system.dart';
 import '../../core/utils/clipboard.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/share_file.dart';
-import '../../core/widgets/edit_sheet.dart';
 import '../../core/widgets/page_header.dart';
 import 'authenticator_backup.dart';
 import 'authenticator_models.dart';
+import 'authenticator_sheet.dart';
 import 'authenticator_store.dart';
+import 'backup_password_sheet.dart';
+import 'picked_backup_file.dart';
 import 'qr_scanner_page.dart';
 import 'totp.dart';
 
-/// The result of the add/edit account sheet.
-class AuthenticatorSheetResult {
-  const AuthenticatorSheetResult({
-    required this.issuer,
-    required this.accountName,
-    required this.secretText,
-    required this.algorithm,
-    required this.digits,
-    required this.period,
-  });
-
-  final String issuer;
-  final String accountName;
-
-  /// The typed secret; empty when the user left it untouched while
-  /// editing (the saved secret is kept then).
-  final String secretText;
-  final TotpAlgorithm algorithm;
-  final int digits;
-  final int period;
-}
-
-/// A backup file the owner picked for restore: its name (shown
-/// back to the owner) and its bytes. The bytes are kept in memory
-/// only and are decrypted with the password the owner types next;
-/// they are never written to disk.
-class PickedBackupFile {
-  const PickedBackupFile({required this.name, required this.bytes});
-
-  final String name;
-  final List<int> bytes;
-}
+// Re-exported so existing imports of this page (tests, the
+// screenshot harness) keep resolving the moved sheet API (C-S06).
+export 'authenticator_sheet.dart';
+export 'backup_password_sheet.dart';
+export 'picked_backup_file.dart';
 
 /// The Authenticator section (R-059): a list of TOTP accounts, each
 /// showing its current code with a countdown ring for the seconds left
@@ -390,6 +365,16 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
     if (file == null) {
       return null;
     }
+    // S-S07: refuse an oversized file before reading it into
+    // memory — a backup is a few KB, so anything over 1 MB is not
+    // a backup the app wrote. `lengthSync` is the size the picker
+    // already reported, so no byte is read to make the decision;
+    // when the picker did not report a size, [_restore] refuses
+    // the picked bytes before decoding them instead.
+    final length = file.lengthSync();
+    if (length != null && length > maxPickedBackupFileBytes) {
+      throw const PickedBackupFileTooLargeException();
+    }
     final bytes = await file.readAsBytes();
     return PickedBackupFile(name: file.name, bytes: bytes);
   }
@@ -462,8 +447,30 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
   /// imports it. A wrong password or a damaged file restores
   /// nothing: decryption fails before any account is written.
   Future<void> _restore() async {
-    final picked = await _pickBackupFile();
+    PickedBackupFile? picked;
+    try {
+      picked = await _pickBackupFile();
+    } on PickedBackupFileTooLargeException {
+      // S-S07: the picker refused an oversized file before reading
+      // it — say so, instead of silently doing nothing.
+      if (mounted) {
+        showLocketSnackBar(
+          context,
+          AppStrings.t('restoreFileTooLarge', widget.locale),
+        );
+      }
+      return;
+    }
     if (picked == null || !mounted) {
+      return;
+    }
+    // S-S07: the backstop for a picker that did not report a size
+    // up front — refuse the picked bytes before decoding them.
+    if (picked.bytes.length > maxPickedBackupFileBytes) {
+      showLocketSnackBar(
+        context,
+        AppStrings.t('restoreFileTooLarge', widget.locale),
+      );
       return;
     }
     final password = await showBackupPasswordSheet(
@@ -595,6 +602,11 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                         style: LocketTypography.bodyMedium.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
+                        // U-S03: the account name (an email) must
+                        // never break mid-domain at 320 px — one
+                        // line with an ellipsis instead.
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ],
@@ -811,33 +823,59 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                 // gets its accounts back. Backup is the one vivid
                 // action (filled cobalt); restore is its outlined
                 // alternative.
-                Row(
-                  children: [
-                    Expanded(
-                      child: LocketPrimaryButton(
-                        label: AppStrings.t(
-                          'backupAuthenticator',
-                          widget.locale,
-                        ),
-                        icon: Icons.backup_outlined,
-                        expanded: true,
-                        onPressed: _backup,
-                      ),
+                //
+                // U-S05: below ~360 px the two buttons stack
+                // full-width instead of sitting side by side — at
+                // 320 px the Persian "Back up" label wrapped with a
+                // single-letter orphan. No string changes.
+                if (MediaQuery.of(context).size.width < 360) ...[
+                  LocketPrimaryButton(
+                    label: AppStrings.t(
+                      'backupAuthenticator',
+                      widget.locale,
                     ),
-                    const SizedBox(width: LocketSpacing.md),
-                    Expanded(
-                      child: LocketSecondaryButton(
-                        label: AppStrings.t(
-                          'restoreAuthenticator',
-                          widget.locale,
-                        ),
-                        icon: Icons.restore_outlined,
-                        expanded: true,
-                        onPressed: _restore,
-                      ),
+                    icon: Icons.backup_outlined,
+                    expanded: true,
+                    onPressed: _backup,
+                  ),
+                  const SizedBox(height: LocketSpacing.md),
+                  LocketSecondaryButton(
+                    label: AppStrings.t(
+                      'restoreAuthenticator',
+                      widget.locale,
                     ),
-                  ],
-                ),
+                    icon: Icons.restore_outlined,
+                    expanded: true,
+                    onPressed: _restore,
+                  ),
+                ] else
+                  Row(
+                    children: [
+                      Expanded(
+                        child: LocketPrimaryButton(
+                          label: AppStrings.t(
+                            'backupAuthenticator',
+                            widget.locale,
+                          ),
+                          icon: Icons.backup_outlined,
+                          expanded: true,
+                          onPressed: _backup,
+                        ),
+                      ),
+                      const SizedBox(width: LocketSpacing.md),
+                      Expanded(
+                        child: LocketSecondaryButton(
+                          label: AppStrings.t(
+                            'restoreAuthenticator',
+                            widget.locale,
+                          ),
+                          icon: Icons.restore_outlined,
+                          expanded: true,
+                          onPressed: _restore,
+                        ),
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),
@@ -845,388 +883,4 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
       ),
     );
   }
-}
-
-/// The backup/restore password sheet (R-091): for a backup it asks
-/// for a new password twice and warns that the password is never
-/// stored and cannot be recovered; for a restore it asks for the
-/// password of the picked file. Returns the entered password, or
-/// null when the sheet was dismissed.
-Future<String?> showBackupPasswordSheet({
-  required BuildContext context,
-  required String locale,
-  required bool isRestore,
-  String? fileName,
-}) {
-  final passwordController = TextEditingController();
-  final repeatController = TextEditingController();
-  final formKey = GlobalKey<FormState>();
-
-  return showEditSheet<String>(
-    context: context,
-    builder: (sheetContext) {
-      return EditBottomSheet(
-        title: AppStrings.t(
-          isRestore ? 'restoreTitle' : 'backupTitle',
-          locale,
-        ),
-        formKey: formKey,
-        locale: locale,
-        onSave: () {
-          Navigator.of(sheetContext).pop(passwordController.text);
-        },
-        fields: [
-          if (!isRestore)
-            // Bold treatment (R-093 §5): the unrecoverable-password
-            // warning is a vivid banner, not grey body text — the
-            // warning container with its dark on-container text
-            // clears 4.5:1 in both themes.
-            Container(
-              padding: const EdgeInsets.all(LocketSpacing.lg),
-              decoration: BoxDecoration(
-                color: LocketTheme.colorsOf(context).warning.container,
-                borderRadius:
-                    BorderRadius.circular(LocketRadii.large),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.warning_amber_rounded,
-                    size: 20,
-                    color: LocketTheme.colorsOf(
-                      context,
-                    ).warning.onContainer,
-                  ),
-                  const SizedBox(width: LocketSpacing.md),
-                  Expanded(
-                    child: Text(
-                      AppStrings.t('backupPasswordWarning', locale),
-                      style: LocketTypography.bodyMedium.copyWith(
-                        color: LocketTheme.colorsOf(
-                          context,
-                        ).warning.onContainer,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          if (isRestore && fileName != null)
-            // The file name is an identifier: Latin characters,
-            // laid out left-to-right, in both locales. Shown as a
-            // cobalt chip so the file being opened is unmistakable.
-            Container(
-              padding: const EdgeInsets.all(LocketSpacing.lg),
-              decoration: BoxDecoration(
-                color: LocketTheme.colorsOf(context).primaryContainer,
-                borderRadius:
-                    BorderRadius.circular(LocketRadii.large),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.description_outlined,
-                    size: 20,
-                    color: LocketTheme.colorsOf(
-                      context,
-                    ).onPrimaryContainer,
-                  ),
-                  const SizedBox(width: LocketSpacing.md),
-                  Expanded(
-                    child: Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Text(
-                        fileName,
-                        style: LocketTypography.bodyMedium.copyWith(
-                          color: LocketTheme.colorsOf(
-                            context,
-                          ).onPrimaryContainer,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          LocketTextField(
-            controller: passwordController,
-            label: AppStrings.t('backupPassword', locale),
-            obscureText: true,
-            enableSuggestions: false,
-            autocorrect: false,
-            textInputAction:
-                isRestore ? TextInputAction.done : TextInputAction.next,
-            validator: (value) {
-              final text = value ?? '';
-              if (text.isEmpty) {
-                return AppStrings.t('requiredField', locale);
-              }
-              if (!isRestore &&
-                  text.length <
-                      AuthenticatorBackupService.minPasswordLength) {
-                return AppStrings.t(
-                  'backupPasswordTooShort',
-                  locale,
-                ).replaceFirst(
-                  '{min}',
-                  toLocalizedDigits(
-                    AuthenticatorBackupService.minPasswordLength.toString(),
-                    locale,
-                  ),
-                );
-              }
-              return null;
-            },
-          ),
-          if (!isRestore)
-            LocketTextField(
-              controller: repeatController,
-              label: AppStrings.t('backupPasswordRepeat', locale),
-              obscureText: true,
-              enableSuggestions: false,
-              autocorrect: false,
-              validator: (value) {
-                final text = value ?? '';
-                if (text.isEmpty) {
-                  return AppStrings.t('requiredField', locale);
-                }
-                if (text != passwordController.text) {
-                  return AppStrings.t(
-                    'backupPasswordsDoNotMatch',
-                    locale,
-                  );
-                }
-                return null;
-              },
-            ),
-        ],
-      );
-    },
-  );
-}
-
-/// The add/edit account sheet: issuer, account name, secret,
-/// algorithm, digits and period. On Android it also offers the QR
-/// scanner, which fills the fields from the scanned otpauth:// URI.
-/// Returns the entered values, or null when the sheet was dismissed.
-Future<AuthenticatorSheetResult?> showAuthenticatorSheet({
-  required BuildContext context,
-  required String locale,
-  AuthenticatorAccount? existing,
-  Future<OtpauthAccount?> Function()? onScan,
-}) {
-  final issuerController = TextEditingController(text: existing?.issuer ?? '');
-  final accountController = TextEditingController(
-    text: existing?.accountName ?? '',
-  );
-  final secretController = TextEditingController();
-  final periodController = TextEditingController(
-    text: (existing?.period ?? 30).toString(),
-  );
-  final formKey = GlobalKey<FormState>();
-  var algorithm = existing?.algorithm ?? TotpAlgorithm.sha1;
-  var digits = existing?.digits ?? 6;
-  var scannedNotice = false;
-
-  return showEditSheet<AuthenticatorSheetResult>(
-    context: context,
-    builder: (sheetContext) {
-      return StatefulBuilder(
-        builder: (context, setSheetState) {
-          Future<void> scan() async {
-            final scanFn = onScan;
-            if (scanFn == null) {
-              return;
-            }
-            final scanned = await scanFn();
-            if (scanned == null) {
-              return;
-            }
-            setSheetState(() {
-              issuerController.text = scanned.issuer;
-              accountController.text = scanned.accountName;
-              secretController.text = scanned.secretText;
-              algorithm = scanned.config.algorithm;
-              digits = scanned.config.digits;
-              periodController.text = scanned.config.period.toString();
-              scannedNotice = true;
-            });
-          }
-
-          return EditBottomSheet(
-            title: AppStrings.t(
-              existing == null ? 'addAccount' : 'editAccount',
-              locale,
-            ),
-            formKey: formKey,
-            locale: locale,
-            onSave: () {
-              Navigator.of(sheetContext).pop(
-                AuthenticatorSheetResult(
-                  issuer: issuerController.text,
-                  accountName: accountController.text,
-                  secretText: secretController.text,
-                  algorithm: algorithm,
-                  digits: digits,
-                  period: parseLocalizedInt(periodController.text) ?? 30,
-                ),
-              );
-            },
-            fields: [
-              if (onScan != null)
-                // Bold treatment (R-093 §5): the QR-scan sheet is a
-                // loud moment — the scan action is the one filled
-                // cobalt button in the form.
-                LocketPrimaryButton(
-                  label: AppStrings.t('scanQrCode', locale),
-                  icon: Icons.qr_code_scanner,
-                  expanded: true,
-                  onPressed: scan,
-                ),
-              if (scannedNotice)
-                Container(
-                  padding: const EdgeInsets.all(LocketSpacing.lg),
-                  decoration: BoxDecoration(
-                    color: LocketTheme.colorsOf(context).success.container,
-                    borderRadius:
-                        BorderRadius.circular(LocketRadii.large),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.check_circle_outline,
-                        size: 20,
-                        color: LocketTheme.colorsOf(
-                          context,
-                        ).success.onContainer,
-                      ),
-                      const SizedBox(width: LocketSpacing.md),
-                      Expanded(
-                        child: Text(
-                          AppStrings.t('scannedQrFilled', locale),
-                          style: LocketTypography.bodyMedium.copyWith(
-                            color: LocketTheme.colorsOf(
-                              context,
-                            ).success.onContainer,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              LocketTextField(
-                controller: issuerController,
-                label: AppStrings.t('issuer', locale),
-                textInputAction: TextInputAction.next,
-              ),
-              LocketTextField(
-                controller: accountController,
-                label: AppStrings.t('account', locale),
-                textInputAction: TextInputAction.next,
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return AppStrings.t('requiredField', locale);
-                  }
-                  return null;
-                },
-              ),
-              LocketTextField(
-                controller: secretController,
-                label: AppStrings.t('secret', locale),
-                hint: existing == null
-                    ? null
-                    : AppStrings.t('keepSecretHint', locale),
-                textInputAction: TextInputAction.next,
-                validator: (value) {
-                  final text = value ?? '';
-                  if (existing == null && text.trim().isEmpty) {
-                    return AppStrings.t('requiredField', locale);
-                  }
-                  if (text.trim().isNotEmpty) {
-                    try {
-                      decodeBase32(text);
-                    } on TotpException {
-                      return AppStrings.t('invalidSecret', locale);
-                    }
-                  }
-                  return null;
-                },
-              ),
-              DropdownButtonFormField<TotpAlgorithm>(
-                initialValue: algorithm,
-                decoration: InputDecoration(
-                  labelText: AppStrings.t('algorithm', locale),
-                ),
-                icon: Icon(
-                  Icons.keyboard_arrow_down,
-                  color: LocketTheme.colorsOf(context).primaryText,
-                ),
-                borderRadius:
-                    BorderRadius.circular(LocketRadii.large),
-                items: TotpAlgorithm.values
-                    .map(
-                      (a) => DropdownMenuItem<TotpAlgorithm>(
-                        value: a,
-                        child: Text(a.displayName),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (value) {
-                  if (value != null) {
-                    setSheetState(() {
-                      algorithm = value;
-                    });
-                  }
-                },
-              ),
-              DropdownButtonFormField<int>(
-                initialValue: digits,
-                decoration: InputDecoration(
-                  labelText: AppStrings.t('digits', locale),
-                ),
-                icon: Icon(
-                  Icons.keyboard_arrow_down,
-                  color: LocketTheme.colorsOf(context).primaryText,
-                ),
-                borderRadius:
-                    BorderRadius.circular(LocketRadii.large),
-                // The digit counts are numbers, so they follow the
-                // locale digits (R-064); the stored value stays the
-                // Latin int 6 or 8.
-                items: [6, 8]
-                    .map(
-                      (d) => DropdownMenuItem<int>(
-                        value: d,
-                        child: Text(toLocalizedDigits(d.toString(), locale)),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (value) {
-                  if (value != null) {
-                    setSheetState(() {
-                      digits = value;
-                    });
-                  }
-                },
-              ),
-              LocketTextField(
-                controller: periodController,
-                label: AppStrings.t('period', locale),
-                keyboardType: TextInputType.number,
-                validator: (value) {
-                  final parsed = parseLocalizedInt(value ?? '');
-                  if (parsed == null || parsed <= 0) {
-                    return AppStrings.t('invalidPeriod', locale);
-                  }
-                  return null;
-                },
-              ),
-            ],
-          );
-        },
-      );
-    },
-  );
 }

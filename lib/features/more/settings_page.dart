@@ -214,6 +214,16 @@ class _SettingsPageState extends State<SettingsPage> {
     // mode, so the cobalt accent is the hero, the segmented control
     // and the export action, not the icons.
     const white = Color(0xFFFFFFFF);
+    // U-S02: below ~360 px the theme segments are only ~85 px
+    // wide, and at 12 px "Dark theme" wrapped as "Dark / them / e"
+    // in English. Narrow widths use the 11 px label and drop the
+    // selected check icon, so every label fits its segment without
+    // an orphan letter. No string changes.
+    final narrowThemeSegments =
+        MediaQuery.of(context).size.width < 360;
+    final themeSegmentLabelStyle = narrowThemeSegments
+        ? LocketTypography.labelSmall
+        : LocketTypography.labelMedium;
     return Scaffold(
       // R-086 F-26: no AppBar title — the hero below is the page
       // title, shown exactly once. The AppBar itself stays so the
@@ -318,6 +328,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               SizedBox(
                                 width: double.infinity,
                                 child: SegmentedButton<ThemeMode>(
+                                  showSelectedIcon: !narrowThemeSegments,
                                   segments: [
                                     ButtonSegment<ThemeMode>(
                                       value: ThemeMode.system,
@@ -330,21 +341,21 @@ class _SettingsPageState extends State<SettingsPage> {
                                       // two, at 14 px.
                                       label: Text(
                                         AppStrings.t('systemTheme', _locale),
-                                        style: LocketTypography.labelMedium,
+                                        style: themeSegmentLabelStyle,
                                       ),
                                     ),
                                     ButtonSegment<ThemeMode>(
                                       value: ThemeMode.light,
                                       label: Text(
                                         AppStrings.t('lightTheme', _locale),
-                                        style: LocketTypography.labelMedium,
+                                        style: themeSegmentLabelStyle,
                                       ),
                                     ),
                                     ButtonSegment<ThemeMode>(
                                       value: ThemeMode.dark,
                                       label: Text(
                                         AppStrings.t('darkTheme', _locale),
-                                        style: LocketTypography.labelMedium,
+                                        style: themeSegmentLabelStyle,
                                       ),
                                     ),
                                   ],
@@ -406,6 +417,15 @@ class _SettingsPageState extends State<SettingsPage> {
                           title: AppStrings.t('exportData', _locale),
                           subtitle:
                               AppStrings.t('exportSubtitle', _locale),
+                          // U-N03: the subtitle is a full sentence
+                          // (407 px at caption size) that needs three
+                          // lines in the 200 px column at 320 px and
+                          // at 1.3x text scale; two lines truncated
+                          // it with "…". Three lines show it in full,
+                          // and the cap keeps the row bounded. The
+                          // same information is also in the warning
+                          // paragraph directly below.
+                          subtitleMaxLines: 3,
                         ),
                         Padding(
                           padding: const EdgeInsets.fromLTRB(

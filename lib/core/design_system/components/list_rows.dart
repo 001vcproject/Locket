@@ -10,6 +10,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../colors.dart';
 import '../icons.dart';
 import '../spacing.dart';
 import '../theme.dart';
@@ -22,6 +23,7 @@ class LocketListRow extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.subtitleDetail,
+    this.subtitleMaxLines = 2,
     this.trailing,
     this.onTap,
     this.iconLabel,
@@ -43,6 +45,13 @@ class LocketListRow extends StatelessWidget {
   /// in `onSurface`, one step larger and brighter than the caption.
   final String? subtitleDetail;
 
+  /// How many lines [subtitle] may take before it ellipsizes.
+  /// Two lines is the default for every row; a row whose subtitle
+  /// is a full sentence that must read in full (U-N03: the data
+  /// export subtitle, which needs three lines at 320 px) passes 3.
+  /// Keep this small: the row must never grow unboundedly.
+  final int subtitleMaxLines;
+
   /// Widget at the row's end (chevron, switch, value, buttons).
   final Widget? trailing;
 
@@ -60,6 +69,27 @@ class LocketListRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = LocketTheme.colorsOf(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // U-N02: at 320 px the row's fixed chrome (44 px tile, two
+        // gaps, trailing) left only 82 px for the text column, so
+        // the history "Transaction" title ellipsized and its date
+        // wrapped. On a narrow row the horizontal padding drops
+        // from 16 px to 12 px, giving the text 8 px more; the
+        // history page's own amount slot gives back the rest.
+        // At 390 px and wider nothing changes.
+        final narrow = constraints.maxWidth < 360;
+        final horizontalPadding = narrow ? LocketSpacing.md : LocketSpacing.lg;
+        return _buildRow(context, colors, horizontalPadding);
+      },
+    );
+  }
+
+  Widget _buildRow(
+    BuildContext context,
+    LocketColorScheme colors,
+    double horizontalPadding,
+  ) {
     final Widget tile = Container(
       width: 44,
       height: 44,
@@ -76,8 +106,8 @@ class LocketListRow extends StatelessWidget {
       ),
     );
     final Widget row = Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: LocketSpacing.lg,
+      padding: EdgeInsets.symmetric(
+        horizontal: horizontalPadding,
         vertical: LocketSpacing.md,
       ),
       child: Row(
@@ -104,7 +134,7 @@ class LocketListRow extends StatelessWidget {
                     style: LocketTypography.caption.copyWith(
                       color: colors.onSurfaceVariant,
                     ),
-                    maxLines: 2,
+                    maxLines: subtitleMaxLines,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],

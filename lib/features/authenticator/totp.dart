@@ -54,6 +54,17 @@ enum TotpAlgorithm {
   /// both work). Returns SHA1 for a missing or empty value.
   /// Throws [TotpException] for an unknown algorithm.
   static TotpAlgorithm parse(String? raw) {
+    final parsed = tryParse(raw);
+    if (parsed == null) {
+      throw TotpException('Unsupported TOTP algorithm: $raw');
+    }
+    return parsed;
+  }
+
+  /// Like [parse], but returns null for an unknown algorithm instead
+  /// of throwing, so trust-boundary callers (sync apply) can skip a
+  /// bad remote row instead of wedging the run on it.
+  static TotpAlgorithm? tryParse(String? raw) {
     if (raw == null || raw.trim().isEmpty) {
       return TotpAlgorithm.sha1;
     }
@@ -63,7 +74,7 @@ enum TotpAlgorithm {
         return algorithm;
       }
     }
-    throw TotpException('Unsupported TOTP algorithm: $raw');
+    return null;
   }
 
   crypto.Hash get hash {
@@ -157,15 +168,34 @@ Uint8List decodeBase32(String input) {
   return Uint8List.fromList(bytes);
 }
 
+/// Valid TOTP code lengths: 6 (default) or 8. Anything else fails
+/// closed at the trust boundary instead of producing a code no other
+/// authenticator would accept (or, for negative values, dividing by
+/// zero in [generateTotp]).
+bool isValidTotpDigits(int digits) => digits == 6 || digits == 8;
+
+/// Valid TOTP periods in seconds: 1..86400 (one day). Zero or
+/// negative divides by zero in [totpCounter] and
+/// [totpRemainingSeconds]; larger values are not real TOTP periods.
+bool isValidTotpPeriod(int period) => period >= 1 && period <= 86400;
+
 /// The moving factor (counter) for [time]: the number of whole
-/// periods since the Unix epoch.
+/// periods since the Unix epoch. Throws [TotpException] for a
+/// non-positive period instead of dividing by zero.
 int totpCounter(DateTime time, {int period = 30}) {
+  if (!isValidTotpPeriod(period)) {
+    throw TotpException('Invalid TOTP period: $period');
+  }
   return time.millisecondsSinceEpoch ~/ 1000 ~/ period;
 }
 
 /// Seconds left in the current period at [time]: 1..period. The code
-/// changes when this reaches 0.
+/// changes when this reaches 0. Throws [TotpException] for a
+/// non-positive period instead of dividing by zero.
 int totpRemainingSeconds(DateTime time, {int period = 30}) {
+  if (!isValidTotpPeriod(period)) {
+    throw TotpException('Invalid TOTP period: $period');
+  }
   final elapsed = (time.millisecondsSinceEpoch ~/ 1000) % period;
   return period - elapsed;
 }
@@ -173,8 +203,17 @@ int totpRemainingSeconds(DateTime time, {int period = 30}) {
 /// Generates the TOTP code for [config] at [time] (RFC 6238 section
 /// 5.2): HMAC over the 8-byte big-endian counter, dynamic truncation,
 /// then the value modulo 10^digits, zero-padded to [TotpConfig.digits]
-/// digits. The returned string is always Latin digits.
+/// digits. The returned string is always Latin digits. Fails closed
+/// ([TotpException]) for digits other than 6 or 8 or a period outside
+/// 1..86400, so a bad config can never divide by zero or produce a
+/// code no other authenticator would accept.
 String generateTotp(TotpConfig config, DateTime time) {
+  if (!isValidTotpDigits(config.digits)) {
+    throw TotpException('Unsupported TOTP digits: ${config.digits}');
+  }
+  if (!isValidTotpPeriod(config.period)) {
+    throw TotpException('Invalid TOTP period: ${config.period}');
+  }
   final counter = totpCounter(time, period: config.period);
   final message = Uint8List(8);
   final view = ByteData.view(message.buffer);

@@ -57,7 +57,8 @@ class AuthenticatorStore {
   /// structure save fails, the just-written secret is deleted again
   /// so a retry starts clean. Throws [AuthenticatorStructureException]
   /// when the structure could not be saved, and [TotpException] for
-  /// an invalid secret.
+  /// an invalid secret, digits other than 6 or 8, or a period outside
+  /// 1..86400.
   Future<AuthenticatorAccount> addAccount({
     required String issuer,
     required String accountName,
@@ -68,6 +69,7 @@ class AuthenticatorStore {
   }) async {
     // Validate the secret before anything is written.
     decodeBase32(secretText);
+    _validateTotpSettings(digits, period);
     final accounts = await loadAccounts();
     final now = DateTime.now().millisecondsSinceEpoch;
     final account = AuthenticatorAccount(
@@ -132,6 +134,13 @@ class AuthenticatorStore {
     if (index < 0) {
       return;
     }
+    // The merged settings must still be valid TOTP settings: a bad
+    // digits or period value must fail here, not land in the store
+    // and crash the Authenticator tab later.
+    _validateTotpSettings(
+      digits ?? accounts[index].digits,
+      period ?? accounts[index].period,
+    );
     var updated = accounts[index];
     if (issuer != null) {
       updated = updated.copyWith(issuer: issuer.trim());
@@ -172,17 +181,24 @@ class AuthenticatorStore {
   }
 
   /// Loads every account together with its secret, for the encrypted
-  /// backup (R-091). An account whose secret cannot be read is left
-  /// out: a backup entry without a secret could never generate codes
-  /// after restore, so it is not backed up at all.
+  /// backup (R-091). Every stored account holds a secret, so one
+  /// that cannot be read is a failed backup, not an account to skip:
+  /// throwing [SecretStorageException] here makes the backup fail
+  /// loudly instead of handing the owner a file that looks complete
+  /// but is silently missing accounts (S-S08). The page reports the
+  /// failure instead of sharing a partial backup.
   Future<List<AuthenticatorBackupAccount>> exportAccounts() async {
     final accounts = await loadAccounts();
     final out = <AuthenticatorBackupAccount>[];
     for (final account in accounts) {
       final secret = await readSecret(account.id);
-      if (secret != null && secret.isNotEmpty) {
-        out.add(AuthenticatorBackupAccount(account: account, secret: secret));
+      if (secret == null || secret.isEmpty) {
+        throw SecretStorageException(
+          'read',
+          accountSecretKey(account.id),
+        );
       }
+      out.add(AuthenticatorBackupAccount(account: account, secret: secret));
     }
     return out;
   }
@@ -195,8 +211,11 @@ class AuthenticatorStore {
   ///
   /// All-or-nothing on validation: every new secret is validated
   /// before anything is written, so one bad entry imports nothing.
-  /// When the structure save then fails, the just-written secrets
-  /// are deleted again, exactly like [addAccount].
+  /// The TOTP settings are validated the same way: a backup entry
+  /// with digits other than 6 or 8 or a period outside 1..86400 is
+  /// refused instead of landing in the store. When the structure save
+  /// then fails, the just-written secrets are deleted again, exactly
+  /// like [addAccount].
   Future<({int added, int skipped})> importAccounts(
     List<AuthenticatorBackupAccount> entries,
   ) async {
@@ -209,6 +228,7 @@ class AuthenticatorStore {
       // Validates before any write, so a bad entry aborts the
       // whole import instead of a partial one.
       decodeBase32(entry.secret);
+      _validateTotpSettings(entry.account.digits, entry.account.period);
     }
     final writtenKeys = <String>[];
     try {
@@ -234,8 +254,21 @@ class AuthenticatorStore {
     return (added: fresh.length, skipped: skipped);
   }
 
-  Future<void> _writeSecret(String id, String value) async {
-    final key = accountSecretKey(id);
+  /// Fails closed ([TotpException]) for TOTP settings no real
+  /// authenticator would accept: digits other than 6 or 8, or a
+  /// period outside 1..86400. Applied at every write boundary
+  /// (add, update, backup import) so a bad value can never land in
+  /// the store and crash code generation later.
+  static void _validateTotpSettings(int digits, int period) {
+    if (!isValidTotpDigits(digits)) {
+      throw TotpException('Unsupported TOTP digits: $digits');
+    }
+    if (!isValidTotpPeriod(period)) {
+      throw TotpException('Invalid TOTP period: $period');
+    }
+  }
+
+  Future<void> _writeSecret(String id, String value) async {    final key = accountSecretKey(id);
     await _vault.write(key, value);
     final readBack = await _vault.read(key);
     if (readBack != value) {

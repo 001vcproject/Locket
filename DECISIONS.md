@@ -26,6 +26,150 @@ This file records the important technical and design decisions, with the reasons
 
 ## Decisions
 
+### D-094: Sync reads fail closed on an undecryptable store (R-096, C-M01, C-S08)
+- Date: 2026-12-04
+- Status: Active
+- Decision: Sync entity lists and the monitored-sender list are read with the strict throwing read (`loadStringStrict` / strict list read), like the sync mirror already was. A read that cannot be decrypted fails the sync run instead of returning an empty list. This settles conflict K1 from the R-096 audit: the code pass was right that `_applySenders` re-saves the shortened list, so the lenient read would have persisted the loss.
+- Reason: A lenient read made an undecryptable store look empty, so one sync run would have pushed a tombstone for every mirrored row of every entity and overwritten local lists with remote-only rows — silent mass deletion plus loss of unsynced local rows, triggered by a vault failure the code already anticipates elsewhere.
+- Alternatives considered: Keeping the lenient read and guarding only the diff step (rejected — the pull side would still have overwritten local lists with remote-only rows).
+- Related requirements: R-096, R-070, R-057
+
+### D-095: Ledger documents carry `updatedAtMillis`; reason merges field-wise (R-096, C-S01)
+- Date: 2026-12-04
+- Status: Active
+- Decision: `LedgerDocument` gains `updatedAtMillis` (defaults to `createdAtMillis`) as the last-modified key for sync ordering. When a remote copy of a document is applied, the reason merges field-wise: the incoming copy wins on time, but a reason typed on this device is never wiped by a reasonless copy — the local reason is kept and the last-modified time bumped, so the merged document still propagates.
+- Reason: The R-096 audit found a transaction reason could be silently wiped two ways (local re-apply rebuilding the document, and a reasonless remote copy winning last-write-wins). The reason is the owner's own annotation for the spending report (R-088) and must survive sync.
+- Alternatives considered: Treating the whole document as one last-write-wins unit (rejected — that was the bug); never overwriting a local reason (rejected — a reason edited on another device must still propagate).
+- Related requirements: R-096, R-088
+
+### D-096: Secret tombstones are last-write-wins guarded; a winning Authenticator secret tombstone removes the account row too (R-096, C-M02)
+- Date: 2026-12-04
+- Status: Active
+- Decision: Credential and Authenticator secret tombstones delete the vault entry only when the tombstone is newer than the local secret (`row.updatedAtMs > localSecretTs`), the same guard the profile-secret tombstone already had. A winning Authenticator secret tombstone also removes the account structure row: otherwise a secret-less structure row would wedge every later sync run (the structure claims a secret the vault cannot read, and the run fails closed).
+- Reason: An unguarded tombstone let a stale or redelivered delete wipe a newer live secret from the vault, and the surviving structure row then aborted every sync run that could have healed it.
+- Alternatives considered: Deleting the vault entry but keeping the structure row with `hasValue: false` (rejected — the structure row would still claim an account whose secret is gone, and the account would linger without a code).
+- Related requirements: R-096, R-070
+
+### D-097: Sync transport bounds — 30 s per call, 10,000-row fetch cap, 100-row upsert chunks (R-096, S-S01, C-S07)
+- Date: 2026-12-04
+- Status: Active
+- Decision: Every Supabase transport call fails after 30 seconds instead of hanging a sync run; `fetchAll` caps at 10,000 rows; upserts are sent in chunks of 100 rows, and a run that fails is retried later by the sync controller. The caps are constants (`_callTimeout`, `maxFetchedRows`, `upsertChunkSize`) in the transport.
+- Reason: The R-096 audit found no timeout on any transport call and unbounded in-memory fetch, and a first sync after a long offline period sent all dirty rows in a single PostgREST call with no chunking and no retry.
+- Alternatives considered: Larger caps (rejected — 10,000 rows and 100-row chunks already cover any realistic single-user library with headroom; the values are constants, so they can be raised if a real library ever hits them).
+- Related requirements: R-096, R-057
+
+### D-098: Sync configuration requires HTTPS (R-096, S-S02)
+- Date: 2026-12-04
+- Status: Active
+- Decision: `SyncConfig` refuses a non-HTTPS URL at configuration time (`SUPABASE_URL must use https://`). An empty URL still means "sync not configured".
+- Reason: The config accepted any non-empty URL, so a misconfigured or tampered URL could have sent the owner's data — including synced secrets — over plain HTTP.
+- Alternatives considered: Allowing HTTP only on loopback for tests (rejected — the transport is built from the same config path in production; tests use the fake transport).
+- Related requirements: R-096, R-057
+
+### D-099: Vault deletes are verified by read-back; backup export fails loudly on an unreadable secret (R-096, S-S04, S-S08)
+- Date: 2026-12-04
+- Status: Active
+- Decision: After a vault delete, the code reads the key back and treats a surviving value as a failure instead of recording the tombstone as applied. A backup export that cannot read a secret fails loudly instead of silently dropping that account from the file.
+- Reason: Unverified deletes let sync record a tombstone as applied while the secret still sat in the vault, and a vault read failure was indistinguishable from "no secret", so a backup silently dropped accounts the owner believed were backed up.
+- Alternatives considered: Treating a failed delete as applied anyway (rejected — that was the bug); silently skipping unreadable accounts in the backup (rejected — a backup that quietly omits accounts is worse than a failed backup).
+- Related requirements: R-096, R-091, R-070
+
+### D-100: PIN hash iteration count is capped at 1,000,000 and the legacy v1 comparison is constant-time (R-096, C-N03)
+- Date: 2026-12-04
+- Status: Active
+- Decision: `_matchesStored` honours the iteration count parsed from the stored hash only up to `_maxStoredIterations` (1,000,000); anything higher is refused. The legacy v1 bare-hash comparison is routed through `_constantTimeEquals`, like the v3 path already was.
+- Reason: An unbounded parsed iteration count let a tampered stored hash force an arbitrarily expensive verification (a lock-screen denial of service), and the v1 comparison leaked timing information.
+- Alternatives considered: Refusing any stored hash whose iteration count differs from the current 100,000 (rejected — a future intentional increase must stay possible; the cap bounds the cost instead).
+- Related requirements: R-096, R-082
+
+### D-101: Bounded dedup and realtime retries (R-096, C-N05, C-N07)
+- Date: 2026-12-04
+- Status: Active
+- Decision: The processed-SMS dedup list keeps only the newest 2,000 hashes (`maxProcessedSms`); older hashes are dropped when the list is persisted. Realtime subscribe failures retry 5 times at 5-second intervals, then stop and wait for the controller to restart the channel; `start()` no longer marks the channel started before the subscribe succeeds.
+- Reason: The dedup list grew without bound (one 64-hex-char hash per applied or skipped SMS), and a subscribe failure left the channel marked started while nothing was listening, so live updates silently stopped.
+- Alternatives considered: A time-based dedup expiry (rejected — a count cap is simpler and the 2,000 newest hashes cover years of SMS at the owner's volume); unlimited retries (rejected — a permanently failing subscribe would spin forever).
+- Related requirements: R-096, R-062, R-057
+
+### D-102: Forgot-PIN offline detection uses a connectivity check, bounded at 2 s (R-096, S-N04)
+- Date: 2026-12-04
+- Status: Active
+- Decision: `verifyOwner` decides "offline" from a platform connectivity check (via `connectivity_plus`, 2-second bound) instead of matching an error-message substring.
+- Reason: Keying offline detection on the substring "connection" in an error message broke whenever the message text changed, and misread unrelated errors as offline.
+- Alternatives considered: Keeping the substring match with more substrings (rejected — the failure mode is the same); treating every transport error as offline (rejected — a wrong password must still report as a wrong password, not as offline).
+- Related requirements: R-096, R-082
+
+### D-103: Export and backup temp files use random-suffixed names and are left for the OS to clean up (R-096, S-S06)
+- Date: 2026-12-04
+- Status: Active
+- Decision: The plaintext export (R-090) and the encrypted backup (R-091) are written to the system temp directory under a name with a random suffix, so the name is unique to each share. The file is deliberately not deleted after sharing: neither Android nor Windows offers a safe way to know when the share sheet has finished with it, so deletion could remove the file mid-share. The temp directory is OS-cleaned, and the retention is documented at the call site as accepted.
+- Reason: Predictable temp names let another app on a shared device guess the path and read the export before the owner shared it.
+- Alternatives considered: Deleting the temp file right after the share call returns (rejected — the share sheet may still be reading it); writing to app-private storage (rejected — the share sheet needs a readable path).
+- Related requirements: R-096, R-090, R-091
+
+### D-104: The Sync page is sign-in-only; the sign-up toggle is removed (R-096, S-N01)
+- Date: 2026-12-04
+- Status: Active
+- Decision: The Sync page offers sign-in only. The sign-up toggle and the `controller.signUp` path are removed, and the now-unused `syncSignUp`, `syncToSignUp` and `syncToSignIn` strings are deleted from both language maps. A sign-up attempt against the server is answered with the `signup_disabled` error code and shown as a plain message.
+- Reason: Server-side self-registration has been closed since R-081 (D-080); offering a sign-up form that can only fail was misleading, and a new account can only be created by the owner through the Supabase console.
+- Alternatives considered: Keeping the toggle with a "sign-up is closed" note (rejected — a dead form is worse than no form).
+- Related requirements: R-096, R-081
+
+### D-105: TGJU read times out on the joined future and decodes UTF-8 on the whole body (R-096, S-S03)
+- Date: 2026-12-04
+- Status: Active
+- Decision: The daily-rates fetch applies its 10-second timeout to the joined body-read future (not per chunk, and not via `Stream.timeout`, which stalls under `flutter_test` fake async), and decodes UTF-8 once on the complete bytes instead of per chunk, so a multi-byte character split across chunks can no longer corrupt the response.
+- Reason: A chunk-spanning UTF-8 sequence decoded per chunk produced replacement characters and a failed parse, and a stalled body read had no bound at all.
+- Alternatives considered: `Stream.timeout` on the response stream (rejected — it never completes under the test harness's fake async, so the timeout half could not be unit-tested).
+- Related requirements: R-096, R-065
+
+### D-106: Dashboard hero count pills use a translucent-black fill; the scope line is solid white (R-096, U-M02)
+- Date: 2026-12-04
+- Status: Active
+- Decision: The Dashboard hero count pills ("2 Bank Accounts", "4 Other Assets") use `heroCountChipFill` — black at 20% over the solid cobalt hero — and the scope line is solid white. White-at-20% over cobalt only reached 3.31:1 (dark) / 4.05:1 (light); raising the white alpha would have made it worse, so the fill darkens instead. The new pairs are 6.62:1 / 8.29:1 (pills) and 4.69:1 / 6.06:1 (scope), pinned in `test/dashboard_hero_contrast_r096_test.dart` with an independent WCAG implementation.
+- Reason: The hero secondary text failed the WCAG AA 4.5:1 bar on the new solid-cobalt hero (D-093).
+- Alternatives considered: White text at higher alpha over cobalt (rejected — verified by computation to lower the contrast); dark text on the pills (rejected — it would break the hero's white-on-cobalt language).
+- Related requirements: R-096, R-093, D-091, D-093
+
+### D-107: Dashboard chart bars step toward a darker cobalt in light mode and toward the lighter accent text in dark mode (R-096, C-S04)
+- Date: 2026-12-04
+- Status: Active
+- Decision: `dashboardBarColors()` steps the chart bars toward black in light mode and toward `primaryText` (#A5A9FF) in dark mode. Every step clears the 3:1 graphics bar on its card surface (light 5.49–13.56:1, dark 3.69–6.64:1), pinned in `test/dashboard_hero_contrast_r096_test.dart`.
+- Reason: The stepped bars failed the 3:1 graphics contrast the design system itself claims (D-091), so adjacent steps were hard to tell apart on the card.
+- Alternatives considered: A single flat bar colour (rejected — the stepped scale is the chart's encoding of magnitude); stepping toward white in dark mode (rejected — it would wash the bars out against the pale card).
+- Related requirements: R-096, D-091
+
+### D-108: Authenticator restore refuses backup files over 1 MB (R-096, S-S07)
+- Date: 2026-12-04
+- Status: Active
+- Decision: Backup restore refuses files over 1 MB (`maxPickedBackupFileBytes`): at the picker via the reported size before reading, and on the picked bytes before decoding. The owner sees "The backup file is too large." / "فایل پشتیبان خیلی بزرگ است." (`restoreFileTooLarge`). A real backup is a few kilobytes; 1 MB is far above any legitimate file.
+- Reason: The picked file was read fully into memory and decrypted with no size cap, so a huge file could exhaust memory on the restore path.
+- Alternatives considered: A larger cap (rejected — no legitimate backup approaches 1 MB, and the cap is a constant if one ever does).
+- Related requirements: R-096, R-091
+
+### D-109: Layering inversion in core/sync is a documented deferral, not a silent skip (R-096, C-S10)
+- Date: 2026-12-04
+- Status: Active
+- Decision: The layering inversion — `core/sync` imports five feature modules (accounting models and ledger store, Authenticator models/store/TOTP, Notebook models/store, secret vault) — is NOT fixed in this round. Fixing it means moving the synced models (or narrow sync-facing interfaces for them) into `core/`, touching 22 files that import the model files plus the 785-line ledger store, the vault and TOTP, for layering purity only, with real regression risk hours before the v0.10.0 release. It is recorded here and in `AUDIT_R096_FIXES.md` as a deliberate deferral with reasons, following the R-077 precedent for deliberate deferrals (S-S5/S-S7), and revisited when a sync-facing change next touches those models.
+- Reason: The coupling is to models and stores, not to widgets — no `core/*` file imports a feature widget — so the practical harm is limited to ripple risk on model changes, which the suite currently catches.
+- Alternatives considered: Moving the models now (rejected — regression risk outweighs layering purity this close to the release).
+- Related requirements: R-096
+
+### D-110: A winning account tombstone deletes the orphaned CVV2 (R-096, S-S05)
+- Date: 2026-12-04
+- Status: Active
+- Decision: When a bank-account tombstone wins in sync, the account's CVV2 is deleted from the vault along with the account. Account ids are deterministic, so a recreated account with the same id would otherwise inherit the old CVV2.
+- Reason: The R-096 audit found an orphaned CVV2 was never deleted when its bank account went away — a secret surviving its account, reusable by a future account with the same id.
+- Alternatives considered: Keeping the CVV2 until the vault entry expires (rejected — vault entries have no expiry, so "kept" means kept forever).
+- Related requirements: R-096, R-063, R-070
+
+### D-093: Solid cobalt replaces the cobalt-to-pink gradient (R-093, owner direction)
+- Date: 2026-12-04
+- Status: Active
+- Decision: The cobalt-to-pink gradient is removed everywhere. `LocketGradientHero` / `LocketGradientCard` render as a solid cobalt fill (light `#494FDF`, dark `#5B61F5`) with white on-accent text (6.06:1 / 4.69:1, unchanged); the Dashboard hero, the gradient bank cards, the lock/PIN full-screen floods, and the Sync and Settings heroes all become solid cobalt. The `gradientStart` / `gradientEnd` scheme tokens and the `pink` / `pinkLight` colour constants are deleted; no pink remains anywhere in the app. The widget names and APIs are kept (`LocketGradientHero`, `LocketGradientCard`) so call sites do not change. The one other pink use — the QR scanner notice icon — now uses the semantic error colour.
+- Reason: The owner reviewed the R-095 screenshots and said the gradient looks bad, the rest is good — solid cobalt instead of the gradient.
+- Alternatives considered: Keeping the gradient on the bank cards only (rejected — the owner said the gradient looks bad, with no exception); a subtler two-cobalt gradient (rejected — the owner asked for solid, not a different gradient).
+- Related requirements: R-093, R-095, R-096, D-091, D-092
+
 ### D-092: R-095 audit outcome — gradient flood screens fill to the bottom, chart labels sit under their bars (R-095)
 - Date: 2026-12-04
 - Status: Active

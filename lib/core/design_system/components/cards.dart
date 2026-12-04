@@ -6,7 +6,7 @@
 /// scaffold sits on `surface`, cards sit one layer above it — so
 /// cards read as tinted panels on the background. No accent bars, no
 /// module colours: a card is identified by its content, never by a
-/// coloured edge. The one exception is the gradient hero/card
+/// coloured edge. The one exception is the solid cobalt hero/card
 /// ([LocketGradientCard]), which is a deliberate colour flood.
 library;
 

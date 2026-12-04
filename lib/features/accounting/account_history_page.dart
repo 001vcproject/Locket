@@ -254,57 +254,76 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                     final subtitleDetail = detailLines.isEmpty
                         ? null
                         : detailLines.join('\n');
-                    return Padding(
-                      padding: const EdgeInsets.only(
-                        bottom: LocketSpacing.cardGap,
-                      ),
-                      child: LocketCard(
-                        padding: EdgeInsets.zero,
-                        child: LocketListRow(
-                          icon: _kindIcon(doc.kind),
-                          title: _kindLabel(doc.kind),
-                          subtitle: subtitle,
-                          subtitleDetail: subtitleDetail,
-                          // U-M3: a 180 px amount slot left 12-40 px
-                          // for the title at 320 px wide, so the kind
-                          // label ellipsized to one or two characters.
-                          // R-089: a manual entry carries a small
-                          // "manual" marker under its amount, so it is
-                          // distinguishable from an SMS transaction at
-                          // a glance without touching the detail lines
-                          // the reason flow (R-088) owns.
-                          trailing: ConstrainedBox(
-                            constraints:
-                                const BoxConstraints(maxWidth: 110),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment:
-                                      AlignmentDirectional.centerEnd,
-                                  child: _amountText(
-                                    doc.amountToman,
-                                    LocketTheme.colorsOf(context),
-                                  ),
+                    return LayoutBuilder(
+                      builder: (context, constraints) {
+                        // U-N02: at 320 px the 110 px amount slot left
+                        // only 82 px for the text column, so the
+                        // "Transaction" title ellipsized and the date
+                        // wrapped to two lines. On a narrow card the
+                        // slot drops to 92 px (the amount scales down
+                        // inside it through its FittedBox and stays
+                        // fully visible) and the row padding drops to
+                        // 12 px in LocketListRow, so the text column
+                        // grows to 108 px: the title (85 px) and the
+                        // date (97 px) both fit on one line. At 390 px
+                        // and wider the slot stays 110 px.
+                        final amountMaxWidth =
+                            constraints.maxWidth < 340 ? 92.0 : 110.0;
+                        return Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: LocketSpacing.cardGap,
+                          ),
+                          child: LocketCard(
+                            padding: EdgeInsets.zero,
+                            child: LocketListRow(
+                              icon: _kindIcon(doc.kind),
+                              title: _kindLabel(doc.kind),
+                              subtitle: subtitle,
+                              subtitleDetail: subtitleDetail,
+                              // U-M3: a 180 px amount slot left 12-40 px
+                              // for the title at 320 px wide, so the kind
+                              // label ellipsized to one or two characters.
+                              // R-089: a manual entry carries a small
+                              // "manual" marker under its amount, so it is
+                              // distinguishable from an SMS transaction at
+                              // a glance without touching the detail lines
+                              // the reason flow (R-088) owns.
+                              trailing: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: amountMaxWidth,
                                 ),
-                                if (doc.source == 'manual') ...[
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    AppStrings.t('manual', locale),
-                                    style: LocketTypography.caption.copyWith(
-                                      color: scheme.onSurfaceVariant,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment:
+                                          AlignmentDirectional.centerEnd,
+                                      child: _amountText(
+                                        doc.amountToman,
+                                        LocketTheme.colorsOf(context),
+                                      ),
                                     ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ],
-                              ],
+                                    if (doc.source == 'manual') ...[
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        AppStrings.t('manual', locale),
+                                        style: LocketTypography.caption
+                                            .copyWith(
+                                          color: scheme.onSurfaceVariant,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
-                        ),
-                      ),
+                        );
+                      },
                     );
                   },
                 ),

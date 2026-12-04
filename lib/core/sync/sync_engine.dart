@@ -169,12 +169,15 @@ class SyncEngine {
         if (entry.value['h'] == SyncRepository.deletedHash) {
           continue;
         }
-        final parts = entry.key.split('|');
-        if (parts.length != 2) {
+        // Split on the FIRST separator only (C-N08): the entity
+        // never contains '|', but an id could, and splitting on
+        // every '|' would silently skip that tombstone.
+        final separator = entry.key.indexOf('|');
+        if (separator < 0) {
           continue;
         }
-        final entity = parts[0];
-        final id = parts[1];
+        final entity = entry.key.substring(0, separator);
+        final id = entry.key.substring(separator + 1);
         final rows = local[entity] ?? const <SyncRow>[];
         final stillLocal = rows.any((r) => r.id == id && r.id.isNotEmpty);
         if (!stillLocal) {

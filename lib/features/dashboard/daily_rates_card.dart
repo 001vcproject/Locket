@@ -269,14 +269,9 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
                 child: CircularProgressIndicator(strokeWidth: 2),
               ),
             ] else ...[
-              // U-N4: the empty state has an icon, like every other
-              // empty state in the app.
-              Icon(
-                Icons.trending_up_outlined,
-                size: 32,
-                color: scheme.primaryText,
-              ),
-              const SizedBox(height: LocketSpacing.sm),
+              // U-N06: no icon here. The card header already carries
+              // the trend icon in its tile, so a second one in the
+              // empty state showed the same icon twice.
               Text(
                 AppStrings.t('ratesEmpty', locale),
                 style: LocketTypography.bodyMedium,

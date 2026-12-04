@@ -18,6 +18,7 @@ class EditBottomSheet extends StatelessWidget {
     required this.fields,
     required this.onSave,
     required this.locale,
+    this.titleIcon = Icons.edit_outlined,
   });
 
   final String title;
@@ -25,6 +26,14 @@ class EditBottomSheet extends StatelessWidget {
   final List<Widget> fields;
   final VoidCallback onSave;
   final String locale;
+
+  /// Icon in the title tile. The pencil is right for the add/edit
+  /// forms this sheet was built for, so it stays the default and
+  /// existing callers are unchanged. Sheets that do not edit
+  /// anything pass their own icon instead (U-N04: the Authenticator
+  /// backup sheet passes the backup icon, the restore sheet the
+  /// restore icon, so neither carries a misleading pencil).
+  final IconData titleIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -69,7 +78,7 @@ class EditBottomSheet extends StatelessWidget {
                     ),
                     alignment: Alignment.center,
                     child: Icon(
-                      Icons.edit_outlined,
+                      titleIcon,
                       size: 22,
                       color: scheme.onPrimaryContainer,
                     ),

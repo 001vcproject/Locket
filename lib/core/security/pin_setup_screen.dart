@@ -155,32 +155,28 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
   Widget build(BuildContext context) {
     final locale = widget.locale;
     final scheme = LocketTheme.colorsOf(context);
-    // BOLD (R-093): the same colour flood as the lock screen — the
-    // full screen is the cobalt -> pink gradient, with a white lock
-    // circle, the title and the hint in white on the cobalt end.
+    // BOLD (R-093, D-093): the same colour flood as the lock screen
+    // — the full screen is solid cobalt, with a white lock
+    // circle, the title and the hint in white on the cobalt.
     // The form sits on a surface panel so the fields, the error text
     // and the fingerprint switch keep their verified contrast (an
     // error in the semantic error colour would not read on the
-    // gradient). The 64 px circle with the 30 px password icon stays
+    // cobalt flood). The 64 px circle with the 30 px password icon stays
     // centred above the hint; the AppBar is gone, so the back action
-    // is the white BackButton at the top of the gradient.
+    // is the white BackButton at the top of the cobalt flood.
     const white = Color(0xFFFFFFFF);
     return Scaffold(
       body: Container(
         width: double.infinity,
         height: double.infinity,
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [scheme.gradientStart, scheme.gradientEnd],
-          ),
+          color: scheme.primary,
         ),
         child: SafeArea(
           // R-095: the same fill-to-bottom treatment as the lock
           // screen — the form panel stretches to the bottom of
           // the viewport instead of ending above an empty
-          // gradient band; tall content still scrolls.
+          // cobalt band; tall content still scrolls.
           child: LayoutBuilder(
             builder: (context, constraints) {
               return SingleChildScrollView(
@@ -248,7 +244,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                         // framework asserts on it in debug builds).
                         // Expanded (R-095): the panel stretches to the
                         // bottom of the viewport instead of ending above
-                        // an empty gradient band.
+                        // an empty cobalt band.
                         Expanded(
                           child: Material(
                             color: scheme.surface,
@@ -271,6 +267,15 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                                     maxWidth: LocketLayout.maxFormWidth,
                                   ),
                                   child: Column(
+                                    // R-096 U-N01: the form takes only
+                                    // the height its content needs, so
+                                    // the Center above it can centre it
+                                    // in the stretched panel instead of
+                                    // leaving the empty space below
+                                    // Save. A max-size Column would
+                                    // fill the panel and pin the form
+                                    // to the top.
+                                    mainAxisSize: MainAxisSize.min,
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,
                                     children: [

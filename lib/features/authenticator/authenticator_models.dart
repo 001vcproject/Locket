@@ -67,14 +67,27 @@ class AuthenticatorAccount {
     );
   }
 
+  /// Parses a stored account. Fails closed ([TotpException]) for an
+  /// unknown algorithm, digits other than 6 or 8, or a period outside
+  /// 1..86400: a stored or synced account with bad TOTP settings must
+  /// refuse to load rather than crash the Authenticator tab with a
+  /// division by zero when a code is generated.
   factory AuthenticatorAccount.fromJson(Map<String, dynamic> json) {
+    final digits = (json['digits'] as num?)?.toInt() ?? 6;
+    if (!isValidTotpDigits(digits)) {
+      throw TotpException('Unsupported TOTP digits: $digits');
+    }
+    final period = (json['period'] as num?)?.toInt() ?? 30;
+    if (!isValidTotpPeriod(period)) {
+      throw TotpException('Invalid TOTP period: $period');
+    }
     return AuthenticatorAccount(
       id: json['id'] as String? ?? '',
       issuer: json['issuer'] as String? ?? '',
       accountName: json['accountName'] as String? ?? '',
       algorithm: TotpAlgorithm.parse(json['algorithm'] as String?),
-      digits: (json['digits'] as num?)?.toInt() ?? 6,
-      period: (json['period'] as num?)?.toInt() ?? 30,
+      digits: digits,
+      period: period,
       updatedAtMillis: (json['updatedAtMillis'] as num?)?.toInt() ?? 0,
       secretUpdatedAtMillis:
           (json['secretUpdatedAtMillis'] as num?)?.toInt() ?? 0,

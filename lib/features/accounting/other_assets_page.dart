@@ -324,20 +324,27 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                 Expanded(
                   // Bold (R-093): the amount is the row's hero
                   // numeral — 24 px heavy — on its own line.
-                  child: Text(
-                    _formatAmount(asset),
-                    style: LocketTypography.balanceMedium,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  // FittedBox, like the totals card above it: the
+                  // longest cash amount ("35,000,000 Toman") is
+                  // wider than a 320 px row, so it scales down
+                  // instead of truncating — the amount is the one
+                  // number that must never be cut (U-S01).
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      _formatAmount(asset),
+                      style: LocketTypography.balanceMedium,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
                 const SizedBox(width: LocketSpacing.sm),
-                Text(
-                  assetUnitLabel(asset.kind, locale),
-                  style: LocketTypography.caption.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
+                // U-S01: no repeated unit label here — the amount
+                // already carries its unit ("35,000,000 Toman",
+                // "850 USD"), and the extra label stole the width
+                // the amount needed at 320 px.
                 IconButton(
                   icon: const Icon(Icons.copy_outlined),
                   tooltip: AppStrings.t('copyAmount', locale),

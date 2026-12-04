@@ -36,7 +36,7 @@ String smsTransactionBannerMessage(
 /// Bold restyle (R-093): the cobalt icon tile and the filled
 /// "Add reason" action make the banner a visible moment instead of
 /// a quiet note, while the surface stays the pale primary
-/// container so it never competes with the gradient hero below it.
+/// container so it never competes with the cobalt hero below it.
 class TransactionReasonBanner extends StatelessWidget {
   const TransactionReasonBanner({
     super.key,

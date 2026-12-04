@@ -54,6 +54,14 @@ class _QrScannerPageState extends State<QrScannerPage> {
   /// Bumped to rebuild the scanner and retry a failed camera start.
   int _scannerKey = 0;
 
+  /// True while the camera-error screen is shown (U-M01). The
+  /// viewfinder frame, torch button and hint pill are siblings of
+  /// the scanner in the Stack, so they would paint over the error
+  /// content — the frame's bottom edge cut straight through the
+  /// "Enter manually" button — unless they are hidden while the
+  /// error state is up.
+  bool _cameraError = false;
+
   String? _notice;
 
   /// Own controller so the torch can be toggled (U-S22). The
@@ -125,6 +133,20 @@ class _QrScannerPageState extends State<QrScannerPage> {
   /// controller, which starts the camera again now that the page is
   /// fully shown; "Enter manually" goes back to the add form.
   Widget _onCameraError(BuildContext context, MobileScannerException error) {
+    // U-M01: the error screen is painted by the scanner, below the
+    // viewfinder overlay in the Stack — flag the error after this
+    // frame so the overlay is hidden while the error is shown.
+    // (setState cannot run during build, hence the post-frame
+    // callback; the guard keeps a rebuild from scheduling it again.)
+    if (!_cameraError) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          setState(() {
+            _cameraError = true;
+          });
+        }
+      });
+    }
     // The camera states stay dark in both themes (a camera surface),
     // but the colour is the Design System night, never pure black.
     // The text and icon use the night ink (U-M1): the light-theme
@@ -168,6 +190,10 @@ class _QrScannerPageState extends State<QrScannerPage> {
                 label: AppStrings.t('tryAgain', widget.locale),
                 onPressed: () {
                   setState(() {
+                    // U-M01: the retry starts a fresh camera, so the
+                    // error flag clears with it; if the camera fails
+                    // again the error builder flags it once more.
+                    _cameraError = false;
                     _scannerKey++;
                   });
                 },
@@ -273,7 +299,10 @@ class _QrScannerPageState extends State<QrScannerPage> {
                     // buttons sit in its middle. The frame is a
                     // vivid cobalt ring on the dark camera surface
                     // (R-093 §5), so the scan target is unmistakable.
-                    IgnorePointer(
+                    // U-M01: hidden while the camera-error screen
+                    // is shown — the frame would paint over it.
+                    if (!_cameraError)
+                      IgnorePointer(
                       child: Center(
                         child: Container(
                           width: 240,
@@ -290,7 +319,9 @@ class _QrScannerPageState extends State<QrScannerPage> {
                         ),
                       ),
                     ),
-                    Positioned(
+                    // U-M01: hidden with the frame on the error screen.
+                    if (!_cameraError)
+                      Positioned(
                       top: LocketSpacing.lg,
                       right: LocketSpacing.lg,
                       child: ValueListenableBuilder<MobileScannerState>(
@@ -325,7 +356,9 @@ class _QrScannerPageState extends State<QrScannerPage> {
                         },
                       ),
                     ),
-                    Align(
+                    // U-M01: hidden with the frame on the error screen.
+                    if (!_cameraError)
+                      Align(
                       alignment: Alignment.bottomCenter,
                       child: Padding(
                         padding: const EdgeInsets.all(LocketSpacing.xxl),
@@ -354,10 +387,10 @@ class _QrScannerPageState extends State<QrScannerPage> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               if (_notice != null) ...[
-                                const Icon(
+                                Icon(
                                   Icons.error_outline,
                                   size: 20,
-                                  color: LocketColors.pinkLight,
+                                  color: scheme.error.color,
                                 ),
                                 const SizedBox(width: LocketSpacing.sm),
                               ],

@@ -9,8 +9,9 @@
 /// (`INSPIRATION_R093.md`, section 10). It replaces the Ledgerly
 /// palette (D-052, D-053): the warm paper base and the single
 /// deep-teal accent are gone; the base is now white / near-black and
-/// the accent is a vivid cobalt, with a cobalt-to-pink gradient
-/// reserved for hero surfaces and bank cards.
+/// the accent is a vivid cobalt, with solid cobalt floods for hero
+/// surfaces and bank cards (D-093: the owner asked for solid cobalt
+/// after the gradient looked bad in the R-095 screenshots).
 ///
 /// - Light theme: white `#FFFFFF` background, pale-cobalt `#F2F3FE`
 ///   cards, ink `#191C1F` text, Electric Cobalt `#494FDF` as the ONE
@@ -19,9 +20,8 @@
 ///   deep-navy `#171A26` cards, white `#FFFFFF` text, lighter cobalt
 ///   `#5B61F5` as the ONE accent. White text on the accent is 4.69:1.
 ///   Dark is a first-class bold theme, not a dimmed copy of light.
-/// - Gradient (hero surfaces and bank cards only): cobalt `#494FDF`
-///   -> pink `#E61E49` light, `#5B61F5` -> `#FF4D6D` dark. The
-///   gradient is never used behind text.
+/// - Hero/card flood (hero surfaces and bank cards only): solid
+///   cobalt `#494FDF` light, `#5B61F5` dark. No pink anywhere (D-093).
 /// - Semantics are vivid (they are part of the bold look, not muted):
 ///   light success `#047857`, warning `#B45309`, error `#D92D20`;
 ///   dark success `#34D399`, warning `#FBBF24`, error `#F87171`.
@@ -51,18 +51,6 @@
 library;
 
 import 'package:material_ui/material_ui.dart';
-
-/// The five navigation modules of the app. The enum is an identity
-/// for navigation icons ([LocketIcons]) only — it owns no colour.
-/// Modules are distinguished by layout, typography and icons, never
-/// by colour (D-051, kept by D-091).
-enum LocketModule {
-  dashboard,
-  accounting,
-  notebook,
-  authenticator,
-  more,
-}
 
 /// One semantic (status) colour: [color] for text and icons on the
 /// theme surface, [container] for the pale status background, and
@@ -112,8 +100,6 @@ class LocketColorScheme {
     required this.onError,
     required this.errorContainer,
     required this.onErrorContainer,
-    required this.gradientStart,
-    required this.gradientEnd,
   });
 
   final Brightness brightness;
@@ -155,11 +141,6 @@ class LocketColorScheme {
   final Color onError;
   final Color errorContainer;
   final Color onErrorContainer;
-
-  /// Gradient stops for hero surfaces and bank cards (R-093):
-  /// cobalt -> pink. Never used behind text.
-  final Color gradientStart;
-  final Color gradientEnd;
 
   /// The light theme's colour set.
   static const LocketColorScheme light = LocketColorScheme(
@@ -203,8 +184,6 @@ class LocketColorScheme {
     onError: Color(0xFFFFFFFF),
     errorContainer: Color(0xFFFBDCD7),
     onErrorContainer: Color(0xFFB42318),
-    gradientStart: LocketColors.cobalt,
-    gradientEnd: LocketColors.pink,
   );
 
   /// The dark theme's colour set. Surfaces stay deep navy (never pure
@@ -251,8 +230,6 @@ class LocketColorScheme {
     onError: LocketColors.night,
     errorContainer: Color(0xFF3D1A15),
     onErrorContainer: Color(0xFFF87171),
-    gradientStart: LocketColors.cobaltLight,
-    gradientEnd: LocketColors.pinkLight,
   );
 }
 
@@ -274,9 +251,6 @@ class LocketColors {
   /// Near-black navy: the dark-theme background. Never pure black.
   static const Color night = Color(0xFF0A0A12);
 
-  /// Deep-navy card surface in the dark theme.
-  static const Color nightSurface = Color(0xFF171A26);
-
   /// White ink: body text in the dark theme. 19.72:1 on night.
   static const Color nightInk = Color(0xFFFFFFFF);
 
@@ -285,16 +259,6 @@ class LocketColors {
   /// dark background use the scheme's `primaryText` (`#A5A9FF`,
   /// 9.13:1), not this colour.
   static const Color cobaltLight = Color(0xFF5B61F5);
-
-  /// Pale cobalt tint: the light-theme card surface.
-  static const Color cobaltTint = Color(0xFFF2F3FE);
-
-  /// Vivid pink: the gradient end in the light theme (hero surfaces
-  /// and bank cards only).
-  static const Color pink = Color(0xFFE61E49);
-
-  /// Bright pink: the gradient end in the dark theme.
-  static const Color pinkLight = Color(0xFFFF4D6D);
 
   /// The colour set for a theme brightness.
   static LocketColorScheme scheme(Brightness brightness) {

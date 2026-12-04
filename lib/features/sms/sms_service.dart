@@ -58,6 +58,15 @@ class SmsService {
   }
 
   /// Reads the inbox, most recent first, bounded by [limit].
+  ///
+  /// The 500 cap is applied after the fetch, not in the query: the
+  /// plugin's [Telephony.getInboxSms] takes columns, a filter and a
+  /// sort order, but no limit, so a very large inbox is fully
+  /// materialized by the plugin first and only then truncated
+  /// (R-096 S-N05). That plugin-level cost is accepted: the query
+  /// asks for the four default columns only, the inbox is a
+  /// single-owner phone inbox, and the read runs when the Bank
+  /// Accounts page opens, not on a timer.
   Future<List<SmsRecord>> readInbox({int limit = 500}) async {
     if (!supportsSms) {
       return [];

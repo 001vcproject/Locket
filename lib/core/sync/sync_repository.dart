@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 
 import '../../features/accounting/accounting_models.dart';
+import '../../features/accounting/cvv_store.dart';
 import '../../features/accounting/ledger_store.dart';
 
 import '../../features/authenticator/authenticator_models.dart';
@@ -240,13 +241,27 @@ class SyncRepository {
     }).toList();
 
     final documents = await _loadJsonList(LedgerStore.documentsKey);
+    // A document with an empty id is corruption (C-S05): damaged
+    // documents would otherwise collapse onto id '' and overwrite
+    // each other, and the engine skips empty ids on push — so the
+    // run fails here instead of syncing a broken ledger.
+    if (documents.any((json) => (json['id'] as String? ?? '').isEmpty)) {
+      throw SyncLocalException(
+        'stored list ${LedgerStore.documentsKey} has a document '
+        'without an id',
+        failure: SyncLocalFailure.unreadable,
+      );
+    }
     result[SyncEntities.document] = documents.map((json) {
       final document = LedgerDocument.fromJson(json);
       return SyncRow(
         entity: SyncEntities.document,
         id: document.id,
         payload: document.toJson(),
-        updatedAtMs: document.createdAtMillis,
+        // The last-modified time, not the creation time: a reason
+        // set later must win the merge over a copy of the same SMS
+        // created later on another device (C-S01).
+        updatedAtMs: document.updatedAtMillis,
       );
     }).toList();
 
@@ -299,7 +314,7 @@ class SyncRepository {
           await _collectAuthenticatorSecrets(authAccounts);
     }
 
-    final monitored = await backend.loadStringList(
+    final monitored = await _loadStringListStrict(
       LedgerStore.monitoredSendersKey,
     );
     result[SyncEntities.monitoredSender] = monitored
@@ -311,7 +326,7 @@ class SyncRepository {
             ))
         .toList();
 
-    final ignored = await backend.loadStringList(
+    final ignored = await _loadStringListStrict(
       LedgerStore.ignoredSendersKey,
     );
     result[SyncEntities.ignoredSender] = ignored
@@ -560,19 +575,43 @@ class SyncRepository {
   /// locally" as a deletion and push a tombstone for every mirrored
   /// row of that entity. It throws [SyncLocalException] instead, so
   /// the engine aborts the run with no push and no mirror write.
+  ///
+  /// The read is strict (C-M01): an undecryptable stored value
+  /// throws through [LedgerBackend.loadStringStrict] instead of
+  /// reading as missing, exactly like the mirror — the lenient read
+  /// was the same mass-tombstone hazard through the entity lists.
+  /// A non-map element is corruption too (C-S05): silently dropping
+  /// it would let a later save persist the shortened list.
   Future<List<Map<String, dynamic>>> _loadJsonList(String key) async {
-    final raw = await backend.loadString(key);
+    final String? raw;
+    try {
+      raw = await backend.loadStringStrict(key);
+    } on CorruptStoreException {
+      throw SyncLocalException(
+        'stored list $key could not be read',
+        failure: SyncLocalFailure.unreadable,
+      );
+    }
     if (raw == null || raw.isEmpty) {
       return [];
     }
     try {
       final decoded = jsonDecode(raw);
       if (decoded is List) {
-        return decoded
-            .whereType<Map>()
-            .map((e) => Map<String, dynamic>.from(e))
-            .toList();
+        final out = <Map<String, dynamic>>[];
+        for (final element in decoded) {
+          if (element is! Map) {
+            throw SyncLocalException(
+              'stored list $key has an invalid entry',
+              failure: SyncLocalFailure.unreadable,
+            );
+          }
+          out.add(Map<String, dynamic>.from(element));
+        }
+        return out;
       }
+    } on SyncLocalException {
+      rethrow;
     } catch (_) {
       // A list that cannot be parsed is corruption, not an empty
       // list; see the doc comment above.
@@ -586,6 +625,21 @@ class SyncRepository {
       'stored list $key has an unexpected shape',
       failure: SyncLocalFailure.unreadable,
     );
+  }
+
+  /// Reads one stored string list strictly (C-S08): an entry that
+  /// cannot be read back throws [SyncLocalException] instead of
+  /// being silently dropped. A dropped sender re-saved by sync
+  /// would persist the loss, so the run must fail here instead.
+  Future<List<String>> _loadStringListStrict(String key) async {
+    try {
+      return await backend.loadStringListStrict(key);
+    } on CorruptStoreException {
+      throw SyncLocalException(
+        'stored list $key could not be read',
+        failure: SyncLocalFailure.unreadable,
+      );
+    }
   }
 
   Future<void> _saveJsonList(

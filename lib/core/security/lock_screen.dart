@@ -284,13 +284,13 @@ class _LockScreenState extends State<LockScreen> {
   Widget build(BuildContext context) {
     final locale = widget.locale;
     final scheme = LocketTheme.colorsOf(context);
-    // BOLD (R-093): the lock screen is the colour-flooded moment —
-    // the full screen is the cobalt -> pink gradient (MAE yellow /
+    // BOLD (R-093, D-093): the lock screen is the colour-flooded
+    // moment — the full screen is solid cobalt (MAE yellow /
     // ING orange precedent), with the logo, app name and prompt in
-    // white on the cobalt end of the gradient. The keypad itself
+    // white on the cobalt. The keypad itself
     // sits on a surface panel: LocketPinKeypad is token-driven and
     // cannot be re-tinted from here (the Design System owns it), so
-    // ink digits on the cobalt gradient would fail contrast and the
+    // ink digits on the solid cobalt would fail contrast and the
     // cobalt dots would vanish into it. On the panel every token
     // keeps its verified contrast, and the wrong-PIN shake, error
     // text, fingerprint key and forgot-PIN path are unchanged.
@@ -304,17 +304,13 @@ class _LockScreenState extends State<LockScreen> {
           width: double.infinity,
           height: double.infinity,
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [scheme.gradientStart, scheme.gradientEnd],
-            ),
+            color: scheme.primary,
           ),
           child: SafeArea(
             // R-095: the panel fills the screen to the bottom. The
             // scroll view sizes to at least the viewport height and
             // the panel takes the remaining space, so a tall phone
-            // never shows an empty gradient band under the keypad.
+            // never shows an empty cobalt band under the keypad.
             // When the content is taller than the viewport the
             // intrinsic height wins instead and the screen scrolls,
             // so the 600 px fit the R-064 lockout test needs is kept.
@@ -387,7 +383,7 @@ class _LockScreenState extends State<LockScreen> {
                           // DecoratedBox between them hides those effects.
                           // Expanded (R-095): the panel stretches to the
                           // bottom of the viewport instead of ending above
-                          // an empty gradient band.
+                          // an empty cobalt band.
                           Expanded(
                             child: Material(
                               color: scheme.surface,

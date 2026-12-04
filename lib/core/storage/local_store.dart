@@ -35,6 +35,16 @@ abstract class LedgerBackend {
   Future<void> remove(String key);
   Future<List<String>> loadStringList(String key);
 
+  /// Like [loadStringList], but a stored entry that cannot be read
+  /// back throws [CorruptStoreException] instead of being silently
+  /// dropped. The sync sender paths use this: a shortened sender
+  /// list re-saved by sync would persist the loss (C-S08), so a
+  /// vault failure there must fail the run instead. The default
+  /// implementation delegates to [loadStringList]; stores that can
+  /// tell the two apart override it.
+  Future<List<String>> loadStringListStrict(String key) =>
+      loadStringList(key);
+
   /// See [saveList]; same success contract for string lists.
   Future<bool> saveStringList(String key, List<String> value);
 }
@@ -185,12 +195,23 @@ class JsonStore implements LedgerBackend {
     try {
       final decoded = jsonDecode(text);
       if (decoded is List) {
-        return decoded
-            .whereType<Map>()
-            .map((e) => Map<String, dynamic>.from(e))
-            .toList();
+        // A non-map element is corruption, not a skippable entry:
+        // silently dropping it would let a later save persist the
+        // shortened list, and a damaged document would collapse onto
+        // an empty id (C-S05).
+        final out = <Map<String, dynamic>>[];
+        for (final element in decoded) {
+          if (element is! Map) {
+            throw CorruptStoreException(key);
+          }
+          out.add(Map<String, dynamic>.from(element));
+        }
+        return out;
       }
-    } catch (_) {
+    } catch (e) {
+      if (e is CorruptStoreException) {
+        rethrow;
+      }
       throw CorruptStoreException(key);
     }
     throw CorruptStoreException(key);
@@ -221,7 +242,9 @@ class JsonStore implements LedgerBackend {
         return stored;
       }
       // A value that does not decrypt is dropped, never returned as
-      // garbage; the rest of the list still loads.
+      // garbage; the rest of the list still loads. Callers that must
+      // not persist a shortened list (sync) use
+      // [loadStringListStrict] instead, which throws here.
       final out = <String>[];
       for (final item in stored) {
         try {
@@ -234,6 +257,28 @@ class JsonStore implements LedgerBackend {
     } catch (_) {
       return [];
     }
+  }
+
+  /// Strict read (C-S08): unlike [loadStringList], a stored entry
+  /// that does not decrypt throws [CorruptStoreException] instead of
+  /// being silently dropped, so the sync sender paths fail the run
+  /// instead of re-saving a shortened list and persisting the loss.
+  @override
+  Future<List<String>> loadStringListStrict(String key) async {
+    final prefs = await _prefs();
+    final stored = prefs?.getStringList(key) ?? [];
+    if (!_encryptValues) {
+      return stored;
+    }
+    final out = <String>[];
+    for (final item in stored) {
+      try {
+        out.add(await _maybeDecrypt(item));
+      } catch (_) {
+        throw CorruptStoreException(key);
+      }
+    }
+    return out;
   }
 
   @override

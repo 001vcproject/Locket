@@ -66,6 +66,13 @@ class PinLock {
   static const int _hashIterations = 100000;
   static const int _saltBytes = 16;
 
+  /// Most iterations a stored hash may claim (C-N03): the count is
+  /// parsed from the stored value itself, so a crafted value with a
+  /// huge count would otherwise spin verification in a CPU loop.
+  /// One million is 10x the production count and far above any real
+  /// stored hash.
+  static const int _maxStoredIterations = 1000000;
+
   final FlutterSecureStorage _storage;
 
   List<int> _derive(String pin, List<int> salt, int iterations) {
@@ -112,7 +119,9 @@ class PinLock {
         }
         final salt = base64Url.decode(parts[1]);
         final iterations = int.tryParse(parts[2]);
-        if (iterations == null || iterations < 1) {
+        if (iterations == null ||
+            iterations < 1 ||
+            iterations > _maxStoredIterations) {
           return false;
         }
         final expected = base64Url.decode(parts[3]);
@@ -123,9 +132,15 @@ class PinLock {
       }
     }
     // Legacy format: a bare hex SHA-256. Accepted once so existing
-    // users are not locked out; verifyPin re-stores it as v3.
+    // users are not locked out; verifyPin re-stores it as v3. The
+    // comparison goes through the same constant-time helper as v2/v3
+    // (C-N03) instead of `==`.
     if (RegExp(r'^[0-9a-f]{64}$').hasMatch(stored)) {
-      return stored == sha256.convert(utf8.encode(pin)).toString();
+      final expected = sha256.convert(utf8.encode(pin)).toString();
+      return _constantTimeEquals(
+        utf8.encode(stored),
+        utf8.encode(expected),
+      );
     }
     return false;
   }

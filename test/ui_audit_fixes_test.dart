@@ -143,6 +143,15 @@ void main() {
         200,
       );
       await tester.pumpAndSettle();
+      // The scroll can carry the first card past the ListView cache
+      // extent, so it is disposed and find.text('Bank total') finds
+      // nothing (the empty rates card above it shrank by 40 px when
+      // its duplicate icon was removed, U-N06, which moved the
+      // scroll landing point). Scroll back a little: the stacking
+      // assertion only needs both cards built, not a particular
+      // scroll offset, and both stay in view after this.
+      await tester.drag(find.byType(ListView), const Offset(0, 100));
+      await tester.pumpAndSettle();
       // Below ~360px the summary cards stack: the second card's
       // label sits below the first card, not beside it.
       final firstTop =

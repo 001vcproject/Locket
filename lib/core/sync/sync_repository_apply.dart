@@ -113,6 +113,37 @@ extension SyncRepositoryApply on SyncRepository {
       }
     }
 
+    /// Deletes a synchronized secret from the vault and reads it
+    /// back: a secret that cannot be verified gone is a failed run,
+    /// not a silent loss — the mirror is not updated, so the next run
+    /// retries the same row instead of recording a tombstone for a
+    /// secret that is still stored (S-S04). The read-back only proves
+    /// the delete when the vault can still be read: a wholly dead
+    /// vault reads as "no value" too, so a delete failure there stays
+    /// invisible — the same limit the verified write has in reverse.
+    Future<void> _deleteSecretVerified(
+      SecretVault vault,
+      String key,
+    ) async {
+      try {
+        await vault.delete(key);
+        final readBack = await vault.read(key);
+        if (readBack != null) {
+          throw SyncLocalException(
+            'a synchronized secret could not be deleted',
+            failure: SyncLocalFailure.unwritable,
+          );
+        }
+      } on SyncLocalException {
+        rethrow;
+      } catch (_) {
+        throw SyncLocalException(
+          'a synchronized secret could not be deleted',
+          failure: SyncLocalFailure.unwritable,
+        );
+      }
+    }
+
     /// Applies profile password rows (R-070).
     ///
     /// Merge rules, on the secret's own change time (see
@@ -162,7 +193,8 @@ extension SyncRepositoryApply on SyncRepository {
               list[index].updatedAtMillis,
             );
             if (row.updatedAtMs > localSecretTs) {
-              await vault.delete(
+              await _deleteSecretVerified(
+                vault,
                 NotebookStore.profileSecretPrefix + list[index].id,
               );
               list[index] = list[index].copyWith(
@@ -339,16 +371,26 @@ extension SyncRepositoryApply on SyncRepository {
         final knownMs = known == null ? 0 : (known['u'] as int? ?? 0);
         if (row.deleted) {
           // The vault key is the credential id itself, so the entry
-          // is removed even when the credential row is already gone.
-          await vault.delete(
-            NotebookStore.credentialSecretPrefix + row.id,
-          );
-          if (index >= 0) {
-            final localSecretTs = SyncRepository._secretTimestamp(
-              list[index].secretUpdatedAtMillis,
-              list[index].updatedAtMillis,
+          // is removed even when the credential row is already gone
+          // — but only when the tombstone wins (C-M02): a stale
+          // tombstone must not wipe a newer local secret. With no
+          // local row there is no newer secret to protect, so the
+          // delete still happens.
+          final localSecretTs = index >= 0
+              ? SyncRepository._secretTimestamp(
+                  list[index].secretUpdatedAtMillis,
+                  list[index].updatedAtMillis,
+                )
+              : null;
+          if (localSecretTs == null ||
+              row.updatedAtMs > localSecretTs) {
+            await _deleteSecretVerified(
+              vault,
+              NotebookStore.credentialSecretPrefix + row.id,
             );
-            if (row.updatedAtMs > localSecretTs) {
+          }
+          if (index >= 0) {
+            if (row.updatedAtMs > localSecretTs!) {
               list[index] = list[index].copyWith(
                 hasValue: false,
                 secretUpdatedAtMillis: row.updatedAtMs,
@@ -480,11 +522,32 @@ extension SyncRepositoryApply on SyncRepository {
         if (row.deleted) {
           // A tombstone deletes the local row only when it is newer
           // than the local edit: the same last-write-wins rule as for
-          // live rows, where a tie keeps the local row.
+          // live rows, where a tie keeps the local row. The CVV2
+          // lives in the vault under the account id, so a winning
+          // tombstone deletes it too (S-S05): otherwise the deleted
+          // card's CVV2 lingers and silently reattaches when the
+          // same bank account is re-created (the account id is
+          // deterministic). A row that is already gone still drops a
+          // lingering CVV2; a losing tombstone deletes nothing.
           if (index >= 0 &&
               row.updatedAtMs > list[index].updatedAtMillis) {
             list.removeAt(index);
             changed = true;
+            final vault = _vault;
+            if (vault != null) {
+              await _deleteSecretVerified(
+                vault,
+                CvvStore.keyPrefix + row.id,
+              );
+            }
+          } else if (index < 0) {
+            final vault = _vault;
+            if (vault != null) {
+              await _deleteSecretVerified(
+                vault,
+                CvvStore.keyPrefix + row.id,
+              );
+            }
           }
           mirrorUpdates.add(row);
           continue;
@@ -563,6 +626,12 @@ extension SyncRepositoryApply on SyncRepository {
           mirrorUpdates.add(row);
           continue;
         }
+        if (row.id.isEmpty) {
+          // A remote row with no id addresses nothing: skip it
+          // without a mirror update, so it never lands as an
+          // empty-id document (C-S05).
+          continue;
+        }
         if (index < 0) {
           list.add(LedgerDocument.fromJson({
             ...row.payload,
@@ -571,13 +640,27 @@ extension SyncRepositoryApply on SyncRepository {
           changed = true;
         } else {
           // Same deterministic id means the same SMS: content is
-          // identical in practice; on a mismatch the newer write wins.
+          // identical in practice; on a mismatch the newer write wins,
+          // ordered on the last-modified time (C-S01), not the
+          // creation time. Field-wise reason merge: the incoming copy
+          // wins on time, but a reason the owner typed on this device
+          // must not be wiped by a reasonless copy. Keep the local
+          // reason and bump the last-modified time, so the merged
+          // document re-pushes and converges on every device.
           final local = list[index];
-          if (row.updatedAtMs > local.createdAtMillis) {
-            list[index] = LedgerDocument.fromJson({
+          if (row.updatedAtMs > local.updatedAtMillis) {
+            var incoming = LedgerDocument.fromJson({
               ...row.payload,
               'id': row.id,
             });
+            if (incoming.reason.isEmpty && local.reason.isNotEmpty) {
+              incoming = incoming.copyWith(
+                reason: local.reason,
+                updatedAtMillis:
+                    DateTime.now().millisecondsSinceEpoch,
+              );
+            }
+            list[index] = incoming;
             changed = true;
           }
         }
@@ -698,7 +781,18 @@ extension SyncRepositoryApply on SyncRepository {
       if (rows.isEmpty) {
         return;
       }
-      final senders = await backend.loadStringList(listKey);
+      // Strict read (C-S08): a shortened list must never be saved
+      // back. A dropped sender re-saved here would persist the loss,
+      // so an unreadable entry fails the run instead.
+      final List<String> senders;
+      try {
+        senders = await backend.loadStringListStrict(listKey);
+      } on CorruptStoreException {
+        throw SyncLocalException(
+          'stored list $listKey could not be read',
+          failure: SyncLocalFailure.unreadable,
+        );
+      }
       var changed = false;
       for (final row in rows) {
         if (row.deleted) {
@@ -776,14 +870,29 @@ extension SyncRepositoryApply on SyncRepository {
           mirrorUpdates.add(row);
           continue;
         }
+        // Trust-boundary validation (S-M01): a remote row with TOTP
+        // settings no real authenticator accepts — an unknown
+        // algorithm, digits other than 6 or 8, a period outside
+        // 1..86400 — is skipped without a mirror update, like an
+        // orphaned secret. Throwing here would wedge every sync run
+        // on the same row, and recording the row in the mirror would
+        // make the diff push a tombstone for it.
+        final algorithm =
+            TotpAlgorithm.tryParse(row.payload['algorithm'] as String?);
+        final digits = (row.payload['digits'] as num?)?.toInt();
+        final period = (row.payload['period'] as num?)?.toInt();
+        if (algorithm == null ||
+            (digits != null && !isValidTotpDigits(digits)) ||
+            (period != null && !isValidTotpPeriod(period))) {
+          continue;
+        }
         final next = AuthenticatorAccount(
           id: row.id,
           issuer: row.payload['issuer'] as String? ?? '',
           accountName: row.payload['accountName'] as String? ?? '',
-          algorithm:
-              TotpAlgorithm.parse(row.payload['algorithm'] as String?),
-          digits: (row.payload['digits'] as num?)?.toInt() ?? 6,
-          period: (row.payload['period'] as num?)?.toInt() ?? 30,
+          algorithm: algorithm,
+          digits: digits ?? 6,
+          period: period ?? 30,
           updatedAtMillis: row.updatedAtMs,
           // The structure row carries no secret time: the local one is
           // kept, so a metadata edit never resets the secret's own
@@ -838,21 +947,37 @@ extension SyncRepositoryApply on SyncRepository {
         final knownMs = known == null ? 0 : (known['u'] as int? ?? 0);
         if (row.deleted) {
           // The vault key is the account id itself, so the entry is
-          // removed even when the account row is already gone.
-          await vault.delete(
-            AuthenticatorStore.accountSecretPrefix + row.id,
-          );
-          if (index >= 0) {
-            final localSecretTs = SyncRepository._secretTimestamp(
-              list[index].secretUpdatedAtMillis,
-              list[index].updatedAtMillis,
+          // removed even when the account row is already gone — but
+          // only when the tombstone wins (C-M02): a stale tombstone
+          // must not wipe a newer local secret. With no local row
+          // there is no newer secret to protect, so the delete still
+          // happens.
+          final localSecretTs = index >= 0
+              ? SyncRepository._secretTimestamp(
+                  list[index].secretUpdatedAtMillis,
+                  list[index].updatedAtMillis,
+                )
+              : null;
+          if (localSecretTs == null ||
+              row.updatedAtMs > localSecretTs) {
+            await _deleteSecretVerified(
+              vault,
+              AuthenticatorStore.accountSecretPrefix + row.id,
             );
-            if (row.updatedAtMs > localSecretTs) {
-              list[index] = list[index].copyWith(
-                secretUpdatedAtMillis: row.updatedAtMs,
-                updatedAtMillis:
-                    max(list[index].updatedAtMillis, row.updatedAtMs),
-              );
+          }
+          if (index >= 0) {
+            if (row.updatedAtMs > localSecretTs!) {
+              // A winning secret tombstone leaves a structure row
+              // that can never hold a secret again — and every later
+              // collect would try to read the missing secret and
+              // abort the run. Unlike credentials and profiles, an
+              // Authenticator account carries no "holds a secret"
+              // flag, so the row itself must go: an account without
+              // its secret cannot generate codes, and the only way a
+              // secret tombstone is generated is alongside the
+              // account's deletion. Keeping the row would wedge
+              // every later sync run on the surviving zombie.
+              list.removeAt(index);
               changed = true;
             }
           }

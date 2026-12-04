@@ -19,6 +19,13 @@ class SyncConfig {
   factory SyncConfig.fromEnvironment() {
     const url = String.fromEnvironment('SUPABASE_URL');
     const anonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+    // A non-https URL is refused at configuration time (S-S02): the
+    // anon key, the session tokens and the synced secrets would
+    // otherwise travel over cleartext. An empty URL means "not
+    // configured" and stays allowed — the app then works offline.
+    if (url.isNotEmpty && !url.startsWith('https://')) {
+      throw ArgumentError('SUPABASE_URL must use https://');
+    }
     return SyncConfig(url: url, anonKey: anonKey);
   }
 
@@ -43,7 +50,7 @@ class SyncConfig {
 ///   error message.
 class SupabaseSyncTransport implements SyncTransport {
   SupabaseSyncTransport({required SyncConfig config, SupabaseClient? client})
-      : _client = client ?? SupabaseClient(config.url, config.anonKey) {
+      : _client = client ?? _realClient(config) {
     // The restore starts at construction but is awaited through
     // [ready]: the controller must not check the sign-in state before
     // it finishes, or it reads "signed out" while the session is
@@ -51,8 +58,38 @@ class SupabaseSyncTransport implements SyncTransport {
     _ready = _restoreSession();
   }
 
+  /// Builds the real client for [config], refusing a non-https URL
+  /// (S-S02) the same way [SyncConfig.fromEnvironment] does — so a
+  /// config built by hand cannot smuggle a cleartext URL past the
+  /// environment check. A client injected by tests is the test's own
+  /// responsibility and is used as given.
+  static SupabaseClient _realClient(SyncConfig config) {
+    if (config.url.isNotEmpty && !config.url.startsWith('https://')) {
+      throw ArgumentError('SUPABASE_URL must use https://');
+    }
+    return SupabaseClient(config.url, config.anonKey);
+  }
+
   static const String _sessionKey = 'locket_sync_session_json';
   static const String _table = 'locket_sync_items';
+
+  /// Bound on every Supabase call (S-S01): a stalled network must
+  /// fail the call after 30 seconds instead of leaving a sync run
+  /// hanging indefinitely with the UI showing "syncing" forever.
+  static const Duration _callTimeout = Duration(seconds: 30);
+
+  /// Most rows one fetch may return in total (S-S01): the owner's
+  /// data is dozens of rows, so ten thousand is far above any real
+  /// account and still bounds the memory a bloated or hostile
+  /// dataset can force the app to buffer. Exceeding it fails the
+  /// run instead of returning a partial list — a partial list would
+  /// make the diff read the missing rows as deletions.
+  static const int maxFetchedRows = 10000;
+
+  /// Most rows in one upsert request (C-S07): a first sync after
+  /// long offline use is chunked, so one large request cannot fail
+  /// the whole run and be retried identically.
+  static const int upsertChunkSize = 100;
 
   final SupabaseClient _client;
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
@@ -86,7 +123,7 @@ class SupabaseSyncTransport implements SyncTransport {
       await _client.auth.setSession(
         refreshToken,
         accessToken: session?.accessToken,
-      );
+      ).timeout(_callTimeout);
     } catch (_) {
       // A stale or unreadable session is simply discarded.
     }
@@ -130,10 +167,12 @@ class SupabaseSyncTransport implements SyncTransport {
   @override
   Future<void> signIn(String email, String password) async {
     try {
-      await _client.auth.signInWithPassword(
-        email: email,
-        password: password,
-      );
+      await _client.auth
+          .signInWithPassword(
+            email: email,
+            password: password,
+          )
+          .timeout(_callTimeout);
       await _persistSession();
     } on AuthException catch (error) {
       throw SyncAuthException(_authMessage(error));
@@ -145,10 +184,12 @@ class SupabaseSyncTransport implements SyncTransport {
   @override
   Future<void> signUp(String email, String password) async {
     try {
-      final response = await _client.auth.signUp(
-        email: email,
-        password: password,
-      );
+      final response = await _client.auth
+          .signUp(
+            email: email,
+            password: password,
+          )
+          .timeout(_callTimeout);
       if (response.session == null) {
         throw SyncAuthException(
           'Sign-up needs e-mail confirmation, which this project has '
@@ -168,7 +209,7 @@ class SupabaseSyncTransport implements SyncTransport {
   @override
   Future<void> signOut() async {
     try {
-      await _client.auth.signOut();
+      await _client.auth.signOut().timeout(_callTimeout);
     } catch (_) {
       // Signing out must never fail visibly.
     }
@@ -177,6 +218,17 @@ class SupabaseSyncTransport implements SyncTransport {
 
   String _authMessage(AuthException error) {
     final message = error.message.toLowerCase();
+    // Sign-ups are closed on this project (R-081, S-N01): the server
+    // answers sign-up attempts with the signup_disabled error code.
+    // The code is checked first; the message text is the fallback
+    // for responses that carry no code. There is no AppStrings key
+    // for this message, so it is returned as a plain string like the
+    // other branches here, not as a new key.
+    if (error.code == 'signup_disabled' ||
+        message.contains('signup_disabled') ||
+        message.contains('signups not allowed')) {
+      return 'Sign-ups are closed on this project.';
+    }
     if (message.contains('invalid login') ||
         message.contains('invalid credentials')) {
       return 'Wrong email or password.';
@@ -206,10 +258,16 @@ class SupabaseSyncTransport implements SyncTransport {
         final result = await _client
             .from(_table)
             .select()
-            .range(from, from + pageSize - 1);
+            .range(from, from + pageSize - 1)
+            .timeout(_callTimeout);
         final list = result as List<dynamic>;
         for (final item in list) {
           rows.add(_rowFromDb(Map<String, dynamic>.from(item as Map)));
+        }
+        if (rows.length > maxFetchedRows) {
+          throw SyncTransportException(
+            'The synchronized data is too large to read.',
+          );
         }
         if (list.length < pageSize) {
           break;
@@ -217,6 +275,8 @@ class SupabaseSyncTransport implements SyncTransport {
         from += pageSize;
       }
       return rows;
+    } on SyncTransportException {
+      rethrow;
     } catch (_) {
       throw SyncTransportException(
         'Could not read the synchronized data. Check the connection.',
@@ -229,12 +289,28 @@ class SupabaseSyncTransport implements SyncTransport {
     if (rows.isEmpty) {
       return;
     }
-    try {
-      await _client.from(_table).upsert(
-            rows.map(_rowToDb).toList(),
-            onConflict: 'user_id, id',
-          );
-    } catch (_) {
+    // Chunked (C-S07): each chunk is its own request, and a failed
+    // chunk does not stop the rest — the failure is reported at the
+    // end instead. The engine treats the run as failed and retries,
+    // and the remote primary key makes repeated pushes a no-op, so
+    // the chunks that did land are never duplicated.
+    Object? firstFailure;
+    for (var start = 0; start < rows.length; start += upsertChunkSize) {
+      final end = (start + upsertChunkSize).clamp(0, rows.length);
+      final chunk = rows.sublist(start, end);
+      try {
+        await _client
+            .from(_table)
+            .upsert(
+              chunk.map(_rowToDb).toList(),
+              onConflict: 'user_id, id',
+            )
+            .timeout(_callTimeout);
+      } catch (error) {
+        firstFailure ??= error;
+      }
+    }
+    if (firstFailure != null) {
       throw SyncTransportException(
         'Could not send the local changes. Check the connection.',
       );
