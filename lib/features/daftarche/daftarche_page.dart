@@ -245,6 +245,7 @@ class _DaftarchePageState extends State<DaftarchePage> {
   @override
   Widget build(BuildContext context) {
     final locale = widget.locale;
+    final scheme = LocketTheme.colorsOf(context);
     final filtered = _filtered;
     final searching = _query.trim().isNotEmpty;
     return Scaffold(
@@ -365,8 +366,13 @@ class _DaftarchePageState extends State<DaftarchePage> {
           ),
         ),
       ),
+      // Bold add action (R-093, Savethepass reference): a prominent
+      // solid-cobalt "+" instead of the pale themed container.
+      // White on cobalt is 6.06:1 (light) / 4.69:1 (dark).
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'notebookAddProfile',
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
         onPressed: () => _openProfileSheet(),
         tooltip: AppStrings.t('addProfile', locale),
         icon: const Icon(Icons.add),
@@ -404,18 +410,22 @@ class _ProfileCard extends StatelessWidget {
         message: AppStrings.t('openProfile', locale),
         child: Row(
           children: [
+            // Bold identifier tile (R-093, Paperpillar reference): the
+            // vault list scans by colour before text, so the initial
+            // sits on the solid cobalt fill, not a neutral tone.
+            // White on cobalt is 6.06:1 (light) / 4.69:1 (dark).
             Container(
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: scheme.surfaceContainerHigh,
+                color: scheme.primary,
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
               child: Text(
                 initial,
                 style: LocketTypography.avatarInitial.copyWith(
-                  color: scheme.onSurface,
+                  color: scheme.onPrimary,
                 ),
               ),
             ),
@@ -452,7 +462,7 @@ class _ProfileCard extends StatelessWidget {
                       Icon(
                         Icons.vpn_key_outlined,
                         size: 14,
-                        color: scheme.onSurfaceVariant,
+                        color: scheme.primaryText,
                       ),
                       const SizedBox(width: LocketSpacing.xs),
                       // The count label ellipsizes on narrow phones:
@@ -461,7 +471,7 @@ class _ProfileCard extends StatelessWidget {
                         child: Text(
                           credentialCountLabel,
                           style: LocketTypography.labelMedium.copyWith(
-                            color: scheme.onSurfaceVariant,
+                            color: scheme.onSurface,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -472,7 +482,7 @@ class _ProfileCard extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
+            Icon(Icons.chevron_right, color: scheme.primaryText),
           ],
         ),
       ),
@@ -556,6 +566,7 @@ class _ProfileEditSheetState extends State<_ProfileEditSheet> {
   Widget build(BuildContext context) {
     final locale = widget.locale;
     final existing = widget.existing;
+    final scheme = LocketTheme.colorsOf(context);
     return EditBottomSheet(
       title: AppStrings.t(
         existing == null ? 'newProfile' : 'editProfile',
@@ -583,7 +594,11 @@ class _ProfileEditSheetState extends State<_ProfileEditSheet> {
             enableSuggestions: false,
             textInputAction: TextInputAction.next,
             label: AppStrings.t('email', locale),
-            prefixIcon: const Icon(Icons.alternate_email, size: 20),
+            prefixIcon: Icon(
+              Icons.alternate_email,
+              size: 20,
+              color: scheme.primaryText,
+            ),
             validator: _validateEmail,
           ),
         ),
@@ -605,10 +620,15 @@ class _ProfileEditSheetState extends State<_ProfileEditSheet> {
               ? AppStrings.t('keepPasswordHint', locale)
               : null,
           helperMaxLines: 2,
-          prefixIcon: const Icon(Icons.lock_outline, size: 20),
+          prefixIcon: Icon(
+            Icons.lock_outline,
+            size: 20,
+            color: scheme.primaryText,
+          ),
           suffixIcon: IconButton(
             icon: Icon(
               _obscurePassword ? Icons.visibility : Icons.visibility_off,
+              color: scheme.primaryText,
             ),
             tooltip: _obscurePassword
                 ? AppStrings.t('showPassword', locale)
@@ -638,7 +658,11 @@ class _ProfileEditSheetState extends State<_ProfileEditSheet> {
           maxLines: 2,
           textInputAction: TextInputAction.next,
           label: AppStrings.t('description', locale),
-          prefixIcon: const Icon(Icons.description_outlined, size: 20),
+          prefixIcon: Icon(
+            Icons.description_outlined,
+            size: 20,
+            color: scheme.primaryText,
+          ),
         ),
       ],
     );

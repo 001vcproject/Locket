@@ -284,102 +284,196 @@ class _LockScreenState extends State<LockScreen> {
   Widget build(BuildContext context) {
     final locale = widget.locale;
     final scheme = LocketTheme.colorsOf(context);
+    // BOLD (R-093): the lock screen is the colour-flooded moment —
+    // the full screen is the cobalt -> pink gradient (MAE yellow /
+    // ING orange precedent), with the logo, app name and prompt in
+    // white on the cobalt end of the gradient. The keypad itself
+    // sits on a surface panel: LocketPinKeypad is token-driven and
+    // cannot be re-tinted from here (the Design System owns it), so
+    // ink digits on the cobalt gradient would fail contrast and the
+    // cobalt dots would vanish into it. On the panel every token
+    // keeps its verified contrast, and the wrong-PIN shake, error
+    // text, fingerprint key and forgot-PIN path are unchanged.
+    const white = Color(0xFFFFFFFF);
     return Focus(
       focusNode: _keyboardFocus,
       autofocus: true,
       onKeyEvent: _onKey,
       child: Scaffold(
-        body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(LocketSpacing.xxl),
-              child: Builder(
-                builder: (context) {
-                  return Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // U-N8: the owner's L logo instead of a generic
-                      // lock icon — the lock screen is the first thing
-                      // the owner sees every time he opens the app.
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(LocketRadii.medium),
-                        child: SvgPicture.asset(
-                          'assets/brand/locket-logo.svg',
-                          width: 72,
-                          height: 72,
-                        ),
+        body: Container(
+          width: double.infinity,
+          height: double.infinity,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [scheme.gradientStart, scheme.gradientEnd],
+            ),
+          ),
+          child: SafeArea(
+            // R-095: the panel fills the screen to the bottom. The
+            // scroll view sizes to at least the viewport height and
+            // the panel takes the remaining space, so a tall phone
+            // never shows an empty gradient band under the keypad.
+            // When the content is taller than the viewport the
+            // intrinsic height wins instead and the screen scrolls,
+            // so the 600 px fit the R-064 lockout test needs is kept.
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                    ),
+                    child: IntrinsicHeight(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            // Compact on purpose: the whole screen — header,
+                            // keypad and Unlock button — must fit a 600 px
+                            // tall window even with the wrong-PIN error row
+                            // showing (R-064 lockout test), so the header
+                            // keeps small paddings and a 56 px logo.
+                            padding: const EdgeInsets.fromLTRB(
+                              LocketSpacing.xxl,
+                              LocketSpacing.lg,
+                              LocketSpacing.xxl,
+                              LocketSpacing.lg,
+                            ),
+                            child: Column(
+                              children: [
+                                // U-N8: the owner's L logo instead of a generic
+                                // lock icon — the lock screen is the first thing
+                                // the owner sees every time he opens the app.
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(
+                                    LocketRadii.medium,
+                                  ),
+                                  child: SvgPicture.asset(
+                                    'assets/brand/locket-logo.svg',
+                                    width: 56,
+                                    height: 56,
+                                  ),
+                                ),
+                                const SizedBox(height: LocketSpacing.lg),
+                                Text(
+                                  AppStrings.t('appTitle', locale),
+                                  style: LocketTypography.pageTitle.copyWith(
+                                    color: white,
+                                  ),
+                                ),
+                                const SizedBox(height: LocketSpacing.sm),
+                                Text(
+                                  AppStrings.t('enterPin', locale),
+                                  style: LocketTypography.sectionTitle.copyWith(
+                                    color: white,
+                                  ),
+                                ),
+                                const SizedBox(height: LocketSpacing.xs),
+                                Text(
+                                  AppStrings.t('pinHint', locale),
+                                  style: LocketTypography.bodyMedium.copyWith(
+                                    color: white,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ],
+                            ),
+                          ),
+                          // A Material panel, not a decorated Container: any
+                          // ListTile inside (and the keypad's ink effects)
+                          // paint on the nearest Material ancestor, and a
+                          // DecoratedBox between them hides those effects.
+                          // Expanded (R-095): the panel stretches to the
+                          // bottom of the viewport instead of ending above
+                          // an empty gradient band.
+                          Expanded(
+                            child: Material(
+                              color: scheme.surface,
+                              shape: const RoundedRectangleBorder(
+                                borderRadius: BorderRadius.vertical(
+                                  top: Radius.circular(LocketRadii.extraLarge),
+                                ),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  LocketSpacing.xxl,
+                                  LocketSpacing.xl,
+                                  LocketSpacing.xxl,
+                                  LocketSpacing.lg,
+                                ),
+                                child: Column(
+                                  children: [
+                                    // K1 (AUDIT_R077.md U-M4, D-056): the stored PIN
+                                    // length is not recorded, and a PIN may be 4, 5
+                                    // or 6 digits. The dots therefore show exactly
+                                    // the digits entered so far (at least 4 slots,
+                                    // so an empty keypad still shows the shape) and
+                                    // never show empty slots that imply more digits
+                                    // are required. Auto-submit still happens only
+                                    // at 6 digits; the Unlock button enables at 4.
+                                    LocketPinKeypad(
+                                      filledCount: _pin.length,
+                                      pinLength: _pin.isEmpty ? 4 : _pin.length,
+                                      locale: locale,
+                                      errorText: _error,
+                                      showFingerprint: _fingerprintAvailable,
+                                      onFingerprint: _promptBiometric,
+                                      enabled:
+                                          !_verifying && !_promptingBiometric,
+                                      onDigit: _addDigit,
+                                      onBackspace: _backspace,
+                                    ),
+                                    const SizedBox(height: LocketSpacing.lg),
+                                    SizedBox(
+                                      width: 72 * 3 + LocketSpacing.sm * 2,
+                                      child: LocketPrimaryButton(
+                                        label: AppStrings.t('unlock', locale),
+                                        expanded: true,
+                                        rounded: true,
+                                        onPressed:
+                                            _pin.length >= 4 && !_verifying
+                                            ? _unlock
+                                            : null,
+                                      ),
+                                    ),
+                                    // R-082: the recovery path. Shown only when a
+                                    // sync account exists to prove ownership with;
+                                    // it never bypasses the lock on its own.
+                                    if (widget.recoveryService != null) ...[
+                                      const SizedBox(height: LocketSpacing.md),
+                                      LocketTextButton(
+                                        label: AppStrings.t(
+                                          'forgotPin',
+                                          locale,
+                                        ),
+                                        foregroundColor: scheme.primaryText,
+                                        onPressed: _openForgotPin,
+                                      ),
+                                    ],
+                                    if (_verifying) ...[
+                                      const SizedBox(height: LocketSpacing.lg),
+                                      const SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: LocketSpacing.lg),
-                      Text(
-                        AppStrings.t('appTitle', locale),
-                        style: LocketTypography.pageTitle,
-                      ),
-                      const SizedBox(height: LocketSpacing.sm),
-                      Text(
-                        AppStrings.t('enterPin', locale),
-                        style: LocketTypography.sectionTitle,
-                      ),
-                      const SizedBox(height: LocketSpacing.xs),
-                      Text(
-                        AppStrings.t('pinHint', locale),
-                        style: LocketTypography.bodyMedium.copyWith(
-                          color: scheme.onSurface,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: LocketSpacing.xxl),
-                      // K1 (AUDIT_R077.md U-M4, D-056): the stored PIN
-                      // length is not recorded, and a PIN may be 4, 5
-                      // or 6 digits. The dots therefore show exactly
-                      // the digits entered so far (at least 4 slots,
-                      // so an empty keypad still shows the shape) and
-                      // never show empty slots that imply more digits
-                      // are required. Auto-submit still happens only
-                      // at 6 digits; the Unlock button enables at 4.
-                      LocketPinKeypad(
-                        filledCount: _pin.length,
-                        pinLength: _pin.isEmpty ? 4 : _pin.length,
-                        locale: locale,
-                        errorText: _error,
-                        showFingerprint: _fingerprintAvailable,
-                        onFingerprint: _promptBiometric,
-                        enabled: !_verifying && !_promptingBiometric,
-                        onDigit: _addDigit,
-                        onBackspace: _backspace,
-                      ),
-                      const SizedBox(height: LocketSpacing.xxl),
-                      SizedBox(
-                        width: 72 * 3 + LocketSpacing.sm * 2,
-                        child: LocketPrimaryButton(
-                          label: AppStrings.t('unlock', locale),
-                          expanded: true,
-                          onPressed: _pin.length >= 4 && !_verifying
-                              ? _unlock
-                              : null,
-                        ),
-                      ),
-                      // R-082: the recovery path. Shown only when a
-                      // sync account exists to prove ownership with;
-                      // it never bypasses the lock on its own.
-                      if (widget.recoveryService != null) ...[
-                        const SizedBox(height: LocketSpacing.md),
-                        LocketTextButton(
-                          label: AppStrings.t('forgotPin', locale),
-                          onPressed: _openForgotPin,
-                        ),
-                      ],
-                      if (_verifying) ...[
-                        const SizedBox(height: LocketSpacing.lg),
-                        const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      ],
-                    ],
-                  );
-                },
-              ),
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         ),

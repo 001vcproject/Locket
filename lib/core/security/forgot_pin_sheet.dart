@@ -202,6 +202,17 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
     }
   }
 
+  Widget _stepDot(LocketColorScheme scheme, {required bool filled}) {
+    return Container(
+      width: 8,
+      height: 8,
+      decoration: BoxDecoration(
+        color: filled ? scheme.primary : scheme.surfaceContainerHighest,
+        shape: BoxShape.circle,
+      ),
+    );
+  }
+
   Widget _errorRow(LocketColorScheme scheme) {
     if (_error == null) {
       return const SizedBox.shrink();
@@ -245,7 +256,7 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
                   width: 32,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: scheme.outlineVariant,
+                    color: scheme.primary,
                     borderRadius: BorderRadius.circular(LocketRadii.full),
                   ),
                 ),
@@ -253,6 +264,25 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
               const SizedBox(height: LocketSpacing.md),
               Row(
                 children: [
+                  // BOLD (R-093): the sheet's job as a cobalt tile, so
+                  // the reset flow reads as part of the bold lock
+                  // screens instead of a plain form.
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer,
+                      borderRadius:
+                          BorderRadius.circular(LocketRadii.medium),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      Icons.lock_reset,
+                      size: 24,
+                      color: scheme.onPrimaryContainer,
+                    ),
+                  ),
+                  const SizedBox(width: LocketSpacing.md),
                   Expanded(
                     child: Text(
                       _label('forgotPinTitle'),
@@ -266,6 +296,16 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
                     tooltip: _label('cancel'),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
+                ],
+              ),
+              // Which of the two steps the owner is on: prove
+              // ownership, then choose a new PIN. Dots only, no text.
+              const SizedBox(height: LocketSpacing.md),
+              Row(
+                children: [
+                  _stepDot(scheme, filled: _step == 0),
+                  const SizedBox(width: LocketSpacing.xs),
+                  _stepDot(scheme, filled: _step == 1),
                 ],
               ),
               const SizedBox(height: LocketSpacing.md),
@@ -363,6 +403,7 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
               LocketPrimaryButton(
                 label: _label(_step == 0 ? 'syncSignIn' : 'setPin'),
                 expanded: true,
+                rounded: true,
                 onPressed: _busy ? null : (_step == 0 ? _verify : _saveNewPin),
               ),
               const SizedBox(height: LocketSpacing.md),

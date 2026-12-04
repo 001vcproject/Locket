@@ -80,7 +80,9 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
   }
 
   /// Signed amount: an explicit sign character plus the full Toman
-  /// formatting, so direction never depends on colour alone.
+  /// formatting, so direction never depends on colour alone. Bold
+  /// (R-093): the amount is a heavy 20 px numeral, colour-blocked
+  /// green for money in and red for money out.
   Widget _amountText(int amount, LocketColorScheme colors) {
     // Semantic colours (D-052): a loss is the muted error colour, a
     // gain the muted success colour — never a module colour.
@@ -91,7 +93,7 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
       textDirection: TextDirection.ltr,
       child: Text(
         '$sign$digits',
-        style: LocketTypography.signedAmount.copyWith(color: color),
+        style: LocketTypography.balanceSmall.copyWith(color: color),
         maxLines: 1,
       ),
     );
@@ -127,8 +129,9 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                     if (index == 0) {
                       // Account identity header: which account this
                       // history belongs to, and its current balance.
-                      // A flat Design System card with a neutral icon
-                      // tile, like every other card in the app.
+                      // A flat Design System card with a cobalt icon
+                      // tile (R-093), like every other card in the
+                      // app, and a heavy 24 px balance.
                       return Padding(
                         padding: const EdgeInsets.only(
                           bottom: LocketSpacing.cardGap,
@@ -140,13 +143,13 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                                 width: 44,
                                 height: 44,
                                 decoration: BoxDecoration(
-                                  color: scheme.surfaceContainerHigh,
+                                  color: scheme.primaryContainer,
                                   shape: BoxShape.circle,
                                 ),
                                 alignment: Alignment.center,
                                 child: Icon(
                                   Icons.account_balance,
-                                  color: scheme.onSurfaceVariant,
+                                  color: scheme.primaryText,
                                   size: 22,
                                 ),
                               ),
@@ -213,7 +216,7 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                                           locale,
                                         ),
                                         style:
-                                            LocketTypography.balanceCompact,
+                                            LocketTypography.balanceMedium,
                                         maxLines: 1,
                                       ),
                                     ),

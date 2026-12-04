@@ -146,6 +146,7 @@ class _CredentialEditSheetState extends State<_CredentialEditSheet> {
                       final preset = widget.presets[index];
                       return LocketListRow(
                         icon: Icons.vpn_key_outlined,
+                        iconColor: scheme.primaryText,
                         title: preset.title,
                         onTap: () =>
                             Navigator.of(sheetContext).pop(preset.title),
@@ -191,6 +192,7 @@ class _CredentialEditSheetState extends State<_CredentialEditSheet> {
   Widget build(BuildContext context) {
     final locale = widget.locale;
     final existing = widget.existing;
+    final scheme = LocketTheme.colorsOf(context);
     return EditBottomSheet(
       title: AppStrings.t(
         existing == null ? 'newCredential' : 'editCredential',
@@ -214,9 +216,17 @@ class _CredentialEditSheetState extends State<_CredentialEditSheet> {
           enableSuggestions: false,
           label: AppStrings.t('title', locale),
           helper: AppStrings.t('choosePreset', locale),
-          prefixIcon: const Icon(Icons.vpn_key_outlined, size: 20),
+          prefixIcon: Icon(
+            Icons.vpn_key_outlined,
+            size: 20,
+            color: scheme.primaryText,
+          ),
           suffixIcon: IconButton(
-            icon: const Icon(Icons.bookmarks_outlined, size: 20),
+            icon: Icon(
+              Icons.bookmarks_outlined,
+              size: 20,
+              color: scheme.primaryText,
+            ),
             tooltip: AppStrings.t('choosePreset', locale),
             onPressed: _pickPreset,
           ),
@@ -238,9 +248,16 @@ class _CredentialEditSheetState extends State<_CredentialEditSheet> {
               ? AppStrings.t('keepValueHint', locale)
               : null,
           helperMaxLines: 2,
-          prefixIcon: const Icon(Icons.key_outlined, size: 20),
+          prefixIcon: Icon(
+            Icons.key_outlined,
+            size: 20,
+            color: scheme.primaryText,
+          ),
           suffixIcon: IconButton(
-            icon: Icon(_obscureValue ? Icons.visibility : Icons.visibility_off),
+            icon: Icon(
+              _obscureValue ? Icons.visibility : Icons.visibility_off,
+              color: scheme.primaryText,
+            ),
             tooltip: _obscureValue
                 ? AppStrings.t('showValue', locale)
                 : AppStrings.t('hideValue', locale),
@@ -477,9 +494,13 @@ class _PresetManagerSheetState extends State<_PresetManagerSheet> {
               child: LocketTextField(
                 controller: _addController,
                 label: AppStrings.t('presetTitleField', locale),
-                prefixIcon: const Icon(Icons.add_circle_outline, size: 20),
+                prefixIcon: Icon(
+                  Icons.add_circle_outline,
+                  size: 20,
+                  color: scheme.primaryText,
+                ),
                 suffixIcon: IconButton(
-                  icon: const Icon(Icons.add),
+                  icon: Icon(Icons.add, color: scheme.primaryText),
                   tooltip: AppStrings.t('addPreset', locale),
                   onPressed: _addPreset,
                 ),
@@ -514,6 +535,7 @@ class _PresetManagerSheetState extends State<_PresetManagerSheet> {
                         final preset = _presets[index];
                         return LocketListRow(
                           icon: Icons.vpn_key_outlined,
+                          iconColor: scheme.primaryText,
                           title: preset.title,
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,

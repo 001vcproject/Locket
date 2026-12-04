@@ -11,19 +11,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_rates_service.dart';
 
-/// Theme colours after the R-075 rework (D-052): the researched
-/// "Ledgerly" personal-budgeting palette — warm Paper #FAF8F4 with Ink
-/// #1E2A32 text in light, Dark Paper #12191D with Dark Ink #EDEFEA
-/// text in dark, Deep Teal #1F5F5B (light) / light teal #6FC2B6
-/// (dark) as the single accent, muted semantic colours, no
-/// per-module colours. Contrast is checked in code rather than by eye.
+/// Theme colours after the R-093 rework (D-091): the "Electric
+/// Cobalt" palette — white #FFFFFF with ink #191C1F text in light,
+/// near-black night #0A0A12 with white text in dark, Electric Cobalt
+/// #494FDF (light) / lighter cobalt #5B61F5 (dark) as the single
+/// accent, vivid semantic colours, no per-module colours. Contrast is
+/// checked in code rather than by eye.
 void main() {
-  const paper = Color(0xFFFAF8F4);
-  const ink = Color(0xFF1E2A32);
-  const teal = Color(0xFF1F5F5B);
-  const darkPaper = Color(0xFF12191D);
-  const darkInk = Color(0xFFEDEFEA);
-  const tealLight = Color(0xFF6FC2B6);
+  const paper = Color(0xFFFFFFFF);
+  const ink = Color(0xFF191C1F);
+  const cobalt = Color(0xFF494FDF);
+  const night = Color(0xFF0A0A12);
+  const nightInk = Color(0xFFFFFFFF);
+  const cobaltLight = Color(0xFF5B61F5);
 
   /// WCAG 2.1 relative luminance of an opaque colour.
   double luminance(Color color) {
@@ -46,34 +46,36 @@ void main() {
     return (hi + 0.05) / (lo + 0.05);
   }
 
-  group('brand colours (D-052)', () {
-    test('light scheme is paper-based with ink text', () {
+  group('brand colours (D-091)', () {
+    test('light scheme is white-based with ink text', () {
       final scheme = LocketTheme.lightTheme.colorScheme;
       expect(scheme.surface, paper);
       expect(scheme.onSurface, ink);
-      expect(scheme.inverseSurface, ink);
-      expect(scheme.onInverseSurface, paper);
+      expect(scheme.inverseSurface, night);
+      expect(scheme.onInverseSurface, nightInk);
     });
 
-    test('dark scheme is dark-paper-based with dark-ink text', () {
+    test('dark scheme is night-based with white text', () {
       final scheme = LocketTheme.darkTheme.colorScheme;
-      expect(scheme.surface, darkPaper);
-      expect(scheme.onSurface, darkInk);
-      expect(scheme.inverseSurface, darkInk);
-      expect(scheme.onInverseSurface, darkPaper);
+      expect(scheme.surface, night);
+      expect(scheme.onSurface, nightInk);
+      expect(scheme.inverseSurface, nightInk);
+      expect(scheme.onInverseSurface, night);
     });
 
-    test('the primary is the teal accent, stepped per theme (D-052)', () {
-      expect(LocketTheme.lightTheme.colorScheme.primary, teal);
-      expect(LocketTheme.darkTheme.colorScheme.primary, tealLight);
+    test('the primary is the cobalt accent, stepped per theme (D-091)', () {
+      expect(LocketTheme.lightTheme.colorScheme.primary, cobalt);
+      expect(LocketTheme.darkTheme.colorScheme.primary, cobaltLight);
       expect(LocketTheme.lightTheme.colorScheme.primary,
           isNot(LocketTheme.darkTheme.colorScheme.primary));
       expect(LocketTheme.lightTheme.colorScheme.onPrimary,
           const Color(0xFFFFFFFF));
-      expect(LocketTheme.darkTheme.colorScheme.onPrimary, darkPaper);
+      // Both fills take white text (6.06:1 light, 4.69:1 dark).
+      expect(LocketTheme.darkTheme.colorScheme.onPrimary,
+          const Color(0xFFFFFFFF));
     });
 
-    test('light container tones are paper tints, darkest last', () {
+    test('light container tones are cobalt tints, darkest last', () {
       final scheme = LocketTheme.lightTheme.colorScheme;
       final tones = [
         scheme.surfaceContainerLowest,
@@ -82,14 +84,14 @@ void main() {
         scheme.surfaceContainerHigh,
         scheme.surfaceContainerHighest,
       ];
-      // Each step is a deeper paper tint: luminance falls steadily.
+      // Each step is a deeper cobalt tint: luminance falls steadily.
       for (var i = 1; i < tones.length; i++) {
         expect(luminance(tones[i]), lessThan(luminance(tones[i - 1])));
       }
       expect(luminance(tones.last), greaterThan(luminance(ink)));
     });
 
-    test('dark container tones are dark-paper tints, lightest last', () {
+    test('dark container tones are navy tints, lightest last', () {
       final scheme = LocketTheme.darkTheme.colorScheme;
       final tones = [
         scheme.surfaceContainerLowest,
@@ -98,23 +100,23 @@ void main() {
         scheme.surfaceContainerHigh,
         scheme.surfaceContainerHighest,
       ];
-      // Each step is a lighter dark-paper tint: luminance rises
+      // Each step is a lighter navy tint: luminance rises
       // steadily.
       for (var i = 1; i < tones.length; i++) {
         expect(luminance(tones[i]), greaterThan(luminance(tones[i - 1])));
       }
-      expect(luminance(tones.last), lessThan(luminance(darkInk)));
+      expect(luminance(tones.last), lessThan(luminance(nightInk)));
     });
 
     test('there is one accent: the primary, in both themes', () {
       // No per-module colours exist any more: the only accent token
       // is the primary (and its soft container).
-      expect(LocketTheme.lightTheme.colorScheme.primary, teal);
-      expect(LocketTheme.darkTheme.colorScheme.primary, tealLight);
+      expect(LocketTheme.lightTheme.colorScheme.primary, cobalt);
+      expect(LocketTheme.darkTheme.colorScheme.primary, cobaltLight);
       expect(LocketTheme.lightTheme.colorScheme.primaryContainer,
-          const Color(0xFFE3F0EE));
+          const Color(0xFFE3E5FD));
       expect(LocketTheme.darkTheme.colorScheme.primaryContainer,
-          const Color(0xFF24343A));
+          const Color(0xFF1E2450));
     });
   });
 
@@ -131,10 +133,10 @@ void main() {
             greaterThanOrEqualTo(4.5));
       });
 
-      test('$name: button text on the teal fill is at least 4.5:1 (D-052)',
+      test('$name: button text on the cobalt fill is at least 4.5:1 (D-091)',
           () {
         // No contrast exception: the fill is theme-dependent so the
-        // label clears 4.5:1 — 7.38:1 in light, 8.51:1 in dark.
+        // label clears 4.5:1 — 6.06:1 in light, 4.69:1 in dark.
         expect(contrast(scheme.onPrimary, scheme.primary),
             greaterThanOrEqualTo(4.5));
       });
@@ -165,7 +167,7 @@ void main() {
       test('$name: selected navigation text on its indicator is readable',
           () {
         // The navigation indicator is neutral (D-051, kept by
-        // D-052): the selected nav icon sits inside the highest
+        // D-091): the selected nav icon sits inside the highest
         // container tone, so it must read on that; the selected
         // label sits below the pill on the bar background
         // (surfaceContainer), so it must read on that instead.
@@ -177,9 +179,9 @@ void main() {
       });
     }
 
-    test('ink on paper is about 13.8:1', () {
-      expect(contrast(ink, paper), greaterThanOrEqualTo(13.5));
-      expect(contrast(paper, ink), greaterThanOrEqualTo(13.5));
+    test('ink on white is about 17.1:1', () {
+      expect(contrast(ink, paper), greaterThanOrEqualTo(17.0));
+      expect(contrast(paper, ink), greaterThanOrEqualTo(17.0));
     });
   });
 
@@ -188,7 +190,7 @@ void main() {
       for (final brightness in [Brightness.light, Brightness.dark]) {
         final colors = LocketColors.scheme(brightness);
         final card = colors.surfaceContainerLowest;
-        // One teal accent bar, the rest neutral tones.
+        // One cobalt accent bar, the rest neutral tones.
         final barColors = [
           colors.primary,
           colors.onSurface,
@@ -255,7 +257,7 @@ void main() {
           LocketColors.scheme(Brightness.light).surfaceContainerLowest;
       expect(ratesSurface, surface);
       expect(siblingSurface, surface);
-      expect(ratesSurface, isNot(teal));
+      expect(ratesSurface, isNot(cobalt));
       expect(ratesSurface, isNot(const Color(0xFF14532D)));
     });
 
@@ -270,7 +272,7 @@ void main() {
           LocketColors.scheme(Brightness.dark).surfaceContainerLowest;
       expect(ratesSurface, surface);
       expect(siblingSurface, surface);
-      expect(ratesSurface, isNot(teal));
+      expect(ratesSurface, isNot(cobalt));
       expect(ratesSurface, isNot(const Color(0xFF14532D)));
     });
   });
@@ -313,8 +315,8 @@ void main() {
       await tester.pumpAndSettle();
       final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
       expect(app.themeMode, ThemeMode.dark);
-      expect(app.darkTheme?.colorScheme.surface, darkPaper);
-      expect(app.darkTheme?.colorScheme.primary, tealLight);
+      expect(app.darkTheme?.colorScheme.surface, night);
+      expect(app.darkTheme?.colorScheme.primary, cobaltLight);
     });
 
     testWidgets('saved light opens the light theme', (tester) async {
@@ -330,7 +332,7 @@ void main() {
       final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
       expect(app.themeMode, ThemeMode.light);
       expect(app.theme?.colorScheme.surface, paper);
-      expect(app.theme?.colorScheme.primary, teal);
+      expect(app.theme?.colorScheme.primary, cobalt);
     });
   });
 }

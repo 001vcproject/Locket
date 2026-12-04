@@ -447,18 +447,21 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
               LocketCard(
                 child: Row(
                   children: [
+                    // Bold identifier tile (R-093): same solid-cobalt
+                    // treatment as the profile cards on the list, so
+                    // the identity reads by colour before text.
                     Container(
                       width: 52,
                       height: 52,
                       decoration: BoxDecoration(
-                        color: scheme.surfaceContainerHigh,
+                        color: scheme.primary,
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
                       child: Text(
                         initial,
                         style: LocketTypography.avatarInitialLarge.copyWith(
-                          color: scheme.onSurface,
+                          color: scheme.onPrimary,
                         ),
                       ),
                     ),
@@ -491,7 +494,11 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.copy_outlined, size: 20),
+                      icon: Icon(
+                        Icons.copy_outlined,
+                        size: 20,
+                        color: scheme.primaryText,
+                      ),
                       tooltip: AppStrings.t('copyEmail', locale),
                       onPressed: () => copyNotebookValue(
                         context,
@@ -583,6 +590,8 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
       ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'profileAddCredential',
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
         onPressed: () => _openCredentialSheet(),
         tooltip: AppStrings.t('addCredential', locale),
         icon: const Icon(Icons.add),
@@ -662,10 +671,14 @@ class _SecretRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Bold section label (R-093): the secret's label in the
+          // cobalt accent so the row reads as a vault entry, not a
+          // settings row. Cobalt text on the card is 5.49:1 (light)
+          // / 8.02:1 (dark).
           Text(
             label,
             style: LocketTypography.overlineLabel.copyWith(
-              color: scheme.onSurfaceVariant,
+              color: scheme.primaryText,
             ),
           ),
           const SizedBox(height: LocketSpacing.xs),
@@ -698,6 +711,7 @@ class _SecretRow extends StatelessWidget {
                         ? Icons.visibility_off_outlined
                         : Icons.visibility_outlined,
                     size: 22,
+                    color: scheme.primaryText,
                   ),
                   tooltip: revealed
                       ? AppStrings.t('hideValue', locale)
@@ -706,7 +720,11 @@ class _SecretRow extends StatelessWidget {
                 ),
               if (exists && onCopy != null)
                 IconButton(
-                  icon: const Icon(Icons.copy_outlined, size: 20),
+                  icon: Icon(
+                    Icons.copy_outlined,
+                    size: 20,
+                    color: scheme.primaryText,
+                  ),
                   tooltip: AppStrings.t('copyValue', locale),
                   onPressed: onCopy,
                 ),
@@ -750,10 +768,23 @@ class _CredentialCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.vpn_key_outlined,
-                size: 18,
-                color: scheme.onSurfaceVariant,
+              // Bold colour tile (R-093, Paperpillar reference): each
+              // credential reads as a product card, identified by its
+              // cobalt tile before its title. White on cobalt is
+              // 6.06:1 (light) / 4.69:1 (dark).
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: scheme.primary,
+                  borderRadius: BorderRadius.circular(LocketRadii.medium),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  Icons.vpn_key_outlined,
+                  size: 20,
+                  color: scheme.onPrimary,
+                ),
               ),
               const SizedBox(width: LocketSpacing.sm),
               Expanded(
@@ -808,6 +839,7 @@ class _CredentialCard extends StatelessWidget {
                       ? Icons.visibility_off_outlined
                       : Icons.visibility_outlined,
                   size: 22,
+                  color: scheme.primaryText,
                 ),
                 tooltip: revealed
                     ? AppStrings.t('hideValue', locale)
@@ -815,7 +847,11 @@ class _CredentialCard extends StatelessWidget {
                 onPressed: onToggleReveal,
               ),
               IconButton(
-                icon: const Icon(Icons.copy_outlined, size: 20),
+                icon: Icon(
+                  Icons.copy_outlined,
+                  size: 20,
+                  color: scheme.primaryText,
+                ),
                 tooltip: AppStrings.t('copyValue', locale),
                 onPressed: onCopy,
               ),

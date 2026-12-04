@@ -1,4 +1,4 @@
-/// Theme wiring for the Locket Design System (R-075, D-051).
+/// Theme wiring for the Locket Design System (R-093, D-091).
 ///
 /// [LocketTheme] builds a Material 3 [ThemeData] from the Design
 /// System tokens ([LocketColorScheme], [LocketTypography],
@@ -8,8 +8,11 @@
 /// This is the only theme the app runs on: `LocketTheme` is wired
 /// into `main.dart` and every screen is built on it. The navigation
 /// indicator is a neutral surface tone, never a colour tint (D-051,
-/// kept by D-052); the single accent (deep teal) is used sparingly —
-/// primary actions, focus, selection, progress — and never as a wash.
+/// kept by D-091); the single accent (Electric Cobalt) is used
+/// boldly — primary actions, focus, selection, progress, hero
+/// surfaces — with white on-accent text. Accent *text* uses
+/// `primaryText`, not the fill, because the dark fill does not meet
+/// 4.5:1 as text (see colors.dart).
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -117,16 +120,17 @@ class LocketTheme {
         iconTheme: WidgetStateProperty.resolveWith((states) {
           // Round 3 (D-073): the selected destination is unmistakable
           // — its icon takes the single accent — while the indicator
-          // stays the neutral surface tone (D-052).
+          // stays the neutral surface tone (D-091). The icon uses
+          // `primaryText`: the dark fill does not meet 4.5:1 as text.
           if (states.contains(WidgetState.selected)) {
-            return IconThemeData(color: colors.primary);
+            return IconThemeData(color: colors.primaryText);
           }
           return IconThemeData(color: colors.onSurfaceVariant);
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return LocketTypography.labelMedium.copyWith(
-              color: colors.primary,
+              color: colors.primaryText,
               fontWeight: FontWeight.w600,
             );
           }
@@ -143,11 +147,11 @@ class LocketTheme {
         // Round 3 (D-073): same active state as the bottom bar —
         // primary icon and label, neutral indicator — so the rail
         // and the bar read as one navigation.
-        selectedIconTheme: IconThemeData(color: colors.primary),
+        selectedIconTheme: IconThemeData(color: colors.primaryText),
         unselectedIconTheme:
             IconThemeData(color: colors.onSurfaceVariant),
         selectedLabelTextStyle: LocketTypography.labelMedium.copyWith(
-          color: colors.primary,
+          color: colors.primaryText,
           fontWeight: FontWeight.w600,
         ),
         unselectedLabelTextStyle: LocketTypography.labelMedium.copyWith(
@@ -155,7 +159,10 @@ class LocketTheme {
         ),
       ),
       tabBarTheme: TabBarThemeData(
-        labelColor: colors.primary,
+        // The label is accent text on the surface, so it uses
+        // `primaryText`; the indicator is a graphic (3:1 bar) and
+        // keeps the fill.
+        labelColor: colors.primaryText,
         unselectedLabelColor: colors.onSurfaceVariant,
         labelStyle: LocketTypography.titleSmall,
         unselectedLabelStyle: LocketTypography.titleSmall,

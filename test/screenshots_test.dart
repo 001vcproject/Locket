@@ -6,18 +6,27 @@ import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/design_system/design_system.dart';
+import 'package:locket/core/security/lock_screen.dart';
+import 'package:locket/core/security/pin_setup_screen.dart';
+import 'package:locket/features/accounting/account_history_page.dart';
 import 'package:locket/features/accounting/detected_senders_page.dart';
+import 'package:locket/features/accounting/ledger_store.dart';
+import 'package:locket/features/accounting/spending_report_page.dart';
+import 'package:locket/features/authenticator/authenticator_page.dart';
+import 'package:locket/features/authenticator/authenticator_store.dart';
 import 'package:locket/features/daftarche/daftarche_page.dart';
 import 'package:locket/features/accounting/bank_accounts_page.dart';
 import 'package:locket/features/accounting/cvv_store.dart';
 import 'package:locket/features/accounting/other_assets_page.dart';
 import 'package:locket/features/dashboard/dashboard_page.dart';
-import 'package:locket/core/security/lock_screen.dart';
+import 'package:locket/features/more/settings_page.dart';
+import 'package:locket/features/sync/sync_page.dart';
 import 'package:locket/main.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_rates_service.dart';
+import 'memory_backend.dart';
 import 'notebook_fakes.dart';
 
 /// Screenshot generator for the redesign review. This test only runs
@@ -228,6 +237,128 @@ void main() {
         tester,
         LockScreen(locale: locale, onUnlocked: () {}),
         'lock_$locale',
+        locale,
+      );
+
+      // R-093/R-095: the pages the first harness did not cover, so
+      // the audit sees every screen. Authenticator is seeded with
+      // two accounts and a fixed clock (an RFC 6238 vector time) so
+      // the codes are stable; history and the spending report share
+      // one seeded ledger (October 2026 documents).
+      final authStore = AuthenticatorStore(
+        backend: MemoryBackend(),
+        vault: InMemorySecretVault(),
+      );
+      await authStore.addAccount(
+        issuer: 'GitHub',
+        accountName: 'meelad@example.com',
+        secretText: 'JBSWY3DPEHPK3PXP',
+        digits: 6,
+        period: 30,
+      );
+      await authStore.addAccount(
+        issuer: 'Google',
+        accountName: 'meelad@example.com',
+        secretText: 'JBSWY3DPEHPK3PXP',
+        digits: 6,
+        period: 30,
+      );
+      final fixedNow = DateTime.fromMillisecondsSinceEpoch(1234567890 * 1000);
+      await phoneShots(
+        tester,
+        AuthenticatorPage(
+          locale: locale,
+          store: authStore,
+          clock: () => fixedNow,
+        ),
+        'authenticator_$locale',
+        locale,
+      );
+
+      // Settings takes its theme mode as a parameter (the segmented
+      // control shows the selected mode), so it needs one shot per
+      // brightness with the matching mode instead of phoneShots.
+      for (final brightness in [Brightness.light, Brightness.dark]) {
+        final mode = brightness == Brightness.dark
+            ? ThemeMode.dark
+            : ThemeMode.light;
+        await screenshot(
+          tester,
+          SettingsPage(
+            locale: locale,
+            onLocaleChanged: (_) {},
+            themeMode: mode,
+            onThemeModeChanged: (_) {},
+          ),
+          size: phone,
+          pixelRatio: 2,
+          brightness: brightness,
+          locale: locale,
+          name: 'settings_${locale}_phone_${brightness.name}',
+        );
+      }
+
+      await phoneShots(
+        tester,
+        SyncPage(locale: locale),
+        'sync_$locale',
+        locale,
+      );
+
+      final ledger = LedgerStore(backend: MemoryBackend());
+      // The history page loads documents for the account's id
+      // (R-095): the seeded documents must carry it, or the page
+      // renders its empty state.
+      await ledger.saveDocuments([
+        LedgerDocument(
+          id: 't1',
+          accountId: 'a1',
+          kind: 'transaction',
+          amountToman: -50000,
+          description: 'Test',
+          createdAtMillis: DateTime(2026, 10, 5, 12).millisecondsSinceEpoch,
+        ),
+        LedgerDocument(
+          id: 't2',
+          accountId: 'a1',
+          kind: 'transaction',
+          amountToman: 200000,
+          description: 'Test',
+          createdAtMillis: DateTime(2026, 10, 7, 12).millisecondsSinceEpoch,
+        ),
+      ]);
+      await phoneShots(
+        tester,
+        AccountHistoryPage(
+          account: BankAccount(
+            bankName: 'بانک ملت',
+            cardNumber: '6037991123456789',
+            accountNumber: '1234567890',
+            iban: 'IR120570028180101607356101',
+            balanceToman: 125000000,
+            id: 'a1',
+            ledgerAccountId: 'acc-1',
+          ),
+          locale: locale,
+          ledgerStore: ledger,
+        ),
+        'history_$locale',
+        locale,
+      );
+      await phoneShots(
+        tester,
+        SpendingReportPage(
+          locale: locale,
+          ledgerStore: ledger,
+          initialMonth: DateTime(2026, 10),
+        ),
+        'report_$locale',
+        locale,
+      );
+      await phoneShots(
+        tester,
+        PinSetupScreen(locale: locale),
+        'pinsetup_$locale',
         locale,
       );
     }

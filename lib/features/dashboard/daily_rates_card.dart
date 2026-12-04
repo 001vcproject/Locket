@@ -10,10 +10,13 @@ import '../rates/daily_rates.dart';
 /// last-update time, and one row per rate — label on one side, price
 /// on the other.
 ///
-/// The card is a plain Material [Card] in the theme surface colour
-/// (R-071), exactly like the other Dashboard cards: it has no own
-/// inverted colour. It used to be a charcoal/cream primary-colour card
-/// (R-067); the owner asked for it to match its siblings instead.
+/// The card is a plain Design System [LocketCard] in the theme
+/// surface colour (R-071), exactly like the other Dashboard cards:
+/// it has no own inverted colour. It used to be a charcoal/cream
+/// primary-colour card (R-067); the owner asked for it to match its
+/// siblings instead. The bold restyle (R-093) keeps that surface and
+/// adds the bold treatment inside it: a cobalt icon tile, heavy
+/// 20 px rate numerals, and a cobalt filled refresh action.
 ///
 /// Behaviour: the card fetches once when it first appears (once per
 /// app open: the Dashboard stays mounted while the app runs) and again
@@ -117,6 +120,9 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
     );
   }
 
+  /// One rate row: label on one side, heavy numeral on the other.
+  /// The value scales down instead of overflowing a narrow card
+  /// (a long Toman figure at 20 px is wider than the row allows).
   Widget _rateRow(String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: LocketSpacing.sm),
@@ -131,10 +137,16 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
           const SizedBox(width: LocketSpacing.md),
           Directionality(
             textDirection: TextDirection.ltr,
-            child: Text(
-              value,
-              style: LocketTypography.numberText,
-              textAlign: TextAlign.end,
+            child: Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerEnd,
+                child: Text(
+                  value,
+                  style: LocketTypography.balanceSmall,
+                  textAlign: TextAlign.end,
+                ),
+              ),
             ),
           ),
         ],
@@ -153,6 +165,22 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
           children: [
             Row(
               children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    borderRadius:
+                        BorderRadius.circular(LocketRadii.medium),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(
+                    Icons.trending_up_outlined,
+                    size: 22,
+                    color: scheme.primaryText,
+                  ),
+                ),
+                const SizedBox(width: LocketSpacing.md),
                 Expanded(
                   child: Text(
                     AppStrings.t('dailyRates', locale),
@@ -177,10 +205,17 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 else
-                  IconButton(
+                  // Bold (R-093): the refresh is a cobalt filled
+                  // action, not a quiet icon — white on cobalt is
+                  // 6.06:1 light, 4.69:1 dark.
+                  IconButton.filled(
                     icon: const Icon(Icons.refresh),
                     tooltip: AppStrings.t('refresh', locale),
                     onPressed: _refresh,
+                    style: IconButton.styleFrom(
+                      backgroundColor: scheme.primary,
+                      foregroundColor: scheme.onPrimary,
+                    ),
                   ),
               ],
             ),
@@ -239,7 +274,7 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
               Icon(
                 Icons.trending_up_outlined,
                 size: 32,
-                color: scheme.onSurfaceVariant,
+                color: scheme.primaryText,
               ),
               const SizedBox(height: LocketSpacing.sm),
               Text(

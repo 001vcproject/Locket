@@ -1,11 +1,13 @@
 /// Spacing, corner radius, elevation and layout scale for the Locket
-/// Design System (R-072).
+/// Design System (R-072, R-093).
 ///
 /// Every screen and component uses these values instead of hard-coded
 /// numbers, so the look stays consistent and can be tuned in one place.
 /// Values match the previous central scale ([AppSpacing]) where the
 /// redesign keeps them; the section gap is 32 to give the layout its
-/// generous whitespace (D-051, kept by D-052).
+/// generous whitespace (D-051, kept by D-091). The bold direction
+/// (R-093) rounds the corners further: cards 20 px, sheets and
+/// dialogs 28 px.
 library;
 
 class LocketSpacing {
@@ -48,8 +50,8 @@ class LocketSpacing {
 class LocketRadii {
   static const double small = 8;
   static const double medium = 12;
-  static const double large = 16;
-  static const double extraLarge = 24;
+  static const double large = 20;
+  static const double extraLarge = 28;
   static const double full = 999;
 }
 

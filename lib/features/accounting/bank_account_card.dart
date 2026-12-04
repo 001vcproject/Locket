@@ -13,20 +13,22 @@ export 'accounting_models.dart';
 import 'cvv_store.dart';
 
 /// Card UI for one bank account, modelled on the owner's Tejarat Bank
-/// app sample (R-085) in the Ledgerly palette. The face shows the
-/// bank name and initial-letter avatar, the card number large and
-/// grouped, the account number below it, and the balance (display
-/// only) with the last-update date/time and an outlined refresh pill.
-/// There is no mask and no eye icon anywhere on the face or in the
-/// details view. The card number and account number are tappable and
-/// copy the original Latin value, never the Persian display, so a
-/// pasted number stays valid; the balance cannot be copied. CVV2,
-/// expiry date and IBAN are NOT on the face: they live only in the
-/// details view behind the gear, each with a copy button. The
-/// account-type line from the sample is omitted: no account-type
-/// field exists in the data (see D-084). The gear opens the details
-/// view; the bank name is not editable there and the balance is never
-/// editable (R-031, R-032).
+/// app sample (R-085) in the Electric Cobalt direction (R-093). The
+/// face is one cobalt-to-pink gradient flood ([LocketGradientCard]),
+/// the same for every bank — banks are told apart by name and logo,
+/// never by colour — with white text throughout: the bank name and
+/// initial-letter avatar, the card number large and grouped, the
+/// account number below it, and the balance (display only) with the
+/// last-update date/time and a white-outlined refresh pill. There is
+/// no mask and no eye icon anywhere on the face or in the details
+/// view. The card number and account number are tappable and copy the
+/// original Latin value, never the Persian display, so a pasted number
+/// stays valid; the balance cannot be copied. CVV2, expiry date and
+/// IBAN are NOT on the face: they live only in the details view behind
+/// the gear, each with a copy button. The account-type line from the
+/// sample is omitted: no account-type field exists in the data (see
+/// D-084). The gear opens the details view; the bank name is not
+/// editable there and the balance is never editable (R-031, R-032).
 class BankAccountCard extends StatefulWidget {
   const BankAccountCard({
     super.key,
@@ -101,10 +103,13 @@ class _BankAccountCardState extends State<BankAccountCard> {
   }
 
   Widget _missingValue() {
+    // On the gradient face every text is white, including the
+    // placeholder (R-093): white on the cobalt gradient start is
+    // 6.06:1 in light mode and 4.69:1 in dark mode.
     return Text(
       '··· ${AppStrings.t('notRegistered', widget.locale)}',
       style: LocketTypography.bodyMedium.copyWith(
-        color: LocketTheme.colorsOf(context).onSurfaceVariant,
+        color: LocketTheme.colorsOf(context).onPrimary,
       ),
     );
   }
@@ -120,6 +125,8 @@ class _BankAccountCardState extends State<BankAccountCard> {
     final locale = widget.locale;
     final display = value.isEmpty ? null : groupCardNumber(value, locale);
     final copyText = value.isEmpty ? '' : groupCardNumber(value);
+    // White copy icon: the numbers sit on the gradient face.
+    final onGradient = LocketTheme.colorsOf(context).onPrimary;
     return Row(
       children: [
         Expanded(
@@ -142,7 +149,7 @@ class _BankAccountCardState extends State<BankAccountCard> {
         ),
         if (display != null)
           IconButton(
-            icon: const Icon(Icons.copy_outlined, size: 18),
+            icon: Icon(Icons.copy_outlined, size: 18, color: onGradient),
             tooltip: AppStrings.t('copy', locale),
             onPressed: () => _copyValue(copyText),
           ),
@@ -189,7 +196,6 @@ class _BankAccountCardState extends State<BankAccountCard> {
   Widget build(BuildContext context) {
     final locale = widget.locale;
     final account = widget.account;
-    final scheme = LocketTheme.colorsOf(context);
     final colors = LocketTheme.colorsOf(context);
     // The bank name follows the locale (R-060): "بانک تجارت" in
     // Persian mode, "Tejarat" in English mode. The stored name is
@@ -197,8 +203,18 @@ class _BankAccountCardState extends State<BankAccountCard> {
     final displayName = bankDisplayName(account.bankName, locale);
     final initial = bankAvatarInitial(displayName);
     final lastUpdate = _lastUpdateText();
-    return LocketCard(
+    // Every text on the gradient face is white ([onPrimary]): white
+    // on the cobalt gradient start is 6.06:1 light, 4.69:1 dark.
+    // The avatar tile is a solid white circle with a cobalt initial,
+    // so the letter clears 4.5:1 on the tile in both themes.
+    final onGradient = colors.onPrimary;
+    return LocketGradientCard(
+      // R-095: the content is centred vertically, so when the pager
+      // stretches this card to the tallest card's height the empty
+      // space splits above and below instead of pooling as a bare
+      // gradient band under the View history button.
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Bank identity row with the details action.
@@ -208,14 +224,14 @@ class _BankAccountCardState extends State<BankAccountCard> {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: colors.surfaceContainerHigh,
+                  color: onGradient,
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
                 child: Text(
                   initial,
                   style: LocketTypography.titleMedium.copyWith(
-                    color: colors.onSurface,
+                    color: colors.gradientStart,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -229,7 +245,9 @@ class _BankAccountCardState extends State<BankAccountCard> {
                         ? _missingValue()
                         : Text(
                             displayName,
-                            style: LocketTypography.cardTitle,
+                            style: LocketTypography.cardTitle.copyWith(
+                              color: onGradient,
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -239,7 +257,7 @@ class _BankAccountCardState extends State<BankAccountCard> {
                         child: Text(
                           account.sender,
                           style: LocketTypography.caption.copyWith(
-                            color: scheme.onSurfaceVariant,
+                            color: onGradient,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -249,7 +267,7 @@ class _BankAccountCardState extends State<BankAccountCard> {
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.settings_outlined),
+                icon: Icon(Icons.settings_outlined, color: onGradient),
                 tooltip: AppStrings.t('accountDetails', locale),
                 onPressed: _openDetailsDialog,
               ),
@@ -259,16 +277,16 @@ class _BankAccountCardState extends State<BankAccountCard> {
           // Card number, large and grouped, tap-to-copy as Latin.
           _copyableNumber(
             account.cardNumber,
-            LocketTypography.headlineSmall,
+            LocketTypography.headlineSmall.copyWith(color: onGradient),
           ),
           const SizedBox(height: LocketSpacing.xs),
           // Account number below it, tap-to-copy as Latin.
           _copyableNumber(
             account.accountNumber,
-            LocketTypography.numberText,
+            LocketTypography.numberText.copyWith(color: onGradient),
           ),
           const SizedBox(height: LocketSpacing.md),
-          const Divider(),
+          Divider(color: onGradient.withValues(alpha: 0.35)),
           const SizedBox(height: LocketSpacing.sm),
           // Balance (display only, never copyable) with its
           // last-update time, and the outlined refresh pill.
@@ -282,7 +300,7 @@ class _BankAccountCardState extends State<BankAccountCard> {
                     Text(
                       AppStrings.t('balance', locale),
                       style: LocketTypography.overlineLabel.copyWith(
-                        color: scheme.onSurfaceVariant,
+                        color: onGradient,
                       ),
                     ),
                     const SizedBox(height: LocketSpacing.xs),
@@ -295,7 +313,9 @@ class _BankAccountCardState extends State<BankAccountCard> {
                       alignment: AlignmentDirectional.centerStart,
                       child: Text(
                         formatToman(account.balanceToman, locale),
-                        style: LocketTypography.balanceLarge,
+                        style: LocketTypography.balanceLarge.copyWith(
+                          color: onGradient,
+                        ),
                         maxLines: 1,
                       ),
                     ),
@@ -304,7 +324,7 @@ class _BankAccountCardState extends State<BankAccountCard> {
                       Text(
                         lastUpdate,
                         style: LocketTypography.caption.copyWith(
-                          color: scheme.onSurfaceVariant,
+                          color: onGradient,
                         ),
                       ),
                     ],
@@ -317,6 +337,8 @@ class _BankAccountCardState extends State<BankAccountCard> {
                 icon: Icons.refresh,
                 rounded: true,
                 loading: widget.isRefreshing,
+                foregroundColor: onGradient,
+                borderColor: onGradient,
                 onPressed: widget.onRefresh,
               ),
             ],
@@ -327,6 +349,8 @@ class _BankAccountCardState extends State<BankAccountCard> {
               label: AppStrings.t('viewHistory', locale),
               icon: Icons.history,
               expanded: true,
+              foregroundColor: onGradient,
+              borderColor: onGradient,
               onPressed: widget.onViewHistory,
             ),
           ],
@@ -461,7 +485,11 @@ class _BankAccountDetailsDialogState
             Icon(
               icon,
               size: 18,
-              color: scheme.onSurfaceVariant,
+              // Bold (R-093): the hidden-value rows carry the cobalt
+              // accent icon; the label stays neutral variant text.
+              // primaryText clears 4.5:1 on the sheet surface in
+              // both themes.
+              color: scheme.primaryText,
             ),
             const SizedBox(width: LocketSpacing.sm),
             Text(

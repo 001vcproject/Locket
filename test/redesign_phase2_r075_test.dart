@@ -15,10 +15,12 @@ import 'memory_backend.dart';
 
 /// Phase 2 of the R-075 redesign (D-052): the screens rebuilt on the
 /// reworked Design System. These tests pin the outcomes of the
-/// rebuild itself — the quiet Dashboard hero, the tracked section
-/// labels, the neutral history rows, the Settings list rows, and the
-/// neutral lock screen — on top of the behaviour tests that already
-/// cover each screen's flows.
+/// rebuild itself — the Dashboard hero and section titles (bold
+/// since R-093: the quiet hero and tracked section labels of D-052
+/// were superseded by the Electric Cobalt direction), the neutral
+/// history rows, the Settings list rows, and the neutral lock
+/// screen — on top of the behaviour tests that already cover each
+/// screen's flows.
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -52,7 +54,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  group('Dashboard (quiet hero, tracked section labels)', () {
+  group('Dashboard (bold hero, heavy section titles)', () {
     testWidgets('Check SMS is a quiet action that opens Accounting',
         (tester) async {
       var navigatedTo = -1;
@@ -65,26 +67,28 @@ void main() {
       expect(navigatedTo, 1);
     });
 
-    testWidgets('section headers are small tracked labels, not titles',
+    testWidgets('section headers are bold titles, not quiet labels',
         (tester) async {
       await pumpDashboard(tester, onNavigate: (_) {});
       for (final label in ['Overview', 'Shortcuts', 'Charts']) {
         // 'Charts' also names the chart card's empty state, so the
         // first match is the section header above it.
+        // Bold (R-093, D-091): the D-052 quiet tracked labels are
+        // superseded — sections are announced by heavy 20 px titles.
         final text = tester.widget<Text>(find.text(label).first);
         expect(
           text.style?.fontSize,
-          LocketTypography.sectionLabel.fontSize,
-          reason: '$label is a quiet label',
+          LocketTypography.sectionTitle.fontSize,
+          reason: '$label is a bold title',
         );
         expect(
-          text.style?.letterSpacing,
-          LocketTypography.sectionLabel.letterSpacing,
+          text.style?.fontWeight,
+          FontWeight.w700,
         );
       }
     });
 
-    testWidgets('chart value labels are never heavier than w600',
+    testWidgets('chart value labels are heavy numerals (w700)',
         (tester) async {
       SharedPreferences.setMockInitialValues({});
       await pumpDashboard(tester, onNavigate: (_) {});
@@ -107,8 +111,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      // Bold (R-093): chart values are heavy w700 numerals, not
+      // the w600 of the quiet D-052 chart.
       final value = tester.widget<Text>(find.text('100').first);
-      expect(value.style?.fontWeight, FontWeight.w600);
+      expect(value.style?.fontWeight, FontWeight.w700);
     });
   });
 

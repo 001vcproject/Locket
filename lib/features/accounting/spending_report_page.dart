@@ -127,15 +127,21 @@ class _SpendingReportPageState extends State<SpendingReportPage> {
                           child: Text(
                             '${AppStrings.t('reportNet', locale)}: '
                             '${_signedToman(summary.net, locale)}',
-                            style: LocketTypography.bodyMedium.copyWith(
-                              color: colors.onSurfaceVariant,
+                            // Bold (R-093): the net is a heavy
+                            // numeral, colour-blocked like the
+                            // history rows — green when the month
+                            // ends up, red when it ends down — with
+                            // the explicit sign carrying the meaning.
+                            style: LocketTypography.signedAmount.copyWith(
+                              color: summary.net < 0
+                                  ? colors.error.color
+                                  : colors.success.color,
                             ),
                           ),
                         ),
                         const SizedBox(height: LocketSpacing.sectionGap),
                         LocketSectionHeader(
                           title: AppStrings.t('reportDailySpending', locale),
-                          quiet: true,
                         ),
                         const SizedBox(height: LocketSpacing.md),
                         LocketCard(
@@ -164,7 +170,6 @@ class _SpendingReportPageState extends State<SpendingReportPage> {
                         const SizedBox(height: LocketSpacing.sectionGap),
                         LocketSectionHeader(
                           title: AppStrings.t('reportByReason', locale),
-                          quiet: true,
                         ),
                         const SizedBox(height: LocketSpacing.md),
                         ...summary.groups.map(
@@ -234,7 +239,10 @@ class _SpendingReportPageState extends State<SpendingReportPage> {
           Row(
             children: [
               IconButton(
-                icon: const Icon(Icons.navigate_before),
+                icon: Icon(
+                  Icons.navigate_before,
+                  color: colors.primaryText,
+                ),
                 tooltip: AppStrings.t('reportPreviousMonth', locale),
                 onPressed: () => _stepMonth(-1),
               ),
@@ -242,11 +250,16 @@ class _SpendingReportPageState extends State<SpendingReportPage> {
                 child: Text(
                   formatMonthYear(_month, locale),
                   textAlign: TextAlign.center,
-                  style: LocketTypography.titleMedium,
+                  // Bold (R-093): the month is a heavy 20 px title,
+                  // the page's focal label.
+                  style: LocketTypography.sectionTitle,
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.navigate_next),
+                icon: Icon(
+                  Icons.navigate_next,
+                  color: colors.primaryText,
+                ),
                 tooltip: AppStrings.t('reportNextMonth', locale),
                 onPressed: () => _stepMonth(1),
               ),
@@ -277,14 +290,21 @@ class _SpendingReportPageState extends State<SpendingReportPage> {
     final cards = [
       _totalCard(
         icon: Icons.arrow_downward,
-        iconColor: colors.success.color,
+        // Colour-blocked (R-093, Money Management reference):
+        // money in sits on its green container with a dark-green
+        // icon, money out on its red container with a dark-red
+        // icon — the two totals read as coloured blocks, not
+        // identical rows.
+        tileColor: colors.success.container,
+        iconColor: colors.success.onContainer,
         label: AppStrings.t('moneyIn', locale),
         value: formatToman(summary.totalIn, locale),
         colors: colors,
       ),
       _totalCard(
         icon: Icons.arrow_upward,
-        iconColor: colors.error.color,
+        tileColor: colors.error.container,
+        iconColor: colors.error.onContainer,
         label: AppStrings.t('moneyOut', locale),
         value: formatToman(summary.totalOut.abs(), locale),
         colors: colors,
@@ -313,6 +333,7 @@ class _SpendingReportPageState extends State<SpendingReportPage> {
 
   Widget _totalCard({
     required IconData icon,
+    required Color tileColor,
     required Color iconColor,
     required String label,
     required String value,
@@ -328,7 +349,7 @@ class _SpendingReportPageState extends State<SpendingReportPage> {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: colors.surfaceContainerHigh,
+                  color: tileColor,
                   borderRadius: BorderRadius.circular(LocketRadii.medium),
                 ),
                 alignment: Alignment.center,
@@ -351,7 +372,8 @@ class _SpendingReportPageState extends State<SpendingReportPage> {
             alignment: AlignmentDirectional.centerStart,
             child: Text(
               value,
-              style: LocketTypography.balanceSmall,
+              // Bold (R-093): the totals are heavy 24 px numerals.
+              style: LocketTypography.balanceMedium,
               maxLines: 1,
             ),
           ),
@@ -388,10 +410,11 @@ class _SpendingReportPageState extends State<SpendingReportPage> {
 /// Bar chart of daily spending for one month, drawn with a
 /// CustomPainter (no chart dependency) — the same pattern as the
 /// Dashboard asset chart: value labels above the bars, a baseline,
-/// rounded bars scaled to the largest value. One bar per day; the
-/// day with the most spending uses the single accent, the other days
-/// stay neutral. Day numbers are shown under every seventh day plus
-/// the last day, so the labels never crowd each other.
+/// rounded bars scaled to the largest value. One bar per day; every
+/// bar is the single cobalt accent (R-093) — the peak day reads from
+/// the bar heights, not from a second colour. Day numbers are shown
+/// under every seventh day plus the last day, so the labels never
+/// crowd each other.
 class MonthlySpendingChart extends StatelessWidget {
   const MonthlySpendingChart({
     super.key,
@@ -421,7 +444,10 @@ class MonthlySpendingChart extends StatelessWidget {
               values: dailyOut.map((v) => v.toDouble()).toList(),
               maxValue: maxValue.toDouble(),
               peakIndex: peakIndex,
-              barColor: colors.onSurfaceVariant,
+              // Bold (R-093): cobalt bars — the neutral grey bars
+              // are gone; the peak day keeps the accent too, so
+              // every bar is the one brand colour.
+              barColor: colors.primary,
               peakColor: colors.primary,
               axisColor: colors.outlineVariant,
             ),
@@ -429,24 +455,93 @@ class MonthlySpendingChart extends StatelessWidget {
           ),
         ),
         const SizedBox(height: LocketSpacing.sm),
-        Row(
-          children: [
-            for (var day = 1; day <= days; day++)
-              Expanded(
-                child: Text(
-                  labelDays.contains(day)
-                      ? formatNumber(day, locale)
-                      : '',
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  style: LocketTypography.labelSmall.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ),
-          ],
+        // R-095: the day labels are positioned under their own bars
+        // instead of one Expanded per day. A 31-day month gives each
+        // label an ~11 px slot, so "15", "22", "29" and "31" were
+        // clipped to their first digit; and the Row mirrors in RTL
+        // while the painted bars do not, so the labels sat under
+        // the wrong bars in Persian mode. The labels are placed at
+        // the same physical x as the bars (clamped to stay on
+        // screen), so they line up in both locales.
+        _DayLabels(
+          days: days,
+          labelDays: labelDays,
+          locale: locale,
         ),
       ],
+    );
+  }
+}
+
+/// The x-axis labels for [MonthlySpendingChart]: one label per entry
+/// of [labelDays], centred under its day's bar. Days past the end of
+/// the month never appear (February has no day 29), and an empty
+/// month renders nothing instead of dividing by zero.
+class _DayLabels extends StatelessWidget {
+  const _DayLabels({
+    required this.days,
+    required this.labelDays,
+    required this.locale,
+  });
+
+  final int days;
+  final Set<int> labelDays;
+  final String locale;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = LocketTheme.colorsOf(context);
+    if (days <= 0) {
+      return const SizedBox(height: 16);
+    }
+    final labels = labelDays.where((day) => day <= days).toList()..sort();
+    const labelWidth = 36.0;
+    const labelGap = 4.0;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final slot = width / days;
+        // Each label's box, centred under its bar and clamped to
+        // stay on screen. Boxes that would collide are dropped
+        // from the left: the last day (the month end) always
+        // wins, so a 31-day month shows 1, 8, 15, 22, 31 — the
+        // 29 and 31 boxes are only two slots apart and would
+        // print on top of each other.
+        final boxes = <({double left, int day})>[];
+        for (final day in labels) {
+          final left = (slot * (day - 1) + slot / 2 - labelWidth / 2)
+              .clamp(0.0, width - labelWidth);
+          boxes.add((left: left, day: day));
+        }
+        final kept = <({double left, int day})>[];
+        for (final box in boxes.reversed) {
+          if (kept.isEmpty ||
+              box.left + labelWidth + labelGap <= kept.last.left) {
+            kept.add(box);
+          }
+        }
+        final visible = kept.reversed.toList();
+        return SizedBox(
+          height: 16,
+          child: Stack(
+            children: [
+              for (final box in visible)
+                Positioned(
+                  left: box.left,
+                  width: labelWidth,
+                  child: Text(
+                    formatNumber(box.day, locale),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    style: LocketTypography.labelSmall.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

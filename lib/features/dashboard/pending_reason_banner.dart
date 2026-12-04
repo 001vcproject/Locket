@@ -32,6 +32,11 @@ String smsTransactionBannerMessage(
 /// no reason. Either action handles the transaction, so its banner
 /// never reappears. The banner itself never edits the ledger — the
 /// callbacks do that — so it stays usable in tests without storage.
+///
+/// Bold restyle (R-093): the cobalt icon tile and the filled
+/// "Add reason" action make the banner a visible moment instead of
+/// a quiet note, while the surface stays the pale primary
+/// container so it never competes with the gradient hero below it.
 class TransactionReasonBanner extends StatelessWidget {
   const TransactionReasonBanner({
     super.key,
@@ -54,7 +59,10 @@ class TransactionReasonBanner extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: colors.primaryContainer,
-        borderRadius: BorderRadius.circular(LocketRadii.medium),
+        borderRadius: BorderRadius.circular(LocketRadii.large),
+        border: Border.all(
+          color: colors.outlineVariant.withValues(alpha: 0.55),
+        ),
       ),
       padding: const EdgeInsets.all(LocketSpacing.md),
       child: Column(
@@ -63,12 +71,22 @@ class TransactionReasonBanner extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                Icons.sms_outlined,
-                size: 20,
-                color: colors.onPrimaryContainer,
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: colors.primary,
+                  borderRadius:
+                      BorderRadius.circular(LocketRadii.medium),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  Icons.sms_outlined,
+                  size: 22,
+                  color: colors.onPrimary,
+                ),
               ),
-              const SizedBox(width: LocketSpacing.sm),
+              const SizedBox(width: LocketSpacing.md),
               Expanded(
                 child: Text(
                   smsTransactionBannerMessage(
@@ -78,6 +96,7 @@ class TransactionReasonBanner extends StatelessWidget {
                   ),
                   style: LocketTypography.bodyMedium.copyWith(
                     color: colors.onPrimaryContainer,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -86,7 +105,8 @@ class TransactionReasonBanner extends StatelessWidget {
           const SizedBox(height: LocketSpacing.sm),
           // Wrap, not Row: the two Persian labels together are
           // wider than a 320 px banner, so they stack instead of
-          // overflowing.
+          // overflowing. "Add reason" is the primary action — the
+          // filled cobalt button — and "No reason" stays quiet.
           Wrap(
             alignment: WrapAlignment.end,
             spacing: LocketSpacing.sm,
@@ -96,10 +116,9 @@ class TransactionReasonBanner extends StatelessWidget {
                 onPressed: onNoReason,
                 foregroundColor: colors.onPrimaryContainer,
               ),
-              LocketTextButton(
+              LocketPrimaryButton(
                 label: AppStrings.t('addReason', locale),
                 onPressed: onAddReason,
-                foregroundColor: colors.onPrimaryContainer,
               ),
             ],
           ),

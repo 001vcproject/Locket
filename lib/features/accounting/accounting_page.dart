@@ -76,8 +76,12 @@ class _AccountingPageState extends State<AccountingPage> {
                   const SizedBox(height: LocketSpacing.md),
                   // Monthly spending report (R-087): a pushed page,
                   // not a third sub-section — the report reads the
-                  // ledger across all accounts.
-                  LocketSecondaryButton(
+                  // ledger across all accounts. Bold (R-093): the
+                  // report is the page's one primary action, so it
+                  // takes the filled cobalt button; the segmented
+                  // switcher above already carries the accent in its
+                  // selected segment.
+                  LocketPrimaryButton(
                     label: AppStrings.t('monthlyReport', locale),
                     icon: Icons.bar_chart_outlined,
                     expanded: true,

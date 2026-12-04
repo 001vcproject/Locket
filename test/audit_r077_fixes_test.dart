@@ -136,7 +136,7 @@ void main() {
       final selected = style?.backgroundColor?.resolve(
         {WidgetState.selected},
       );
-      expect(selected, LocketColors.teal);
+      expect(selected, LocketColors.cobalt);
     });
   });
 

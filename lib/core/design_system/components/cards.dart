@@ -1,11 +1,13 @@
-/// Cards of the Design System (R-075, D-052).
+/// Cards of the Design System (R-093, D-091).
 ///
-/// A flat card: surfaceContainerLowest background, hairline border,
-/// zero elevation, 16 px corners. The layered-surface rule is kept —
-/// the scaffold sits on `surface`, cards sit one layer above it — so
-/// cards read as quiet panels on the paper background. No accent
-/// bars, no module colours: a card is identified by its content,
-/// never by a coloured edge.
+/// A flat card: surfaceContainerLowest background (pale cobalt in
+/// light mode, deep navy in dark mode), hairline border, zero
+/// elevation, 20 px corners. The layered-surface rule is kept — the
+/// scaffold sits on `surface`, cards sit one layer above it — so
+/// cards read as tinted panels on the background. No accent bars, no
+/// module colours: a card is identified by its content, never by a
+/// coloured edge. The one exception is the gradient hero/card
+/// ([LocketGradientCard]), which is a deliberate colour flood.
 library;
 
 import 'package:material_ui/material_ui.dart';

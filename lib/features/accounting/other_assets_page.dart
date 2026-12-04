@@ -236,14 +236,17 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHigh,
+                    // Bold (R-093): the kind tile is the cobalt
+                    // container with a cobalt icon, so the list
+                    // reads by colour as well as by name.
+                    color: scheme.primaryContainer,
                     borderRadius: BorderRadius.circular(LocketRadii.medium),
                   ),
                   alignment: Alignment.center,
                   child: Icon(
                     assetKindIcon(asset.kind),
                     size: 22,
-                    color: scheme.onSurfaceVariant,
+                    color: scheme.primaryText,
                   ),
                 ),
                 const SizedBox(width: LocketSpacing.md),
@@ -319,9 +322,11 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
             Row(
               children: [
                 Expanded(
+                  // Bold (R-093): the amount is the row's hero
+                  // numeral — 24 px heavy — on its own line.
                   child: Text(
                     _formatAmount(asset),
-                    style: LocketTypography.numberText,
+                    style: LocketTypography.balanceMedium,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -369,7 +374,9 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                       Icon(
                         assetKindIcon(kind),
                         size: 20,
-                        color: scheme.onSurfaceVariant,
+                        // Bold (R-093): the totals rows carry the
+                        // cobalt icon, matching the asset rows.
+                        color: scheme.primaryText,
                       ),
                       const SizedBox(width: LocketSpacing.sm),
                       Expanded(
@@ -392,7 +399,10 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                                 amount: totals[kind]!,
                               ),
                             ),
-                            style: LocketTypography.numberText,
+                            // Bold (R-093): totals are heavy 20 px
+                            // numerals, one step above the old
+                            // 16 px number text.
+                            style: LocketTypography.balanceSmall,
                             maxLines: 1,
                           ),
                         ),
@@ -543,6 +553,7 @@ class _OtherAssetEditSheetState extends State<_OtherAssetEditSheet> {
   Widget build(BuildContext context) {
     final locale = widget.locale;
     final existing = widget.existing;
+    final scheme = LocketTheme.colorsOf(context);
     return EditBottomSheet(
       title: AppStrings.t(existing == null ? 'newAsset' : 'editAsset', locale),
       formKey: _formKey,
@@ -562,7 +573,11 @@ class _OtherAssetEditSheetState extends State<_OtherAssetEditSheet> {
           initialValue: _kind,
           decoration: InputDecoration(
             labelText: AppStrings.t('kind', locale),
-            prefixIcon: Icon(assetKindIcon(_kind), size: 20),
+            prefixIcon: Icon(
+              assetKindIcon(_kind),
+              size: 20,
+              color: scheme.primaryText,
+            ),
           ),
           items: assetKinds.map((k) {
             return DropdownMenuItem(

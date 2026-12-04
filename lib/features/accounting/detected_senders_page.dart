@@ -378,14 +378,16 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
                   width: 88,
                   height: 88,
                   decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHigh,
+                    // Bold (R-093): the permission moment is a
+                    // cobalt tile, not a neutral grey circle.
+                    color: scheme.primaryContainer,
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
                   child: Icon(
                     Icons.sms_outlined,
                     size: 40,
-                    color: scheme.onSurfaceVariant,
+                    color: scheme.primaryText,
                   ),
                 ),
                 const SizedBox(height: LocketSpacing.lg),
@@ -557,14 +559,16 @@ class _DetectedSenderCardState extends State<DetectedSenderCard> {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHigh,
+                    // Bold (R-093): the bank avatar tile is the
+                    // cobalt container with a cobalt initial.
+                    color: scheme.primaryContainer,
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
                   child: Text(
                     initial,
                     style: LocketTypography.avatarInitial.copyWith(
-                      color: scheme.onSurface,
+                      color: scheme.primaryText,
                     ),
                   ),
                 ),

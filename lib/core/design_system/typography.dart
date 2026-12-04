@@ -1,16 +1,16 @@
-/// Typography scale for the Locket Design System (R-075, R-040 to
+/// Typography scale for the Locket Design System (R-093, R-040 to
 /// R-047).
 ///
 /// Vazirmatn is the ONLY font family, bundled locally, weights 100-900.
 /// No screen defines its own font size, weight or line height.
 ///
-/// Quiet luxury / private banking direction (D-051, kept by D-052): an editorial
-/// hierarchy — light-weight display numerals for balances, small
-/// tracked section labels, generous whitespace around it (see
-/// [LocketSpacing.sectionGap]), tight tracking on large text,
-/// generous line height on body text. Bold is for emphasis, not the
-/// default: nothing in the scale is heavier than w600, and the large
-/// display styles are light (w300).
+/// BOLD direction (D-091): big heavy numerals and a strong hierarchy
+/// — the balance is first and largest, in w800, and titles are heavy
+/// (w700) instead of the quiet-luxury light display weights the
+/// Ledgerly scale used (nothing heavier than w600, display numerals
+/// w300). Tracking stays tight on large text and generous on body
+/// text; no letter-spacing on Persian text (it breaks Arabic-script
+/// letter joining — see [overlineLabel]).
 ///
 /// Role names are kept from the previous Typography System where
 /// sensible — pageTitle, sectionTitle, cardTitle,
@@ -31,53 +31,53 @@ class LocketTypography {
     FontFeature.tabularFigures(),
   ];
 
-  // Material 3 type scale slots, all in Vazirmatn, editorial
-  // treatment: light display weights, medium titles, tight tracking.
+  // Material 3 type scale slots, all in Vazirmatn, bold treatment:
+  // heavy display weights, heavy titles, tight tracking.
 
   static const TextStyle displayLarge = TextStyle(
     fontFamily: fontFamily,
     fontSize: 57,
-    fontWeight: FontWeight.w300,
+    fontWeight: FontWeight.w800,
     letterSpacing: -1.0,
     height: 1.1,
   );
   static const TextStyle displayMedium = TextStyle(
     fontFamily: fontFamily,
     fontSize: 45,
-    fontWeight: FontWeight.w300,
+    fontWeight: FontWeight.w800,
     letterSpacing: -0.75,
     height: 1.12,
   );
   static const TextStyle displaySmall = TextStyle(
     fontFamily: fontFamily,
     fontSize: 36,
-    fontWeight: FontWeight.w300,
+    fontWeight: FontWeight.w800,
     letterSpacing: -0.5,
     height: 1.15,
   );
   static const TextStyle headlineMedium = TextStyle(
     fontFamily: fontFamily,
     fontSize: 28,
-    fontWeight: FontWeight.w400,
+    fontWeight: FontWeight.w700,
     letterSpacing: -0.25,
     height: 1.2,
   );
   static const TextStyle headlineSmall = TextStyle(
     fontFamily: fontFamily,
     fontSize: 24,
-    fontWeight: FontWeight.w500,
+    fontWeight: FontWeight.w700,
     height: 1.25,
   );
   static const TextStyle titleLarge = TextStyle(
     fontFamily: fontFamily,
     fontSize: 22,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w700,
     height: 1.3,
   );
   static const TextStyle titleMedium = TextStyle(
     fontFamily: fontFamily,
     fontSize: 16,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w700,
     height: 1.35,
   );
   static const TextStyle titleSmall = TextStyle(
@@ -129,8 +129,8 @@ class LocketTypography {
   /// Page titles, for example "Dashboard" at the top of a page.
   static const TextStyle pageTitle = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 30,
-    fontWeight: FontWeight.w600,
+    fontSize: 32,
+    fontWeight: FontWeight.w800,
     letterSpacing: -0.25,
     height: 1.2,
   );
@@ -138,8 +138,8 @@ class LocketTypography {
   /// Section titles inside a page, for example "Shortcuts" or "Charts".
   static const TextStyle sectionTitle = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 18,
-    fontWeight: FontWeight.w600,
+    fontSize: 20,
+    fontWeight: FontWeight.w700,
     height: 1.3,
   );
 
@@ -147,27 +147,28 @@ class LocketTypography {
   static const TextStyle cardTitle = TextStyle(
     fontFamily: fontFamily,
     fontSize: 16,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w700,
     height: 1.35,
   );
 
   /// The hero balance on the Dashboard header: the largest financial
-  /// figure in the app. Light weight on purpose: the number itself
-  /// carries the hierarchy, not boldness.
+  /// figure in the app. Heavy on purpose: in the bold direction the
+  /// number itself is the billboard.
   static const TextStyle balanceHero = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 40,
-    fontWeight: FontWeight.w300,
+    fontSize: 48,
+    fontWeight: FontWeight.w800,
     letterSpacing: -0.5,
     height: 1.2,
     fontFeatures: _numberFeatures,
   );
 
-  /// The main balance on a bank card: large and light, easy to read.
+  /// The main balance on a bank card: large and heavy, easy to read
+  /// at a glance.
   static const TextStyle balanceLarge = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 32,
-    fontWeight: FontWeight.w300,
+    fontSize: 36,
+    fontWeight: FontWeight.w800,
     letterSpacing: -0.25,
     height: 1.25,
     fontFeatures: _numberFeatures,
@@ -176,8 +177,8 @@ class LocketTypography {
   /// A secondary balance, for example the balance in the history header.
   static const TextStyle balanceMedium = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 22,
-    fontWeight: FontWeight.w400,
+    fontSize: 24,
+    fontWeight: FontWeight.w700,
     height: 1.3,
     fontFeatures: _numberFeatures,
   );
@@ -187,7 +188,7 @@ class LocketTypography {
   static const TextStyle balanceSmall = TextStyle(
     fontFamily: fontFamily,
     fontSize: 20,
-    fontWeight: FontWeight.w500,
+    fontWeight: FontWeight.w700,
     height: 1.3,
     fontFeatures: _numberFeatures,
   );
@@ -197,7 +198,7 @@ class LocketTypography {
   static const TextStyle balanceCompact = TextStyle(
     fontFamily: fontFamily,
     fontSize: 16,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w700,
     height: 1.35,
     fontFeatures: _numberFeatures,
   );
@@ -225,8 +226,8 @@ class LocketTypography {
   /// Grouped numbers such as card and account numbers.
   static const TextStyle numberText = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 15,
-    fontWeight: FontWeight.w500,
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
     height: 1.4,
     fontFeatures: _numberFeatures,
   );
@@ -235,18 +236,18 @@ class LocketTypography {
   static const TextStyle signedAmount = TextStyle(
     fontFamily: fontFamily,
     fontSize: 14,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w700,
     height: 1.35,
     fontFeatures: _numberFeatures,
   );
 
   /// A large display numeral, for example a balance shown on its own
-  /// outside the Dashboard hero. Same light treatment as
-  /// [balanceHero]: the size carries the hierarchy, not the weight.
+  /// outside the Dashboard hero. Same heavy treatment as
+  /// [balanceHero]: the size and the weight carry the hierarchy.
   static const TextStyle displayNumeral = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 40,
-    fontWeight: FontWeight.w300,
+    fontSize: 48,
+    fontWeight: FontWeight.w800,
     letterSpacing: -0.5,
     height: 1.2,
     fontFeatures: _numberFeatures,
@@ -258,7 +259,7 @@ class LocketTypography {
   static const TextStyle avatarInitial = TextStyle(
     fontFamily: fontFamily,
     fontSize: 16,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w700,
     height: 1.35,
   );
 
@@ -267,7 +268,7 @@ class LocketTypography {
   static const TextStyle avatarInitialLarge = TextStyle(
     fontFamily: fontFamily,
     fontSize: 22,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w700,
     height: 1.3,
   );
 
@@ -288,7 +289,7 @@ class LocketTypography {
   /// a [Text] whose style has no colour inherits the ambient
   /// [DefaultTextStyle], which the theme builds from
   /// `bodyMedium` here, so every bare DS-styled text renders in
-  /// the Ledgerly Ink instead of the Material default black87 /
+  /// the theme ink instead of the Material default black87 /
   /// white70. Call sites that need a different role colour keep
   /// their explicit `copyWith(color: ...)`.
   static TextTheme textThemeFor(Color onSurface) => TextTheme(

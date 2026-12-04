@@ -111,6 +111,10 @@ class _ManualTransactionSheetState extends State<ManualTransactionSheet> {
   @override
   Widget build(BuildContext context) {
     final locale = widget.locale;
+    // Bold (R-093): the account field carries the cobalt icon; the
+    // direction switcher above already takes the cobalt fill from
+    // the theme when selected.
+    final scheme = LocketTheme.colorsOf(context);
     return EditBottomSheet(
       title: AppStrings.t('manualTransaction', locale),
       formKey: _formKey,
@@ -146,7 +150,11 @@ class _ManualTransactionSheetState extends State<ManualTransactionSheet> {
           isExpanded: true,
           decoration: InputDecoration(
             labelText: AppStrings.t('account', locale),
-            prefixIcon: const Icon(Icons.account_balance, size: 20),
+            prefixIcon: Icon(
+              Icons.account_balance,
+              size: 20,
+              color: scheme.primaryText,
+            ),
           ),
           items: widget.accounts.map((account) {
             return DropdownMenuItem(

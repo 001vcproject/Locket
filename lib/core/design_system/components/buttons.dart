@@ -1,17 +1,17 @@
-/// Buttons of the Design System (R-075, D-052).
+/// Buttons of the Design System (R-093, D-091).
 ///
-/// Three variants, one visual language: primary is a filled Deep Teal
-/// button (white text in light, dark-paper text in dark — both clear
-/// 4.5:1 with no exception), secondary is an outlined button with
-/// neutral text, text is a quiet neutral button. All three use the
-/// Design System tokens, work in light/dark and RTL/LTR from the same
-/// code, and keep the 48 px minimum touch target. Labels are passed
-/// in already localized by the caller.
+/// Three variants, one visual language: primary is a filled cobalt
+/// button (white text in both themes — 6.06:1 light, 4.69:1 dark,
+/// no exception), secondary is an outlined button with neutral text,
+/// text is a quiet neutral button. All three use the Design System
+/// tokens, work in light/dark and RTL/LTR from the same code, and
+/// keep the 48 px minimum touch target. Labels are passed in already
+/// localized by the caller.
 ///
-/// The text button is deliberately neutral (surface text, not teal):
-/// teal text clears 4.5:1 on the plain surface but not on the filled
-/// containers a text button can sit on (cards, banners), while the
-/// neutral text clears everywhere.
+/// The text button is deliberately neutral (surface text, not
+/// cobalt): the single accent is reserved for the primary action,
+/// so a screen has one vivid focal point instead of accent text
+/// everywhere.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -19,7 +19,7 @@ import 'package:material_ui/material_ui.dart';
 import '../spacing.dart';
 import '../theme.dart';
 
-/// The filled primary action: Deep Teal background, contrasting
+/// The filled primary action: cobalt background, contrasting
 /// label. Used once per screen for the main action. With [rounded]
 /// the button is fully rounded (pill-shaped); false keeps the
 /// standard 12 px corners.

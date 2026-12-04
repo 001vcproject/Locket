@@ -523,16 +523,23 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Restored 2 new accounts.'), findsOneWidget);
 
+      // The two restored cards are taller than the old rows (R-093
+      // bold treatment), so the Restore button sits below the fold
+      // in the 600 px test window and under the first snackbar once
+      // scrolled into view: let the snackbar dismiss, then scroll
+      // the button into view first. The page itself scrolls on a
+      // real phone.
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Restore'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Restore'));
       await tester.pumpAndSettle();
       await tester.enterText(passwordField('Backup password'), password);
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
-      // The first restore's message is still showing, so the second
-      // message waits in the snackbar queue; let the first one
-      // dismiss so the queued message appears.
-      await tester.pump(const Duration(seconds: 4));
-      await tester.pumpAndSettle();
+      // The first snackbar was already dismissed above, so this
+      // message shows at once instead of waiting in the queue.
       expect(
         find.text(
           'Nothing new to restore: every account in the backup is '

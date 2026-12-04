@@ -1,4 +1,4 @@
-/// The unified Design System for Locket (R-075, D-052).
+/// The unified Design System for Locket (R-093, D-091).
 ///
 /// One import gives every token and component the app may use:
 /// colours, typography, spacing, icons, the theme builder, and the
@@ -16,6 +16,7 @@ export 'components/cards.dart';
 export 'components/chips.dart';
 export 'components/countdown_ring.dart';
 export 'components/empty_state.dart';
+export 'components/gradient_hero.dart';
 export 'components/inputs.dart';
 export 'components/list_rows.dart';
 export 'components/pin_keypad.dart';

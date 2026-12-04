@@ -516,7 +516,7 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
     }
   }
 
-  Widget _countdownRing(AuthenticatorAccount account) {
+  Widget _countdownRing(AuthenticatorAccount account, {double size = 48}) {
     // U-S23: fractional remaining time from the clock's milliseconds,
     // so the ring sweeps continuously; the label is the ceiling of
     // the remaining seconds.
@@ -528,6 +528,7 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
     return LocketCountdownRing(
       progress: fraction,
       label: toLocalizedDigits(label.toString(), widget.locale),
+      size: size,
     );
   }
 
@@ -559,13 +560,31 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
         children: [
           Row(
             children: [
+              // Bold treatment (R-093 §5): a cobalt identity tile so
+              // each account scans by colour before text, like the
+              // vault tiles of the password-manager references.
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius:
+                      BorderRadius.circular(LocketRadii.medium),
+                ),
+                child: Icon(
+                  Icons.verified_user,
+                  size: 24,
+                  color: scheme.primaryText,
+                ),
+              ),
+              const SizedBox(width: LocketSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       title,
-                      style: LocketTypography.cardTitle.copyWith(
+                      style: LocketTypography.titleLarge.copyWith(
                         color: scheme.onSurface,
                       ),
                     ),
@@ -581,10 +600,17 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                   ],
                 ),
               ),
-              _countdownRing(account),
+              const SizedBox(width: LocketSpacing.md),
+              // A larger ring (56 px): the code is the biggest type
+              // on the row, so the ring that guards it grows with it.
+              _countdownRing(account, size: 56),
             ],
           ),
-          const SizedBox(height: LocketSpacing.md),
+          const SizedBox(height: LocketSpacing.lg),
+          // The code is the billboard of the card (R-093 §5): the
+          // biggest type on the row, heavy and cobalt, grouped as
+          // today. The whole code row copies on tap, exactly as
+          // before — only the copy icon is a cobalt accent now.
           Row(
             children: [
               Expanded(
@@ -594,13 +620,32 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                     textDirection: TextDirection.ltr,
                     child: Text(
                       code.isEmpty ? '••••••' : groupCode(code),
-                      style: LocketTypography.numberText.copyWith(
-                        color: scheme.onSurface,
+                      style: LocketTypography.balanceLarge.copyWith(
+                        color: scheme.primaryText,
                       ),
                     ),
                   ),
                 ),
               ),
+              IconButton(
+                style: IconButton.styleFrom(
+                  minimumSize: const Size(40, 40),
+                  padding: const EdgeInsets.all(4),
+                  iconSize: 22,
+                ),
+                icon: Icon(
+                  Icons.copy,
+                  color: scheme.primaryText,
+                ),
+                tooltip: AppStrings.t('copyCode', widget.locale),
+                onPressed: () => _copyCode(account),
+              ),
+            ],
+          ),
+          const SizedBox(height: LocketSpacing.sm),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
               IconButton(
                 // U-M2: 40 px compact buttons fit the 320 px card
                 // (the default 48 px trio overflowed it).
@@ -609,17 +654,10 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                   padding: const EdgeInsets.all(4),
                   iconSize: 20,
                 ),
-                icon: const Icon(Icons.copy),
-                tooltip: AppStrings.t('copyCode', widget.locale),
-                onPressed: () => _copyCode(account),
-              ),
-              IconButton(
-                style: IconButton.styleFrom(
-                  minimumSize: const Size(40, 40),
-                  padding: const EdgeInsets.all(4),
-                  iconSize: 20,
+                icon: Icon(
+                  Icons.edit_outlined,
+                  color: scheme.primaryText,
                 ),
-                icon: const Icon(Icons.edit_outlined),
                 tooltip: AppStrings.t('edit', widget.locale),
                 onPressed: () => _openAccountSheet(existing: account),
               ),
@@ -770,11 +808,13 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                 // R-091: encrypted backup and restore. The row sits
                 // below the privacy note so it is reachable with no
                 // accounts at all — restore is how a fresh device
-                // gets its accounts back.
+                // gets its accounts back. Backup is the one vivid
+                // action (filled cobalt); restore is its outlined
+                // alternative.
                 Row(
                   children: [
                     Expanded(
-                      child: LocketSecondaryButton(
+                      child: LocketPrimaryButton(
                         label: AppStrings.t(
                           'backupAuthenticator',
                           widget.locale,
@@ -837,22 +877,76 @@ Future<String?> showBackupPasswordSheet({
         },
         fields: [
           if (!isRestore)
-            Text(
-              AppStrings.t('backupPasswordWarning', locale),
-              style: LocketTypography.bodyMedium.copyWith(
-                color: LocketTheme.colorsOf(context).onSurfaceVariant,
+            // Bold treatment (R-093 §5): the unrecoverable-password
+            // warning is a vivid banner, not grey body text — the
+            // warning container with its dark on-container text
+            // clears 4.5:1 in both themes.
+            Container(
+              padding: const EdgeInsets.all(LocketSpacing.lg),
+              decoration: BoxDecoration(
+                color: LocketTheme.colorsOf(context).warning.container,
+                borderRadius:
+                    BorderRadius.circular(LocketRadii.large),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    size: 20,
+                    color: LocketTheme.colorsOf(
+                      context,
+                    ).warning.onContainer,
+                  ),
+                  const SizedBox(width: LocketSpacing.md),
+                  Expanded(
+                    child: Text(
+                      AppStrings.t('backupPasswordWarning', locale),
+                      style: LocketTypography.bodyMedium.copyWith(
+                        color: LocketTheme.colorsOf(
+                          context,
+                        ).warning.onContainer,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           if (isRestore && fileName != null)
             // The file name is an identifier: Latin characters,
-            // laid out left-to-right, in both locales.
-            Directionality(
-              textDirection: TextDirection.ltr,
-              child: Text(
-                fileName,
-                style: LocketTypography.bodyMedium.copyWith(
-                  color: LocketTheme.colorsOf(context).onSurfaceVariant,
-                ),
+            // laid out left-to-right, in both locales. Shown as a
+            // cobalt chip so the file being opened is unmistakable.
+            Container(
+              padding: const EdgeInsets.all(LocketSpacing.lg),
+              decoration: BoxDecoration(
+                color: LocketTheme.colorsOf(context).primaryContainer,
+                borderRadius:
+                    BorderRadius.circular(LocketRadii.large),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.description_outlined,
+                    size: 20,
+                    color: LocketTheme.colorsOf(
+                      context,
+                    ).onPrimaryContainer,
+                  ),
+                  const SizedBox(width: LocketSpacing.md),
+                  Expanded(
+                    child: Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Text(
+                        fileName,
+                        style: LocketTypography.bodyMedium.copyWith(
+                          color: LocketTheme.colorsOf(
+                            context,
+                          ).onPrimaryContainer,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           LocketTextField(
@@ -981,17 +1075,45 @@ Future<AuthenticatorSheetResult?> showAuthenticatorSheet({
             },
             fields: [
               if (onScan != null)
-                LocketSecondaryButton(
+                // Bold treatment (R-093 §5): the QR-scan sheet is a
+                // loud moment — the scan action is the one filled
+                // cobalt button in the form.
+                LocketPrimaryButton(
                   label: AppStrings.t('scanQrCode', locale),
                   icon: Icons.qr_code_scanner,
                   expanded: true,
                   onPressed: scan,
                 ),
               if (scannedNotice)
-                Text(
-                  AppStrings.t('scannedQrFilled', locale),
-                  style: LocketTypography.bodySmall.copyWith(
-                    color: LocketTheme.colorsOf(context).success.color,
+                Container(
+                  padding: const EdgeInsets.all(LocketSpacing.lg),
+                  decoration: BoxDecoration(
+                    color: LocketTheme.colorsOf(context).success.container,
+                    borderRadius:
+                        BorderRadius.circular(LocketRadii.large),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.check_circle_outline,
+                        size: 20,
+                        color: LocketTheme.colorsOf(
+                          context,
+                        ).success.onContainer,
+                      ),
+                      const SizedBox(width: LocketSpacing.md),
+                      Expanded(
+                        child: Text(
+                          AppStrings.t('scannedQrFilled', locale),
+                          style: LocketTypography.bodyMedium.copyWith(
+                            color: LocketTheme.colorsOf(
+                              context,
+                            ).success.onContainer,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               LocketTextField(
@@ -1037,6 +1159,12 @@ Future<AuthenticatorSheetResult?> showAuthenticatorSheet({
                 decoration: InputDecoration(
                   labelText: AppStrings.t('algorithm', locale),
                 ),
+                icon: Icon(
+                  Icons.keyboard_arrow_down,
+                  color: LocketTheme.colorsOf(context).primaryText,
+                ),
+                borderRadius:
+                    BorderRadius.circular(LocketRadii.large),
                 items: TotpAlgorithm.values
                     .map(
                       (a) => DropdownMenuItem<TotpAlgorithm>(
@@ -1058,6 +1186,12 @@ Future<AuthenticatorSheetResult?> showAuthenticatorSheet({
                 decoration: InputDecoration(
                   labelText: AppStrings.t('digits', locale),
                 ),
+                icon: Icon(
+                  Icons.keyboard_arrow_down,
+                  color: LocketTheme.colorsOf(context).primaryText,
+                ),
+                borderRadius:
+                    BorderRadius.circular(LocketRadii.large),
                 // The digit counts are numbers, so they follow the
                 // locale digits (R-064); the stored value stays the
                 // Latin int 6 or 8.

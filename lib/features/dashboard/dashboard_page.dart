@@ -212,6 +212,8 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   /// Summary card for one group: label, main value, supporting line.
+  /// Bold (R-093): the value is a large heavy numeral and the icon
+  /// sits in a cobalt tile, so the card reads as a number first.
   Widget _summaryCard({
     required IconData icon,
     required String label,
@@ -232,11 +234,11 @@ class _DashboardPageState extends State<DashboardPage> {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: colors.surfaceContainerHigh,
+                  color: colors.primaryContainer,
                   borderRadius: BorderRadius.circular(LocketRadii.medium),
                 ),
                 alignment: Alignment.center,
-                child: Icon(icon, size: 22, color: colors.onSurfaceVariant),
+                child: Icon(icon, size: 22, color: colors.primaryText),
               ),
               const SizedBox(width: LocketSpacing.md),
               Expanded(
@@ -257,7 +259,7 @@ class _DashboardPageState extends State<DashboardPage> {
             alignment: AlignmentDirectional.centerStart,
             child: Text(
               value,
-              style: LocketTypography.balanceSmall,
+              style: LocketTypography.balanceMedium,
               maxLines: 1,
             ),
           ),
@@ -275,9 +277,10 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   /// Shortcut tile: icon, label, chevron. Shortcuts stay secondary to
-  /// the financial information above (R-052 section B). Tiles are
-  /// neutral: the destination is recognisable by its icon and label,
-  /// never by a colour.
+  /// the financial information above (R-052 section B). The icon
+  /// tile is cobalt (R-093), the same tile as the summary cards, so
+  /// the action row reads as part of the page instead of a neutral
+  /// list; the destination is recognisable by its icon and label.
   Widget _shortcutTile(
     String label,
     IconData icon,
@@ -295,11 +298,11 @@ class _DashboardPageState extends State<DashboardPage> {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: colors.surfaceContainerHigh,
+              color: colors.primaryContainer,
               borderRadius: BorderRadius.circular(LocketRadii.medium),
             ),
             alignment: Alignment.center,
-            child: Icon(icon, size: 22, color: colors.onSurfaceVariant),
+            child: Icon(icon, size: 22, color: colors.primaryText),
           ),
           const SizedBox(width: LocketSpacing.md),
           Expanded(child: Text(label, style: LocketTypography.cardTitle)),
@@ -314,7 +317,6 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget build(BuildContext context) {
     final locale = widget.locale;
     final scheme = LocketTheme.colorsOf(context);
-    final colors = LocketTheme.colorsOf(context);
     final totals = _categoryTotals;
     final hasChartData = totals.values.any((value) => value > 0);
     final width = MediaQuery.of(context).size.width;
@@ -350,19 +352,19 @@ class _DashboardPageState extends State<DashboardPage> {
                 ),
               ],
               const SizedBox(height: LocketSpacing.xl),
-              // Scoped total-balance hero (D-052): light-weight display
-              // balance and the counts as quiet chips. There is no
-              // progress bar — the bank share is already shown by the
-              // bank-total summary card below — and the action is a
-              // quiet secondary button, not a large primary one: the
-              // hero is information, not a banner. The "Active" pill
-              // is gone (U-N10): it never changed, so it was
-              // decoration, and the counts below already say what is
-              // linked.
-              // Round 3 (D-073): the page settles in one calm wave —
-              // hero first, then rates, overview, shortcuts, chart.
+              // Bold hero (R-093, D-091): the total balance is the
+              // billboard — a cobalt -> pink gradient flood with the
+              // huge w800 balance in white, the counts as white
+              // pills, and the actions in white on the gradient.
+              // The hero is information, not a banner: no progress
+              // bar, no decorative pill (U-N10). The gradient runs
+              // diagonally from the top-start, so the headline and
+              // balance sit on cobalt, where white reads 6.06:1
+              // (light) / 4.69:1 (dark). Round 3 (D-073): the page
+              // settles in one calm wave — hero first, then rates,
+              // overview, shortcuts, chart.
               LocketEntrance(
-                child: LocketCard(
+                child: LocketGradientHero(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -371,14 +373,14 @@ class _DashboardPageState extends State<DashboardPage> {
                         Icon(
                           Icons.account_balance_wallet,
                           size: 20,
-                          color: colors.onSurfaceVariant,
+                          color: Colors.white,
                         ),
                         const SizedBox(width: LocketSpacing.sm),
                         Expanded(
                           child: Text(
                             AppStrings.t('totalBalance', locale),
                             style: LocketTypography.overlineLabel.copyWith(
-                              color: colors.onSurfaceVariant,
+                              color: Colors.white,
                             ),
                           ),
                         ),
@@ -396,7 +398,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         format: (animated) =>
                             formatToman(animated.round(), locale),
                         style: LocketTypography.balanceHero.copyWith(
-                          color: colors.onSurface,
+                          color: Colors.white,
                         ),
                       ),
                     ),
@@ -404,11 +406,11 @@ class _DashboardPageState extends State<DashboardPage> {
                     Text(
                       AppStrings.t('totalBalanceScope', locale),
                       style: LocketTypography.bodyMedium.copyWith(
-                        color: colors.onSurfaceVariant,
+                        color: Colors.white.withValues(alpha: 0.85),
                       ),
                     ),
                     const SizedBox(height: LocketSpacing.lg),
-                    // Wrap, not Row: the chips must never overflow on
+                    // Wrap, not Row: the pills must never overflow on
                     // narrow phones or large text scales.
                     Wrap(
                       spacing: LocketSpacing.sm,
@@ -417,12 +419,10 @@ class _DashboardPageState extends State<DashboardPage> {
                         _heroChip(
                           AppStrings.t('bankAccounts', locale),
                           formatNumber(_accounts.length, locale),
-                          colors,
                         ),
                         _heroChip(
                           AppStrings.t('otherAssets', locale),
                           formatNumber(_assets.length, locale),
-                          colors,
                         ),
                       ],
                     ),
@@ -430,7 +430,9 @@ class _DashboardPageState extends State<DashboardPage> {
                     // U-N2: pull-to-refresh had no visible
                     // affordance — nothing on the page hinted that
                     // pulling refreshes. A refresh button sits next
-                    // to "Check SMS" and does the same reload.
+                    // to "Check SMS" and does the same reload. Both
+                    // actions are white on the gradient, so they
+                    // read on cobalt in either theme.
                     Row(
                       children: [
                         // Expanded: the Persian label ("بررسی پیامک‌ها")
@@ -440,6 +442,9 @@ class _DashboardPageState extends State<DashboardPage> {
                           child: LocketSecondaryButton(
                             label: AppStrings.t('checkSms', locale),
                             icon: Icons.sms_outlined,
+                            foregroundColor: Colors.white,
+                            borderColor:
+                                Colors.white.withValues(alpha: 0.6),
                             // U-S30: "Check SMS" goes to the scan
                             // itself, not to the Accounting tab.
                             onPressed:
@@ -455,11 +460,18 @@ class _DashboardPageState extends State<DashboardPage> {
                                   height: 20,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
+                                    color: Colors.white,
                                   ),
                                 )
                               : const Icon(Icons.refresh),
                           tooltip: AppStrings.t('refresh', locale),
                           onPressed: _refreshing ? null : _refresh,
+                          style: IconButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            side: BorderSide(
+                              color: Colors.white.withValues(alpha: 0.6),
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -479,9 +491,11 @@ class _DashboardPageState extends State<DashboardPage> {
                 ),
               ),
               const SizedBox(height: LocketSpacing.sectionGap),
+              // Bold (R-093): section titles are heavy 20 px titles,
+              // not quiet labels, so each Dashboard section is
+              // announced by its heading.
               LocketSectionHeader(
                 title: AppStrings.t('overview', locale),
-                quiet: true,
               ),
               const SizedBox(height: LocketSpacing.md),
               // Below ~360px the two cards would each be under 140px
@@ -539,7 +553,6 @@ class _DashboardPageState extends State<DashboardPage> {
               const SizedBox(height: LocketSpacing.sectionGap),
               LocketSectionHeader(
                 title: AppStrings.t('shortcuts', locale),
-                quiet: true,
               ),
               const SizedBox(height: LocketSpacing.md),
               if (isWide)
@@ -598,7 +611,6 @@ class _DashboardPageState extends State<DashboardPage> {
               const SizedBox(height: LocketSpacing.sectionGap),
               LocketSectionHeader(
                 title: AppStrings.t('charts', locale),
-                quiet: true,
               ),
               const SizedBox(height: LocketSpacing.md),
               LocketEntrance(
@@ -655,19 +667,23 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  Widget _heroChip(String label, String count, LocketColorScheme colors) {
+  /// White pill on the gradient hero: the count and the label in
+  /// white on translucent white, so the pill reads on cobalt in
+  /// either theme (white on the gradient start is 6.06:1 light,
+  /// 4.69:1 dark).
+  Widget _heroChip(String label, String count) {
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: LocketSpacing.md,
         vertical: LocketSpacing.xs,
       ),
       decoration: BoxDecoration(
-        color: colors.surfaceContainerHigh,
+        color: Colors.white.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(LocketRadii.full),
       ),
       child: Text(
         '$count $label',
-        style: LocketTypography.labelMedium.copyWith(color: colors.onSurface),
+        style: LocketTypography.labelMedium.copyWith(color: Colors.white),
       ),
     );
   }
@@ -716,13 +732,15 @@ class AssetBarChart extends StatelessWidget {
     final maxValue = totals.values.fold<double>(0, math.max);
     final scheme = LocketTheme.colorsOf(context);
     final colors = LocketTheme.colorsOf(context);
-    // One teal accent bar, the rest neutral tones: the chart shows
-    // amounts, not module identities.
+    // Bold (R-093): every bar is cobalt, stepping down in opacity
+    // from the first category — one accent carries the chart, the
+    // way one accent carries the page. The legend dots use the
+    // same colours, so each label still ties to its bar.
     final barColors = [
       colors.primary,
-      colors.onSurface,
-      colors.onSurfaceVariant,
-      colors.outline,
+      colors.primary.withValues(alpha: 0.7),
+      colors.primary.withValues(alpha: 0.5),
+      colors.primary.withValues(alpha: 0.35),
     ];
     return Column(
       children: [
@@ -738,7 +756,7 @@ class AssetBarChart extends StatelessWidget {
                     // wide, so a long value wraps instead of clipping.
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: LocketTypography.titleSmall.copyWith(
+                    style: LocketTypography.titleMedium.copyWith(
                       color: scheme.onSurface,
                     ),
                   ),

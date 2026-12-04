@@ -2,7 +2,7 @@
 
 This is the plan for the future: what gets built, and in what order. `STATUS.md` looks at the present and `REQUIREMENTS.md` records what I asked for, while this file looks ahead. Every item here should trace back to a requirement. It's written in English only.
 
-Last updated: 2026-12-03 (v0.9.0 published, completing R-077)
+Last updated: 2026-12-04 (R-093 rebuild and R-095 audit done on main; v0.10.0 release R-094 still ahead, after the R-096 deep audit)
 
 ---
 
@@ -136,6 +136,14 @@ Goal: Resolve the owner's decisions on the 6 items from D-062/D-063: E2E passphr
 - [x] Close Supabase self-registration (R-081, D-080, 2026-12-03): `disable_signup` false -> true via the Management API, verified by read-back; all other Auth settings unchanged; the owner's existing sign-in keeps working.
 - [x] Forgot-PIN path (R-082, D-081, 2026-12-03, on main): "Forgot PIN?" link on the lock screen, ownership proved by a fresh Supabase password sign-in, new PIN replaces only the hash; `flutter analyze` clean, 928 tests pass (15 new); no version bump, no release; verified only in widget tests, not on a real phone.
 - [x] Strix pentest (R-083, D-082, PENTEST_R083.md): Cancelled by the owner on 2026-12-03 ("skip Strix") — no LLM API key and no Docker on this machine, so no run took place and there are no findings.
+
+### Phase 3.9: Electric Cobalt redesign of all pages + screenshot audit (R-093, R-095)
+Goal: Rebuild every page in the owner-picked BOLD direction (Direction A, Electric Cobalt, Revolut-style), then screenshot all pages and audit the UI/UX before the v0.10.0 release.
+
+- [x] Redesign all pages (R-093, D-091, 2026-12-04, on main): Design System reworked on Electric Cobalt (white/cobalt light, near-black/cobalt dark, cobalt-to-pink gradient for hero and bank cards, bold w800 display numerals, 20 px card corners, new gradient hero/card components, thicker countdown ring; all contrast pairs re-verified with the WCAG formula); all screens rebuilt (Dashboard gradient hero, gradient bank cards keeping the R-085 layout, Notebook cobalt tiles, Authenticator big cobalt codes, Settings/Sync gradient heroes, gradient-flood lock/PIN screens); no new dependency, no version bump, no release; `flutter analyze` clean, 1030 tests pass; verified only in widget tests and CI at this point, not on a real phone.
+- [x] Screenshot audit (R-095, D-092, UI_UX_AUDIT_R095.md, 2026-12-04, on main): harness extended with Authenticator, Settings, Sync, History, Monthly Report and PIN Setup; 49 renders inspected (all pages, light+dark x fa+en, phone + desktop); 5 findings fixed in production code and confirmed by re-render (lock/PIN panels fill to the bottom, Settings theme labels at 12 px, chart labels under their bars with the 29/31 collision dropped, bank card content centred); one open item — the L logo renders as a black square in the harness (SVG `<style>` block flutter_svg skips), needs the owner to check his phone; `flutter analyze` clean, 1030 tests pass; verified only in widget tests, CI and harness renders, not on a real phone.
+- [ ] Deep audit before building the version (R-096, Planned): code, security and UI/UX audit of the whole project; fix what it finds, then build the version.
+- [ ] Publish v0.10.0 (R-094, Planned): GitHub Release (Android APK + Windows zip) containing R-081 to R-091 and the R-093 redesign; pubspec already says 0.10.0+1, so no new version number is needed; waits for the R-096 deep audit and CI green on main.
 
 ### Phase 3.8: Monthly report, transaction reasons + SMS banner, manual entry, data export, Authenticator backup (R-087, R-088, R-089, R-090, R-091)
 Goal: Build all four suggestions the owner chose on 2026-12-04 plus the SMS detail: a monthly spending report (R-087), transaction reasons with an SMS notification banner (R-088), manual transaction entry (R-089), data export (R-090), and an encrypted Authenticator backup (R-091).

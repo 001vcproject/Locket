@@ -36,9 +36,9 @@ void main() {
       await tester.pumpAndSettle();
       final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
       expect(app.theme?.colorScheme.surface, LocketColors.paper);
-      expect(app.theme?.colorScheme.primary, LocketColors.teal);
-      expect(app.darkTheme?.colorScheme.surface, LocketColors.darkPaper);
-      expect(app.darkTheme?.colorScheme.primary, LocketColors.tealLight);
+      expect(app.theme?.colorScheme.primary, LocketColors.cobalt);
+      expect(app.darkTheme?.colorScheme.surface, LocketColors.night);
+      expect(app.darkTheme?.colorScheme.primary, LocketColors.cobaltLight);
     });
   });
 
@@ -107,11 +107,12 @@ void main() {
       );
     });
 
-    testWidgets('hero balance is the very large light style', (tester) async {
+    testWidgets('hero balance is the very large heavy style', (tester) async {
       await pumpDashboard(tester);
       final balance = tester.widget<Text>(find.text('0 Toman').first);
       expect(balance.style?.fontSize, LocketTypography.balanceHero.fontSize);
-      expect(balance.style?.fontWeight, FontWeight.w300);
+      // R-093: the hero balance is w800 in the bold direction (was w300).
+      expect(balance.style?.fontWeight, FontWeight.w800);
     });
   });
 

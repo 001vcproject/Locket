@@ -1,3 +1,4 @@
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -202,8 +203,22 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    // BOLD (R-093, Sway / swiftbank / Deep Suthar): the page opens
+    // with a colour-flooded header card — logo, bold title, version —
+    // and the settings live in tinted cards below it. The title sits
+    // in the hero exactly once (no AppBar title). The five list rows
+    // stay LocketListRow, the language value keeps its pinned style,
+    // and the theme choice stays the three-way segmented control
+    // (its selected segment is the cobalt fill). The row icons stay
+    // the neutral tile: cobalt on the pale tile fails 4.5:1 in light
+    // mode, so the cobalt accent is the hero, the segmented control
+    // and the export action, not the icons.
+    const white = Color(0xFFFFFFFF);
     return Scaffold(
-      appBar: AppBar(title: Text(AppStrings.t('settings', _locale))),
+      // R-086 F-26: no AppBar title — the hero below is the page
+      // title, shown exactly once. The AppBar itself stays so the
+      // back button is still there when the page is pushed.
+      appBar: AppBar(),
       body: SingleChildScrollView(
         child: Center(
           child: ConstrainedBox(
@@ -212,11 +227,54 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
             child: Padding(
               padding: const EdgeInsets.all(LocketSpacing.pagePadding),
-              // One flat card of Design System list rows, separated by
-              // hairlines. The language code is surface text, not the
-              // teal accent: it is a value, not an action.
               child: Column(
                 children: [
+                  LocketGradientHero(
+                    child: Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius:
+                              BorderRadius.circular(LocketRadii.medium),
+                          child: SvgPicture.asset(
+                            'assets/brand/locket-logo.svg',
+                            width: 56,
+                            height: 56,
+                          ),
+                        ),
+                        const SizedBox(width: LocketSpacing.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                AppStrings.t('settings', _locale),
+                                style: LocketTypography.pageTitle.copyWith(
+                                  color: white,
+                                ),
+                              ),
+                              // U-N9: the installed version, under the
+                              // title — when the owner reports a bug
+                              // from his phone, the first question
+                              // ("which version?") has an in-app answer.
+                              // Empty until the platform answers; a
+                              // failed lookup simply leaves it hidden.
+                              if (_version.isNotEmpty)
+                                Text(
+                                  'Locket $_version',
+                                  style: LocketTypography.bodyMedium.copyWith(
+                                    color: white,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: LocketSpacing.sectionGap),
+                  // One flat card of Design System list rows, separated by
+                  // hairlines. The language code is surface text, not the
+                  // cobalt accent: it is a value, not an action.
                   LocketCard(
                     padding: EdgeInsets.zero,
                     child: Column(
@@ -257,33 +315,46 @@ class _SettingsPageState extends State<SettingsPage> {
                                 title: AppStrings.t('theme', _locale),
                               ),
                               const SizedBox(height: LocketSpacing.md),
-                              SegmentedButton<ThemeMode>(
-                                segments: [
-                                  ButtonSegment<ThemeMode>(
-                                    value: ThemeMode.system,
-                                    label: Text(
-                                      AppStrings.t('systemTheme', _locale),
+                              SizedBox(
+                                width: double.infinity,
+                                child: SegmentedButton<ThemeMode>(
+                                  segments: [
+                                    ButtonSegment<ThemeMode>(
+                                      value: ThemeMode.system,
+                                      // R-095: the segment labels use
+                                      // labelMedium (12 px) instead of
+                                      // the theme's labelLarge: "Follow
+                                      // system theme" wrapped to three
+                                      // lines in a ~100 px segment, and
+                                      // the Persian label wrapped to
+                                      // two, at 14 px.
+                                      label: Text(
+                                        AppStrings.t('systemTheme', _locale),
+                                        style: LocketTypography.labelMedium,
+                                      ),
                                     ),
-                                  ),
-                                  ButtonSegment<ThemeMode>(
-                                    value: ThemeMode.light,
-                                    label: Text(
-                                      AppStrings.t('lightTheme', _locale),
+                                    ButtonSegment<ThemeMode>(
+                                      value: ThemeMode.light,
+                                      label: Text(
+                                        AppStrings.t('lightTheme', _locale),
+                                        style: LocketTypography.labelMedium,
+                                      ),
                                     ),
-                                  ),
-                                  ButtonSegment<ThemeMode>(
-                                    value: ThemeMode.dark,
-                                    label: Text(
-                                      AppStrings.t('darkTheme', _locale),
+                                    ButtonSegment<ThemeMode>(
+                                      value: ThemeMode.dark,
+                                      label: Text(
+                                        AppStrings.t('darkTheme', _locale),
+                                        style: LocketTypography.labelMedium,
+                                      ),
                                     ),
-                                  ),
-                                ],
-                                selected: {_themeMode},
-                                onSelectionChanged: (selected) {
-                                  if (selected.isNotEmpty) {
-                                    _setThemeMode(selected.first);
-                                  }
-                                },
+                                  ],
+                                  selected: {_themeMode},
+                                  onSelectionChanged: (selected) {
+                                    if (selected.isNotEmpty) {
+                                      _setThemeMode(selected.first);
+                                    }
+                                  },
+                                ),
                               ),
                             ],
                           ),
@@ -393,6 +464,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                   ),
                                   icon: Icons.ios_share_outlined,
                                   expanded: true,
+                                  rounded: true,
                                   onPressed: _exportData,
                                 ),
                             ],
@@ -401,18 +473,6 @@ class _SettingsPageState extends State<SettingsPage> {
                       ],
                     ),
                   ),
-                  // U-N9: the installed version, under the card.
-                  if (_version.isNotEmpty) ...[
-                    const SizedBox(height: LocketSpacing.xl),
-                    Center(
-                      child: Text(
-                        'Locket $_version',
-                        style: LocketTypography.bodySmall.copyWith(
-                          color: LocketTheme.colorsOf(context).onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),

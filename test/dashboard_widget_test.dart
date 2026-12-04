@@ -101,12 +101,25 @@ void main() {
     }
 
     final ratesSurface = cardSurface(find.byType(DailyRatesCard));
-    final heroSurface = cardSurface(find.byType(DashboardPage));
     final surface =
         LocketColors.scheme(Brightness.light).surfaceContainerLowest;
     expect(ratesSurface, surface);
-    expect(heroSurface, surface);
-    expect(ratesSurface, isNot(LocketColors.teal));
+    expect(ratesSurface, isNot(LocketColors.cobalt));
+    // The summary and chart cards share the same surface.
+    final summarySurfaces = tester
+        .widgetList<Material>(
+          find.descendant(
+            of: find.byType(DashboardPage),
+            matching: find.byType(Material),
+          ),
+        )
+        .map((m) => m.color)
+        .where((c) => c == surface)
+        .toList();
+    expect(summarySurfaces, isNotEmpty);
+    // Bold (R-093): the hero is no longer a flat card at all — it
+    // is the gradient flood, so it does not share the card surface.
+    expect(find.byType(LocketGradientHero), findsOneWidget);
   });
 
   testWidgets('shortcut tiles navigate', (WidgetTester tester) async {

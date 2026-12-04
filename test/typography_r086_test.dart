@@ -16,7 +16,7 @@ void main() {
       );
       expect(
         LocketTheme.darkTheme.textTheme.bodyMedium?.color,
-        LocketColors.darkInk,
+        LocketColors.nightInk,
       );
       for (final slot in [
         LocketTheme.lightTheme.textTheme.displayLarge,
@@ -30,7 +30,7 @@ void main() {
         LocketTheme.darkTheme.textTheme.titleMedium,
         LocketTheme.darkTheme.textTheme.labelSmall,
       ]) {
-        expect(slot?.color, LocketColors.darkInk);
+        expect(slot?.color, LocketColors.nightInk);
       }
     });
 
@@ -49,7 +49,7 @@ void main() {
       for (final brightness in [Brightness.light, Brightness.dark]) {
         final expected = brightness == Brightness.light
             ? LocketColors.ink
-            : LocketColors.darkInk;
+            : LocketColors.nightInk;
         await tester.pumpWidget(
           MaterialApp(
             theme: LocketTheme.lightTheme,
@@ -93,7 +93,7 @@ void main() {
       );
       expect(
         LocketTheme.darkTheme.dialogTheme.contentTextStyle?.color,
-        LocketColors.darkInk,
+        LocketColors.nightInk,
       );
     });
   });
@@ -144,7 +144,7 @@ void main() {
 
     testWidgets('Undo action uses onInverseSurface in dark',
         (tester) async {
-      await checkUndo(tester, Brightness.dark, LocketColors.darkPaper);
+      await checkUndo(tester, Brightness.dark, LocketColors.night);
     });
   });
 
@@ -157,8 +157,8 @@ void main() {
           home: const Scaffold(
             body: LocketSecondaryButton(
               label: 'Enter manually',
-              foregroundColor: LocketColors.darkInk,
-              borderColor: LocketColors.darkInk,
+              foregroundColor: LocketColors.nightInk,
+              borderColor: LocketColors.nightInk,
               onPressed: null,
             ),
           ),
@@ -168,17 +168,17 @@ void main() {
           tester.widget<OutlinedButton>(find.byType(OutlinedButton));
       expect(
         button.style?.foregroundColor?.resolve({}),
-        LocketColors.darkInk,
+        LocketColors.nightInk,
       );
       expect(
         button.style?.side?.resolve({})?.color,
-        LocketColors.darkInk,
+        LocketColors.nightInk,
       );
     });
   });
 
   group('F-04 list-row title', () {
-    testWidgets('row title is cardTitle metrics (16 px, w600)',
+    testWidgets('row title is cardTitle metrics (16 px, w700)',
         (tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -193,7 +193,8 @@ void main() {
       );
       final style = tester.widget<Text>(find.text('Settings')).style!;
       expect(style.fontSize, LocketTypography.cardTitle.fontSize);
-      expect(style.fontWeight, FontWeight.w600);
+      // R-093: cardTitle is w700 in the bold direction (was w600).
+      expect(style.fontWeight, FontWeight.w700);
       expect(style.color, LocketColors.ink);
     });
   });

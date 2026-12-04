@@ -3,7 +3,7 @@
 /// Notices come in two shapes with the same severity language:
 /// [LocketBanner] is an inline card on the page; [showLocketSnackBar]
 /// is a short floating message after an action (for example "Copied").
-/// Severities are info (the quiet teal soft container), success,
+/// Severities are info (the quiet cobalt soft container), success,
 /// warning and error (the muted semantic containers); each has its
 /// own icon and container tone, and the meaning is always carried by
 /// the message text too, never by colour alone.

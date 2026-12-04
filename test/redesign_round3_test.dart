@@ -69,10 +69,10 @@ void main() {
     test('selected bar icon and label use the single accent', () {
       final bar = LocketTheme.lightTheme.navigationBarTheme;
       final selectedIcon = bar.iconTheme!.resolve({WidgetState.selected});
-      expect(selectedIcon?.color, LocketColors.teal);
+      expect(selectedIcon?.color, LocketColors.cobalt);
       final selectedLabel =
           bar.labelTextStyle!.resolve({WidgetState.selected});
-      expect(selectedLabel?.color, LocketColors.teal);
+      expect(selectedLabel?.color, LocketColors.cobalt);
       expect(selectedLabel?.fontWeight, FontWeight.w600);
       // The indicator stays the neutral surface tone (D-052).
       expect(
@@ -90,8 +90,8 @@ void main() {
     test('rail matches the bar: primary selection, neutral indicator',
         () {
       final rail = LocketTheme.lightTheme.navigationRailTheme;
-      expect(rail.selectedIconTheme?.color, LocketColors.teal);
-      expect(rail.selectedLabelTextStyle?.color, LocketColors.teal);
+      expect(rail.selectedIconTheme?.color, LocketColors.cobalt);
+      expect(rail.selectedLabelTextStyle?.color, LocketColors.cobalt);
       expect(
         rail.indicatorColor,
         LocketTheme.lightTheme.colorScheme.surfaceContainerHighest,
