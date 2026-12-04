@@ -1040,3 +1040,13 @@ This file records the important technical and design decisions, with the reasons
 - Migration safety: the old PK is unique, so no two rows can share (user_id, entity, id) and the new PK cannot fail on duplicates; the table holds only 13 orphan preset rows, all intact after the migration (verified by count); RLS policies reference only user_id and are unaffected. Ordering: the migration runs before the app change is pushed — the current app's upsert (onConflict 'user_id, id') would fail against the new PK, but it already fails with 21000 on the phone, and Windows pushes nothing (dirty is empty, so upsert is never called) while its pull (SELECT) is unaffected.
 - Related requirements: R-099, R-100, R-101
 - Source chat: Locket-Build (R-101 fix, 2026-12-04)
+
+### D-125: v0.10.3 (phone-sync fix, table key user + type + id) is built and published only after Review and QA pass
+- Date: 2026-12-04
+- Status: Active
+- Decision: The owner approved on 2026-12-04 at about 23:27 Tehran that the new version v0.10.3 — containing the phone-sync fix (D-124: the sync table key becomes user + type + id, i.e. (user_id, entity, id)) — is built and published only after Review and QA have passed it. The chain Build → Review → QA → Release is respected; a Review or QA finding stops the release.
+- Reason: The fix (R-101) addresses the proven cause of the phone-sync failure — PostgreSQL 21000 on the push, because a structure row and its secret row share one id under the old (user_id, id) key — but the owner wants it shipped only once Review and QA have cleared it, so the release carries the same conditional approval as D-121.
+- Alternatives considered: Publishing v0.10.3 without Review/QA (rejected — the approval was explicitly conditional on both passing); shipping the fix in v0.10.2 instead (rejected — v0.10.3 is the new version the owner named for this fix); holding the release with no approval (rejected — the owner explicitly approved it under the stated condition).
+- Related requirements: R-101, R-099, R-100
+- Source chat: Main chat (owner approval, 2026-12-04 about 23:27 Tehran)
+- Note: a second stub entry with the same number D-125 for the same approval (from Locket-Release, source Locket-Build) was removed on 2026-12-04 to keep one entry per decision; nothing about the decision itself was changed.
