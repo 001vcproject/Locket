@@ -1,0 +1,71 @@
+# Diagnostic APK (R-100): manual test builds, not official releases.
+#
+# Triggered only by workflow_dispatch (never by a push or a tag), so it
+# never publishes a GitHub Release and never changes the version.
+# The APK is built exactly like the Release workflow's Android job
+# (same Flutter, same keystore, same dart-defines), so it is
+# release-signed and installs over the current store build. The APK is
+# uploaded as a workflow artifact; Release downloads it, verifies the
+# signing fingerprint against the permanent release key, and sends the
+# file to the owner.
+name: Diagnostic APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+          restore-keys: pub-${{ runner.os }}-
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/build.gradle*', 'android/settings.gradle*', 'pubspec.lock') }}
+          restore-keys: gradle-${{ runner.os }}-
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - name: Decode release keystore
+        run: |
+          echo "${{ secrets.LOCKET_KEYSTORE_BASE64 }}" | base64 --decode > android/app/locket-release-keystore.p12
+          cat > android/app/key.properties <<'EOF'
+          storePassword=${{ secrets.LOCKET_KEYSTORE_PASSWORD }}
+          keyPassword=${{ secrets.LOCKET_KEY_PASSWORD }}
+          keyAlias=${{ secrets.LOCKET_KEY_ALIAS }}
+          storeFile=locket-release-keystore.p12
+          EOF
+      - name: Build release APK
+        run: |
+          flutter build apk --release \
+            --obfuscate --split-debug-info=build/debug-info \
+            --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
+            --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: locket-diagnostic-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30
