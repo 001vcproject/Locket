@@ -281,15 +281,19 @@ class SupabaseSyncTransport implements SyncTransport {
   /// messages and Dart HTTP errors carry no tokens, and the text is
   /// truncated to one short line.
   String _describeError(Object error) {
+    String truncated(String text) => text.length > 120
+        ? '${text.substring(0, 120)}…'
+        : text;
     if (error is PostgrestException) {
       final code = error.code == null ? '' : ' ${error.code}';
-      return 'PostgREST$code: ${error.message}'.trim();
+      // Review minor 2 (R-100): this branch was not truncated
+      // although the comment promised truncation.
+      return truncated('PostgREST$code: ${error.message}'.trim());
     }
     if (error is TimeoutException) {
       return 'timeout after ${_callTimeout.inSeconds}s';
     }
-    final text = error.toString();
-    return text.length > 120 ? '${text.substring(0, 120)}…' : text;
+    return truncated(error.toString());
   }
 
   @override
@@ -348,7 +352,12 @@ class SupabaseSyncTransport implements SyncTransport {
             .from(_table)
             .upsert(
               chunk.map(_rowToDb).toList(),
-              onConflict: 'user_id, id',
+              // R-101: the conflict target is the full row identity
+              // (user_id, entity, id). A structure row and its secret
+              // row share one id by design, so 'user_id, id' made
+              // PostgreSQL reject the batch with 21000 ("ON CONFLICT
+              // DO UPDATE command cannot affect row a second time").
+              onConflict: 'user_id, entity, id',
             )
             .timeout(_callTimeout);
       } catch (error) {

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:locket/core/sync/supabase_transport.dart';
+import 'package:locket/core/sync/sync_models.dart';
 import 'package:locket/core/sync/sync_transport.dart';
 import 'package:supabase/supabase.dart';
 
@@ -116,6 +117,63 @@ void main() {
           allOf(contains('PGRST301'), contains('JWT expired')),
         ),
       ),
+    );
+  });
+
+  test('upsert conflicts on (user_id, entity, id), so a structure row '
+      'and its secret row share one id without 21000 (R-101)', () async {
+    http.BaseRequest? captured;
+    final fake = MockClient((http.BaseRequest request) async {
+      captured = request;
+      if (request.url.path.contains('rest/v1/locket_sync_items')) {
+        return http.Response(
+          jsonEncode([
+            {'id': 'acc-1', 'entity': 'authenticator'},
+            {'id': 'acc-1', 'entity': 'authenticator_secret'},
+          ]),
+          200,
+          headers: {'content-type': 'application/json'},
+          request: request,
+        );
+      }
+      return http.Response('not found', 404, request: request);
+    });
+    final transport = SupabaseSyncTransport(
+      config: const SyncConfig(
+        url: 'https://example.supabase.co',
+        anonKey: 'test-anon-key',
+      ),
+      httpClient: fake,
+    );
+    await transport.ready;
+    // One authenticator account: its structure row and its secret
+    // row share the account id by design (R-070). Before R-101 the
+    // conflict target was 'user_id, id', so this batch made
+    // PostgreSQL reject the whole upsert with 21000.
+    await transport.upsert([
+      SyncRow(
+        entity: 'authenticator',
+        id: 'acc-1',
+        payload: {'issuer': 'GitHub'},
+        updatedAtMs: 100,
+      ),
+      SyncRow(
+        entity: 'authenticator_secret',
+        id: 'acc-1',
+        payload: {'secret': 'JBSWY3DPEHPK3PXP'},
+        updatedAtMs: 100,
+      ),
+    ]);
+    final sent = captured!;
+    expect(
+      sent.url.queryParameters['on_conflict'],
+      'user_id, entity, id',
+    );
+    final body = jsonDecode((sent as http.Request).body) as List<dynamic>;
+    expect(body, hasLength(2));
+    expect(
+      body.map((row) => (row as Map<String, dynamic>)['entity']),
+      ['authenticator', 'authenticator_secret'],
     );
   });
 }
