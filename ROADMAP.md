@@ -2,7 +2,7 @@
 
 This is the plan for the future: what gets built, and in what order. `STATUS.md` looks at the present and `REQUIREMENTS.md` records what I asked for, while this file looks ahead. Every item here should trace back to a requirement. It's written in English only.
 
-Last updated: 2026-12-04 (R-093 rebuild, R-095 audit and R-096 deep audit done on main; v0.10.0 published as a GitHub Release, R-094)
+Last updated: 2026-12-04 (R-097 sign-up option done on main; v0.10.1 published as a GitHub Release)
 
 ---
 
@@ -136,6 +136,13 @@ Goal: Resolve the owner's decisions on the 6 items from D-062/D-063: E2E passphr
 - [x] Close Supabase self-registration (R-081, D-080, 2026-12-03): `disable_signup` false -> true via the Management API, verified by read-back; all other Auth settings unchanged; the owner's existing sign-in keeps working.
 - [x] Forgot-PIN path (R-082, D-081, 2026-12-03, on main): "Forgot PIN?" link on the lock screen, ownership proved by a fresh Supabase password sign-in, new PIN replaces only the hash; `flutter analyze` clean, 928 tests pass (15 new); no version bump, no release; verified only in widget tests, not on a real phone.
 - [x] Strix pentest (R-083, D-082, PENTEST_R083.md): Cancelled by the owner on 2026-12-03 ("skip Strix") — no LLM API key and no Docker on this machine, so no run took place and there are no findings.
+
+### Phase 3.10: Sign-up option on the Synchronization page + v0.10.1 patch release (R-097)
+Goal: Let the owner create his sync account from the app — the sync page offered sign-in only, so with no account he could not get his data on Windows — and publish it as patch release v0.10.1.
+
+- [x] Add a "Create account" mode to the Synchronization page (R-097, D-112, 2026-12-04, on main): a toggle under the primary button switches the same Email + Password form between sign-in and sign-up (opens in sign-in mode, keeps typed values, clears a stale error on switch); sign-up calls the existing controller.signUp, which signs the user in directly (mailer_autoconfirm) and shows the signed-in status card; failures show a localized message (closed registration and already-registered mapped from the transport's messages); 6 new AppStrings keys (en + fa); sign-in flow unchanged. `flutter analyze` clean, 13 new tests (1121 total); 4 harness renders (sync_signup, light+dark x fa+en) inspected — toggle reads clearly, no overflow; verified only in widget tests, CI and harness renders, not on a real phone or Windows.
+- [x] Publish v0.10.1 (R-097, Done, 2026-12-04): fix commit 4d613574 (CI run 47322006582 success), version bump to 0.10.1+1 (commit 0564cfcd, CI run 47325512623 success), tag v0.10.1 on 0564cfcd, release run 47328199026 success; app-release.apk (72,917,937 bytes) and locket-windows.zip (13,611,678 bytes); APK fingerprint verified against the permanent release key, so it installs over v0.10.0 with no uninstall.
+- [ ] Owner installs v0.10.1, creates his sync account from the new button, and checks his data arrives on Windows; registration must be closed again (disable_signup → true) as soon as he has signed up; only the owner can set Verified.
 
 ### Phase 3.9: Electric Cobalt redesign of all pages + screenshot audit (R-093, R-095)
 Goal: Rebuild every page in the owner-picked BOLD direction (Direction A, Electric Cobalt, Revolut-style), then screenshot all pages and audit the UI/UX before the v0.10.0 release.
