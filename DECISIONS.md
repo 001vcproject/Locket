@@ -108,7 +108,7 @@ This file records the important technical and design decisions, with the reasons
 
 ### D-104: The Sync page is sign-in-only; the sign-up toggle is removed (R-096, S-N01)
 - Date: 2026-12-04
-- Status: Active
+- Status: Replaced by D-112
 - Decision: The Sync page offers sign-in only. The sign-up toggle and the `controller.signUp` path are removed, and the now-unused `syncSignUp`, `syncToSignUp` and `syncToSignIn` strings are deleted from both language maps. A sign-up attempt against the server is answered with the `signup_disabled` error code and shown as a plain message.
 - Reason: Server-side self-registration has been closed since R-081 (D-080); offering a sign-up form that can only fail was misleading, and a new account can only be created by the owner through the Supabase console.
 - Alternatives considered: Keeping the toggle with a "sign-up is closed" note (rejected — a dead form is worse than no form).
@@ -930,3 +930,76 @@ This file records the important technical and design decisions, with the reasons
 - Reason: The owner has no sync account and the page offered sign-in only, so he could not create an account from the app and his sign-in failed; his data stayed local on the phone and never reached Windows. The sign-up path already existed below the UI (controller + transport), so the fix is a small UI addition, not a new sync mechanism.
 - Alternatives considered: Creating the account outside the app via direct database SQL (rejected — fragile, needs the owner's plaintext password, and leaves the product unable to create an account); leaving sign-up out and creating the one account by hand (rejected — the app must be able to create its owner's account, e.g. after a reinstall).
 - Related requirements: R-097, R-081, R-026
+- Source chat: Locket-Decisions (confirmed brief, 2026-12-04)
+
+### D-113: This round is scoped to diagnosing and fixing the sign-up/sync failure only; no new features
+- Date: 2026-12-04
+- Status: Active
+- Decision: The work in this round is limited to diagnosing and fixing the sign-up ("Create account") failure so the owner can create an account in the app and sync phone ↔ Windows. No new features are added in this round.
+- Reason: The failure blocks the core sync flow — the owner has no account, auth.users is empty, and his data stays local — so the fix is the priority; new features would delay it and add regression risk to a flow that is already broken.
+- Alternatives considered: Adding new features alongside the fix (rejected — widens the scope and delays the unblock); rebuilding or redesigning sync instead of diagnosing the failure (rejected — the cause is still unknown, and the phone browser reaches Supabase, so a rebuild without a diagnosis is guesswork).
+- Related requirements: R-097, R-098
+- Source chat: Locket-Decisions (confirmed brief, 2026-12-04)
+
+### D-114: [MANUAL_GATES] for the Autonomous Project Orchestrator
+- Date: 2026-12-04
+- Status: Active
+- Decision: Only the following need the owner's approval before proceeding: final release build; publishing a release (GitHub Release); making the repo public; deleting data or repositories; spending money or enabling paid services; sending messages/emails to real people. Nothing else needs approval — in Execute Mode the work proceeds autonomously up to these gates.
+- Reason: These are the irreversible, public, destructive, or costly steps; everything else (reading, researching, planning, building, committing, pushing, testing) is reversible or low-risk and can run autonomously so the project moves without waiting on the owner at each step.
+- Alternatives considered: Requiring approval for every step (rejected — it would stall autonomous execution, which is the point of the Orchestrator); no manual gates at all (rejected — an irreversible step such as publishing a release or deleting data must never happen without the owner's word).
+- Related requirements: R-097, R-098
+- Source chat: Locket-Decisions (confirmed brief, 2026-12-04)
+
+### D-115: Screenshots are previewed only before gates involving big UI/UX changes
+- Date: 2026-12-04
+- Status: Active
+- Decision: A screenshot preview is shown only before a manual gate that involves a big UI/UX change — not before every gate.
+- Reason: The owner corrected the earlier preview rule on 2026-12-04: visual review matters where the look of the app changes, but requiring a preview before every gate (including non-visual ones such as a release build) adds friction without adding information.
+- Alternatives considered: Screenshots before every gate (rejected — the owner's correction on 2026-12-04); no screenshot previews at all (rejected — a big UI/UX change needs the owner's eyes on it before it ships).
+- Related requirements: R-093, R-095
+- Source chat: Locket-Decisions (confirmed brief, 2026-12-04)
+
+### D-116: v0.10.2 build paused by the owner; no release until he approves
+- Date: 2026-12-04
+- Status: Active
+- Decision: The v0.10.2 build is paused by the owner ("don't build it for now, just fix the problem"). No v0.10.2 tag or release is created, and no release build happens until he approves it. Only the version-bump commit (b2c6d16b, pubspec 0.10.2+1) is on main.
+- Reason: The v0.10.2 rebuild was started on the theory that the Supabase URL and anon key baked into the app were wrong; checking the actual v0.10.1 APK proved they are correct (ref swflxswhczakkqryxsoe, role anon), so a rebuild would not fix anything, and the owner paused it while the real cause is diagnosed.
+- Alternatives considered: Building and releasing v0.10.2 anyway (rejected — the owner explicitly paused it, and the APK check showed the rebuild would not fix the failure); reverting the version-bump commit (not decided — the bump stays on main unless the owner asks to revert it).
+- Related requirements: R-098, R-097
+- Source chat: Locket-Decisions (confirmed brief, 2026-12-04; owner pause instruction, 2026-12-04)
+
+### D-117: Autonomous Project Orchestrator structure adopted
+- Date: 2026-12-04
+- Status: Active
+- Decision: Locket work runs under the Autonomous Project Orchestrator: dedicated side chats per role ([Project]-[Role]: Brief, Plan, Build, Review, Decisions always; Research, Design, Data, QA, Release, Docs only when justified), with shared memory and [MANUAL_GATES]. Work starts with an interview (Phase 0), then Plan Mode until the owner approves the plan, then Execute Mode autonomously (commit/push/merge without asking, except Manual Gates). Communication with the owner is in Persian; side-chat names, code, file names, commit messages and technical terms stay in English. Status reports only at milestones, gates, blockers and completion (max 10 lines). Nothing is claimed to work without verifying it.
+- Reason: The owner set this up on 2026-12-04 so projects move forward without him having to approve each step, while the irreversible steps stay under his control and settled decisions are not re-debated.
+- Alternatives considered: Continuing ad-hoc in a single chat (rejected — decisions and plans were being re-debated and lost between sessions); autonomous execution with no plan-approval step (rejected — the owner approves the plan first, then execution runs free).
+- Related requirements: R-097, R-098
+- Source chat: Locket-Decisions (confirmed brief, 2026-12-04)
+
+### D-118: Plan R-099 approved; Execute Mode starts (M0–M5 autonomous except the M4.1 release gate)
+- Date: 2026-12-04
+- Status: Active
+- Decision: Plan R-099 is approved by the owner on 2026-12-04 (16:33 Tehran) and Execute Mode starts. Build runs milestones M0–M5 autonomously, except the M4.1 release gate, which still needs his explicit approval. The plan is diagnose-first: M0 records the requirement, M1 diagnoses read-only, M2 fixes branching on the proven cause, and no release is built until the cause is proven and the gate is approved.
+- Reason: The diagnose-first plan avoids guessing — the cause is still unknown after the wrong-secrets theory was disproved by the APK check — and the release gate keeps the one irreversible step under the owner's control while the rest runs without waiting on him.
+- Alternatives considered: Continuing ad-hoc diagnosis (rejected — unstructured, and the earlier round already chased a wrong diagnosis to a paused rebuild); rebuilding without a proven cause (rejected — the v0.10.2 rebuild would not have fixed anything, as the APK check proved).
+- Related requirements: R-099, R-097, R-098
+- Source chat: Main chat (owner approval, 2026-12-04 16:33 Tehran)
+
+### D-119: The 2026-12-04 stop order is lifted for the R-099 plan scope only
+- Date: 2026-12-04
+- Status: Active
+- Decision: The owner's stop order of 2026-12-04 ("stop everything completely" on the sync fix) is lifted for the R-099 plan scope only — diagnosing and fixing the sign-up failure. It is not lifted generally: the M4.1 release gate still needs his explicit approval, and no other paused work resumes under this decision.
+- Reason: Approving Plan R-099 is the owner's explicit instruction to resume this one piece of work; treating the approval as lifting the stop order entirely would wrongly revive the paused v0.10.2 release and any other stopped work.
+- Alternatives considered: Treating the plan approval as lifting the stop order entirely (rejected — the approval names only this plan's scope); keeping the stop order in force despite the approval (rejected — the approval is an explicit instruction to proceed with R-099).
+- Related requirements: R-099, R-098
+- Source chat: Main chat (owner approval of Plan R-099, 2026-12-04)
+
+### D-120: Side-chat text is in Persian; project files stay English-only
+- Date: 2026-12-04
+- Status: Active
+- Decision: From now on, all text written inside the side chats is in Persian — reports, findings, plans, reviews, test plans, checklists, and decision entries as presented in chat. Code, file names, commit messages, technical terms, and side-chat names stay in English. The project files in the repo (including this DECISIONS.md) stay English-only, per AGENTS.md.
+- Reason: The owner asked explicitly on 2026-12-04 that the side chats be readable for him in Persian; he communicates in Persian and is not a programmer. The repo files stay English so the shared memory between assistants stays in one language.
+- Alternatives considered: Writing the repo files in Persian too (rejected — AGENTS.md requires English-only project files, and mixed languages were already rejected for confusing assistants); keeping side-chat text in English (rejected — the owner explicitly asked for Persian).
+- Related requirements: R-099
+- Source chat: Locket-Decisions (owner instruction, 2026-12-04)
