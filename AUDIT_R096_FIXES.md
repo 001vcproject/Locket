@@ -140,6 +140,24 @@ success with both jobs green (`analyze-test-android`,
 | R3-S01 | Should-fix (OWASP A08) | TOTP values in a sync row are type-checked via the shared helper before being read; a present-but-wrong-typed `algorithm`/`digits`/`period` (e.g. `digits: "6"`) is invalid like a bad value, so the row is skipped with no mirror update instead of throwing `TypeError` and wedging the run. Regression test reproduces the Round 3 repro (string `"6"` digits + valid row, plus wrong-typed algorithm/period): both runs `ok: true`, only the valid account lands. |
 | R3-S02 | Should-fix (OWASP A08) | One shared helper at the trust boundary (`_payloadField<T>` — a wrong-typed value reads as absent, never `as`-cast — plus `_payloadFieldWrongType<T>`), applied to ALL apply branches. All 27 direct `row.payload[...] as ...` reads now go through it (verified by grep: zero direct payload casts remain; the only 3 `as` casts left in the file read `known['u']`, the locally-written mirror, not a remote payload). Every branch skips a row with any present-but-wrong-typed field instead of applying it with guessed defaults, so the bad row retries next run rather than landing damaged and being recorded as synced. `_applyDocuments` is guarded by a wrong-type check over all 10 document fields before either `fromJson` call. Missing fields still apply with their defaults (absent ≠ wrong-typed), covered by a test. Regression tests: asset row with string amount, document row with string `amountToman`, account row with numeric `bankName` — all runs succeed, valid rows land, bad rows absent, second runs also succeed. |
 
+### Windows CI failure on the Round 3 push — fixed (test-only, D-090 pattern)
+
+CI run 47262330382 on the Round 3 push (ccea831) split: Android green,
+Windows failed at `flutter test` with 1 of 1108 tests failing — the
+`OtherAssetsPage heals a stored asset without an id` widget test in
+`test/audit_r096_round3_test.dart`. Same failure mode as D-090: the heal
+save goes through the real `JsonStore`, which encrypts on Windows and
+needs the platform vault; the `flutter_secure_storage` channel call
+never resolves in the test host, the save stalls on the 2-second
+bounded wait, `pumpAndSettle` returns before it lands, and the
+read-back still sees the unhealed empty id. Fix (test-only, no
+production code changed): the test's group installs the persisting fake
+vault (`fakeVault.clear()` + `installPersistingVaultMock()`, exactly the
+D-090 precedent from the R-089 entry-point test), so the vault answers
+immediately and the save lands before the assertion. Verified locally
+(analyze clean, full suite green); the Windows CI job after this push
+is the real proof.
+
 ### Known leftover (not a finding, not a vulnerability)
 
 - **Dead `signUp` API:** `SyncController.signUp`, `SupabaseSyncTransport.signUp` and the `SyncTransport.signUp` interface method still exist with no callers in `lib/` (only test fakes implement the interface method). Unreachable from the UI (S-N01 removed the toggle) and the server rejects sign-up anyway (R-081). Removing it would mean touching the interface plus five test files' fakes for zero security benefit hours before the release, so it stays and is recorded here instead of silently left.

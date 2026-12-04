@@ -18,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'memory_backend.dart';
 import 'notebook_fakes.dart';
 import 'sync_engine_test.dart';
+import 'vault_mock.dart';
 
 /// Round 3 fix tests for the R-096 deep audit (empty-id rejection and
 /// unguarded sync casts). Every test pins one finding: the old code
@@ -32,6 +33,17 @@ void main() {
   });
 
   group('R3-C01 local loads reject an empty id', () {
+    setUp(() {
+      // A persisting vault fake (see vault_mock.dart): the heal widget
+      // test below saves through the real JsonStore, and on Windows
+      // that save needs a vault — without one the bounded wait leaves
+      // the save unfinished when pumpAndSettle stops (D-090), so the
+      // healed id never lands and the test fails on the Windows
+      // runner only.
+      fakeVault.clear();
+      installPersistingVaultMock();
+    });
+
     test('loadAccounts rejects an account with an empty id', () async {
       final backend = MemoryBackend();
       await backend.saveList(LedgerStore.accountsKey, [
