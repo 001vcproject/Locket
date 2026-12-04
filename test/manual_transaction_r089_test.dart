@@ -469,9 +469,9 @@ void main() {
         'card balance with no new banner', (tester) async {
       SharedPreferences.setMockInitialValues({
         'bank_accounts':
-            '[{"bankName":"Mellat","cardNumber":"6037991123456789","accountNumber":"","iban":"","balanceToman":1200000}]',
+            '[{"id":"acc-mellat-1","bankName":"Mellat","cardNumber":"6037991123456789","accountNumber":"","iban":"","balanceToman":1200000}]',
         'ledger_documents':
-            '[{"id":"doc-open-acc","accountId":"","kind":"opening","amountToman":1200000,"description":"Opening balance from SMS","createdAtMillis":1000,"reason":"","source":"sms"}]',
+            '[{"id":"doc-open-acc","accountId":"acc-mellat-1","kind":"opening","amountToman":1200000,"description":"Opening balance from SMS","createdAtMillis":1000,"reason":"","source":"sms"}]',
       });
       await tester.pumpWidget(
         MaterialApp(

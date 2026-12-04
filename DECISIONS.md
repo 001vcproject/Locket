@@ -85,7 +85,7 @@ This file records the important technical and design decisions, with the reasons
 ### D-101: Bounded dedup and realtime retries (R-096, C-N05, C-N07)
 - Date: 2026-12-04
 - Status: Active
-- Decision: The processed-SMS dedup list keeps only the newest 2,000 hashes (`maxProcessedSms`); older hashes are dropped when the list is persisted. Realtime subscribe failures retry 5 times at 5-second intervals, then stop and wait for the controller to restart the channel; `start()` no longer marks the channel started before the subscribe succeeds.
+- Decision: The processed-SMS dedup list keeps only the newest 2,000 hashes (`maxProcessedSms`); older hashes are dropped when the list is persisted. Realtime subscribe failures retry 5 times at 5-second intervals, then stop and wait for the controller to restart the channel; a failed subscribe clears the started flag in its failure callback, so the channel is not left marked started.
 - Reason: The dedup list grew without bound (one 64-hex-char hash per applied or skipped SMS), and a subscribe failure left the channel marked started while nothing was listening, so live updates silently stopped.
 - Alternatives considered: A time-based dedup expiry (rejected — a count cap is simpler and the 2,000 newest hashes cover years of SMS at the owner's volume); unlimited retries (rejected — a permanently failing subscribe would spin forever).
 - Related requirements: R-096, R-062, R-057

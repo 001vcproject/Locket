@@ -204,7 +204,13 @@ class LedgerStore {
 
   Future<List<BankAccount>> loadAccounts() async {
     final list = await _backend.loadList(accountsKey);
-    return list.map(BankAccount.fromJson).toList();
+    final accounts = list.map(BankAccount.fromJson).toList();
+    // An account with an empty id is corruption, not an empty row:
+    // the same fail-closed rule as loadDocuments (C-S05, R3-C01).
+    if (accounts.any((a) => a.id.isEmpty)) {
+      throw CorruptStoreException(accountsKey);
+    }
+    return accounts;
   }
 
   /// Persists the accounts and reports whether the write really reached

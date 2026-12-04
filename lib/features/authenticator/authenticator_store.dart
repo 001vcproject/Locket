@@ -43,7 +43,14 @@ class AuthenticatorStore {
 
   Future<List<AuthenticatorAccount>> loadAccounts() async {
     final list = await _backend.loadList(accountsKey);
-    return list.map(AuthenticatorAccount.fromJson).toList();
+    final accounts = list.map(AuthenticatorAccount.fromJson).toList();
+    // An account with an empty id is corruption, not an empty row:
+    // the id is the sync row id and the vault address of its secret
+    // (R3-C01, same fail-closed rule as ledger documents, C-S05).
+    if (accounts.any((a) => a.id.isEmpty)) {
+      throw CorruptStoreException(accountsKey);
+    }
+    return accounts;
   }
 
   /// Reads the stored secret of an account, or null when none is

@@ -5,6 +5,32 @@
 // have meant widening all of those to public.
 part of 'sync_repository.dart';
 
+/// Safe read of one field of an untrusted remote payload at the sync
+/// trust boundary (R3-S01, R3-S02). A value of the wrong type reads as
+/// absent (null) instead of throwing [TypeError] on an `as` cast: one
+/// bad row used to wedge every sync run, because
+/// [SyncRepository.applyRemote] has no try/catch and the mirror only
+/// advances after the whole run succeeds. Every `row.payload` read in
+/// this file goes through this helper; a missing field still reads as
+/// its default, exactly like before.
+T? _payloadField<T>(Map<String, dynamic> payload, String key) {
+  final value = payload[key];
+  return value is T ? value : null;
+}
+
+/// True when [key] is present in [payload] with a value of the wrong
+/// type: present, but [_payloadField] reads it as absent. A
+/// wrong-typed value is invalid data, like a bad value — the apply
+/// branches skip the whole row on this instead of applying it with
+/// guessed defaults, so the row is retried on the next run instead of
+/// landing damaged and being recorded as synced.
+bool _payloadFieldWrongType<T>(
+  Map<String, dynamic> payload,
+  String key,
+) {
+  return payload[key] != null && _payloadField<T>(payload, key) == null;
+}
+
 /// Apply half of [SyncRepository], as an extension in the same
 /// library so it still reads the repository's private backend, vault
 /// and helpers.
@@ -43,7 +69,22 @@ extension SyncRepositoryApply on SyncRepository {
           mirrorUpdates.add(row);
           continue;
         }
-        final email = row.payload['email'] as String? ?? '';
+        final email = _payloadField<String>(row.payload, 'email') ?? '';
+        final description =
+            _payloadField<String>(row.payload, 'description') ?? '';
+        if (row.id.isEmpty) {
+          // A remote row with no id addresses nothing: skip it
+          // without a mirror update, so it never lands as an
+          // empty-id profile (R3-C01).
+          continue;
+        }
+        // A wrong-typed field is invalid data, like a bad value
+        // (R3-S02): skip the row instead of applying it with a
+        // guessed default.
+        if (_payloadFieldWrongType<String>(row.payload, 'email') ||
+            _payloadFieldWrongType<String>(row.payload, 'description')) {
+          continue;
+        }
         if (email.isEmpty) {
           continue;
         }
@@ -58,7 +99,7 @@ extension SyncRepositoryApply on SyncRepository {
           list.add(EmailProfile(
             id: newLocalId(),
             email: email,
-            description: row.payload['description'] as String? ?? '',
+            description: description,
             // The vault of this device does not hold the password.
             hasPassword: false,
             updatedAtMillis: row.updatedAtMs,
@@ -69,7 +110,7 @@ extension SyncRepositoryApply on SyncRepository {
           if (row.updatedAtMs > local.updatedAtMillis) {
             list[index] = local.copyWith(
               email: email,
-              description: row.payload['description'] as String? ?? '',
+              description: description,
               updatedAtMillis: row.updatedAtMs,
             );
             changed = true;
@@ -219,7 +260,13 @@ extension SyncRepositoryApply on SyncRepository {
           mirrorUpdates.add(row);
           continue;
         }
-        final password = row.payload['password'] as String? ?? '';
+        final password =
+            _payloadField<String>(row.payload, 'password') ?? '';
+        // A wrong-typed value is invalid data (R3-S02): skip the row
+        // instead of throwing TypeError and wedging the run.
+        if (_payloadFieldWrongType<String>(row.payload, 'password')) {
+          continue;
+        }
         if (password.isEmpty) {
           continue;
         }
@@ -288,6 +335,12 @@ extension SyncRepositoryApply on SyncRepository {
           mirrorUpdates.add(row);
           continue;
         }
+        if (row.id.isEmpty) {
+          // A remote row with no id addresses nothing: skip it
+          // without a mirror update, so it never lands as an
+          // empty-id credential (R3-C01).
+          continue;
+        }
         if (index < 0 && SyncRepository._knownRowPendingDeletion(knownMirror, row)) {
           // A pending local deletion: skip the insert.
           mirrorUpdates.add(row);
@@ -296,7 +349,16 @@ extension SyncRepositoryApply on SyncRepository {
         // Orphaned credential (its profile is not on this device): keep
         // it out of the local stores for now. If the profile appears
         // later (same normalized email), the next run attaches it.
-        final profileKey = row.payload['profileKey'] as String? ?? '';
+        final profileKey =
+            _payloadField<String>(row.payload, 'profileKey') ?? '';
+        final title = _payloadField<String>(row.payload, 'title') ?? '';
+        // A wrong-typed field is invalid data, like a bad value
+        // (R3-S02): skip the row instead of applying it with a
+        // guessed default.
+        if (_payloadFieldWrongType<String>(row.payload, 'profileKey') ||
+            _payloadFieldWrongType<String>(row.payload, 'title')) {
+          continue;
+        }
         final profileExists = profiles.any(
           (p) => profileSyncId(p.normalizedEmail) == profileKey,
         );
@@ -312,7 +374,7 @@ extension SyncRepositoryApply on SyncRepository {
           list.add(NotebookCredential(
             id: row.id,
             profileId: profileId,
-            title: row.payload['title'] as String? ?? '',
+            title: title,
             // No value on this device until the owner enters one.
             hasValue: false,
             updatedAtMillis: row.updatedAtMs,
@@ -323,7 +385,7 @@ extension SyncRepositoryApply on SyncRepository {
           if (row.updatedAtMs > local.updatedAtMillis) {
             list[index] = local.copyWith(
               profileId: profileId,
-              title: row.payload['title'] as String? ?? '',
+              title: title,
               updatedAtMillis: row.updatedAtMs,
             );
             changed = true;
@@ -413,7 +475,12 @@ extension SyncRepositoryApply on SyncRepository {
           mirrorUpdates.add(row);
           continue;
         }
-        final value = row.payload['value'] as String? ?? '';
+        final value = _payloadField<String>(row.payload, 'value') ?? '';
+        // A wrong-typed value is invalid data (R3-S02): skip the row
+        // instead of throwing TypeError and wedging the run.
+        if (_payloadFieldWrongType<String>(row.payload, 'value')) {
+          continue;
+        }
         if (value.isEmpty) {
           continue;
         }
@@ -463,7 +530,7 @@ extension SyncRepositoryApply on SyncRepository {
           .toList();
       var changed = false;
       for (final row in rows) {
-        final title = row.payload['title'] as String? ?? '';
+        final title = _payloadField<String>(row.payload, 'title') ?? '';
         final index = list
             .indexWhere((p) => presetSyncId(p.title) == row.id);
         if (row.deleted) {
@@ -475,7 +542,22 @@ extension SyncRepositoryApply on SyncRepository {
             list.removeAt(index);
             changed = true;
           }
-        } else if (index < 0 &&
+          mirrorUpdates.add(row);
+          continue;
+        }
+        if (row.id.isEmpty) {
+          // A remote row with no id addresses nothing: skip it
+          // without a mirror update, so it never lands as an
+          // empty-id preset (R3-C01).
+          continue;
+        }
+        // A wrong-typed title is invalid data, like a bad value
+        // (R3-S02): skip the row instead of applying it with a
+        // guessed default.
+        if (_payloadFieldWrongType<String>(row.payload, 'title')) {
+          continue;
+        }
+        if (index < 0 &&
             SyncRepository._knownRowPendingDeletion(knownMirror, row)) {
           // A pending local deletion: skip the insert.
         } else if (index < 0) {
@@ -552,24 +634,57 @@ extension SyncRepositoryApply on SyncRepository {
           mirrorUpdates.add(row);
           continue;
         }
+        if (row.id.isEmpty) {
+          // A remote row with no id addresses nothing: skip it
+          // without a mirror update, so it never lands as an
+          // empty-id account (R3-C01).
+          continue;
+        }
         if (index < 0 && SyncRepository._knownRowPendingDeletion(knownMirror, row)) {
           // A pending local deletion: skip the insert.
           mirrorUpdates.add(row);
           continue;
         }
+        final bankName =
+            _payloadField<String>(row.payload, 'bankName') ?? '';
+        final cardNumber =
+            _payloadField<String>(row.payload, 'cardNumber') ?? '';
+        final accountNumber =
+            _payloadField<String>(row.payload, 'accountNumber') ?? '';
+        final iban = _payloadField<String>(row.payload, 'iban') ?? '';
+        final sender = _payloadField<String>(row.payload, 'sender') ?? '';
+        final accountClue =
+            _payloadField<String>(row.payload, 'accountClue') ?? '';
+        final ledgerAccountId =
+            _payloadField<String>(row.payload, 'ledgerAccountId') ?? '';
+        final createdAtMillis =
+            _payloadField<num>(row.payload, 'createdAtMillis')?.toInt() ??
+            0;
+        // A wrong-typed field is invalid data, like a bad value
+        // (R3-S02): skip the row instead of applying it with a
+        // guessed default.
+        if (_payloadFieldWrongType<String>(row.payload, 'bankName') ||
+            _payloadFieldWrongType<String>(row.payload, 'cardNumber') ||
+            _payloadFieldWrongType<String>(row.payload, 'accountNumber') ||
+            _payloadFieldWrongType<String>(row.payload, 'iban') ||
+            _payloadFieldWrongType<String>(row.payload, 'sender') ||
+            _payloadFieldWrongType<String>(row.payload, 'accountClue') ||
+            _payloadFieldWrongType<String>(row.payload, 'ledgerAccountId') ||
+            _payloadFieldWrongType<num>(row.payload, 'createdAtMillis')) {
+          continue;
+        }
         final next = BankAccount(
           id: row.id,
-          bankName: row.payload['bankName'] as String? ?? '',
-          cardNumber: row.payload['cardNumber'] as String? ?? '',
-          accountNumber: row.payload['accountNumber'] as String? ?? '',
-          iban: row.payload['iban'] as String? ?? '',
+          bankName: bankName,
+          cardNumber: cardNumber,
+          accountNumber: accountNumber,
+          iban: iban,
           // The balance is recomputed from the documents afterwards.
           balanceToman: index >= 0 ? list[index].balanceToman : 0,
-          sender: row.payload['sender'] as String? ?? '',
-          accountClue: row.payload['accountClue'] as String? ?? '',
-          ledgerAccountId: row.payload['ledgerAccountId'] as String? ?? '',
-          createdAtMillis:
-              (row.payload['createdAtMillis'] as num?)?.toInt() ?? 0,
+          sender: sender,
+          accountClue: accountClue,
+          ledgerAccountId: ledgerAccountId,
+          createdAtMillis: createdAtMillis,
           updatedAtMillis: row.updatedAtMs,
         );
         if (index < 0) {
@@ -630,6 +745,26 @@ extension SyncRepositoryApply on SyncRepository {
           // A remote row with no id addresses nothing: skip it
           // without a mirror update, so it never lands as an
           // empty-id document (C-S05).
+          continue;
+        }
+        // Trust-boundary type check (R3-S02): the document is built
+        // with LedgerDocument.fromJson, whose casts would throw
+        // TypeError on a wrong-typed value and wedge the run. A row
+        // with a wrong-typed field is invalid: skip it without a
+        // mirror update, like the TOTP branch skips bad settings.
+        if (_payloadFieldWrongType<String>(row.payload, 'accountId') ||
+            _payloadFieldWrongType<String>(row.payload, 'kind') ||
+            _payloadFieldWrongType<num>(row.payload, 'amountToman') ||
+            _payloadFieldWrongType<num>(
+              row.payload,
+              'statedBalanceToman',
+            ) ||
+            _payloadFieldWrongType<num>(row.payload, 'smsDateMillis') ||
+            _payloadFieldWrongType<String>(row.payload, 'description') ||
+            _payloadFieldWrongType<num>(row.payload, 'createdAtMillis') ||
+            _payloadFieldWrongType<num>(row.payload, 'updatedAtMillis') ||
+            _payloadFieldWrongType<String>(row.payload, 'reason') ||
+            _payloadFieldWrongType<String>(row.payload, 'source')) {
           continue;
         }
         if (index < 0) {
@@ -742,15 +877,33 @@ extension SyncRepositoryApply on SyncRepository {
           mirrorUpdates.add(row);
           continue;
         }
+        if (row.id.isEmpty) {
+          // A remote row with no id addresses nothing: skip it
+          // without a mirror update, so it never lands as an
+          // empty-id asset (R3-C01).
+          continue;
+        }
         if (index < 0 && SyncRepository._knownRowPendingDeletion(knownMirror, row)) {
           // A pending local deletion: skip the insert.
           mirrorUpdates.add(row);
           continue;
         }
+        final kind = _payloadField<String>(row.payload, 'kind') ?? 'cash';
+        final assetName = _payloadField<String>(row.payload, 'name') ?? '';
+        final amount =
+            _payloadField<num>(row.payload, 'amount')?.toDouble() ?? 0;
+        // A wrong-typed field is invalid data, like a bad value
+        // (R3-S02): skip the row instead of applying it with a
+        // guessed default.
+        if (_payloadFieldWrongType<String>(row.payload, 'kind') ||
+            _payloadFieldWrongType<String>(row.payload, 'name') ||
+            _payloadFieldWrongType<num>(row.payload, 'amount')) {
+          continue;
+        }
         final next = OtherAsset(
-          kind: row.payload['kind'] as String? ?? 'cash',
-          name: row.payload['name'] as String? ?? '',
-          amount: (row.payload['amount'] as num?)?.toDouble() ?? 0,
+          kind: kind,
+          name: assetName,
+          amount: amount,
           id: row.id,
           updatedAtMillis: row.updatedAtMs,
         );
@@ -814,7 +967,12 @@ extension SyncRepositoryApply on SyncRepository {
           mirrorUpdates.add(row);
           continue;
         }
-        final sender = row.payload['sender'] as String? ?? '';
+        final sender = _payloadField<String>(row.payload, 'sender') ?? '';
+        // A wrong-typed value is invalid data (R3-S02): skip the row
+        // instead of throwing TypeError and wedging the run.
+        if (_payloadFieldWrongType<String>(row.payload, 'sender')) {
+          continue;
+        }
         if (sender.isEmpty) {
           continue;
         }
@@ -864,6 +1022,12 @@ extension SyncRepositoryApply on SyncRepository {
           mirrorUpdates.add(row);
           continue;
         }
+        if (row.id.isEmpty) {
+          // A remote row with no id addresses nothing: skip it
+          // without a mirror update, so it never lands as an
+          // empty-id account (R3-C01).
+          continue;
+        }
         if (index < 0 && SyncRepository._knownRowPendingDeletion(knownMirror, row)) {
           // A pending local deletion: skip the insert; the tombstone
           // is pushed by the diff step.
@@ -877,10 +1041,27 @@ extension SyncRepositoryApply on SyncRepository {
         // orphaned secret. Throwing here would wedge every sync run
         // on the same row, and recording the row in the mirror would
         // make the diff push a tombstone for it.
+        //
+        // The values are type-checked before they are read (R3-S01,
+        // R3-S02): a wrong-typed value is invalid, like a bad value,
+        // so the row is skipped instead of throwing TypeError on an
+        // `as` cast and wedging the run.
         final algorithm =
-            TotpAlgorithm.tryParse(row.payload['algorithm'] as String?);
-        final digits = (row.payload['digits'] as num?)?.toInt();
-        final period = (row.payload['period'] as num?)?.toInt();
+            TotpAlgorithm.tryParse(
+              _payloadField<String>(row.payload, 'algorithm'),
+            );
+        final digits = _payloadField<num>(row.payload, 'digits')?.toInt();
+        final period = _payloadField<num>(row.payload, 'period')?.toInt();
+        final issuer = _payloadField<String>(row.payload, 'issuer') ?? '';
+        final accountName =
+            _payloadField<String>(row.payload, 'accountName') ?? '';
+        if (_payloadFieldWrongType<String>(row.payload, 'algorithm') ||
+            _payloadFieldWrongType<num>(row.payload, 'digits') ||
+            _payloadFieldWrongType<num>(row.payload, 'period') ||
+            _payloadFieldWrongType<String>(row.payload, 'issuer') ||
+            _payloadFieldWrongType<String>(row.payload, 'accountName')) {
+          continue;
+        }
         if (algorithm == null ||
             (digits != null && !isValidTotpDigits(digits)) ||
             (period != null && !isValidTotpPeriod(period))) {
@@ -888,8 +1069,8 @@ extension SyncRepositoryApply on SyncRepository {
         }
         final next = AuthenticatorAccount(
           id: row.id,
-          issuer: row.payload['issuer'] as String? ?? '',
-          accountName: row.payload['accountName'] as String? ?? '',
+          issuer: issuer,
+          accountName: accountName,
           algorithm: algorithm,
           digits: digits ?? 6,
           period: period ?? 30,
@@ -994,7 +1175,12 @@ extension SyncRepositoryApply on SyncRepository {
           mirrorUpdates.add(row);
           continue;
         }
-        final secret = row.payload['secret'] as String? ?? '';
+        final secret = _payloadField<String>(row.payload, 'secret') ?? '';
+        // A wrong-typed value is invalid data (R3-S02): skip the row
+        // instead of throwing TypeError and wedging the run.
+        if (_payloadFieldWrongType<String>(row.payload, 'secret')) {
+          continue;
+        }
         if (secret.isEmpty) {
           continue;
         }

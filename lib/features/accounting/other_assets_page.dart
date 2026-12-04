@@ -89,10 +89,26 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
   Future<void> _load() async {
     try {
       final list = await _store.loadList(_storeKey);
+      final assets = list.map(OtherAsset.fromJson).toList();
+      // Rows saved before synchronization carry no id (R-026); they
+      // get one backfilled here, on first load, instead of being
+      // rejected: rejecting them would leave the page empty, and the
+      // next save would then persist only the visible rows and lose
+      // the legacy ones. A stored empty id is therefore healed, never
+      // accepted as '' (R3-C01).
+      final needsHeal = assets.any((a) => a.id.isEmpty);
+      final healed = needsHeal
+          ? assets
+              .map((a) => a.id.isEmpty ? a.copyWith(id: newLocalId()) : a)
+              .toList()
+          : assets;
       if (mounted) {
         setState(() {
-          _assets = list.map(OtherAsset.fromJson).toList();
+          _assets = healed;
         });
+      }
+      if (needsHeal) {
+        await _save();
       }
     } catch (_) {
       // C-01: corrupt stored data throws; never show an empty list

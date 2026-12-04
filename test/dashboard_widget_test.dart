@@ -64,6 +64,7 @@ void main() {
       ]),
       'bank_accounts': jsonEncode([
         {
+          'id': 'acc-mellat-1',
           'bankName': 'Mellat',
           'cardNumber': '6037991123456789',
           'accountNumber': '',

@@ -103,12 +103,27 @@ class NotebookStore {
 
   Future<List<EmailProfile>> loadProfiles() async {
     final list = await _backend.loadList(profilesKey);
-    return list.map(EmailProfile.fromJson).toList();
+    final profiles = list.map(EmailProfile.fromJson).toList();
+    // A profile with an empty id is corruption, not an empty row:
+    // the id addresses the profile's password in the vault, so an
+    // empty id would read and write another profile's secret
+    // (R3-C01, same fail-closed rule as ledger documents, C-S05).
+    if (profiles.any((p) => p.id.isEmpty)) {
+      throw CorruptStoreException(profilesKey);
+    }
+    return profiles;
   }
 
   Future<List<NotebookCredential>> loadCredentials() async {
     final list = await _backend.loadList(credentialsKey);
-    return list.map(NotebookCredential.fromJson).toList();
+    final credentials = list.map(NotebookCredential.fromJson).toList();
+    // A credential with an empty id is corruption, not an empty row:
+    // the id is the sync row id and the vault address of its value
+    // (R3-C01, same fail-closed rule as ledger documents, C-S05).
+    if (credentials.any((c) => c.id.isEmpty)) {
+      throw CorruptStoreException(credentialsKey);
+    }
+    return credentials;
   }
 
   /// Credentials of one profile, in stored order.
@@ -119,7 +134,15 @@ class NotebookStore {
 
   Future<List<CredentialPreset>> loadPresets() async {
     final list = await _backend.loadList(presetsKey);
-    return list.map(CredentialPreset.fromJson).toList();
+    final presets = list.map(CredentialPreset.fromJson).toList();
+    // A preset with an empty id is corruption, not an empty row
+    // (R3-C01, same fail-closed rule as ledger documents, C-S05):
+    // presets are deleted by id, so an empty id would match nothing
+    // — or, after a damaged save, every empty-id row at once.
+    if (presets.any((p) => p.id.isEmpty)) {
+      throw CorruptStoreException(presetsKey);
+    }
+    return presets;
   }
 
   // ---------- Secrets ----------

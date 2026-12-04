@@ -37,7 +37,7 @@ void main() {
       (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({
       'bank_accounts':
-          '[{"bankName":"Mellat","cardNumber":"6037991123456789","accountNumber":"","iban":"","balanceToman":1200000}]',
+          '[{"id":"acc-mellat-1","bankName":"Mellat","cardNumber":"6037991123456789","accountNumber":"","iban":"","balanceToman":1200000}]',
     });
     await tester.pumpWidget(
       MaterialApp(
@@ -68,7 +68,7 @@ void main() {
     final accountsJson = List.generate(
       12,
       (i) =>
-          '{"bankName":"Bank ${i + 1}","cardNumber":"","accountNumber":"","iban":"","balanceToman":${1000 * (i + 1)}}',
+          '{"id":"acc-${i + 1}","bankName":"Bank ${i + 1}","cardNumber":"","accountNumber":"","iban":"","balanceToman":${1000 * (i + 1)}}',
     ).join(',');
     SharedPreferences.setMockInitialValues({
       'bank_accounts': '[$accountsJson]',

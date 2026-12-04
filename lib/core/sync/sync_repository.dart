@@ -142,11 +142,37 @@ class SyncRepository {
 
   // ---------- Collect ----------
 
+  /// Fails a collect when a stored list holds a row without an id
+  /// (C-S05 for documents, R3-C01 for every other entity except
+  /// assets): a damaged row would otherwise collapse onto id '' and
+  /// be pushed, applied or overwritten as if it were one row, and
+  /// the engine skips empty ids on push — so the run fails here
+  /// instead of syncing a broken store. Assets are the exception: a
+  /// stored asset without an id is legitimate legacy data (saved
+  /// before synchronization), and the engine already skips it on
+  /// push while the owning page backfills the id on the next save —
+  /// throwing here would break that migration (see
+  /// sync_engine_test.dart 'rows with an empty id are never
+  /// pushed').
+  static void _requireRowIds(
+    List<Map<String, dynamic>> rows,
+    String key,
+    String what,
+  ) {
+    if (rows.any((json) => (json['id'] as String? ?? '').isEmpty)) {
+      throw SyncLocalException(
+        'stored list $key has a $what without an id',
+        failure: SyncLocalFailure.unreadable,
+      );
+    }
+  }
+
   /// All live local rows, grouped by entity.
   Future<Map<String, List<SyncRow>>> collectLocal() async {
     final result = <String, List<SyncRow>>{};
 
     final profiles = await _loadJsonList(NotebookStore.profilesKey);
+    _requireRowIds(profiles, NotebookStore.profilesKey, 'profile');
     result[SyncEntities.profile] = profiles.map((json) {
       final profile = EmailProfile.fromJson(json);
       return SyncRow(
@@ -180,6 +206,7 @@ class SyncRepository {
     }
 
     final credentials = await _loadJsonList(NotebookStore.credentialsKey);
+    _requireRowIds(credentials, NotebookStore.credentialsKey, 'credential');
     result[SyncEntities.credential] = credentials.map((json) {
       final credential = NotebookCredential.fromJson(json);
       return SyncRow(
@@ -202,6 +229,7 @@ class SyncRepository {
         await _collectCredentialSecrets(credentials);
 
     final presets = await _loadJsonList(NotebookStore.presetsKey);
+    _requireRowIds(presets, NotebookStore.presetsKey, 'preset');
     result[SyncEntities.preset] = presets.map((json) {
       final preset = CredentialPreset.fromJson(json);
       return SyncRow(
@@ -216,6 +244,7 @@ class SyncRepository {
     }).toList();
 
     final accounts = await _loadJsonList(LedgerStore.accountsKey);
+    _requireRowIds(accounts, LedgerStore.accountsKey, 'account');
     result[SyncEntities.account] = accounts.map((json) {
       final account = BankAccount.fromJson(json);
       return SyncRow(
@@ -241,17 +270,7 @@ class SyncRepository {
     }).toList();
 
     final documents = await _loadJsonList(LedgerStore.documentsKey);
-    // A document with an empty id is corruption (C-S05): damaged
-    // documents would otherwise collapse onto id '' and overwrite
-    // each other, and the engine skips empty ids on push — so the
-    // run fails here instead of syncing a broken ledger.
-    if (documents.any((json) => (json['id'] as String? ?? '').isEmpty)) {
-      throw SyncLocalException(
-        'stored list ${LedgerStore.documentsKey} has a document '
-        'without an id',
-        failure: SyncLocalFailure.unreadable,
-      );
-    }
+    _requireRowIds(documents, LedgerStore.documentsKey, 'document');
     result[SyncEntities.document] = documents.map((json) {
       final document = LedgerDocument.fromJson(json);
       return SyncRow(
@@ -266,6 +285,10 @@ class SyncRepository {
     }).toList();
 
     final assets = await _loadJsonList('other_assets');
+    // No empty-id guard here (R3-C01): a stored asset without an id
+    // is legitimate legacy data, not damage — the engine skips it on
+    // push and the owning page backfills the id on the next save.
+    // See the doc comment on [_requireRowIds].
     result[SyncEntities.asset] = assets.map((json) {
       final asset = OtherAsset.fromJson(json);
       return SyncRow(
@@ -290,6 +313,11 @@ class SyncRepository {
     // read the secret it does not have.
     final authAccounts =
         await _loadJsonList(AuthenticatorStore.accountsKey);
+    _requireRowIds(
+      authAccounts,
+      AuthenticatorStore.accountsKey,
+      'authenticator account',
+    );
     if (_vault == null) {
       result[SyncEntities.authenticator] = [];
       result[SyncEntities.authenticatorSecret] = [];

@@ -15,8 +15,9 @@ Round 2 verification in the merged main tree: `flutter analyze` clean,
 full `flutter test` **1091/1091 pass** (baseline 1030 + 36 Worker A +
 6 Worker B + 11 Worker C + 8 Worker D). All 47 findings are now fixed
 except the two documented exceptions below (C-S10 deferral, U-N05
-owner decision) and C-S11, which resolves when the Windows CI job goes
-green after the push.
+owner decision). C-S11 was closed by the green CI run on the Round 2
+push (see the Round 3 section). Round 3 found three new should-fix
+findings (R3-C01, R3-S01, R3-S02); their fix round is in progress.
 
 ## Must-fix (5)
 
@@ -39,12 +40,12 @@ green after the push.
 | C-S03 | Fixed | The forgot-PIN sheet wraps the `verifyOwner` call in try/catch; transport and auth failures surface as a readable error instead of escaping the sheet. |
 | C-S04 | Fixed | New `dashboardBarColors()`: bars step toward black in light mode and toward `primaryText` (#A5A9FF) in dark mode; every step clears 3:1 on its card surface (light 5.49–13.56:1, dark 3.69–6.64:1). Pinned in `test/dashboard_hero_contrast_r096_test.dart`. See D-107. |
 | C-S05 | Fixed | Corrupt-but-parseable list entries throw `CorruptStoreException` instead of being silently dropped, so a later save can no longer persist the shortened list. The sync sender paths use the throwing read. |
-| C-S06 | Fixed | Sheets extracted verbatim out of the god file: `lib/features/authenticator/authenticator_sheet.dart` (262 lines, `AuthenticatorSheetResult` + `showAuthenticatorSheet`), `backup_password_sheet.dart` (173 lines, `showBackupPasswordSheet`), `picked_backup_file.dart` (25 lines, `PickedBackupFile`). `authenticator_page.dart` shrank 1232 → 886 lines and re-exports the new files so existing imports keep working. Behaviour identical; full suite green including the existing backup-flow tests. (C-N06 folded in.) |
+| C-S06 | Fixed | Sheets extracted verbatim out of the god file: `lib/features/authenticator/authenticator_sheet.dart` (262 lines, `AuthenticatorSheetResult` + `showAuthenticatorSheet`), `backup_password_sheet.dart` (180 lines, `showBackupPasswordSheet`), `picked_backup_file.dart` (25 lines, `PickedBackupFile`). `authenticator_page.dart` shrank 1232 → 886 lines and re-exports the new files so existing imports keep working. Behaviour identical; full suite green including the existing backup-flow tests. (C-N06 folded in.) |
 | C-S07 | Fixed | Upserts are sent in chunks of 100 rows; a failed run is retried later by the sync controller. See D-097. |
 | C-S08 | Fixed | `loadStringList` fails (strict read) instead of silently dropping undecryptable entries. The sender-list re-save in `_applySenders` can no longer persist a loss (K1 settlement, see D-094). |
 | C-S09 | Fixed | All four stale `*.orig` merge leftovers are deleted from the tree and from the repo (three Worker B found — `account_history_page.dart.orig`, `ledger_store.dart.orig`, `dashboard_page.dart.orig` — plus `app_strings.dart.orig`, found by the coordinator at merge time; the repo deletions are four separate contents-API commits on top of 7c6b6fa4). |
 | C-S10 | Deferred (documented) | NOT fixed in this round: moving the synced models into `core/` would touch 22 files plus the 785-line ledger store, the vault and TOTP, for layering purity only, with real regression risk hours before the release. Recorded as a deliberate deferral with reasons in D-109, following the R-077 precedent for deliberate deferrals (S-S5/S-S7). Revisited when a sync-facing change next touches those models. |
-| C-S11 | Pending CI | No further Windows-only failure mode was found statically (all storage-touching widget tests use the in-memory `MemoryBackend`; the one group saving through the real `JsonStore` installs the persisting fake vault per D-090). Resolves when the Windows CI job goes green after the push. |
+| C-S11 | Fixed | No Windows-only failure mode was found statically (all storage-touching widget tests use the in-memory `MemoryBackend`; the one group saving through the real `JsonStore` installs the persisting fake vault per D-090; no new raw-`JsonStore` widget-test save was introduced by Round 2). **Closed by CI run 47254206776 on af5d7d0: completed success, both jobs green (`analyze-test-android`, `build-windows`).** |
 
 ### Security
 
@@ -79,7 +80,7 @@ green after the push.
 | C-N04 | Fixed | The manual-entry reason is capped at 200 characters (runes), the same rule as the SMS reason path. |
 | C-N05 | Fixed | The processed-SMS dedup list keeps only the newest 2,000 hashes (`maxProcessedSms`). See D-101. |
 | C-N06 | Fixed | Folded into C-S06: `AuthenticatorSheetResult` and `PickedBackupFile` moved out of the widget file into `authenticator_sheet.dart` and `picked_backup_file.dart`. |
-| C-N07 | Fixed | Realtime subscribe failures retry 5 times at 5-second intervals, then stop and wait for the controller to restart the channel; `start()` no longer marks the channel started before the subscribe succeeds. See D-101. |
+| C-N07 | Fixed | Realtime subscribe failures retry 5 times at 5-second intervals, then stop and wait for the controller to restart the channel; a failed subscribe clears the started flag in its failure callback, so the channel is not left marked started. See D-101. |
 | C-N08 | Fixed | Sync-engine tombstone keys are split on the first `'|'` only (`indexOf`), so an id containing the separator no longer silently skips the tombstone. |
 | S-N01 | Fixed | The sign-up toggle is removed from the Sync page (sign-in only); a sign-up attempt is answered with the `signup_disabled` error code and shown as a plain message. See D-104. |
 | S-N04 | Fixed | Forgot-PIN offline detection uses a platform connectivity check bounded at 2 s instead of matching an error-message substring. See D-102. |
@@ -97,8 +98,48 @@ green after the push.
 - **O-01 (owner decision, from R-095):** the L logo renders as a solid black square in the harness because its SVG uses a `<style>` block `flutter_svg` skips. The exact proposed fix (delete the `<style>` block, put `fill="#fefbed"` on the rect and `fill="#343a40"` on the path/circle) is in `UI_UX_AUDIT_R095.md` and `AUDIT_R096.md`. The logo file is unchanged — it needs the owner's approval, and he needs to check what his phone shows.
 - **U-N05 (owner decision):** see the table above.
 - **C-S10 (documented deferral):** see the table above and D-109.
-- **C-S11 (pending CI):** see the table above; resolves when the Windows CI job goes green after the push.
 
 ## Screenshot re-renders
 
 Worker C regenerated all 81 harness renders in its copy (`LOCKET_SCREENSHOTS=1`, `--update-goldens`); 35 goldens changed, all consistent with the fixes. Worker D regenerated them again after its four fixes; 43 goldens changed, including knock-on effects of the narrower `LocketListRow` padding and the shorter Daily Rates empty card. The changed goldens were copied into the main tree's `test/goldens/` (gitignored, never pushed) so a future harness run passes. The inspected renders: `r096_qrerror` en/fa light, Dashboard en dark/light + fa desktop light, `r096_narrow_assets` en light + fa dark, `r096_narrow_settings` en dark, `r096_narrow_authenticator` fa light + en dark, `notebook_en_phone_light`, `r096_narrow_history_en_light`, plus a temporary chart render (deleted afterwards); Worker D inspected `r096_narrow_history` en/fa, `history_en_phone_light` (390 px, unchanged), `r096_narrow_settings` en/fa dark/light, `r096_textscale_settings_en_light` (1.3x), `r096_backup_en_light`, `r096_restore_fa_light`, `dashboard_en_phone_light`.
+
+## Round 3 re-audit (2026-12-04, after the Round 2 push af5d7d0)
+
+Three parallel re-audit passes in isolated copies of the pushed tree,
+each verifying every Round 2 fix in its area by reading the code (and,
+for UI/UX, by re-rendering). CI run 47254206776 on af5d7d0 completed
+success with both jobs green (`analyze-test-android`,
+`build-windows`) — **C-S11 is closed**.
+
+- **Code pass: all 20 code findings HOLD.** Analyze clean, 1091/1091
+  tests pass in its copy. One new finding: R3-C01 (below).
+- **Security pass: all findings HOLD except S-M01, which PARTIALLY
+  HOLDS** (value validation holds; wrong-*typed* fields still wedge
+  sync — R3-S01). Analyze clean. Its full-suite run showed 1090
+  passed + 1 failed: the `pin_lock_test.dart` wall-clock bound
+  ("salted PIN hash unlock stays well under a second at 100,000
+  iterations", < 2000 ms) tripped once under full-suite parallel load
+  on the 1.5-CPU VM; re-running the file standalone passes all 19
+  tests. Timing flake, not a code regression. Standing guards
+  re-confirmed: secrets only in flutter_secure_storage, no
+  `print`/`debugPrint` anywhere in `lib/`, PIN hash v3, Windows JSON
+  AES-256-GCM, clipboard auto-clear, `allowBackup=false`,
+  `BIOMETRIC_STRONG`, TGJU 256 KB cap, no FLAG_SECURE.
+- **UI/UX pass: all 12 UI findings HOLD, zero new findings, zero
+  regressions.** Analyze clean, 1091/1091 tests pass. The harness
+  re-render reproduces the shipped goldens byte-for-byte (81 renders,
+  0 changed). D-093 solid cobalt confirmed on all screens, no pink
+  anywhere. O-01 and U-N05 unchanged, as required. 34 renders
+  inspected.
+
+### New Round 3 findings — all fixed (fix round, copy work-r096-r3fix, merged to main; analyze clean, 1108/1108 tests pass)
+
+| ID | Severity | What changed |
+| --- | --- | --- |
+| R3-C01 | Should-fix | Empty-id rejection extended to the non-document entities, mirroring the document path (C-S05). Local loads now throw `CorruptStoreException` on an empty id (`loadAccounts`, `loadProfiles`, `loadCredentials`, `loadPresets`, Authenticator `loadAccounts`); sync collect throws `SyncLocalException`/`unreadable` for empty-id accounts, credentials, profiles, presets and Authenticator accounts (shared `_requireRowIds` helper; the documents guard was refactored onto it); sync apply skips empty-id rows with no mirror update in `_applyAccounts`, `_applyAssets`, `_applyProfiles`, `_applyCredentials`, `_applyAuthenticators` and `_applyPresets`, with tombstones processed first as in `_applyDocuments`. Two deliberate deviations, forced by existing pinned behaviour: assets in collect do NOT throw — the pinned test `sync_engine_test.dart:143` proves a stored legacy asset with `id: ''` syncs fine (`ok: true`, nothing pushed), and throwing would wedge sync for legacy users; the engine skip already contains it. Assets in local load HEAL instead of throwing — `OtherAssetsPage._load` backfills a missing id on first load and persists it (the model comment already claimed "backfilled on load"); pure rejection would leave the page empty and the next save would persist only visible rows, silently deleting legacy assets. Four existing widget tests seeded `bank_accounts` JSON with no `id` field (production never produces that — SMS-created accounts always carry deterministic ids); the seeds now carry realistic ids, test-only, no assertions changed. |
+| R3-S01 | Should-fix (OWASP A08) | TOTP values in a sync row are type-checked via the shared helper before being read; a present-but-wrong-typed `algorithm`/`digits`/`period` (e.g. `digits: "6"`) is invalid like a bad value, so the row is skipped with no mirror update instead of throwing `TypeError` and wedging the run. Regression test reproduces the Round 3 repro (string `"6"` digits + valid row, plus wrong-typed algorithm/period): both runs `ok: true`, only the valid account lands. |
+| R3-S02 | Should-fix (OWASP A08) | One shared helper at the trust boundary (`_payloadField<T>` — a wrong-typed value reads as absent, never `as`-cast — plus `_payloadFieldWrongType<T>`), applied to ALL apply branches. All 27 direct `row.payload[...] as ...` reads now go through it (verified by grep: zero direct payload casts remain; the only 3 `as` casts left in the file read `known['u']`, the locally-written mirror, not a remote payload). Every branch skips a row with any present-but-wrong-typed field instead of applying it with guessed defaults, so the bad row retries next run rather than landing damaged and being recorded as synced. `_applyDocuments` is guarded by a wrong-type check over all 10 document fields before either `fromJson` call. Missing fields still apply with their defaults (absent ≠ wrong-typed), covered by a test. Regression tests: asset row with string amount, document row with string `amountToman`, account row with numeric `bankName` — all runs succeed, valid rows land, bad rows absent, second runs also succeed. |
+
+### Known leftover (not a finding, not a vulnerability)
+
+- **Dead `signUp` API:** `SyncController.signUp`, `SupabaseSyncTransport.signUp` and the `SyncTransport.signUp` interface method still exist with no callers in `lib/` (only test fakes implement the interface method). Unreachable from the UI (S-N01 removed the toggle) and the server rejects sign-up anyway (R-081). Removing it would mean touching the interface plus five test files' fakes for zero security benefit hours before the release, so it stays and is recorded here instead of silently left.

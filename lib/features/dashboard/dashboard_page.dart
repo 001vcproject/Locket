@@ -98,10 +98,20 @@ class _DashboardPageState extends State<DashboardPage> {
       final assets = await _store.loadList('other_assets');
       final accounts = await _store.loadList('bank_accounts');
       final pending = await _ledger.pendingReasonDocuments();
+      final parsedAccounts =
+          accounts.map(BankAccount.fromJson).toList();
+      // An account with an empty id is corruption (R3-C01, same
+      // fail-closed rule as LedgerStore.loadAccounts): this page
+      // reads the raw list, so it checks here instead of relying on
+      // the store. Assets are not checked here: their ids are unused
+      // for the totals, and the owning page heals a missing id.
+      if (parsedAccounts.any((a) => a.id.isEmpty)) {
+        throw CorruptStoreException('bank_accounts');
+      }
       if (mounted) {
         setState(() {
           _assets = assets.map(OtherAsset.fromJson).toList();
-          _accounts = accounts.map(BankAccount.fromJson).toList();
+          _accounts = parsedAccounts;
           _pendingDocs = pending;
         });
       }
