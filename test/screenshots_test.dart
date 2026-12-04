@@ -7,6 +7,8 @@ import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/design_system/design_system.dart';
+import 'package:locket/core/l10n/app_strings.dart';
+import 'package:locket/core/sync/sync_controller.dart';
 import 'package:locket/core/security/lock_screen.dart';
 import 'package:locket/core/security/pin_recovery.dart';
 import 'package:locket/core/security/pin_setup_screen.dart';
@@ -34,6 +36,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fake_rates_service.dart';
 import 'memory_backend.dart';
 import 'notebook_fakes.dart';
+import 'sync_engine_test.dart';
 
 /// Screenshot generator for the redesign review. This test only runs
 /// when the LOCKET_SCREENSHOTS environment variable is set:
@@ -339,6 +342,30 @@ void main() {
         'sync_$locale',
         locale,
       );
+
+      // R-097: the sync page in sign-up mode (the toggle tapped), so
+      // the "Create account" form is visible in both themes and
+      // locales. A signed-out fake transport keeps the auth form up.
+      final signUpController = SyncController(
+        transport: FakeTransport(initiallySignedIn: false),
+        backend: MemoryBackend(),
+        connectivityEnabled: false,
+      );
+      addTearDown(signUpController.dispose);
+      for (final brightness in [Brightness.light, Brightness.dark]) {
+        await screenshot(
+          tester,
+          SyncPage(controller: signUpController, locale: locale),
+          size: phone,
+          pixelRatio: 2,
+          brightness: brightness,
+          locale: locale,
+          name: 'sync_signup_${locale}_phone_${brightness.name}',
+          interact: (t) async {
+            await t.tap(find.text(AppStrings.t('syncNoAccount', locale)));
+          },
+        );
+      }
 
       final ledger = LedgerStore(backend: MemoryBackend());
       // The history page loads documents for the account's id

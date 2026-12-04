@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/sync/realtime_source.dart';
 import '../../core/sync/sync_controller.dart';
+import '../../core/sync/sync_transport.dart';
 import '../../core/design_system/design_system.dart';
 import '../../core/utils/format.dart';
 
@@ -11,11 +12,17 @@ import '../../core/utils/format.dart';
 /// no Supabase configuration the page explains that instead of
 /// pretending the feature exists.
 ///
-/// Sign-up is deliberately not offered here: self-registration is
-/// closed on this project (R-081), so there is no account to create
-/// from the app — the server would reject the attempt. The page
-/// shows no secret material ever: the account email, the sync
-/// state and the privacy note are the only content besides the form.
+/// Sign-up (R-097) is a mode of the same Email + Password form,
+/// switched by the link under the button: it calls the transport's
+/// existing signUp, and a successful sign-up signs the user in at
+/// once (the project auto-confirms new accounts), so the page then
+/// shows the signed-in status card exactly as after a sign-in. When
+/// the server has self-registration closed the attempt fails and the
+/// page shows the closed-registration message (the transport maps
+/// the signup_disabled server error to it); the sign-in flow itself
+/// is unchanged. The page shows no secret material ever: the account
+/// email, the sync state and the privacy note are the only content
+/// besides the form.
 class SyncPage extends StatefulWidget {
   const SyncPage({super.key, this.controller, required this.locale});
 
@@ -33,6 +40,11 @@ class _SyncPageState extends State<SyncPage> {
   bool _obscurePassword = true;
   String? _formError;
   bool _submitting = false;
+
+  /// Sign-up mode (R-097): the same form creates the account
+  /// instead of signing in. False is the sign-in mode the page
+  /// always opens in.
+  bool _signUpMode = false;
 
   SyncController? get _controller => widget.controller;
 
@@ -78,11 +90,23 @@ class _SyncPageState extends State<SyncPage> {
       _formError = null;
     });
     try {
-      await controller.signIn(_email.text.trim(), _password.text);
+      if (_signUpMode) {
+        await controller.signUp(_email.text.trim(), _password.text);
+      } else {
+        await controller.signIn(_email.text.trim(), _password.text);
+      }
       _password.clear();
+    } on SyncAuthException catch (error) {
+      setState(() {
+        _formError =
+            AppStrings.t(_authErrorKey(error.message), widget.locale);
+      });
     } on Exception catch (_) {
       setState(() {
-        _formError = AppStrings.t('syncSignInFailed', widget.locale);
+        _formError = AppStrings.t(
+          _signUpMode ? 'syncSignUpFailed' : 'syncSignInFailed',
+          widget.locale,
+        );
       });
     } finally {
       if (mounted) {
@@ -91,6 +115,40 @@ class _SyncPageState extends State<SyncPage> {
         });
       }
     }
+  }
+
+  /// Maps the transport's auth failure message to the localized key
+  /// the form shows (R-097). The compared strings are the transport's
+  /// own mapping (SupabaseTransport._authMessage): the closed-
+  /// registration and already-registered cases keep their exact
+  /// wording, only translated through AppStrings; everything else is
+  /// the generic failure for the current mode. Matching on the
+  /// message text follows the pin-recovery precedent, which falls
+  /// back to the same wording when the connectivity check cannot
+  /// answer.
+  String _authErrorKey(String message) {
+    final lower = message.toLowerCase();
+    if (lower.contains('signup_disabled') ||
+        lower.contains('signups not allowed') ||
+        lower.contains('sign-ups are closed')) {
+      return 'syncSignUpClosed';
+    }
+    if (lower.contains('already registered') ||
+        lower.contains('already exists')) {
+      return 'syncSignUpExists';
+    }
+    return _signUpMode ? 'syncSignUpFailed' : 'syncSignInFailed';
+  }
+
+  /// Switches the form between sign-in and sign-up mode (R-097).
+  /// A stale error banner never survives the switch; the typed
+  /// email and password stay, since both modes use the same fields
+  /// and validators.
+  void _toggleMode() {
+    setState(() {
+      _signUpMode = !_signUpMode;
+      _formError = null;
+    });
   }
 
   String _formatLastSync(int? ms) {
@@ -435,10 +493,26 @@ class _SyncPageState extends State<SyncPage> {
               ],
               const SizedBox(height: LocketSpacing.lg),
               LocketPrimaryButton(
-                label: AppStrings.t('syncSignIn', locale),
+                label: AppStrings.t(
+                  _signUpMode ? 'syncSignUp' : 'syncSignIn',
+                  locale,
+                ),
                 expanded: true,
                 rounded: true,
                 onPressed: _submitting ? null : _submit,
+              ),
+              const SizedBox(height: LocketSpacing.sm),
+              // R-097: the mode toggle. The link text names the
+              // other mode, so the button above it always says what
+              // the tap will do.
+              Center(
+                child: LocketTextButton(
+                  label: AppStrings.t(
+                    _signUpMode ? 'syncHaveAccount' : 'syncNoAccount',
+                    locale,
+                  ),
+                  onPressed: _submitting ? null : _toggleMode,
+                ),
               ),
             ],
           ),

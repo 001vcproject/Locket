@@ -922,3 +922,11 @@ This file records the important technical and design decisions, with the reasons
 - Reason: A nondeterministic, memory-hungry lint of third-party plugin internals must not block releases; analyze plus 242 tests plus both platform builds are the real gate, and no new Android-side code shipped in v0.3.0.
 - Alternatives considered: Raising the Gradle heap and metaspace limits (rejected: it re-creates the memory pressure D-025 removed for 4 GB machines); keeping lintVital and retrying the runner (rejected: flaky releases are worse than a documented gate change); disabling only the plugin's lint (insufficient: the app module then hit the same OOM).
 - Related requirements: R-048, R-005
+
+### D-112: Sign-up option on the Synchronization page (R-097)
+- Date: 2026-12-04
+- Status: Active
+- Decision: The Synchronization page gains a sign-up mode: a link under the Sign in button ("Don't have an account? Create one" / "Already have an account? Sign in") toggles the same Email + Password form between sign-in and sign-up, reusing the existing validators (valid email, password minimum 6). Sign-up mode calls the transport's existing `signUp` (which no UI called before); a successful sign-up signs the user in at once (the project auto-confirms new accounts) and the page shows the signed-in status card exactly as after a sign-in. Failures map to localized keys: the closed-registration and already-registered cases keep the transport's exact wording, only translated (`syncSignUpClosed`, `syncSignUpExists`); everything else is the generic failure for the current mode. The sign-in flow's behaviour is unchanged.
+- Reason: The owner has no sync account and the page offered sign-in only, so he could not create an account from the app and his sign-in failed; his data stayed local on the phone and never reached Windows. The sign-up path already existed below the UI (controller + transport), so the fix is a small UI addition, not a new sync mechanism.
+- Alternatives considered: Creating the account outside the app via direct database SQL (rejected — fragile, needs the owner's plaintext password, and leaves the product unable to create an account); leaving sign-up out and creating the one account by hand (rejected — the app must be able to create its owner's account, e.g. after a reinstall).
+- Related requirements: R-097, R-081, R-026
