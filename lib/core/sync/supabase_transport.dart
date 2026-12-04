@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -47,8 +48,11 @@ class SyncConfig {
 ///   invisible and unwritable.
 /// - Failures are translated into [SyncAuthException] /
 ///   [SyncTransportException] with short, human-readable messages.
-///   No token, row payload or internal detail is ever put into an
-///   error message.
+///   Sync failures carry a diagnostic detail — the PostgREST status
+///   code, a timeout, or the exception type (R-100) — so the real
+///   cause can be seen on the sync page instead of only the generic
+///   message. No token, row payload or full URL is ever put into an
+///   error message, and the detail is truncated.
 class SupabaseSyncTransport implements SyncTransport {
   SupabaseSyncTransport({
     required SyncConfig config,
@@ -270,6 +274,24 @@ class SupabaseSyncTransport implements SyncTransport {
     return 'Sign-in failed. Please try again.';
   }
 
+  /// Renders the underlying failure for the diagnostic detail (R-100):
+  /// the PostgREST status code when the server answered, a timeout
+  /// when the 30 s call timeout fired, otherwise the exception type
+  /// and a short message. Never contains credentials: PostgREST
+  /// messages and Dart HTTP errors carry no tokens, and the text is
+  /// truncated to one short line.
+  String _describeError(Object error) {
+    if (error is PostgrestException) {
+      final code = error.code == null ? '' : ' ${error.code}';
+      return 'PostgREST$code: ${error.message}'.trim();
+    }
+    if (error is TimeoutException) {
+      return 'timeout after ${_callTimeout.inSeconds}s';
+    }
+    final text = error.toString();
+    return text.length > 120 ? '${text.substring(0, 120)}…' : text;
+  }
+
   @override
   Future<List<SyncRow>> fetchAll() async {
     try {
@@ -299,9 +321,10 @@ class SupabaseSyncTransport implements SyncTransport {
       return rows;
     } on SyncTransportException {
       rethrow;
-    } catch (_) {
+    } catch (error) {
       throw SyncTransportException(
-        'Could not read the synchronized data. Check the connection.',
+        'Could not read the synchronized data. Check the connection. '
+        '(${_describeError(error)})',
       );
     }
   }
@@ -334,7 +357,8 @@ class SupabaseSyncTransport implements SyncTransport {
     }
     if (firstFailure != null) {
       throw SyncTransportException(
-        'Could not send the local changes. Check the connection.',
+        'Could not send the local changes. Check the connection. '
+        '(${_describeError(firstFailure)})',
       );
     }
   }

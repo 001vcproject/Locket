@@ -94,6 +94,14 @@ class SyncController extends ChangeNotifier {
   /// AppStrings key of the localized message for [_error]; null when
   /// there is no error.
   String? _errorKey;
+
+  /// Diagnostic detail for the last failed run (R-100): how long the
+  /// run took and the raw failure text (status code, timeout, or
+  /// exception type). Shown on the sync page under the error banner
+  /// so the owner can report the real cause instead of the generic
+  /// message. Never contains tokens or row data: the text comes from
+  /// the transport's error mapping, which excludes them.
+  String? _diagnosticDetail;
   int? _lastSyncMs;
   String? _email;
   bool _signedIn = false;
@@ -112,6 +120,10 @@ class SyncController extends ChangeNotifier {
   /// AppStrings key for the localized error message the UI shows.
   /// Null when there is no error.
   String? get errorKey => _errorKey;
+
+  /// Diagnostic detail for the last failed run, or null. See
+  /// [_diagnosticDetail].
+  String? get diagnosticDetail => _diagnosticDetail;
   int? get lastSyncMs => _lastSyncMs;
   String? get email => _email;
   bool get signedIn => _signedIn;
@@ -163,6 +175,7 @@ class SyncController extends ChangeNotifier {
   Future<void> signIn(String emailText, String password) async {
     _error = null;
     _errorKey = null;
+    _diagnosticDetail = null;
     await _transport.signIn(emailText, password);
     _signedIn = true;
     _email = await _transport.currentUserEmail();
@@ -174,6 +187,7 @@ class SyncController extends ChangeNotifier {
   Future<void> signUp(String emailText, String password) async {
     _error = null;
     _errorKey = null;
+    _diagnosticDetail = null;
     await _transport.signUp(emailText, password);
     _signedIn = true;
     _email = await _transport.currentUserEmail();
@@ -189,6 +203,7 @@ class SyncController extends ChangeNotifier {
     _email = null;
     _error = null;
     _errorKey = null;
+    _diagnosticDetail = null;
     notifyListeners();
   }
 
@@ -203,14 +218,24 @@ class SyncController extends ChangeNotifier {
     _syncing = true;
     _error = null;
     _errorKey = null;
+    _diagnosticDetail = null;
     notifyListeners();
+    final stopwatch = Stopwatch()..start();
     final result = await _engine.synchronize();
+    stopwatch.stop();
     _syncing = false;
     if (result.ok) {
       _lastSyncMs = await _engine.lastSyncMs();
     } else if (result.outcome == SyncRunOutcome.failed) {
       _error = result.error;
       _errorKey = result.errorKey;
+      // The elapsed time is part of the diagnosis: an instant
+      // failure is a fast rejection (or a throw before the network),
+      // a ~30 s failure is the call timeout firing.
+      final seconds = (stopwatch.elapsedMilliseconds / 1000)
+          .toStringAsFixed(1);
+      _diagnosticDetail =
+          'Diagnostic: failed after ${seconds}s: ${result.error ?? 'unknown error'}';
     } else if (result.outcome == SyncRunOutcome.notSignedIn) {
       _signedIn = false;
       _email = null;
@@ -221,6 +246,7 @@ class SyncController extends ChangeNotifier {
   void clearError() {
     _error = null;
     _errorKey = null;
+    _diagnosticDetail = null;
     notifyListeners();
   }
 

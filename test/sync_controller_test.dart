@@ -151,15 +151,20 @@ void main() {
       expect(controller.error, isNotNull);
       expect(controller.errorKey, 'syncErrorNetwork');
       expect(controller.status().errorKey, 'syncErrorNetwork');
+      // The diagnostic detail (R-100) names the real failure and how
+      // long the run took.
+      expect(controller.diagnosticDetail, contains('failed after'));
+      expect(controller.diagnosticDetail, contains(controller.error!));
       // A successful retry clears both.
       transport.failUpserts = false;
       await controller.synchronize();
       expect(controller.error, isNull);
       expect(controller.errorKey, isNull);
+      expect(controller.diagnosticDetail, isNull);
     });
 
-    testWidgets('the sync page shows the localized error, never the '
-        'raw English text', (tester) async {
+    testWidgets('the sync page shows the localized error plus a '
+        'diagnostic detail line (R-100)', (tester) async {
       final backend = MemoryBackend();
       await seedList(backend, 'other_assets', [
         {
@@ -197,7 +202,17 @@ void main() {
         find.text(AppStrings.t('syncErrorNetwork', 'fa')),
         findsOneWidget,
       );
+      // The raw error is never the banner text itself, but the
+      // diagnostic line below it shows the real failure (R-100).
       expect(find.text(rawError), findsNothing);
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is SelectableText &&
+              (widget.data?.contains('failed after') ?? false),
+        ),
+        findsOneWidget,
+      );
     });
   });
 }

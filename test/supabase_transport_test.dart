@@ -1,5 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:locket/core/sync/supabase_transport.dart';
 import 'package:locket/core/sync/sync_transport.dart';
 import 'package:supabase/supabase.dart';
@@ -10,7 +14,8 @@ import 'package:supabase/supabase.dart';
 /// assert the local, non-network behaviour — config parsing, the
 /// initial signed-out state, a sign-out that never throws, and the
 /// ready future completing. Error mapping for live calls is exercised
-/// only against a real project, never in this suite.
+/// with a fake HTTP client standing in for the network (same approach
+/// as the R-099 sign-up test), never against a real project.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -75,6 +80,42 @@ void main() {
     await expectLater(
       transport.signIn('owner@example.com', 'secret123'),
       throwsA(isA<SyncAuthException>()),
+    );
+  });
+
+  test('fetchAll keeps the PostgREST rejection code in the error (R-100)',
+      () async {
+    final fake = MockClient((http.BaseRequest request) async {
+      if (request.url.path.contains('rest/v1/locket_sync_items')) {
+        // postgrest-dart reads response.request, so the fake must
+        // attach the request — otherwise the client throws a
+        // null-check error before it ever sees the 401.
+        return http.Response(
+          jsonEncode({'code': 'PGRST301', 'message': 'JWT expired'}),
+          401,
+          headers: {'content-type': 'application/json'},
+          request: request,
+        );
+      }
+      return http.Response('not found', 404, request: request);
+    });
+    final transport = SupabaseSyncTransport(
+      config: const SyncConfig(
+        url: 'https://example.supabase.co',
+        anonKey: 'test-anon-key',
+      ),
+      httpClient: fake,
+    );
+    await transport.ready;
+    await expectLater(
+      transport.fetchAll(),
+      throwsA(
+        isA<SyncTransportException>().having(
+          (error) => error.message,
+          'message',
+          allOf(contains('PGRST301'), contains('JWT expired')),
+        ),
+      ),
     );
   });
 }

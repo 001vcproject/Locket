@@ -245,10 +245,18 @@ class SyncEngine {
             ? 'syncErrorLocalRead'
             : 'syncErrorLocalSave',
       );
-    } catch (_) {
-      return const SyncResult(
+    } catch (error) {
+      // The raw failure is kept (truncated) in the diagnostic detail
+      // (R-100): an unexpected throw anywhere in the run — a row the
+      // merge could not read, a local store that failed mid-run —
+      // would otherwise be invisible behind the generic message.
+      final detail = '$error';
+      final short = detail.length > 120
+          ? '${detail.substring(0, 120)}…'
+          : detail;
+      return SyncResult(
         outcome: SyncRunOutcome.failed,
-        error: 'Synchronization failed. It will retry later.',
+        error: 'Synchronization failed. It will retry later. ($short)',
         errorKey: 'syncErrorGeneric',
       );
     }

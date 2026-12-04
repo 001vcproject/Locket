@@ -253,9 +253,10 @@ class _SyncPageState extends State<SyncPage> {
                   ] else ...[
                     if (controller.error != null) ...[
                       LocketBanner(
-                        // The localized message for the failure: the
-                        // raw error text is debug detail only and is
-                        // never shown to the user.
+                        // The localized message for the failure. The
+                        // raw failure text is shown separately below
+                        // as a diagnostic line (R-100), never inside
+                        // the banner itself.
                         message: AppStrings.t(
                           controller.errorKey ?? 'syncErrorGeneric',
                           locale,
@@ -265,6 +266,23 @@ class _SyncPageState extends State<SyncPage> {
                         onAction: controller.synchronize,
                       ),
                       const SizedBox(height: LocketSpacing.md),
+                      // Diagnostic detail (R-100): the real failure
+                      // (status code, timeout, or exception type) and
+                      // how long the run took, in Latin text so the
+                      // owner can report it. Selectable, so it can be
+                      // copied into a message. Shown only on failure.
+                      if (controller.diagnosticDetail != null)
+                        Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: SelectableText(
+                            controller.diagnosticDetail!,
+                            style: LocketTypography.bodySmall.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      if (controller.diagnosticDetail != null)
+                        const SizedBox(height: LocketSpacing.md),
                     ],
                     if (controller.signedIn) ...[
                       _statusCard(scheme, controller, locale),
