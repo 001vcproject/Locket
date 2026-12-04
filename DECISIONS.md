@@ -162,6 +162,14 @@ This file records the important technical and design decisions, with the reasons
 - Alternatives considered: Keeping the CVV2 until the vault entry expires (rejected — vault entries have no expiry, so "kept" means kept forever).
 - Related requirements: R-096, R-063, R-070
 
+### D-111: v0.10.0 published from the verified R-096 head (R-094)
+- Date: 2026-12-04
+- Status: Active
+- Decision: v0.10.0 was released from main head 87fa9f2d (the R-096 Round 3 fix docs commit) with no new version-bump commit, because pubspec.yaml already says 0.10.0+1 from the cancelled R-092 bump and v0.10.0 was never tagged before. The release was verified end to end before tagging: a clean copy of main was pulled and SHA-verified file by file, `flutter analyze` clean, 1108/1108 tests pass in that copy, CI run 47266123919 green on both jobs, then an annotated tag v0.10.0 on 87fa9f2d, release run 47269534281 success, and the published APK's SHA-256 fingerprint verified against the permanent release key (C3:C6:7A:B0:B7:12:6A:E6:E5:D5:DF:CE:29:E3:36:0C:32:A3:43:EE:8C:9C:EB:A6:A5:7E:F6:97:B9:3D:E8:10), so it installs over v0.9.0 with no uninstall.
+- Reason: The cancelled R-092 bump left the version number in place without a release; reusing it avoids a second bump commit and a second CI run, and the freeze gate plus fingerprint check give the same assurance as the v0.9.0 release.
+- Alternatives considered: Bumping to 0.11.0 for the release (rejected — v0.10.0 was never published, so the number was still free and the bump was already on main).
+- Related requirements: R-094, R-092, R-096
+
 ### D-093: Solid cobalt replaces the cobalt-to-pink gradient (R-093, owner direction)
 - Date: 2026-12-04
 - Status: Active
