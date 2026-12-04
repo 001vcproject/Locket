@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
 import 'package:supabase/supabase.dart';
 
 import 'realtime_source.dart';
@@ -49,8 +50,11 @@ class SyncConfig {
 ///   No token, row payload or internal detail is ever put into an
 ///   error message.
 class SupabaseSyncTransport implements SyncTransport {
-  SupabaseSyncTransport({required SyncConfig config, SupabaseClient? client})
-      : _client = client ?? _realClient(config) {
+  SupabaseSyncTransport({
+    required SyncConfig config,
+    SupabaseClient? client,
+    http.Client? httpClient,
+  }) : _client = client ?? _realClient(config, httpClient: httpClient) {
     // The restore starts at construction but is awaited through
     // [ready]: the controller must not check the sign-in state before
     // it finishes, or it reads "signed out" while the session is
@@ -63,11 +67,29 @@ class SupabaseSyncTransport implements SyncTransport {
   /// config built by hand cannot smuggle a cleartext URL past the
   /// environment check. A client injected by tests is the test's own
   /// responsibility and is used as given.
-  static SupabaseClient _realClient(SyncConfig config) {
+  static SupabaseClient _realClient(
+    SyncConfig config, {
+    http.Client? httpClient,
+  }) {
     if (config.url.isNotEmpty && !config.url.startsWith('https://')) {
       throw ArgumentError('SUPABASE_URL must use https://');
     }
-    return SupabaseClient(config.url, config.anonKey);
+    // R-099: the client uses the implicit flow, not the default PKCE
+    // flow. PKCE needs an async storage for its code verifier, and
+    // this app passes none (the session lives in the app's own secure
+    // storage instead) — with the PKCE default, gotrue's signUp threw
+    // a null-check error before any request was sent, so "Create
+    // account" failed instantly while sign-in (which never touches
+    // the PKCE verifier) worked. Implicit flow sends no code
+    // challenge and the server returns the session directly.
+    return SupabaseClient(
+      config.url,
+      config.anonKey,
+      authOptions: const AuthClientOptions(
+        authFlowType: AuthFlowType.implicit,
+      ),
+      httpClient: httpClient,
+    );
   }
 
   static const String _sessionKey = 'locket_sync_session_json';

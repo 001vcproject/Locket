@@ -44,6 +44,9 @@ dependencies:
   # Android and Windows, and the session is stored in the app's own
   # encrypted storage, not in a plugin-managed store.
   supabase: ^2.6.7
+  # Direct HTTP client (R-099): the sync transport accepts an injectable
+  # HTTP client so tests can stub Supabase responses without a network.
+  http: ^1.6.0
   # Connectivity monitoring retries deferred synchronizations when the
   # network returns.
   connectivity_plus: ^6.1.0

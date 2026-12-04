@@ -961,7 +961,7 @@ This file records the important technical and design decisions, with the reasons
 
 ### D-116: v0.10.2 build paused by the owner; no release until he approves
 - Date: 2026-12-04
-- Status: Active
+- Status: Superseded by D-121
 - Decision: The v0.10.2 build is paused by the owner ("don't build it for now, just fix the problem"). No v0.10.2 tag or release is created, and no release build happens until he approves it. Only the version-bump commit (b2c6d16b, pubspec 0.10.2+1) is on main.
 - Reason: The v0.10.2 rebuild was started on the theory that the Supabase URL and anon key baked into the app were wrong; checking the actual v0.10.1 APK proved they are correct (ref swflxswhczakkqryxsoe, role anon), so a rebuild would not fix anything, and the owner paused it while the real cause is diagnosed.
 - Alternatives considered: Building and releasing v0.10.2 anyway (rejected — the owner explicitly paused it, and the APK check showed the rebuild would not fix the failure); reverting the version-bump commit (not decided — the bump stays on main unless the owner asks to revert it).
@@ -1003,3 +1003,21 @@ This file records the important technical and design decisions, with the reasons
 - Alternatives considered: Writing the repo files in Persian too (rejected — AGENTS.md requires English-only project files, and mixed languages were already rejected for confusing assistants); keeping side-chat text in English (rejected — the owner explicitly asked for Persian).
 - Related requirements: R-099
 - Source chat: Locket-Decisions (owner instruction, 2026-12-04)
+
+### D-121: Gate M4.1 (build and publish v0.10.2) approved on condition Review finds no problem; full chain Build → Review → QA → Release
+- Date: 2026-12-04
+- Status: Active
+- Decision: The owner approved gate M4.1 — building and publishing v0.10.2 — on 2026-12-04 at about 17:31 Tehran, on the condition "if Review had no problem". The full chain must be respected: Build → Review → QA → Release. The release step runs only after Review passes and QA clears it; a Review finding stops the chain and the gate approval does not carry past it. This supersedes the v0.10.2 pause (D-116) and refines the pending-gate clause of D-118.
+- Reason: The conditional approval unblocks the release the owner paused earlier, while keeping the quality checks he required — Review first, then QA, then Release — so a build with an unreviewed problem cannot ship on the strength of this approval alone.
+- Alternatives considered: Proceeding to release without Review/QA (rejected — the approval was explicitly conditional on Review); treating the approval as unconditional (rejected — "if Review had no problem" is a condition, and skipping the chain would bypass the checks the owner required); keeping the v0.10.2 pause in force despite the approval (rejected — the owner explicitly approved the gate).
+- Related requirements: R-099, R-098
+- Source chat: Main chat (owner approval, 2026-12-04 about 17:31 Tehran)
+
+### D-122: Fix the sign-up failure by switching the Supabase auth flow to implicit (R-099, M2)
+- Date: 2026-12-04
+- Status: Active
+- Decision: Build the app's Supabase client with `authOptions: const AuthClientOptions(authFlowType: AuthFlowType.implicit)` in `_realClient`, so sign-up sends no PKCE code challenge and the server returns the session directly. A regression test (`test/supabase_signup_r099_test.dart`) builds the transport exactly the way the app does, with a fake HTTP client stubbing POST `/auth/v1/signup`, and asserts sign-up completes, signs the user in, and sends a null `code_challenge`. The test failed before the fix (generic "Could not create the account", no request sent) and passes after it. The transport also accepts an injectable `http.Client` for this test, and `http` is now a direct dependency (locked version 1.6.0, unchanged).
+- Reason: The proven cause (M1, DIAGNOSIS_R099_M1.md) is that the default PKCE flow needs an async storage for its code verifier, and the app passes none — gotrue's signUp threw a null-check error before any network request, while sign-in (which never touches the PKCE verifier) worked. Implicit flow removes the broken step with a one-line change and no server or secrets change.
+- Alternatives considered: Wiring a `GotrueAsyncStorage` backed by flutter_secure_storage to keep PKCE (rejected — more code for no benefit in this flow: the app uses email+password only, no OAuth redirect for PKCE to protect, and already persists the session itself in secure storage); rebuilding v0.10.2 as-is (rejected — already disproven by the APK check and the VM sign-up tests); a proxy-aware HTTP client (rejected — superseded by the proven null-storage cause; sign-in works from the same devices and networks).
+- Related requirements: R-099, R-098
+- Source chat: Locket-Build (M2 fix, 2026-12-04)
