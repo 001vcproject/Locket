@@ -431,4 +431,18 @@ void main() {
       expect((await ledger.loadAccounts()).single.id, 'new-1');
     });
   });
+
+  group('canonical payload hash (R-102)', () {
+    test('7 and 7.0 hash the same: a PostgREST round-trip is not a change',
+        () {
+      expect(
+        payloadHash({'amount': 7}),
+        payloadHash({'amount': 7.0}),
+      );
+      expect(
+        payloadHash({'a': 1, 'b': 2}),
+        payloadHash({'b': 2.0, 'a': 1.0}),
+      );
+    });
+  });
 }

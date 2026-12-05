@@ -94,6 +94,15 @@ Object? _normalize(Object? value) {
   if (value is List) {
     return value.map(_normalize).toList();
   }
+  // Numbers hash by value, not by their JSON spelling (R-102): a
+  // payload that round-trips through PostgREST comes back with 17
+  // where the local model holds 17.0, and without this the row
+  // would look dirty — and re-push — on every run. The one-time
+  // cost is a single full re-push: mirrors written before this
+  // change hold the old spelling's hash.
+  if (value is num) {
+    return value.toDouble();
+  }
   return value;
 }
 

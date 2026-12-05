@@ -1050,3 +1050,40 @@ This file records the important technical and design decisions, with the reasons
 - Related requirements: R-101, R-099, R-100
 - Source chat: Main chat (owner approval, 2026-12-04 about 23:27 Tehran)
 - Note: a second stub entry with the same number D-125 for the same approval (from Locket-Release, source Locket-Build) was removed on 2026-12-04 to keep one entry per decision; nothing about the decision itself was changed.
+### D-126: Locket repo public for 6 hours (about 00:31–06:31 Tehran, 2026-12-05) so Claude can review it; returns to private automatically
+- Date: 2026-12-05
+- Status: Active
+- Decision: At the owner's request on 2026-12-05 at about 00:30 Tehran, the Locket repo (001vcproject/Locket) was made public for 6 hours — from about 00:31 to about 06:31 Tehran — so Claude can review it, including the phone-sync problem at hand. The change was verified by read-back. A one-shot scheduled job (locket-repo-back-to-private, 2026-12-05 06:31 Asia/Tehran) returns the repo to private automatically at the end of the window.
+- Reason: The owner wants an outside review of the repo by Claude; a bounded 6-hour public window gives that access without leaving the repo public indefinitely. Making the repo public is a [MANUAL_GATE] (D-114), so it happened only on his explicit word, as in the earlier brief public windows.
+- Alternatives considered: Leaving the repo public until he asks to close it (rejected — every earlier window also used a scheduled return, and an open-ended window risks the repo staying public by accident); sharing the code another way, e.g. a zip file (rejected — the owner asked specifically for a public repo so Claude can look at it); a shorter window (rejected — he asked for 6 hours).
+- Related requirements: R-101, R-099
+- Source chat: Main chat (owner request, 2026-12-05 about 00:30 Tehran)
+
+### D-127: T3 verdict — ZCode's Windows-side conclusion rejected; Claude's three findings confirmed; R-102
+- Date: 2026-12-05
+- Status: Active
+- Decision: ZCode's conclusion (the QA row is almost certainly on the server; the failure is Windows-side) is rejected: three direct server checks, the last 2026-12-05 00:58, show zero rows mentioning QA-SYNC (any user) and no row newer than 2026-12-04 20:46:16 UTC (38 rows for his user, 13 orphan presets). ZCode's '2 probe rows' are the owner's real authenticator + authenticator_secret pair (his user, 2026-12-02) and must NOT be deleted. The realtime publication check passes (locket_sync_items is in supabase_realtime with REPLICA IDENTITY FULL), so Live sync Offline is not a publication problem. Claude's three findings are confirmed in code and fixed under R-102: (1) pages live in an IndexedStack, load in initState only, and none listens to SyncController (only MorePage receives it); (2) OtherAssetsPage._save and BankAccountsPage._updateAccount persist whole in-memory lists, so a stale page can wipe a freshly synced row and the next sync tombstones it — a data-loss hole, fixed by applying the single change to the fresh store state; (3) supabase/schema.sql:30 still has primary key (user_id, id) while the live database and the code use (user_id, entity, id). ZCode's accompanying patch is adopted in part: its 'N sent, M received' counters and its schema.sql fix (verified hunk by hunk before applying). The remaining T3 question — why the phone's 00:17 sync pushed nothing — is decided by the re-sync test (edit the item to 12346 or create a new manual transaction, Sync now, immediate server check), not by further code reading.
+- Reason: Direct server evidence outweighs code-only inference, and ZCode's inference assumed the QA row was dirty without seeing the server. Claude's findings were each verified in the code before being accepted, and the data-loss hole in (2) is real regardless of T3's outcome. The counters make the next T3/T4 runs answerable from the Sync page instead of from the server.
+- Alternatives considered: Trusting ZCode's code-only inference and diagnosing Windows (rejected — the row is absent from the server, so no Windows fix can make it appear); deleting the 'probe' authenticator rows (rejected — they are his real data); treating Claude finding 1 as T3's sole cause (rejected — a display bug cannot explain a row missing from the server); applying the ZCode patch unread (rejected — every hunk is verified against the current tree first).
+- Related requirements: R-102, R-099, R-101
+- Source chat: Locket-Build (ZCode report + Claude text via the owner, 2026-12-05 about 00:58 Tehran)
+
+### D-128: Canonical payload hash normalizes numbers (R-102)
+- Date: 2026-12-05
+- Status: Active
+- Decision: `canonicalJson` in `sync_models.dart` normalizes every number to double before encoding, so `payloadHash({'amount': 7})` equals `payloadHash({'amount': 7.0})`. A payload that round-trips through PostgREST comes back with 17 where the local model holds 17.0; without this, every asset row looked dirty — and re-pushed — on every sync, which would also have made the new 'N sent' counters lie (never 0). The one-time cost is a single full re-push after install: mirrors written before this change hold the old spelling's hash, so each row looks changed once and is re-sent with identical values.
+- Reason: Found while the R-102 counters test failed: the second run pushed 1 row (the remote asset echoed back with an int amount) although nothing had changed. The upsert is idempotent and `updated_at` comes from the row's own timestamp, so the re-push was invisible on the server — only the counters exposed it.
+- Alternatives considered: Normalizing only at the apply step (rejected — the hash is also compared against mirror entries written from pushed rows, so the fix belongs in the single canonical function); leaving the re-push (rejected — it defeats the counters' '0 sent' signal and wastes bandwidth on every run).
+- Related requirements: R-102
+- Source chat: Locket-Build (R-102 build, 2026-12-05 about 03:00 Tehran)
+
+### D-129: v0.10.4 (R-102 and R-103) is built and published only after Review and QA pass
+- Date: 2026-12-05
+- Status: Active
+- Decision: The owner approved on 2026-12-05 at about 13:24 Tehran building and publishing v0.10.4, containing R-102 (sync visibility, refresh-after-sync, stale-list guard, schema.sql primary-key fix, canonical payload hash — D-127, D-128) and R-103, on the condition Review and QA pass. The chain Build → Review → QA → Release is respected. The code is already on main: three commits (4a7651d, 1d3bf47, 1f04cc7) pushed at 12:32, and CI run 47502161672 is green on both jobs (verified).
+- Reason: R-102 fixes the proven T3 follow-up problems (invisible sync runs, stale pages, the stale-list data-loss hole, the schema.sql mismatch), and the owner wants the release to ship only once Review and QA have cleared it — the same conditional approval pattern as D-121 and D-125.
+- Alternatives considered: Publishing v0.10.4 without Review/QA (rejected — the approval was explicitly conditional on both passing); holding the release with no approval (rejected — the owner explicitly approved it under the stated condition); shipping only R-102 (not decided — the owner approved the version containing both R-102 and R-103).
+- Related requirements: R-102, R-103
+- Source chat: Main chat (owner approval, 2026-12-05 about 13:24 Tehran)
+- Note: Numbered D-129, not D-128 as in the intake handoff, because D-128 is already the canonical payload-hash decision (Locket-Build, 2026-12-05). R-103 has no requirement row in REQUIREMENTS.md yet (checked 2026-12-05); its scope is recorded here only as named in the approval — it should be recorded in REQUIREMENTS.md before the release is built.
+

@@ -246,12 +246,18 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
   /// exact T3 Windows case — the dollar asset pulled at 02:48) then
   /// survives every later page save, so the next sync cannot tombstone
   /// it. The page's list is refreshed from the merged stored truth.
-  Future<void> _upsertAsset(OtherAsset asset) async {
+  /// [at] restores the row's position (undo): a re-added row goes back
+  /// where it was instead of the end of the list.
+  Future<void> _upsertAsset(OtherAsset asset, {int? at}) async {
     final stored = await _store.loadList(_storeKey);
     final merged = stored.map(OtherAsset.fromJson).toList();
     final index = merged.indexWhere((a) => a.id == asset.id);
     if (index < 0) {
-      merged.add(asset);
+      if (at != null) {
+        merged.insert(at.clamp(0, merged.length), asset);
+      } else {
+        merged.add(asset);
+      }
     } else {
       merged[index] = asset;
     }
@@ -313,10 +319,11 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
         duration: const Duration(seconds: 5),
         actionLabel: AppStrings.t('undo', widget.locale),
         onAction: () {
+          // Undo puts the asset back where it was, not at the end.
           setState(() {
-            _assets.add(removed);
+            _assets.insert(index.clamp(0, _assets.length), removed);
           });
-          _upsertAsset(removed);
+          _upsertAsset(removed, at: index);
         },
       );
     }
