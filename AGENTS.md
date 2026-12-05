@@ -80,9 +80,9 @@ Before the session ends, or when I say I'm stopping or switching assistants:
 - Font: Vazirmatn only, bundled locally, central Typography System (R-040 to R-047)
 - Persian writing: Use the persian-writing repository as an auxiliary source for Persian writing quality (R-046)
 - SMS: Android only, bank sender detection with admin confirmation, balance from latest SMS
-- Project structure: Flutter standard layout — `lib/` for Dart source code, `test/` for tests, `android/` and `windows/` for platform code. To be confirmed after the Flutter project is created.
-- How to run: To be filled in after the Flutter project is created. Standard command is `flutter run`, with a device or platform target.
-- How to test: To be filled in after the Flutter project is created. Standard command is `flutter test`.
+- Project structure: Flutter standard layout — `lib/main.dart` and `lib/app_shell.dart`, `lib/core/` (design system, l10n, security, storage, sync, utils, widgets) and `lib/features/` (accounting, authenticator, daftarche, dashboard, more, rates, sms, sync); `test/` for tests, `android/` and `windows/` for platform code, `supabase/schema.sql` for the database schema.
+- How to run: Install Flutter 3.50.1, run `flutter pub get` in the project root, then `flutter run` with an Android or Windows target. Synchronization builds need `--dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...` (kept in GitHub Actions secrets; a build without them works fully offline and the sync page says it is not configured).
+- How to test: Run `flutter analyze` and `flutter test` to check the code.
 - Architecture: Modular, feature-based structure, so new features can be added as separate modules without changing existing features.
 - Data storage: Offline on the device, plus Supabase to sync the same data between Android and Windows.
 - GitHub Actions free-plan limit: the owner is on GitHub Free (December 2026 billing: $1.85 of $12.00 included compute used, $0 billable, limits reset every 30 days; a previous project once hit the limit and all builds stopped until the reset). Stay inside it: verify everything locally first (`flutter analyze` + full `flutter test`), push to main in as few batched pushes as possible, never push speculative or retry commits, and keep the docs paths-ignore in `.github/workflows/ci.yml` so documentation-only changes trigger no builds. Each release costs exactly one CI run plus one release run. Never put `[skip ci]` in a commit message that a release tag will point at. See D-036.

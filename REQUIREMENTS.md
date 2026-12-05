@@ -2,7 +2,7 @@
 
 This is my request book. Everything I ask for goes here: structure, appearance, behavior, rules, and every later change. It's the one place to check "what does the owner want?", so nothing I've said should be missing from it. It's written in English only. If I speak another language, my meaning is translated into clear English when it's recorded.
 
-Last updated: 2026-12-03
+Last updated: 2026-12-05
 
 ---
 

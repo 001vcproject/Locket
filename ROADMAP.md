@@ -2,7 +2,7 @@
 
 This is the plan for the future: what gets built, and in what order. `STATUS.md` looks at the present and `REQUIREMENTS.md` records what I asked for, while this file looks ahead. Every item here should trace back to a requirement. It's written in English only.
 
-Last updated: 2026-12-04 (R-097 sign-up option done on main; v0.10.1 published as a GitHub Release)
+Last updated: 2026-12-05 (R-098 to R-103 sync fixes done on main; v0.10.4 published as a GitHub Release)
 
 ---
 
@@ -143,6 +143,18 @@ Goal: Let the owner create his sync account from the app — the sync page offer
 - [x] Add a "Create account" mode to the Synchronization page (R-097, D-112, 2026-12-04, on main): a toggle under the primary button switches the same Email + Password form between sign-in and sign-up (opens in sign-in mode, keeps typed values, clears a stale error on switch); sign-up calls the existing controller.signUp, which signs the user in directly (mailer_autoconfirm) and shows the signed-in status card; failures show a localized message (closed registration and already-registered mapped from the transport's messages); 6 new AppStrings keys (en + fa); sign-in flow unchanged. `flutter analyze` clean, 13 new tests (1121 total); 4 harness renders (sync_signup, light+dark x fa+en) inspected — toggle reads clearly, no overflow; verified only in widget tests, CI and harness renders, not on a real phone or Windows.
 - [x] Publish v0.10.1 (R-097, Done, 2026-12-04): fix commit 4d613574 (CI run 47322006582 success), version bump to 0.10.1+1 (commit 0564cfcd, CI run 47325512623 success), tag v0.10.1 on 0564cfcd, release run 47328199026 success; app-release.apk (72,917,937 bytes) and locket-windows.zip (13,611,678 bytes); APK fingerprint verified against the permanent release key, so it installs over v0.10.0 with no uninstall.
 - [ ] Owner installs v0.10.1, creates his sync account from the new button, and checks his data arrives on Windows; registration must be closed again (disable_signup → true) as soon as he has signed up; only the owner can set Verified.
+
+### Phase 3.11: Sign-up and sync fixes (R-098 to R-103) + v0.10.2, v0.10.3 and v0.10.4 patch releases
+
+Goal: Fix the sign-up failure and the phone sync failure, then fix the sync visibility and Live sync problems found by the owner's T3 test, and publish each fix as a patch release.
+
+- [x] Diagnose and fix the sign-up failure (R-099, D-118, D-122, 2026-12-04, on main): cause proven — the Supabase client used the default PKCE flow with no PKCE storage, so signUp threw a null-check error before any request was sent; the client now uses the implicit flow; `flutter analyze` clean, 1122 tests pass; published as v0.10.2 (R-099, 2026-12-04): app-release.apk (72,901,557 bytes) and locket-windows.zip (13,610,771 bytes).
+- [x] Diagnostic sync failure detail (R-100, D-123, 2026-12-04, on main): the sync page shows the real failure and how long the run took; the diagnostic build reported PostgREST 21000 on the owner's phone.
+- [x] Fix the phone sync failure (R-101, D-124, 2026-12-04, on main): the sync table primary key is now (user_id, entity, id) and the upsert conflict target is 'user_id, entity, id'; published as v0.10.3 (R-101, 2026-12-04): app-release.apk (72,983,477 bytes) and locket-windows.zip (13,611,987 bytes). Phone sync fixed, confirmed by the owner on 2026-12-05.
+- [x] Sync correctness and visibility round (R-102, D-126 to D-128, 2026-12-05, on main): Sync page shows the last run's sent/received counter, pages re-read after sync, stale-list guard on page saves, schema.sql carries the R-101 primary key; `flutter analyze` clean, 1132 tests pass.
+- [x] Fix Live sync showing Offline (R-103, 2026-12-05): the `locket private channel join` policy on realtime.messages was applied to the live project and to schema.sql, so installed builds can go Live without an app update.
+- [x] Publish v0.10.4 (R-102, R-103, Done, 2026-12-05): tag v0.10.4, CI run 47513181799 green, release run 47515961913 success; app-release.apk (72,999,861 bytes) and locket-windows.zip (13,617,953 bytes).
+- [ ] Owner re-tests T3 and T4 with v0.10.4 and re-checks the Live sync pill on both devices after an app restart; only the owner can set Verified.
 
 ### Phase 3.9: Electric Cobalt redesign of all pages + screenshot audit (R-093, R-095)
 Goal: Rebuild every page in the owner-picked BOLD direction (Direction A, Electric Cobalt, Revolut-style), then screenshot all pages and audit the UI/UX before the v0.10.0 release.
