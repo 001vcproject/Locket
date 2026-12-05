@@ -178,6 +178,26 @@ void main() {
       expect(parseBalance(welcome), isNull);
     });
 
+    test('the owner-reported withdrawal parses its real balance (R-104)',
+        () {
+      // The exact SMS from the owner's screenshot: 990,000 Rial out,
+      // balance 21,775,398 Rial, i.e. 2,177,539 Toman — not 2 Toman.
+      const reported =
+          'بلو\nبرداشت پول\nمیلاد عزیز، 990,000 ریال از حساب شما پرید.\nموجودی: 21,775,398 ریال\n23:09\n1405.09.11';
+      final tx = parseTransaction(reported);
+      expect(tx!.amount, -99000);
+      expect(tx.isDeposit, isFalse);
+      expect(parseBalance(reported), 2177539);
+    });
+
+    test('the Blu 2x campaign SMS parses nothing (R-104)', () {
+      const campaign =
+          'بلو\nروی موجودیت ۲ بار حساب کن\nهر دقیقه موجودی یک نفر در بلو، دو برابر می‌شود.\nبا افزایش موجودی، می‌توانید مبلغ جایزه خود را بالاتر ببرید.\nhttps://campaign.blubank.com/2x';
+      expect(isOtpOrAd(campaign), isTrue);
+      expect(parseTransaction(campaign), isNull);
+      expect(parseBalance(campaign), isNull);
+    });
+
     test('an OTP-only Blu sender is not a candidate', () {
       final candidates = buildCandidates([
         SmsRecord(sender: 'Blu', body: otp, dateMillis: 1000),
