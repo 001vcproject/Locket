@@ -87,6 +87,31 @@ int? _parseNumberToken(String token) {
   return int.tryParse(digits);
 }
 
+/// True when a Toman or Rial unit word follows [end] within [text].
+/// A bare count is not money: Blu's campaign message ends with the
+/// link "campaign.blubank.com/2x", and the "2" in it sits after مبلغ
+/// with no unit behind it, so without this check it parsed as a
+/// 2-Toman deposit (R-104). A real amount always states its unit or
+/// is a full amount of at least four digits.
+bool _hasUnitAfter(String text, int end) {
+  final after = text
+      .substring(end, end + 12 < text.length ? end + 12 : text.length)
+      .toLowerCase();
+  return after.contains('تومان') ||
+      after.contains('تومن') ||
+      after.contains('ریال') ||
+      after.contains('toman') ||
+      after.contains('rial');
+}
+
+/// True when a parsed token is a plausible money amount: at least
+/// four digits, or a smaller number followed by a Toman/Rial unit
+/// ("موجودی: ۵۰۰ تومان" is a real balance; "۲ برابر" is not).
+bool _isPlausibleAmount(String text, int tokenEnd, String token) {
+  final digitCount = token.replaceAll(RegExp(r'\D'), '').length;
+  return digitCount >= 4 || _hasUnitAfter(text, tokenEnd);
+}
+
 /// Amount and its distance in characters from [keyword], searching
 /// after the keyword.
 ({int amount, int distance})? _amountAfterKeyword(
@@ -108,6 +133,9 @@ int? _parseNumberToken(String token) {
     // stripped before parsing.
     final token = match.group(0)!.replaceFirst(RegExp(r'^[-+]'), '');
     if (token.replaceAll(RegExp(r'\D'), '').length > 12) {
+      continue;
+    }
+    if (!_isPlausibleAmount(window, match.end, token)) {
       continue;
     }
     final value = _parseNumberToken(token);
@@ -141,6 +169,9 @@ int? _parseNumberToken(String token) {
     if (token.replaceAll(RegExp(r'\D'), '').length > 12) {
       continue;
     }
+    if (!_isPlausibleAmount(head, match.end, token)) {
+      continue;
+    }
     final value = _parseNumberToken(token);
     if (value != null) {
       return (amount: value, distance: head.length - match.end);
@@ -170,15 +201,30 @@ int? _amountNearKeyword(String latin, String keyword) {
 /// token that swallowed newlines glued the date's digits onto the
 /// balance. When several balances appear, the last one wins, because
 /// it is the newest statement in the message.
+///
+/// Two guards (R-104) keep promo text from becoming a balance:
+/// - The keyword must be a whole word. Blu's campaign message
+///   "روی موجودیت ۲ بار حساب کن" contains موجودی inside موجودیت,
+///   and the ۲ after it is a count, not money — so a keyword
+///   immediately followed by a Persian letter is not a match.
+/// - A bare count is not a balance: a candidate with fewer than
+///   four digits must be followed by a Toman or Rial unit within
+///   a few characters, or it is skipped. Real statements always
+///   state the unit or a full amount; a wrong tiny balance is
+///   worse than no balance.
 int? parseBalance(String body) {
   final latin = toLatinDigits(body);
   final rial = isRialDenominated(latin);
   final matches = RegExp(
-    r'(?:مانده|موجودی)[^0-9]{0,40}?([0-9][0-9 ,٬،]*)',
+    r'(?:مانده|موجودی)(?![\u0600-\u06FF])[^0-9]{0,40}?([0-9][0-9 ,٬،]*)',
   ).allMatches(latin);
   int? result;
   for (final match in matches) {
-    final value = _parseNumberToken(match.group(1)!);
+    final token = match.group(1)!;
+    if (!_isPlausibleAmount(latin, match.end(), token)) {
+      continue;
+    }
+    final value = _parseNumberToken(token);
     if (value != null) {
       result = toToman(value, rial: rial);
     }
@@ -206,7 +252,9 @@ class ParsedTransaction {
 /// window). After مبلغ it takes its sign from برداشت / خرید / واریز
 /// elsewhere in the text, defaulting to positive. A dynamic-password
 /// (رمز پویا) message is never a transaction, even though it quotes a
-/// purchase amount. Returns null when no amount keyword is present.
+/// purchase amount. A bare count is never an amount: the "2" in a
+/// campaign link after مبلغ has no unit behind it, so it is skipped
+/// (R-104). Returns null when no amount keyword is present.
 ParsedTransaction? parseTransaction(String body) {
   final latin = toLatinDigits(body);
   final rial = isRialDenominated(latin);
@@ -296,6 +344,13 @@ const List<String> _adKeywords = [
   'حراج',
   'مسابقه',
   'برنده',
+  // Blu's "2x" campaign ("روی موجودیت ۲ بار حساب کن ... مبلغ جایزه
+  // خود را بالاتر ببرید", campaign.blubank.com/2x) is a promo, not a
+  // statement (R-104). A real prize deposit still parses as a
+  // transaction, so the ad branch in [isOtpOrAd] does not swallow it.
+  'جایزه',
+  'دو برابر',
+  'campaign',
 ];
 
 /// Markers that identify a one-time-code message even when it also

@@ -156,6 +156,15 @@ Goal: Fix the sign-up failure and the phone sync failure, then fix the sync visi
 - [x] Publish v0.10.4 (R-102, R-103, Done, 2026-12-05): tag v0.10.4, CI run 47513181799 green, release run 47515961913 success; app-release.apk (72,999,861 bytes) and locket-windows.zip (13,617,953 bytes).
 - [ ] Owner re-tests T3 and T4 with v0.10.4 and re-checks the Live sync pill on both devices after an app restart; only the owner can set Verified.
 
+### Phase 3.12: Blu campaign SMS must not change the balance (R-104)
+
+Goal: Stop Blu promo messages from being read as bank statements, so the account balance is never wiped by a campaign SMS again.
+
+- [x] Record R-104 (2026-12-05, owner report with a screenshot of the Blu SMS messages): the Blu "2x" campaign SMS was read as a stated balance of 2 Toman, but the real balance was 21,775,398 Rial (2,177,539 Toman).
+- [x] Fix the parser (D-130, 2026-12-05): a balance keyword must be a whole word, a bare count with no Toman/Rial unit is not money, and campaign words mark a message as an ad.
+- [x] Regression tests (2026-12-05): the owner's exact campaign and withdrawal SMS texts; all 47 simulated cases (existing + new) pass with the new logic. Flutter is not installed on this VM, so `flutter test` could not run here — CI on the pull request must go green before merging.
+- [ ] Owner reviews and merges the pull request, then installs the build with the fix; the wrong 2-Toman adjustment already on the phone self-corrects on the next real Blu balance SMS, and the owner checks the balance shows 2,177,539 Toman after it. Only the owner can set Verified.
+
 ### Phase 3.9: Electric Cobalt redesign of all pages + screenshot audit (R-093, R-095)
 Goal: Rebuild every page in the owner-picked BOLD direction (Direction A, Electric Cobalt, Revolut-style), then screenshot all pages and audit the UI/UX before the v0.10.0 release.
 
