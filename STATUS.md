@@ -74,6 +74,7 @@ Published v0.10.1 as a GitHub Release (R-097, D-112) on 2026-12-04: the Synchron
 
 ## In progress
 
+- R-104 Blu campaign SMS balance fix (branch `sms-balance-fix-2026-12-05`, pull request to be opened on `audit-docs-2026-12-05`, not merged): the Blu "2x" campaign SMS was read as a balance of 2 Toman; the parser fix and regression tests are done, CI on the pull request must go green before merging, and only the owner can set Verified.
 - Owner review of the v0.3.0 Notebook redesign; only the owner can set Verified.
 - Owner review of the R-055 language direction and number localization fix; only the owner can set Verified.
 - Owner review of the More section and the Settings move (R-056); only the owner can set Verified.
@@ -139,6 +140,8 @@ The owner installs/apply v0.10.4 (or applies the R-102 patches), restarts the ap
 ## Session log
 
 Newest first, one short entry per session.
+
+- 2026-12-05: R-104 Blu campaign SMS balance fix (Beny): the owner reported that the app showed his Blu balance as 2 Toman. Root cause proven: `parseBalance` matched موجودی inside موجودیت in the "2x" campaign SMS and captured the ۲ after it, and the "2" in campaign.blubank.com/2x parsed as a 2-Toman deposit after مبلغ, so the ledger applied a stated balance of 2 Toman (real balance 21,775,398 Rial = 2,177,539 Toman). Fix in `lib/features/sms/sms_parser.dart` (D-130): a balance keyword must be a whole word, a bare count with no Toman/Rial unit is not money, and جایزه / دو برابر / campaign mark a message as an ad. Regression tests added with the owner's exact SMS texts. All 47 simulated cases (existing + new) pass with the new logic; Flutter is not installed on this VM, so `flutter test` could not run here — CI on the pull request must go green before merging. The wrong 2-Toman adjustment already on the phone self-corrects on the next real Blu balance SMS (the ledger re-adjusts to the stated balance). Branch `sms-balance-fix-2026-12-05`, stacked on `audit-docs-2026-12-05` (PR #1 still open, not merged).
 
 - 2026-12-05: Docs audit (Beny): compared REQUIREMENTS.md, STATUS.md, DECISIONS.md, ROADMAP.md, README.md and AGENTS.md with the real project (main cccaa7d, v0.10.4 release, live Supabase project). Fixed 4 mismatches, docs only, no code changed: README Current status v0.5.0 to v0.10.4; AGENTS.md section 7 filled in with the real layout and commands; ROADMAP.md Phase 3.11 added for R-098 to R-103 and v0.10.2 to v0.10.4; STATUS.md In one line updated to the published v0.10.4 and the superseded R-072 line removed from In progress. Checked and left as-is: R-099 stays Planned on purpose, because its full text (sign-up AND sync both ways) still needs the owner's T3/T4 re-test, even though the sign-up fix itself is done and v0.10.2 was published. No secrets found in the repository (no .env file, .env.example holds fake values only). Branch audit-docs-2026-12-05, pull request opened for the owner to approve; nothing merged.
 

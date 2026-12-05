@@ -1087,3 +1087,11 @@ This file records the important technical and design decisions, with the reasons
 - Source chat: Main chat (owner approval, 2026-12-05 about 13:24 Tehran)
 - Note: Numbered D-129, not D-128 as in the intake handoff, because D-128 is already the canonical payload-hash decision (Locket-Build, 2026-12-05). R-103 has no requirement row in REQUIREMENTS.md yet (checked 2026-12-05); its scope is recorded here only as named in the approval — it should be recorded in REQUIREMENTS.md before the release is built.
 
+### D-130: A balance keyword must be a whole word, and a bare count is not money (R-104)
+- Date: 2026-12-05
+- Status: Active
+- Decision: In `lib/features/sms/sms_parser.dart`, `parseBalance` only matches مانده / موجودی when the next character is not a Persian letter, and any parsed amount or balance with fewer than four digits must be followed by a Toman or Rial unit within 12 characters, or it is skipped. The same plausibility check applies to amounts found by `_amountAfterKeyword` / `_amountBeforeKeyword`. `جایزه`, `دو برابر` and `campaign` are added to the ad keywords, so Blu's "2x" campaign message is classified as an ad. A real prize deposit still parses as a transaction, so the ad branch does not swallow it.
+- Reason: Blu's campaign SMS ("روی موجودیت ۲ بار حساب کن ... مبلغ جایزه خود را بالاتر ببرید", campaign.blubank.com/2x) was read as a stated balance of 2 Toman: the regex matched موجودی inside موجودیت and captured the ۲ after it, and the "2" in the link parsed as a 2-Toman deposit after مبلغ. The ledger then applied a stated balance of 2 Toman, wiping the account (real balance 21,775,398 Rial = 2,177,539 Toman). A wrong tiny balance is worse than no balance, and real bank statements always state the unit or a full amount.
+- Alternatives considered: Only adding the campaign words to the ad list (rejected — a future promo without those words would slip through the same regex); requiring a unit after every balance (rejected — the Mellat old format states "مانده 100,000,000" with no unit, so a four-digit minimum keeps it working).
+- Related requirements: R-104
+- Source chat: P-Locket (owner report with Blu SMS screenshot, 2026-12-05 about 17:44 Tehran)

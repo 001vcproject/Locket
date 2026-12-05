@@ -46,6 +46,23 @@ void main() {
     test('returns null when no balance keyword is present', () {
       expect(parseBalance('سلام، روز خوبی داشته باشید'), isNull);
     });
+
+    test('ignores موجودیت in a Blu campaign message (R-104)', () {
+      // "روی موجودیت ۲ بار حساب کن" is a promo: موجودیت is not the
+      // balance word موجودی, and the ۲ after it is a count, not money.
+      // Before the fix this parsed as a stated balance of 2 Toman.
+      const campaign =
+          'بلو\nروی موجودیت ۲ بار حساب کن\nهر دقیقه موجودی یک نفر در بلو، دو برابر می‌شود.\nبا افزایش موجودی، می‌توانید مبلغ جایزه خود را بالاتر ببرید.\nhttps://campaign.blubank.com/2x';
+      expect(parseBalance(campaign), isNull);
+    });
+
+    test('ignores a bare single-digit count after موجودی (R-104)', () {
+      expect(parseBalance('موجودی شما ۲ برابر شد'), isNull);
+    });
+
+    test('keeps a small balance when its unit is stated (R-104)', () {
+      expect(parseBalance('موجودی: ۵۰۰ تومان'), 500);
+    });
   });
 
   group('parseTransaction', () {
@@ -137,6 +154,14 @@ void main() {
 
     test('a code message that also states a balance is not OTP', () {
       expect(isOtpOrAd('کد شما 1234، مانده: 5000 تومان'), isFalse);
+    });
+
+    test('a Blu campaign message is an ad and parses nothing (R-104)', () {
+      const campaign =
+          'بلو\nروی موجودیت ۲ بار حساب کن\nهر دقیقه موجودی یک نفر در بلو، دو برابر می‌شود.\nبا افزایش موجودی، می‌توانید مبلغ جایزه خود را بالاتر ببرید.\nhttps://campaign.blubank.com/2x';
+      expect(isOtpOrAd(campaign), isTrue);
+      expect(parseTransaction(campaign), isNull);
+      expect(parseBalance(campaign), isNull);
     });
   });
 }
