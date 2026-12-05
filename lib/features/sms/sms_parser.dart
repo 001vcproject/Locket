@@ -221,7 +221,7 @@ int? parseBalance(String body) {
   int? result;
   for (final match in matches) {
     final token = match.group(1)!;
-    if (!_isPlausibleAmount(latin, match.end(), token)) {
+    if (!_isPlausibleAmount(latin, match.end, token)) {
       continue;
     }
     final value = _parseNumberToken(token);
