@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/storage/local_store.dart';
 import '../../core/design_system/design_system.dart';
+import '../../core/sync/sync_controller.dart';
+import '../../core/sync/sync_reload_watcher.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/page_header.dart';
 import '../accounting/ledger_store.dart';
@@ -30,6 +32,7 @@ class DashboardPage extends StatefulWidget {
     this.ratesService,
     this.onOpenDetectedSenders,
     this.ledgerStore,
+    this.syncController,
   });
 
   final String locale;
@@ -50,6 +53,14 @@ class DashboardPage extends StatefulWidget {
   /// creates the real service.
   final DailyRatesService? ratesService;
 
+  /// Present when the build has a sync configuration (R-102): the
+  /// page re-reads accounts, assets and pending reasons whenever
+  /// synchronization applies changes, instead of keeping the initState
+  /// snapshot while the IndexedStack keeps it mounted — the exact T3
+  /// Windows case, where the dashboard kept showing "0 Other Assets"
+  /// after the pull had already applied the asset.
+  final SyncController? syncController;
+
   @override
   State<DashboardPage> createState() => _DashboardPageState();
 }
@@ -67,10 +78,28 @@ class _DashboardPageState extends State<DashboardPage> {
 
   LedgerStore get _ledger => widget.ledgerStore ?? LedgerStore();
 
+  /// Re-reads the page data when synchronization applies changes
+  /// (R-102).
+  late final SyncReloadWatcher _syncWatcher = SyncReloadWatcher(
+    widget.syncController,
+    _onSyncDataChanged,
+  );
+
+  void _onSyncDataChanged() {
+    _load();
+  }
+
   @override
   void initState() {
     super.initState();
+    _syncWatcher.start();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _syncWatcher.stop();
+    super.dispose();
   }
 
   /// A manual refresh (U-N2): the same reload the pull gesture

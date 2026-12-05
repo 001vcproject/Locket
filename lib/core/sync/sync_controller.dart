@@ -103,6 +103,15 @@ class SyncController extends ChangeNotifier {
   /// the transport's error mapping, which excludes them.
   String? _diagnosticDetail;
   int? _lastSyncMs;
+
+  /// Last successful run's transport counts (R-102): [lastPushed] is
+  /// the number of local rows the run sent to the server, and
+  /// [lastReceived] the number of server rows that were new or
+  /// changed for this device. Both stay at the last successful run's
+  /// values after a failed run (the failed run learned nothing about
+  /// the server), and reset when the owner signs out.
+  int _lastPushed = 0;
+  int _lastReceived = 0;
   String? _email;
   bool _signedIn = false;
   bool _initialized = false;
@@ -125,6 +134,13 @@ class SyncController extends ChangeNotifier {
   /// [_diagnosticDetail].
   String? get diagnosticDetail => _diagnosticDetail;
   int? get lastSyncMs => _lastSyncMs;
+
+  /// Rows the last successful run SENT to the server (R-102).
+  int get lastPushed => _lastPushed;
+
+  /// Rows the last successful run RECEIVED that were new or changed
+  /// for this device (R-102).
+  int get lastReceived => _lastReceived;
   String? get email => _email;
   bool get signedIn => _signedIn;
   bool get initialized => _initialized;
@@ -204,6 +220,10 @@ class SyncController extends ChangeNotifier {
     _error = null;
     _errorKey = null;
     _diagnosticDetail = null;
+    // The last run's counts belong to the account just signed out;
+    // they would only confuse the next session's status card.
+    _lastPushed = 0;
+    _lastReceived = 0;
     notifyListeners();
   }
 
@@ -226,6 +246,8 @@ class SyncController extends ChangeNotifier {
     _syncing = false;
     if (result.ok) {
       _lastSyncMs = await _engine.lastSyncMs();
+      _lastPushed = result.pushed;
+      _lastReceived = result.received;
     } else if (result.outcome == SyncRunOutcome.failed) {
       _error = result.error;
       _errorKey = result.errorKey;

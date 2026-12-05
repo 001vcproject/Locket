@@ -7,6 +7,8 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/l10n/app_strings.dart';
 import '../../core/design_system/design_system.dart';
+import '../../core/sync/sync_controller.dart';
+import '../../core/sync/sync_reload_watcher.dart';
 import '../../core/utils/clipboard.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/share_file.dart';
@@ -53,6 +55,7 @@ class AuthenticatorPage extends StatefulWidget {
     this.backupService = const AuthenticatorBackupService(),
     this.shareFileFn,
     this.pickBackupFileFn,
+    this.syncController,
   });
 
   final String locale;
@@ -83,6 +86,12 @@ class AuthenticatorPage extends StatefulWidget {
   /// (R-091, D-089).
   final Future<PickedBackupFile?> Function()? pickBackupFileFn;
 
+  /// Present when the build has a sync configuration (R-102): the
+  /// page re-reads its accounts when synchronization applies changes,
+  /// instead of keeping the initState snapshot while the IndexedStack
+  /// keeps it mounted.
+  final SyncController? syncController;
+
   @override
   State<AuthenticatorPage> createState() => _AuthenticatorPageState();
 }
@@ -112,7 +121,18 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
   @override
   void initState() {
     super.initState();
+    _syncWatcher.start();
     _updateTicker();
+    _load();
+  }
+
+  /// Re-reads the accounts when synchronization applies data (R-102).
+  late final SyncReloadWatcher _syncWatcher = SyncReloadWatcher(
+    widget.syncController,
+    _onSyncDataChanged,
+  );
+
+  void _onSyncDataChanged() {
     _load();
   }
 
@@ -145,6 +165,7 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
 
   @override
   void dispose() {
+    _syncWatcher.stop();
     _ticker?.cancel();
     _searchController.dispose();
     _secrets.clear();

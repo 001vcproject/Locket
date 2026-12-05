@@ -102,6 +102,29 @@ class SyncEngine {
     };
   }
 
+  /// True when [row] carries information this device does not know
+  /// yet, judged against the PRE-pull mirror (R-102): the mirror has
+  /// no entry for the row, or knows it with a different timestamp or
+  /// a different content hash. Rows already known unchanged are
+  /// repeats of an earlier reception and do not count as received —
+  /// the counter must expose a silent no-op sync, not the table's
+  /// steady-state size. A row whose payload cannot be hashed the way
+  /// the mirror stores it (a tombstone hashes to the deleted marker)
+  /// follows the same rule through [_mirrorEntry]'s hash choice.
+  bool _isNewOrChangedAgainst(
+    Map<String, Map<String, dynamic>> mirror,
+    SyncRow row,
+  ) {
+    final known = mirror[_mirrorKeyOf(row)];
+    if (known == null) {
+      return true;
+    }
+    final knownHash = row.deleted
+        ? SyncRepository.deletedHash
+        : payloadHash(row.payload);
+    return known['u'] != row.updatedAtMs || known['h'] != knownHash;
+  }
+
   /// Runs one full synchronization. Never throws: every failure is
   /// reported through the result with a short, safe message.
   Future<SyncResult> synchronize() async {
@@ -135,6 +158,10 @@ class SyncEngine {
       // pending deletion wins and the diff step pushes a tombstone.
       final remote = await transport.fetchAll();
       final mirror = await _loadMirror();
+      // Received count (R-102): judged against the pre-pull mirror,
+      // before applyRemote records the remote rows in it.
+      final received =
+          remote.where((row) => _isNewOrChangedAgainst(mirror, row)).length;
       final remoteMirrorUpdates =
           await repository.applyRemote(remote, knownMirror: mirror);
       for (final row in remoteMirrorUpdates) {
@@ -220,6 +247,7 @@ class SyncEngine {
         outcome: SyncRunOutcome.success,
         pushed: pushed,
         appliedRemote: remote.length,
+        received: received,
       );
     } on SyncAuthException catch (error) {
       return SyncResult(

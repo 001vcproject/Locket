@@ -202,11 +202,17 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   List<Widget> get _pages {
+    final syncController = widget.syncController;
     return [
+      // R-102: every data page receives the sync controller so it
+      // re-reads its data when synchronization applies changes; the
+      // IndexedStack keeps the pages mounted, so without it a page
+      // would show its initState snapshot for the whole session.
       DashboardPage(
         key: ValueKey('dashboard-${_nonces[0]}'),
         locale: _locale,
         onNavigate: _select,
+        syncController: syncController,
         // U-S30: "Check SMS" opens the scan directly.
         onOpenDetectedSenders: () {
           Navigator.of(context).push(
@@ -216,12 +222,21 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           );
         },
       ),
-      AccountingPage(key: ValueKey('accounting-${_nonces[1]}'), locale: _locale),
-      DaftarchePage(key: ValueKey('daftarche-${_nonces[2]}'), locale: _locale),
+      AccountingPage(
+        key: ValueKey('accounting-${_nonces[1]}'),
+        locale: _locale,
+        syncController: syncController,
+      ),
+      DaftarchePage(
+        key: ValueKey('daftarche-${_nonces[2]}'),
+        locale: _locale,
+        syncController: syncController,
+      ),
       AuthenticatorPage(
         key: ValueKey('authenticator-${_nonces[3]}'),
         locale: _locale,
         isActive: _index == 3,
+        syncController: syncController,
       ),
       MorePage(
         key: ValueKey('more-${_nonces[4]}'),
@@ -229,7 +244,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         onLocaleChanged: _handleLocaleChanged,
         themeMode: _themeMode,
         onThemeModeChanged: _handleThemeModeChanged,
-        syncController: widget.syncController,
+        syncController: syncController,
       ),
     ];
   }

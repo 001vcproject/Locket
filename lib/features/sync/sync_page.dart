@@ -378,6 +378,40 @@ class _SyncPageState extends State<SyncPage> {
                 ),
               ],
             ),
+            // Last-run counter (R-102): what the last successful run
+            // actually sent and received, so a silent no-op sync is
+            // visible on the page instead of only through a manual
+            // server check. Numbers follow the locale's digits.
+            const SizedBox(height: LocketSpacing.sm),
+            Row(
+              children: [
+                Text(
+                  '${AppStrings.t('syncSent', locale)}: ',
+                  style: LocketTypography.bodyMedium.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                Text(
+                  formatNumber(controller.lastPushed, locale),
+                  style: LocketTypography.bodyMedium.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(width: LocketSpacing.lg),
+                Text(
+                  '${AppStrings.t('syncReceived', locale)}: ',
+                  style: LocketTypography.bodyMedium.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                Text(
+                  formatNumber(controller.lastReceived, locale),
+                  style: LocketTypography.bodyMedium.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
             if (controller.realtimeState != RealtimeState.disconnected) ...[
               const SizedBox(height: LocketSpacing.sm),
               Row(

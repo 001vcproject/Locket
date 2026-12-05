@@ -27,7 +27,12 @@ create table if not exists public.locket_sync_items (
   payload jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now(),
   deleted boolean not null default false,
-  primary key (user_id, id)
+  -- R-101: the full row identity. A structure row and its secret row
+  -- (authenticator, profile, credential) share one id by design, so
+  -- (user_id, id) made the upsert hold the same key twice and
+  -- PostgreSQL reject the batch with 21000. This file now matches the
+  -- live database, where the primary key was migrated on 2026-12-04.
+  primary key (user_id, entity, id)
 );
 
 create index if not exists locket_sync_items_user_entity_idx
@@ -83,5 +88,33 @@ end $$;
 -- REPLICA IDENTITY FULL makes DELETE events carry the whole old row
 -- (including the entity), so the app can turn a deletion into a
 -- tombstone. Without it a DELETE event carries only the primary key
--- columns (user_id, id) and the app cannot tell which row was deleted.
+-- columns (user_id, entity, id) and the app cannot tell which row was
+-- deleted.
 alter table public.locket_sync_items replica identity full;
+
+-- Realtime Authorization (R-103): the app joins the `locket-sync`
+-- channel with `private: true`, and Supabase denies a private channel
+-- join unless an RLS policy on realtime.messages allows it. Without
+-- this policy every subscribe attempt was rejected and the app's Live
+-- sync pill showed Offline on both devices, although REST sync and
+-- the publication worked. The policy only gates the channel JOIN:
+-- the postgres_changes events themselves are still filtered by the
+-- locket_sync_items RLS policies with each user's own JWT, so a user
+-- can never receive another user's rows. The DO block keeps this file
+-- safe to run more than once. Applied to the live project on
+-- 2026-12-05.
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'realtime'
+      and tablename = 'messages'
+      and policyname = 'locket private channel join'
+  ) then
+    create policy "locket private channel join"
+      on realtime.messages
+      for select
+      to authenticated
+      using ( true );
+  end if;
+end $$;

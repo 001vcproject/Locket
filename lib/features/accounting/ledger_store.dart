@@ -223,6 +223,38 @@ class LedgerStore {
     );
   }
 
+  /// Persists ONE account-details edit (R-102 stale-list guard). The
+  /// edit replaces the stored row BY ID in a freshly read list, queued
+  /// behind the same serialiser the SMS path uses — both are
+  /// read-modify-write passes over the whole accounts list, and an
+  /// unsynchronised pair could lose the other's change.
+  ///
+  /// This is the safe replacement for a page saving its own whole
+  /// in-memory list: a row that synchronization (or a live SMS) added
+  /// or changed after the page loaded survives the save instead of
+  /// being wiped by the page's older copy — the wipe used to become a
+  /// tombstone on the next sync and delete the row everywhere. A row
+  /// that only exists in the incoming edit (an id the store does not
+  /// know yet) is added, so the edit can never vanish.
+  Future<bool> updateAccount(BankAccount updated) {
+    final task = _applyQueue.then(
+      (_) => _updateAccountLocked(updated),
+    );
+    _applyQueue = task.then<void>((_) {}, onError: (_) {});
+    return task;
+  }
+
+  Future<bool> _updateAccountLocked(BankAccount updated) async {
+    final accounts = await loadAccounts();
+    final index = accounts.indexWhere((a) => a.id == updated.id);
+    if (index < 0) {
+      accounts.add(updated);
+    } else {
+      accounts[index] = updated;
+    }
+    return saveAccounts(accounts);
+  }
+
   Future<List<LedgerDocument>> loadDocuments() async {
     final list = await _backend.loadList(documentsKey);
     final documents = list.map(LedgerDocument.fromJson).toList();

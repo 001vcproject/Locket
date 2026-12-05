@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
-import '../../core/design_system/design_system.dart';import '../../core/widgets/page_header.dart';
+import '../../core/design_system/design_system.dart';
+import '../../core/sync/sync_controller.dart';
+import '../../core/widgets/page_header.dart';
 import 'bank_accounts_page.dart';
 import 'other_assets_page.dart';
 import 'spending_report_page.dart';
@@ -13,9 +15,17 @@ import 'spending_report_page.dart';
 /// section C). An IndexedStack keeps each sub-section's state while
 /// switching.
 class AccountingPage extends StatefulWidget {
-  const AccountingPage({super.key, required this.locale});
+  const AccountingPage({
+    super.key,
+    required this.locale,
+    this.syncController,
+  });
 
   final String locale;
+
+  /// Passed down to both sub-pages so they re-read their data when
+  /// synchronization applies changes (R-102).
+  final SyncController? syncController;
 
   @override
   State<AccountingPage> createState() => _AccountingPageState();
@@ -103,8 +113,14 @@ class _AccountingPageState extends State<AccountingPage> {
           child: IndexedStack(
             index: _section,
             children: [
-              BankAccountsPage(locale: locale),
-              OtherAssetsPage(locale: locale),
+              BankAccountsPage(
+                locale: locale,
+                syncController: widget.syncController,
+              ),
+              OtherAssetsPage(
+                locale: locale,
+                syncController: widget.syncController,
+              ),
             ],
           ),
         ),

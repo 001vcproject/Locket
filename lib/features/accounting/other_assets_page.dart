@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/storage/local_store.dart';
 import '../../core/design_system/design_system.dart';
+import '../../core/sync/sync_controller.dart';
+import '../../core/sync/sync_reload_watcher.dart';
 import '../../core/utils/clipboard.dart';
 import '../../core/utils/format.dart';
 import 'accounting_models.dart';
@@ -58,9 +60,15 @@ String assetUnitLabel(String kind, String locale) {
 /// section F). A true zero amount is shown as a real zero, never as a
 /// missing value.
 class OtherAssetsPage extends StatefulWidget {
-  const OtherAssetsPage({super.key, required this.locale});
+  const OtherAssetsPage({super.key, required this.locale, this.syncController});
 
   final String locale;
+
+  /// Present when the build has a sync configuration (R-102): the
+  /// page re-reads its list whenever synchronization applies changes,
+  /// instead of keeping the initState snapshot while the IndexedStack
+  /// keeps it mounted.
+  final SyncController? syncController;
 
   @override
   State<OtherAssetsPage> createState() => _OtherAssetsPageState();
@@ -74,14 +82,26 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
   List<OtherAsset> _assets = [];
   String _query = '';
 
+  /// Re-reads the list when synchronization applies data (R-102).
+  late final SyncReloadWatcher _syncWatcher = SyncReloadWatcher(
+    widget.syncController,
+    _onSyncDataChanged,
+  );
+
+  void _onSyncDataChanged() {
+    _load();
+  }
+
   @override
   void initState() {
     super.initState();
+    _syncWatcher.start();
     _load();
   }
 
   @override
   void dispose() {
+    _syncWatcher.stop();
     _searchController.dispose();
     super.dispose();
   }
@@ -108,7 +128,11 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
         });
       }
       if (needsHeal) {
-        await _save();
+        // Persist the healed ids in one merged save (R-102): the save
+        // re-reads the stored list and only replaces the id-less legacy
+        // rows with their healed copies — every row a sync applied
+        // meanwhile carries a real id and is kept as-is.
+        await _saveHealed(healed);
       }
     } catch (_) {
       // C-01: corrupt stored data throws; never show an empty list
@@ -170,6 +194,8 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
       final stamped = index == null
           ? updated.copyWith(id: newLocalId(), updatedAtMillis: now)
           : updated.copyWith(updatedAtMillis: now);
+      // Immediate visual feedback; the intent save below then
+      // reconciles the page with the stored truth.
       setState(() {
         if (index == null) {
           _assets.add(stamped);
@@ -177,22 +203,85 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
           _assets[index] = stamped;
         }
       });
-      _save();
+      await _upsertAsset(stamped);
     }
   }
 
-  /// Persists the assets. Rows without a stable id (legacy data saved
-  /// before synchronization) get one backfilled, so the sync engine
-  /// can address every row (R-026).
-  Future<void> _save() async {
+  /// Persists the id-healed legacy rows (R-102 stale-list guard): the
+  /// stored list is re-read fresh, the id-less rows are replaced by
+  /// their healed copies (they cannot be addressed by sync and are
+  /// never a synced row's data — a synced row always carries an id),
+  /// and the healed copies are upserted by id. Everything else in the
+  /// stored list — including rows synchronization applied after this
+  /// page loaded — is written back untouched.
+  Future<void> _saveHealed(List<OtherAsset> healed) async {
+    final stored = await _store.loadList(_storeKey);
+    final merged = stored
+        .where((row) => (row['id'] as String? ?? '').isNotEmpty)
+        .map(OtherAsset.fromJson)
+        .toList();
+    for (final asset in healed) {
+      final index = merged.indexWhere((a) => a.id == asset.id);
+      if (index < 0) {
+        merged.add(asset);
+      } else {
+        merged[index] = asset;
+      }
+    }
     await _store.saveList(
       _storeKey,
-      _assets.map((a) {
-        return a.id.isEmpty
-            ? a.copyWith(id: newLocalId()).toJson()
-            : a.toJson();
-      }).toList(),
+      merged.map((a) => a.toJson()).toList(),
     );
+    if (mounted) {
+      setState(() {
+        _assets = merged;
+      });
+    }
+  }
+
+  /// Persists ONE asset edit (R-102 stale-list guard): the row is
+  /// upserted by id into a FRESHLY READ stored list, never by writing
+  /// the page's whole in-memory copy back. A row that synchronization
+  /// applied while this page was showing its startup snapshot (the
+  /// exact T3 Windows case — the dollar asset pulled at 02:48) then
+  /// survives every later page save, so the next sync cannot tombstone
+  /// it. The page's list is refreshed from the merged stored truth.
+  Future<void> _upsertAsset(OtherAsset asset) async {
+    final stored = await _store.loadList(_storeKey);
+    final merged = stored.map(OtherAsset.fromJson).toList();
+    final index = merged.indexWhere((a) => a.id == asset.id);
+    if (index < 0) {
+      merged.add(asset);
+    } else {
+      merged[index] = asset;
+    }
+    await _store.saveList(
+      _storeKey,
+      merged.map((a) => a.toJson()).toList(),
+    );
+    if (mounted) {
+      setState(() {
+        _assets = merged;
+      });
+    }
+  }
+
+  /// Persists ONE asset deletion (R-102 stale-list guard): the id is
+  /// removed from a freshly read stored list, so rows this page never
+  /// saw (arrived by sync) are kept.
+  Future<void> _removeAsset(String id) async {
+    final stored = await _store.loadList(_storeKey);
+    final merged = stored.map(OtherAsset.fromJson).toList();
+    merged.removeWhere((a) => a.id == id);
+    await _store.saveList(
+      _storeKey,
+      merged.map((a) => a.toJson()).toList(),
+    );
+    if (mounted) {
+      setState(() {
+        _assets = merged;
+      });
+    }
   }
 
   Future<void> _confirmDelete(int index) async {
@@ -214,7 +303,7 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
       setState(() {
         _assets.removeAt(index);
       });
-      await _save();
+      await _removeAsset(removed.id);
       if (!mounted) {
         return;
       }
@@ -225,9 +314,9 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
         actionLabel: AppStrings.t('undo', widget.locale),
         onAction: () {
           setState(() {
-            _assets.insert(index.clamp(0, _assets.length), removed);
+            _assets.add(removed);
           });
-          _save();
+          _upsertAsset(removed);
         },
       );
     }

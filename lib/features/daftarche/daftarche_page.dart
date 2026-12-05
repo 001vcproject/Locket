@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
 import '../../core/design_system/design_system.dart';
+import '../../core/sync/sync_controller.dart';
+import '../../core/sync/sync_reload_watcher.dart';
 import '../../core/utils/clipboard.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/edit_sheet.dart';
@@ -40,13 +42,24 @@ class ProfileSheetResult {
 /// first load (R-054); when the migration cannot complete, the banner
 /// explains that the old data is untouched and offers a retry.
 class DaftarchePage extends StatefulWidget {
-  const DaftarchePage({super.key, required this.locale, this.store});
+  const DaftarchePage({
+    super.key,
+    required this.locale,
+    this.store,
+    this.syncController,
+  });
 
   final String locale;
 
   /// Injectable for tests; defaults to the real store with
   /// SharedPreferences and secure storage.
   final NotebookStore? store;
+
+  /// Present when the build has a sync configuration (R-102): the
+  /// page re-reads its profiles when synchronization applies changes,
+  /// instead of keeping the initState snapshot while the IndexedStack
+  /// keeps it mounted.
+  final SyncController? syncController;
 
   @override
   State<DaftarchePage> createState() => _DaftarchePageState();
@@ -62,15 +75,27 @@ class _DaftarchePageState extends State<DaftarchePage> {
   bool _migrationFailed = false;
   String _query = '';
 
+  /// Re-reads the profiles when synchronization applies data (R-102).
+  late final SyncReloadWatcher _syncWatcher = SyncReloadWatcher(
+    widget.syncController,
+    _onSyncDataChanged,
+  );
+
+  void _onSyncDataChanged() {
+    _load();
+  }
+
   @override
   void initState() {
     super.initState();
     _searchController.addListener(_onSearchChanged);
+    _syncWatcher.start();
     _load();
   }
 
   @override
   void dispose() {
+    _syncWatcher.stop();
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     super.dispose();

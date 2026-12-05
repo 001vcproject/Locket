@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
 import '../../core/design_system/design_system.dart';
+import '../../core/sync/sync_controller.dart';
+import '../../core/sync/sync_reload_watcher.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/edit_sheet.dart';
 import '../sms/sms_models.dart';
@@ -31,13 +33,24 @@ import 'manual_transaction_sheet.dart';
 /// card stays at a readable maximum width, centred, so it is never
 /// stretched across a desktop window.
 class BankAccountsPage extends StatefulWidget {
-  const BankAccountsPage({super.key, required this.locale, this.cvvStore});
+  const BankAccountsPage({
+    super.key,
+    required this.locale,
+    this.cvvStore,
+    this.syncController,
+  });
 
   final String locale;
 
   /// Injectable so tests use an in-memory vault instead of the real
   /// secure-storage channel, which never answers in widget tests.
   final CvvStore? cvvStore;
+
+  /// Present when the build has a sync configuration (R-102): the
+  /// page re-reads the accounts whenever synchronization applies
+  /// changes, instead of keeping the initState snapshot while the
+  /// IndexedStack keeps it mounted.
+  final SyncController? syncController;
 
   @override
   State<BankAccountsPage> createState() => _BankAccountsPageState();
@@ -103,13 +116,25 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
   @override
   void initState() {
     super.initState();
+    _syncWatcher.start();
     _load();
   }
 
   @override
   void dispose() {
+    _syncWatcher.stop();
     _pageController.dispose();
     super.dispose();
+  }
+
+  /// Re-reads the accounts when synchronization applies data (R-102).
+  late final SyncReloadWatcher _syncWatcher = SyncReloadWatcher(
+    widget.syncController,
+    _onSyncDataChanged,
+  );
+
+  void _onSyncDataChanged() {
+    _load();
   }
 
   Future<void> _load() async {
@@ -290,7 +315,29 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
     setState(() {
       _accounts[index] = stamped;
     });
-    await _ledger.saveAccounts(_accounts);
+    // R-102 stale-list guard: the edit lands through the ledger's
+    // single-row update, which re-reads the stored list and replaces
+    // by id — an account that synchronization applied after this page
+    // loaded survives the save instead of being wiped by this page's
+    // older in-memory list (the wipe used to become a tombstone on
+    // the next sync). The page then reloads the merged stored truth.
+    await _ledger.updateAccount(stamped);
+    if (!mounted) {
+      return;
+    }
+    try {
+      final refreshed = await _ledger.loadAccounts();
+      if (mounted) {
+        setState(() {
+          _accounts = refreshed;
+          if (_pageIndex >= _accounts.length) {
+            _pageIndex = 0;
+          }
+        });
+      }
+    } catch (_) {
+      // The edit itself was saved; only the reload failed.
+    }
   }
 
   void _openDetectedSenders() {

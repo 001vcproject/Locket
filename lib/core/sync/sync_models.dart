@@ -117,6 +117,7 @@ class SyncResult {
     required this.outcome,
     this.pushed = 0,
     this.appliedRemote = 0,
+    this.received = 0,
     this.error,
     this.errorKey,
   });
@@ -124,6 +125,16 @@ class SyncResult {
   final SyncRunOutcome outcome;
   final int pushed;
   final int appliedRemote;
+
+  /// Rows the server sent that were NEW OR CHANGED for this device
+  /// (R-102): a remote row the mirror already knew with the same
+  /// timestamp and content hash is a repeat, not a reception. This is
+  /// the number the Sync page's "N sent, M received" counter shows —
+  /// [appliedRemote] is the raw fetch size and would read the same
+  /// total on every run, which hides exactly the silent no-op the
+  /// counter exists to expose.
+  final int received;
+
   final String? error;
   final String? errorKey;
 
