@@ -241,6 +241,11 @@ class _BankAccountCardState extends State<BankAccountCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // R-107: the bank name is the only identity line
+                    // on the card face — the sender number is not
+                    // shown here. It still lives on the Detected
+                    // senders screen, the only place the owner can
+                    // see or ignore a monitored sender.
                     displayName.isEmpty
                         ? _missingValue()
                         : Text(
@@ -251,18 +256,6 @@ class _BankAccountCardState extends State<BankAccountCard> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                    if (account.sender.isNotEmpty)
-                      Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: Text(
-                          account.sender,
-                          style: LocketTypography.caption.copyWith(
-                            color: onCobalt,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
                   ],
                 ),
               ),

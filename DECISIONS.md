@@ -1095,3 +1095,50 @@ This file records the important technical and design decisions, with the reasons
 - Alternatives considered: Only adding the campaign words to the ad list (rejected — a future promo without those words would slip through the same regex); requiring a unit after every balance (rejected — the Mellat old format states "مانده 100,000,000" with no unit, so a four-digit minimum keeps it working).
 - Related requirements: R-104
 - Source chat: P-Locket (owner report with Blu SMS screenshot, 2026-12-05 about 17:44 Tehran)
+
+### D-131: Owner approves Claude's reviewed plan and release trains (R-105 to R-120)
+- Decision: On 2026-12-05 the owner approved the Claude review ("Locket — Review and Better Plan") and said to continue. R-105 to R-115 are revised as the review proposes; new ideas N-1, N-3, N-4, N-5, N-6 become R-116 to R-120 (N-2, committing the plan and fixing the docs' truth, is executed by this documentation update). Work ships as release trains: v0.10.5 (P0-1 polish, P0-2 SMS safety, P0-3 docs), v0.11.0 (Jalali, card, More, valued assets, transfers/chips), v0.12.0 (Dues A-C, permissions + Dues reminders), v0.13.0 (transaction notification, restorable backup). Each version needs the owner's approval (R-049).
+- Reason: The review found the biggest gap (no Jalali calendar), a wrong Dues model, a useless failed-sync notification, and a too-narrow asset-values item, and ordered the work into small low-risk releases.
+- Note: Claude could not read lib/, test/, DECISIONS.md, the pull requests or the owner's screenshots (GitHub blocked folder pages for automated readers and then rate-limited it), so its code claims are inferred from the docs and tagged [verify in code]; verify each one against the code before fixing. Several doc errors it lists (README v0.5.0, stale statuses) are already fixed in unmerged PR #1, which is an ancestor of the redesign base.
+
+### D-132: Dues model — kind plus direction, named سررسیدها (R-115)
+- Decision: The Reminders section is renamed Dues (Persian: سررسیدها). Each item has a kind (cheque / installment / loan / other) AND a direction (I pay / I receive); debt and credit are directions, not kinds. Due dates are stored Gregorian and shown/picked Jalali in Persian mode. Shipped in four steps A-D (model/storage/sync, filters/totals/Dashboard card, installment series, notifications).
+- Reason: A cheque can be paid or received, so "net = credits minus debts" cannot be computed from the first model; and the owner's month is a Jalali month.
+
+### D-133: Jalali calendar in Persian mode, Gregorian in English (R-117)
+- Decision: Persian mode shows Jalali dates everywhere (month names, weeks from Saturday, Jalali pickers, Jalali monthly report); English mode stays Gregorian. Storage and sync stay Gregorian; conversion happens only at format/pick/month-arithmetic. One pure-Dart converter in core/utils.
+- Reason: It is the owner's calendar; Dues and the monthly report are wrong without it. Owner decision 2 in the review (confirm Persian=Jalali / English=Gregorian) is still open; the build proceeds on this default.
+
+### D-134: Notification rescope — drop failed-sync, pending inbox, lock-screen privacy (R-113, R-114)
+- Decision: No notification for a failed sync run (warning dot on More -> Sync instead); the new-transaction notification exists to open the reason sheet (R-088), with generic lock-screen text and the amount hidden until unlocked; R-114 merges into the R-113 screen (built first, stage 1) with notification, SMS, battery and autostart rows; the background SMS handler appends raw SMS to a pending inbox and the foreground parses it through the existing queue.
+- Reason: No background sync is documented, so a failure can only happen while the app is open and the Sync page already shows it; the bank already notifies him, so the tap target is the value; two isolates writing one JSON store is unsafe.
+
+### D-135: Repository made private again after the Claude review (P0-5)
+- Decision: The repository was set back to private on 2026-12-05, right after the review was handed over, as the approved plan requires. It was public only for the review window (made public 2026-12-05, verified no real secrets first).
+- Reason: The repo contains the threat model, deferred weaknesses, the Supabase project reference, the phone model and the owner's first name, and the Supabase account behind it holds his TOTP secrets and passwords (R-070).
+
+### D-136: Owner decisions still open from the Claude review
+- Decision: Seven questions stay open; the build proceeds on Claude's defaults and the owner can change them later: (1) account number on the card face as a small secondary line, or behind the gear? (default: face, per review section 6); (2) Persian=Jalali / English=Gregorian — is that right? (default: yes); (3) thresholds for the "Balance looks wrong" banner (starting point: below 1,000 Toman, or under 1% of the previous balance when that was above 1,000,000); (4) does a received cheque need a "bounced" status? (default: only pending/paid in v1); (5) USDT or ETH values, or only Bitcoin and Solana? (default: only BTC/SOL); (6) should a bank account outside the 24 supported banks be addable by hand (reverses R-033)? (default: no); (7) make the repository private after the review (done, D-135).
+- Note: Recorded here so the questions are not lost; they are also listed under "Waiting on the owner" in STATUS.md.
+
+### D-137: Selected segment text uses foregroundColor, not textStyle colour (R-109)
+- Date: 2026-12-05
+- Status: Active
+- Decision: The segmented-button theme sets `foregroundColor` (selected: `onPrimary`, unselected: `onSurfaceVariant`) in `lib/core/design_system/theme.dart`. The `textStyle` colour (white) stays as it was; it is not the colour the label is drawn with.
+- Reason: Proven from the Flutter 3.50.1 SDK source: `ButtonStyleButton` builds the label as `resolvedTextStyle?.copyWith(color: resolvedForegroundColor)`, so `foregroundColor` overrides the `textStyle` colour. Locket's theme set only the `textStyle` colour and no `foregroundColor`, so the Material 3 default (`onSecondaryContainer`, near-black ink) won on the cobalt fill — the selected "Bank Accounts" label measured 2.83:1 (ink on cobalt) and reads as black text. With the fix it measures 6.06:1 (white on cobalt). The icon colour falls back to `foregroundColor` too, so the bank icon turns white with the label.
+- Guard: `test/text_color_guard_test.dart` (14 tests) renders 12 pages in light+dark x en+fa, resolves each text's effective colour and nearest painted background, and fails on contrast below 3:1 on a saturated background. The bar is deliberately 3:1, not 4.5:1: 4.5:1 flags legitimate Material 3 pairings (an outgoing amount in error red on primaryContainer is 4.38:1). Negative control verified: removing `foregroundColor` from the theme fails the Accounting switcher test with "Bank Accounts" in ink on cobalt at 2.83:1; restoring it passes.
+- Related requirements: R-109
+
+### D-138: Suspicious-balance thresholds are a starting point (R-116)
+- Date: 2026-12-05
+- Status: Active
+- Decision: A parsed stated balance is suspicious — and is held for the owner's accept/ignore instead of applied — when it is below 1,000 Toman, or under 1% of the previous balance when that previous balance was above 1,000,000 Toman. The ratio is computed as stated < previous / 100 (division, not multiplication, so no overflow on large balances). The pending checks live in a device-local store key (`pending_balance_checks`), never synced. A held balance never blocks the transaction itself (it still lands) or the SMS processed marking; a later normal SMS self-corrects a held balance; Accept writes the adjustment, Ignore drops it; a check whose account was deleted is dropped without writing an orphan adjustment.
+- Reason: PR #2 proved one bad parse can overwrite the real balance. The thresholds are the owner's decision 3 (D-136) starting point, not a final rule — the owner confirms them when he sees the banner on his phone.
+- Related requirements: R-116, R-104
+
+### D-139: Pixel capture in widget tests needs runAsync and a real-async settle (R-108 test)
+- Date: 2026-12-05
+- Status: Active
+- Decision: In `test/logo_svg_test.dart`, `RenderRepaintBoundary.toImage()` runs inside `tester.runAsync`, and the capture follows a 200 ms real-async delay plus a second `pumpAndSettle`. The test surface is set to exactly 200x200 so image pixels map 1:1 to the 2000-unit viewBox.
+- Reason: `toImage()` waits on the real engine rasterizer, so calling it directly inside the test's fake-async zone never returns (two runs hung for 5-10 minutes). And `pumpAndSettle` can outrun the SVG picture load: without the delay the capture sees the frame before the picture painted (all pixels transparent). Also, the tile is a rounded rect inset by 63 units, so a corner pixel is transparent — the tile sample point must sit inside the tile, not at (10, 10). Negative control verified: stripping the fill attributes (the old `<style>`-block behaviour) makes the tile pixel solid black and the test fails.
+- Related requirements: R-108

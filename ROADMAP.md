@@ -165,6 +165,17 @@ Goal: Stop Blu promo messages from being read as bank statements, so the account
 - [x] Regression tests (2026-12-05): the owner's exact campaign and withdrawal SMS texts; all 47 simulated cases (existing + new) pass with the new logic. Flutter is not installed on this VM, so `flutter test` could not run here — CI on the pull request must go green before merging.
 - [ ] Owner reviews and merges the pull request, then installs the build with the fix; the wrong 2-Toman adjustment already on the phone self-corrects on the next real Blu balance SMS, and the owner checks the balance shows 2,177,539 Toman after it. Only the owner can set Verified.
 
+### Phase 3.13: Release trains — owner-approved Claude review (R-105 to R-120)
+
+Goal: Ship the owner-approved Claude review (D-131) as four small releases, each needing the owner's approval (R-049), one CI run plus one release run each (D-036). Nothing is added to v0.10.4.
+
+- [ ] v0.10.5 — P0-1 polish batch (R-106, R-107, R-108, R-109, R-110), P0-2 SMS parser safety (R-116), P0-3 docs truth (R-104 to R-120 recorded, README current, ROADMAP reflects R-098 onward, STATUS Known problems purged, PR #1 merged or closed with a note). Small, visible, low risk. In progress 2026-12-05 on branch `redesign-more-accounting-2026-12-05` from 6b1f751c, PR against `sms-balance-fix-2026-12-05`, not merged: R-106 (Android label + Windows title/ProductName/FileDescription), R-107 (sender off the card face), R-108 (inline-fill SVG + pixel test), R-109 (foregroundColor + 14-test guard, negative control verified), R-110 (rule deleted), R-116 (held-balance banner + 19 tests) are built; harness adds the AccountingPage render (4 goldens) and the balance-banner render (4 goldens); 93 goldens inspected, 48 changed exactly as the fixes require. R-120 doc trim follows as a separate docs-only commit on the same branch. No version bump yet (needs owner approval, R-049).
+- [ ] v0.11.0 — P0-4 Jalali calendar (R-117), P1-1 premium bank card (R-111), P1-2 More list (R-105), P1-3 valued assets and net worth (R-112), P1-4 own-transfer flag, reason chips, normalised reasons (R-118).
+- [ ] v0.12.0 — P1-5 Dues steps A to C (R-115) and P1-6 stage 1 (R-114 then R-113: permissions and Dues reminders). First release that needs the Xiaomi device checklist.
+- [ ] v0.13.0 — P1-6 stage 2 (R-113 transaction notification) and P1-7 restorable backup (R-119).
+- [ ] P1-8 trim the shared memory (R-120): doc moves cost no CI run.
+- [ ] Before/after screenshots from the harness (test/screenshots_test.dart), inspected and fixed until clean; then owner review on his phone. Only the owner can set Verified.
+
 ### Phase 3.9: Electric Cobalt redesign of all pages + screenshot audit (R-093, R-095)
 Goal: Rebuild every page in the owner-picked BOLD direction (Direction A, Electric Cobalt, Revolut-style), then screenshot all pages and audit the UI/UX before the v0.10.0 release.
 

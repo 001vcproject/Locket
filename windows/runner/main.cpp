@@ -29,7 +29,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // R-079: the Windows build runs in mobile (portrait) dimensions,
   // a phone-sized portrait window instead of a landscape desktop one.
   Win32Window::Size size(432, 864);
-  if (!window.Create(L"locket", origin, size)) {
+  if (!window.Create(L"Locket", origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

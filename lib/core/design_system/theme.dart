@@ -175,6 +175,21 @@ class LocketTheme {
           // Material default secondaryContainer (1.09:1 against the
           // page surface in light mode — invisible). The selected
           // segment is now the primary fill with contrasting text.
+          // R-109: the label colour MUST be set through
+          // foregroundColor, not only through textStyle. Flutter's
+          // ButtonStyleButton builds the label as
+          // textStyle.copyWith(color: foregroundColor), so
+          // foregroundColor wins; without it the Material 3 default
+          // (onSecondaryContainer, near-black ink) shows on the
+          // cobalt fill even though textStyle says white. The icon
+          // colour falls back to foregroundColor too, so the same
+          // fix covers the segment icons.
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) {
+              return colors.onPrimary;
+            }
+            return colors.onSurfaceVariant;
+          }),
           backgroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
               return colors.primary;

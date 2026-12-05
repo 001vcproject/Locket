@@ -16,6 +16,7 @@ import 'package:locket/core/sync/realtime_source.dart';
 import 'package:locket/core/sync/sync_models.dart';
 import 'package:locket/core/sync/sync_transport.dart';
 import 'package:locket/features/accounting/account_history_page.dart';
+import 'package:locket/features/accounting/accounting_page.dart';
 import 'package:locket/features/accounting/detected_senders_page.dart';
 import 'package:locket/features/accounting/ledger_store.dart';
 import 'package:locket/features/accounting/spending_report_page.dart';
@@ -257,6 +258,16 @@ void main() {
           cvvStore: CvvStore(vault: InMemorySecretVault()),
         ),
         'bank_$locale',
+        locale,
+      );
+      // R-109: the Accounting page itself, with the segmented
+      // switcher (Bank Accounts / Other Assets) — the harness had
+      // no render of the switcher, so the selected-segment text
+      // colour had no after-proof. The first segment is selected.
+      await phoneShots(
+        tester,
+        AccountingPage(locale: locale),
+        'accounting_$locale',
         locale,
       );
       await phoneShots(
@@ -618,6 +629,54 @@ void main() {
           brightness: brightness,
           locale: locale,
           name: 'r096_dashboard_banner_${locale}_${brightness.name}',
+        );
+      }
+    }
+
+    // 2b. Dashboard with the held-balance banner (R-116): one
+    // pending balance check on the seeded Mellat account (id a1,
+    // the same account the SharedPreferences mock holds, so the
+    // banner names the bank). The ledger backend needs the account
+    // row too, or pendingBalanceChecks() filters the check out.
+    for (final locale in ['en', 'fa']) {
+      for (final brightness in [Brightness.light, Brightness.dark]) {
+        final ledger = LedgerStore(backend: MemoryBackend());
+        await ledger.saveAccounts([
+          BankAccount(
+            bankName: 'Mellat',
+            cardNumber: '6037991123456789',
+            accountNumber: '',
+            iban: 'IR120570028180101607356101',
+            balanceToman: 125000000,
+            id: 'a1',
+            sender: '+989912345678',
+            ledgerAccountId: 'ledger-a1',
+            createdAtMillis: 1000,
+            updatedAtMillis: 1000,
+          ),
+        ]);
+        await ledger.enqueuePendingBalanceCheck(
+          PendingBalanceCheck(
+            id: 'doc-adj-banner',
+            accountId: 'a1',
+            statedBalanceToman: 2,
+            previousBalanceToman: 125000000,
+            smsDateMillis: 2000,
+          ),
+        );
+        await screenshot(
+          tester,
+          DashboardPage(
+            locale: locale,
+            onNavigate: (_) {},
+            ratesService: offlineRatesService(),
+            ledgerStore: ledger,
+          ),
+          size: phone,
+          pixelRatio: 2,
+          brightness: brightness,
+          locale: locale,
+          name: 'r096_dashboard_balance_${locale}_${brightness.name}',
         );
       }
     }

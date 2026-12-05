@@ -156,6 +156,13 @@ class AppStrings {
       'scanning': 'Scanning inbox…',
       'confirm': 'Confirm',
       'ignore': 'Ignore',
+      'accept': 'Accept',
+      // Held balance check (R-116): the bank stated a balance that
+      // looks wrong, and the owner decides whether to use it.
+      'balanceLooksWrong': 'Balance looks wrong?',
+      'balanceLooksWrongBody':
+          'The bank says {account} holds {stated}, but the last balance was {previous}. Accept to use the new balance, or ignore it.',
+      'balanceUpdated': 'Balance updated.',
       'senderIgnored': 'Sender ignored. It will not be checked again.',
       'noDetectedSenders': 'No bank senders were detected in your inbox.',
       'viewHistory': 'View history',
@@ -498,6 +505,13 @@ class AppStrings {
       'scanning': 'در حال اسکن صندوق پیامک…',
       'confirm': 'تأیید',
       'ignore': 'نادیده گرفتن',
+      'accept': 'پذیرفتن',
+      // Held balance check (R-116): the bank stated a balance that
+      // looks wrong, and the owner decides whether to use it.
+      'balanceLooksWrong': 'موجودی اشتباه به‌نظر می‌رسد؟',
+      'balanceLooksWrongBody':
+          'بانک می‌گوید موجودی {account} برابر {stated} است، ولی آخرین موجودی {previous} بود. برای استفاده از موجودی جدید بپذیرید، یا نادیده بگیرید.',
+      'balanceUpdated': 'موجودی به‌روز شد.',
       'senderIgnored': 'فرستنده نادیده گرفته شد و دوباره بررسی نمی‌شود.',
       'noDetectedSenders': 'در صندوق پیامک شما فرستنده‌ی بانکی شناسایی نشد.',
       'viewHistory': 'مشاهده سابقه',
