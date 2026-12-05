@@ -136,7 +136,7 @@ String formatDecimal(double value, String locale, {int maxDecimals = 2}) {
 /// separators, locale digits, followed by the currency word
 /// ('تومان' in Persian, 'Toman' in English). The locale is required:
 /// a forgotten argument used to silently render Persian digits and
-/// 'تومان' in English mode (AUDIT_R077.md C-S05).
+/// 'تومان' in English mode (docs/audits/AUDIT_R077.md C-S05).
 String formatToman(int amount, String locale) {
   final fa = isFaLocale(locale);
   final sign = amount < 0 ? '-' : '';

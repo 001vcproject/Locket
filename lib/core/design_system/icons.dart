@@ -26,4 +26,4 @@ class LocketIconSizes {
 /// The navigation icons are written inline at each destination in
 /// [AppShell]: the outlined/filled pair used to live here
 /// (outlinedFor/filledFor) with zero callers, so the dead lookup was
-/// removed (AUDIT_R077.md C-S03).
+/// removed (docs/audits/AUDIT_R077.md C-S03).

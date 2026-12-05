@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.locket" "\0"
-            VALUE "FileDescription", "locket" "\0"
+            VALUE "FileDescription", "Locket" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "locket" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.locket. All rights reserved." "\0"
             VALUE "OriginalFilename", "locket.exe" "\0"
-            VALUE "ProductName", "locket" "\0"
+            VALUE "ProductName", "Locket" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

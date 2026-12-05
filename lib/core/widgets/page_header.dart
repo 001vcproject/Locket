@@ -7,12 +7,11 @@ import '../design_system/design_system.dart';
 /// bar stays minimal (brand + global actions), so the page title lives
 /// here exactly once and is never duplicated (R-052, section A).
 ///
-/// The title uses the Design System's page title (32 px, w800). Bold
-/// (R-093, D-091): a short cobalt rule sits under the title, so the
-/// page is identified by its heavy title and one accent mark — the
-/// quiet "no coloured rule" note from D-052 is superseded by the
-/// Electric Cobalt direction, which puts the accent on the page
-/// header instead of on the cards.
+/// The title uses the Design System's page title (32 px, w800).
+/// There is no accent rule under the title (R-110): the short cobalt
+/// rule from the Electric Cobalt direction (R-093) was a leftover of
+/// the "module accent bar" from the rejected v0.7.0 design, and the
+/// switcher below the header already gives the page its hierarchy.
 class PageHeader extends StatelessWidget {
   const PageHeader({
     super.key,
@@ -39,19 +38,6 @@ class PageHeader extends StatelessWidget {
                 title,
                 style: LocketTypography.pageTitle.copyWith(
                   color: colors.onSurface,
-                ),
-              ),
-              const SizedBox(height: LocketSpacing.sm),
-              // The bold accent mark: a short cobalt rule, 6 px tall
-              // so it is a mark, not a bar. It sits under the title
-              // on every page that uses this header.
-              Container(
-                width: 56,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: colors.primary,
-                  borderRadius:
-                      BorderRadius.circular(LocketRadii.full),
                 ),
               ),
               if (subtitle != null) ...[

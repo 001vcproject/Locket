@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:locket/main.dart';
 
-/// The 320 px navigation bar (AUDIT_R077.md bottom-navigation
+/// The 320 px navigation bar (docs/audits/AUDIT_R077.md bottom-navigation
 /// assessment; Round 4 re-audit): "Authenticator" (13 chars, ~78 px)
 /// and Persian "احراز هویت" (~70 px) both exceed the 64 px slot a
 /// five-destination bar gives each label at 320 px wide, and the

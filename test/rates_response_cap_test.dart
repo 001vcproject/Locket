@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/features/rates/daily_rates.dart';
 
-/// Pinning tests for the S-S9 TGJU response size cap (AUDIT_R077.md).
+/// Pinning tests for the S-S9 TGJU response size cap (docs/audits/AUDIT_R077.md).
 ///
 /// These live in their own file on purpose: they talk to a real local
 /// HttpServer, and TestWidgetsFlutterBinding.ensureInitialized()

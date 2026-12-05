@@ -13,6 +13,7 @@ import '../accounting/ledger_store.dart';
 import '../accounting/other_assets_page.dart';
 import '../accounting/spending_report_page.dart';
 import '../rates/daily_rates.dart';
+import 'balance_check_banner.dart';
 import 'daily_rates_card.dart';
 import 'pending_reason_banner.dart';
 
@@ -76,6 +77,12 @@ class _DashboardPageState extends State<DashboardPage> {
   /// next, so the Dashboard never stacks banners.
   List<LedgerDocument> _pendingDocs = [];
 
+  /// Bank-stated balances held for the owner's decision (R-116).
+  /// Only the first is shown, and it is shown ahead of the reason
+  /// banner: a wrong balance affects every number on the page, so
+  /// it is decided first.
+  List<PendingBalanceCheck> _pendingBalanceChecks = [];
+
   LedgerStore get _ledger => widget.ledgerStore ?? LedgerStore();
 
   /// Re-reads the page data when synchronization applies changes
@@ -127,6 +134,7 @@ class _DashboardPageState extends State<DashboardPage> {
       final assets = await _store.loadList('other_assets');
       final accounts = await _store.loadList('bank_accounts');
       final pending = await _ledger.pendingReasonDocuments();
+      final balanceChecks = await _ledger.pendingBalanceChecks();
       final parsedAccounts =
           accounts.map(BankAccount.fromJson).toList();
       // An account with an empty id is corruption (R3-C01, same
@@ -142,6 +150,7 @@ class _DashboardPageState extends State<DashboardPage> {
           _assets = assets.map(OtherAsset.fromJson).toList();
           _accounts = parsedAccounts;
           _pendingDocs = pending;
+          _pendingBalanceChecks = balanceChecks;
         });
       }
     } catch (_) {
@@ -154,19 +163,21 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
-  /// Reloads only the pending reason list after one transaction was
+  /// Reloads only the pending banner lists after one banner was
   /// handled, so the next pending banner appears (or none, when the
-  /// list is empty) without reloading the whole page.
+  /// lists are empty) without reloading the whole page.
   Future<void> _loadPending() async {
     try {
       final pending = await _ledger.pendingReasonDocuments();
+      final balanceChecks = await _ledger.pendingBalanceChecks();
       if (mounted) {
         setState(() {
           _pendingDocs = pending;
+          _pendingBalanceChecks = balanceChecks;
         });
       }
     } catch (_) {
-      // The banner list failed to load; the rest of the Dashboard
+      // The banner lists failed to load; the rest of the Dashboard
       // already shows, so there is nothing to report — the next
       // page load retries.
     }
@@ -220,6 +231,43 @@ class _DashboardPageState extends State<DashboardPage> {
   /// pending list, so its banner never reappears.
   Future<void> _handleNoReason(LedgerDocument doc) async {
     await _ledger.removePendingReason(doc.id);
+    await _loadPending();
+  }
+
+  /// "Accept" on the balance banner (R-116): writes the adjustment
+  /// the SMS would have written, so the balance becomes the stated
+  /// balance. The whole page reloads afterwards: the hero total and
+  /// the account list must show the new balance at once.
+  Future<void> _handleAcceptBalanceCheck(
+    PendingBalanceCheck check,
+  ) async {
+    final accepted = await _ledger.acceptPendingBalanceCheck(check.id);
+    if (!mounted) {
+      return;
+    }
+    if (!accepted) {
+      showLocketSnackBar(
+        context,
+        AppStrings.t('saveFailed', widget.locale),
+      );
+      return;
+    }
+    await _load();
+    if (mounted) {
+      showLocketSnackBar(
+        context,
+        AppStrings.t('balanceUpdated', widget.locale),
+      );
+    }
+  }
+
+  /// "Ignore" on the balance banner (R-116): drops the stated
+  /// balance, so no adjustment is written and the balance stays as
+  /// it was. Silent like "No reason": the banner just goes away.
+  Future<void> _handleIgnoreBalanceCheck(
+    PendingBalanceCheck check,
+  ) async {
+    await _ledger.ignorePendingBalanceCheck(check.id);
     await _loadPending();
   }
 
@@ -376,11 +424,30 @@ class _DashboardPageState extends State<DashboardPage> {
                 title: AppStrings.t('dashboard', locale),
                 subtitle: AppStrings.t('dashboardSubtitle', locale),
               ),
+              // R-116: the balance banner for the oldest held
+              // balance check, ahead of the reason banner: a wrong
+              // balance affects every number on the page, so it is
+              // decided first. Handling it reveals the next banner.
               // R-088: the reason banner for the oldest newly
               // detected SMS transaction still waiting for a
               // reason, at the top of the Dashboard. Handling it
               // (add a reason, or no reason) reveals the next one.
-              if (_pendingDocs.isNotEmpty) ...[
+              if (_pendingBalanceChecks.isNotEmpty) ...[
+                const SizedBox(height: LocketSpacing.xl),
+                BalanceCheckBanner(
+                  check: _pendingBalanceChecks.first,
+                  accountName: _accountNameFor(
+                    _pendingBalanceChecks.first.accountId,
+                  ),
+                  locale: locale,
+                  onAccept: () => _handleAcceptBalanceCheck(
+                    _pendingBalanceChecks.first,
+                  ),
+                  onIgnore: () => _handleIgnoreBalanceCheck(
+                    _pendingBalanceChecks.first,
+                  ),
+                ),
+              ] else if (_pendingDocs.isNotEmpty) ...[
                 const SizedBox(height: LocketSpacing.xl),
                 TransactionReasonBanner(
                   document: _pendingDocs.first,

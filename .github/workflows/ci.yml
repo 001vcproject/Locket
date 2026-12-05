@@ -28,7 +28,29 @@ on:
       - "PENTEST_*.md"
       # R-086: same gap for the typography audit doc.
       - "TYPOGRAPHY_AUDIT*.md"
+      # R-120: audit files moved to docs/audits/ and history to
+      # docs/archive/ — everything under docs/ is docs too, so a
+      # doc move costs no CI run.
+      - "docs/**"
   pull_request:
+    # Same doc list as the push filter above, so a docs-only PR
+    # update costs no CI run either. A PR that changes code still
+    # runs CI (the filter looks at the PR's whole diff).
+    paths-ignore:
+      - "AGENTS.md"
+      - "CLAUDE.md"
+      - "README.md"
+      - "REQUIREMENTS.md"
+      - "STATUS.md"
+      - "DECISIONS.md"
+      - "ROADMAP.md"
+      - "MANUAL_DEVICE_TESTING.md"
+      - "UI_UX_REDESIGN_BRIEF.md"
+      - "AUDIT_*.md"
+      - "REDESIGN_AUDIT*.md"
+      - "PENTEST_*.md"
+      - "TYPOGRAPHY_AUDIT*.md"
+      - "docs/**"
 
 permissions:
   contents: read

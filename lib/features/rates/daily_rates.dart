@@ -125,7 +125,7 @@ class DailyRatesService {
   /// Largest response body accepted from TGJU (256 KB). A TGJU
   /// profile response is a few KB; without a cap a hostile or
   /// compromised endpoint could make the app buffer an unbounded
-  /// body in memory on every app open (AUDIT_R077.md S-S9).
+  /// body in memory on every app open (docs/audits/AUDIT_R077.md S-S9).
   static const int _maxBodyBytes = 256 * 1024;
 
   static const Map<String, String> _headers = {

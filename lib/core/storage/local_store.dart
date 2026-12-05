@@ -8,7 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Thrown when a stored JSON list cannot be parsed or parses to the
 /// wrong shape. Callers must treat this as corruption, never as an
 /// empty list: a corrupt ledger read as empty plus one write would
-/// permanently overwrite the real data (AUDIT_R077.md C-01).
+/// permanently overwrite the real data (docs/audits/AUDIT_R077.md C-01).
 /// Backend interface for JSON list/string storage. JsonStore is the real
 /// implementation on top of SharedPreferences; tests inject an in-memory
 /// fake instead, so ledger logic never depends on platform storage.
@@ -52,7 +52,7 @@ abstract class LedgerBackend {
 /// Thrown when a stored JSON list cannot be parsed or parses to the
 /// wrong shape. Callers must treat this as corruption, never as an
 /// empty list: a corrupt ledger read as empty plus one write would
-/// permanently overwrite the real data (AUDIT_R077.md C-01).
+/// permanently overwrite the real data (docs/audits/AUDIT_R077.md C-01).
 class CorruptStoreException implements Exception {
   CorruptStoreException(this.key);
 

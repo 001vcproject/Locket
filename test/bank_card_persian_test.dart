@@ -163,13 +163,18 @@ void main() {
     expect(find.text('•••• •••• •••• 1898'), findsNothing);
   });
 
-  testWidgets('identifiers other than bank numbers stay Latin in fa mode',
+  testWidgets('the SMS sender is not on the card face (R-107)',
       (WidgetTester tester) async {
     await pumpCard(tester, 'fa');
 
-    // The SMS sender name is an identifier, not a bank number: it
-    // stays Latin even in Persian mode (R-055).
-    expect(find.text('TejaratBank'), findsOneWidget);
+    // R-107 supersedes the old R-055 card-face expectation here:
+    // the SMS sender ('TejaratBank') no longer appears on the card
+    // face at all, in either locale — it lives only on the
+    // Detected senders screen. The R-055 rule (identifiers stay
+    // Latin) still holds where identifiers do appear: the IBAN
+    // keeps its Latin IR prefix behind the gear, covered by the
+    // first test in this file.
+    expect(find.text('TejaratBank'), findsNothing);
   });
 
   testWidgets('copy copies the original Latin value in Persian mode',

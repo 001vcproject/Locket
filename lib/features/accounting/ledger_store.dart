@@ -127,6 +127,51 @@ class LedgerDocument {
   }
 }
 
+/// A bank-stated balance held for the owner's decision (R-116,
+/// D-137). The SMS parsed a balance that looks wrong (see
+/// [LedgerStore.isSuspiciousBalance]); the ledger did NOT apply it —
+/// no adjustment document was written — and this record waits on the
+/// Dashboard banner until the owner accepts (writes the adjustment)
+/// or ignores (drops it). The id is the deterministic adjustment
+/// document id for the SMS, so a retried application can never
+/// enqueue the same check twice.
+class PendingBalanceCheck {
+  const PendingBalanceCheck({
+    required this.id,
+    required this.accountId,
+    required this.statedBalanceToman,
+    required this.previousBalanceToman,
+    required this.smsDateMillis,
+  });
+
+  final String id;
+  final String accountId;
+  final int statedBalanceToman;
+  final int previousBalanceToman;
+  final int smsDateMillis;
+
+  factory PendingBalanceCheck.fromJson(Map<String, dynamic> json) {
+    return PendingBalanceCheck(
+      id: json['id'] as String? ?? '',
+      accountId: json['accountId'] as String? ?? '',
+      statedBalanceToman: (json['statedBalanceToman'] as num?)?.toInt() ?? 0,
+      previousBalanceToman:
+          (json['previousBalanceToman'] as num?)?.toInt() ?? 0,
+      smsDateMillis: (json['smsDateMillis'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'accountId': accountId,
+      'statedBalanceToman': statedBalanceToman,
+      'previousBalanceToman': previousBalanceToman,
+      'smsDateMillis': smsDateMillis,
+    };
+  }
+}
+
 /// Ledger storage on top of the JSON store (SharedPreferences).
 /// The store backend is injectable so tests can use an in-memory fake.
 ///
@@ -162,6 +207,41 @@ class LedgerStore {
   /// this bound is a safety net, never a normal path; the oldest
   /// unhandled entries are dropped first.
   static const int maxPendingReasons = 100;
+
+  /// Device-local list of held balance checks (R-116, D-137). Never
+  /// synced: the check is a device-local decision about one SMS; the
+  /// adjustment document an accepted check writes syncs like any
+  /// other document.
+  static const String pendingBalanceChecksKey = 'pending_balance_checks';
+
+  /// Most pending balance checks kept. A check only appears when a
+  /// parsed balance looks wrong, so the list is normally empty; the
+  /// bound is a safety net and the oldest unhandled checks are
+  /// dropped first.
+  static const int maxPendingBalanceChecks = 100;
+
+  /// A parsed balance is suspicious — and is held instead of applied
+  /// — when it is below [suspiciousBalanceMaxToman], or under 1% of
+  /// the previous balance when that was above
+  /// [suspiciousBalancePreviousMinToman] (R-116, D-137). Thresholds
+  /// are a starting point; the owner confirms them (D-136,
+  /// question 3). The 1% comparison divides the previous balance,
+  /// so no multiplication can overflow on a very large balance.
+  static const int suspiciousBalanceMaxToman = 1000;
+  static const int suspiciousBalancePreviousMinToman = 1000000;
+
+  static bool isSuspiciousBalance({
+    required int statedBalance,
+    required int previousBalance,
+  }) {
+    if (statedBalance < suspiciousBalanceMaxToman) {
+      return true;
+    }
+    if (previousBalance > suspiciousBalancePreviousMinToman) {
+      return statedBalance < previousBalance ~/ 100;
+    }
+    return false;
+  }
 
   /// Most processed-SMS hashes kept (C-N05). The dedup list grows by
   /// one 64-character hash per applied or skipped SMS and is
@@ -458,6 +538,159 @@ class LedgerStore {
     return resolved;
   }
 
+  /// Pending balance checks, stored as one JSON object per list
+  /// entry. A malformed entry is skipped, never fatal: a corrupt
+  /// check must not block the Dashboard from loading the rest.
+  Future<List<PendingBalanceCheck>> loadPendingBalanceChecks() async {
+    final raw = await _backend.loadStringList(pendingBalanceChecksKey);
+    final checks = <PendingBalanceCheck>[];
+    for (final entry in raw) {
+      try {
+        final decoded = jsonDecode(entry);
+        if (decoded is Map<String, dynamic>) {
+          final check = PendingBalanceCheck.fromJson(decoded);
+          if (check.id.isNotEmpty && check.accountId.isNotEmpty) {
+            checks.add(check);
+          }
+        }
+      } catch (_) {
+        // Skip one bad entry; the rest still load.
+      }
+    }
+    return checks;
+  }
+
+  Future<bool> _savePendingBalanceChecks(
+    List<PendingBalanceCheck> checks,
+  ) async {
+    final trimmed = checks.length > maxPendingBalanceChecks
+        ? checks.sublist(checks.length - maxPendingBalanceChecks)
+        : checks;
+    return _backend.saveStringList(
+      pendingBalanceChecksKey,
+      trimmed.map((c) => jsonEncode(c.toJson())).toList(),
+    );
+  }
+
+  /// Enqueues a held balance check (R-116). A check with the same id
+  /// is never added twice, so a retried SMS application cannot raise
+  /// the banner again.
+  Future<bool> enqueuePendingBalanceCheck(
+    PendingBalanceCheck check,
+  ) async {
+    final checks = await loadPendingBalanceChecks();
+    if (checks.any((c) => c.id == check.id)) {
+      return true;
+    }
+    checks.add(check);
+    return _savePendingBalanceChecks(checks);
+  }
+
+  /// Removes a held balance check: the owner ignored it, so the
+  /// stated balance is dropped and must never reappear.
+  Future<bool> removePendingBalanceCheck(String checkId) async {
+    final checks = await loadPendingBalanceChecks();
+    final before = checks.length;
+    checks.removeWhere((c) => c.id == checkId);
+    if (checks.length == before) {
+      return true;
+    }
+    return _savePendingBalanceChecks(checks);
+  }
+
+  /// Pending balance checks, resolved against the accounts at
+  /// display time (R-116): only checks whose account still exists,
+  /// in enqueue order. A check for a deleted account is skipped,
+  /// never shown.
+  Future<List<PendingBalanceCheck>> pendingBalanceChecks() async {
+    final checks = await loadPendingBalanceChecks();
+    if (checks.isEmpty) {
+      return [];
+    }
+    final accounts = await loadAccounts();
+    final ids = {for (final a in accounts) a.id};
+    return checks.where((c) => ids.contains(c.accountId)).toList();
+  }
+
+  /// Accepts a held balance check (R-116): writes the adjustment
+  /// document the SMS would have written, refreshes the account's
+  /// cached balance to the stated balance, and removes the check.
+  /// When a later SMS already adjusted the ledger to this balance,
+  /// the check is moot and is just dropped. Runs through the same
+  /// serialising queue as the SMS path, so an accepted check racing
+  /// a live SMS application cannot lose the other's write.
+  Future<bool> acceptPendingBalanceCheck(String checkId) {
+    final task = _applyQueue.then(
+      (_) => _acceptPendingBalanceCheckLocked(checkId),
+    );
+    _applyQueue = task.then<void>((_) {}, onError: (_) {});
+    return task;
+  }
+
+  Future<bool> _acceptPendingBalanceCheckLocked(String checkId) async {
+    final checks = await loadPendingBalanceChecks();
+    final index = checks.indexWhere((c) => c.id == checkId);
+    if (index < 0) {
+      return false;
+    }
+    final check = checks[index];
+    final accounts = await loadAccounts();
+    if (!accounts.any((a) => a.id == check.accountId)) {
+      // The account is gone: the check is moot. Drop it without
+      // writing an adjustment for an account that no longer exists.
+      checks.removeAt(index);
+      await _savePendingBalanceChecks(checks);
+      return true;
+    }
+    final documents = await loadDocuments();
+    final sum = balanceOf(documents, check.accountId);
+    if (sum == check.statedBalanceToman) {
+      checks.removeAt(index);
+      return _savePendingBalanceChecks(checks);
+    }
+    final now = DateTime.now().millisecondsSinceEpoch;
+    _upsertDocById(
+      documents,
+      LedgerDocument(
+        id: check.id,
+        accountId: check.accountId,
+        kind: 'adjustment',
+        amountToman: check.statedBalanceToman - sum,
+        statedBalanceToman: check.statedBalanceToman,
+        smsDateMillis: check.smsDateMillis,
+        description: 'Adjustment to stated bank balance',
+        createdAtMillis: now,
+      ),
+    );
+    if (!await saveDocuments(documents)) {
+      return false;
+    }
+    checks.removeAt(index);
+    if (!await _savePendingBalanceChecks(checks)) {
+      // The adjustment landed but the check removal did not: the
+      // banner would reappear once, and accepting it again is a
+      // no-op (the sum already equals the stated balance), so this
+      // is not a data-loss path.
+      return true;
+    }
+    final accountIndex =
+        accounts.indexWhere((a) => a.id == check.accountId);
+    if (accountIndex >= 0) {
+      await _refreshAccountCache(
+        accounts[accountIndex],
+        check.statedBalanceToman,
+      );
+    }
+    return true;
+  }
+
+  /// Ignores a held balance check (R-116): the stated balance is
+  /// dropped and no adjustment is written. The SMS is already marked
+  /// processed, so the check never reappears.
+  Future<bool> ignorePendingBalanceCheck(String checkId) {
+    return removePendingBalanceCheck(checkId);
+  }
+
   Future<List<String>> _loadProcessedSms() async {
     return _backend.loadStringList(processedSmsKey);
   }
@@ -714,20 +947,44 @@ class LedgerStore {
     }
     var sum = balanceOf(documents, account.id);
     if (statedBalance != null && statedBalance != sum) {
-      _upsertDocById(
-        documents,
-        LedgerDocument(
-          id: adjustmentDocId(sender, smsDateMillis, body),
-          accountId: account.id,
-          kind: 'adjustment',
-          amountToman: statedBalance - sum,
-          statedBalanceToman: statedBalance,
-          smsDateMillis: smsDateMillis,
-          description: 'Adjustment to stated bank balance',
-          createdAtMillis: now + 1,
-        ),
-      );
-      sum = statedBalance;
+      // R-116: a balance that looks wrong is held for the owner
+      // instead of applied. The transaction above still lands; only
+      // the adjustment waits on the Dashboard banner, where Accept
+      // writes it and Ignore drops it. The check id is the
+      // deterministic adjustment id, so a retried application never
+      // enqueues the same check twice. The previous balance is the
+      // cached balance before this SMS, not the sum after the
+      // transaction above: the rule compares the stated balance
+      // with what the owner saw before this message arrived.
+      if (isSuspiciousBalance(
+        statedBalance: statedBalance,
+        previousBalance: account.balanceToman,
+      )) {
+        await enqueuePendingBalanceCheck(
+          PendingBalanceCheck(
+            id: adjustmentDocId(sender, smsDateMillis, body),
+            accountId: account.id,
+            statedBalanceToman: statedBalance,
+            previousBalanceToman: account.balanceToman,
+            smsDateMillis: smsDateMillis,
+          ),
+        );
+      } else {
+        _upsertDocById(
+          documents,
+          LedgerDocument(
+            id: adjustmentDocId(sender, smsDateMillis, body),
+            accountId: account.id,
+            kind: 'adjustment',
+            amountToman: statedBalance - sum,
+            statedBalanceToman: statedBalance,
+            smsDateMillis: smsDateMillis,
+            description: 'Adjustment to stated bank balance',
+            createdAtMillis: now + 1,
+          ),
+        );
+        sum = statedBalance;
+      }
     }
     // Persist the documents before anything is marked processed: a
     // failed save leaves the SMS unmarked, so the next scan retries it
