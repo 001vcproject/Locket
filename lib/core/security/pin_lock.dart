@@ -30,7 +30,7 @@ class PinStorageException implements Exception {
 /// the v3 format. A stored v2 hash (10,000 iterations) or bare hash
 /// (v1, from before that change) is still accepted exactly once and
 /// then re-stored in the v3 format, so existing users are never
-/// locked out by the upgrade (AUDIT_R077.md S-S1/S-S2, D-056).
+/// locked out by the upgrade (docs/audits/AUDIT_R077.md S-S1/S-S2, D-056).
 ///
 /// Iteration count: 100,000. OWASP's current PBKDF2 guidance is
 /// 600,000 for HMAC-SHA-256, but that costs ~3 s per unlock in this

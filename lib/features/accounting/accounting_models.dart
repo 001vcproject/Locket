@@ -1,4 +1,4 @@
-/// Data models of the Accounting feature (AUDIT_R077.md C-S01).
+/// Data models of the Accounting feature (docs/audits/AUDIT_R077.md C-S01).
 ///
 /// [BankAccount] and [OtherAsset] used to live in the widget files
 /// (bank_account_card.dart, other_assets_page.dart), so `core/sync`

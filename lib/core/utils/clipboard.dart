@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 
-/// Clipboard copies that clear themselves (AUDIT_R077.md S-S3).
+/// Clipboard copies that clear themselves (docs/audits/AUDIT_R077.md S-S3).
 ///
 /// A copied TOTP code stays valid 30 seconds but used to stay in the
 /// clipboard for hours; a copied Notebook password, GitHub PAT, CVV2

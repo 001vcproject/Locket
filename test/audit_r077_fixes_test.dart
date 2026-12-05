@@ -15,7 +15,7 @@ import 'package:locket/main.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Pinning tests for the AUDIT_R077.md Round 2 fixes: each test pins
+/// Pinning tests for the docs/audits/AUDIT_R077.md Round 2 fixes: each test pins
 /// one finding so a regression fails here first.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

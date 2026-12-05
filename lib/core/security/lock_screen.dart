@@ -402,7 +402,7 @@ class _LockScreenState extends State<LockScreen> {
                                 ),
                                 child: Column(
                                   children: [
-                                    // K1 (AUDIT_R077.md U-M4, D-056): the stored PIN
+                                    // K1 (docs/audits/AUDIT_R077.md U-M4, D-056): the stored PIN
                                     // length is not recorded, and a PIN may be 4, 5
                                     // or 6 digits. The dots therefore show exactly
                                     // the digits entered so far (at least 4 slots,

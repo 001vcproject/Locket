@@ -19,7 +19,7 @@ import 'buttons.dart';
 /// [showEditSheet] (core/widgets/edit_sheet.dart). The Design System
 /// used to ship its own sheet shell here (LocketBottomSheet /
 /// showLocketSheet); it had zero production callers and a second,
-/// diverging sheet behaviour, so it was removed (AUDIT_R077.md C-S03).
+/// diverging sheet behaviour, so it was removed (docs/audits/AUDIT_R077.md C-S03).
 /// The delete-confirmation dialog below is the Design System dialog
 /// every delete flow uses.
 
