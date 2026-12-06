@@ -21,12 +21,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fake_rates_service.dart';
 import 'memory_backend.dart';
 import 'notebook_fakes.dart';
+import 'test_channel_mocks.dart';
 
 /// Locale behaviour for R-055: the selected locale is the single
 /// source of truth for direction, digits, dates and currency, while
 /// technical identifiers stay Latin and LTR, and formatting never
 /// changes the underlying numeric value.
 void main() {
+
+  mockSecureStorageChannel();
   group('central formatting', () {
     test('formatToman follows the locale', () {
       expect(formatToman(1234567, 'fa'), '۱٬۲۳۴٬۵۶۷ تومان');

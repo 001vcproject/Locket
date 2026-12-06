@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_rates_service.dart';
 import 'memory_backend.dart';
+import 'test_channel_mocks.dart';
 
 /// SMS parser safety (R-116, D-137): a parsed balance that looks
 /// wrong is held for the owner's decision instead of applied.
@@ -42,6 +43,8 @@ const _campaignBody =
     'بلو\nروی موجودیت ۲ بار حساب کن\nهر دقیقه موجودی یک نفر در بلو، دو برابر می‌شود.\nبا افزایش موجودی، می‌توانید مبلغ جایزه خود را بالاتر ببرید.\nhttps://campaign.blubank.com/2x';
 
 void main() {
+
+  mockSecureStorageChannel();
   group('isSuspiciousBalance rule', () {
     test('below 1,000 Toman is always suspicious', () {
       expect(

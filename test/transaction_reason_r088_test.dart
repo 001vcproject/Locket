@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_rates_service.dart';
 import 'memory_backend.dart';
+import 'test_channel_mocks.dart';
 
 /// Transaction reasons + SMS notification banner (R-088).
 ///
@@ -49,6 +50,8 @@ Future<LedgerDocument> _applyTx(LedgerStore store, BankAccount account) async {
 }
 
 void main() {
+
+  mockSecureStorageChannel();
   group('LedgerDocument reason/source', () {
     test('legacy documents without reason/source read as empty/sms', () {
       final doc = LedgerDocument.fromJson({

@@ -8,9 +8,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_rates_service.dart';
+import 'test_channel_mocks.dart';
 
 void main() {
   setUp(() {
+    mockSecureStorageChannel();
     SharedPreferences.setMockInitialValues({});
   });
 

@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_rates_service.dart';
 import 'memory_backend.dart';
+import 'test_channel_mocks.dart';
 
 /// Noon local time, so the day never shifts with the timezone the
 /// test runs in.
@@ -107,6 +108,7 @@ Future<void> _pumpReport(
 
 void main() {
   setUp(() {
+    mockSecureStorageChannel();
     SharedPreferences.setMockInitialValues({});
   });
 

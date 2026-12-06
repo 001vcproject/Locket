@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_rates_service.dart';
 import 'memory_backend.dart';
+import 'test_channel_mocks.dart';
 
 /// One refresh per page (R-124): the Dashboard keeps its own refresh
 /// and the rates card is a pure display fed by the shared load — it
@@ -17,6 +18,7 @@ import 'memory_backend.dart';
 /// Dashboard's refresh signal fires.
 void main() {
   setUp(() {
+    mockSecureStorageChannel();
     SharedPreferences.setMockInitialValues({});
   });
 

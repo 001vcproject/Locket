@@ -97,6 +97,14 @@ Finish Phase 1: regenerate the harness goldens, inspect the before/after renders
 Newest first, one short entry per session. Older entries live in
 docs/archive/STATUS-history-2026-12-05.md.
 
+- 2026-12-06: v0.11.0 train re-pointed (overnight agent): the first push went
+  red on Windows only (1250/16; Linux 1266 green) — the Phase 2 snapshot write
+  hit the same unmocked-channel pending-timer class as D-145, now from the
+  Dashboard's net-worth fallback save. The D-145 mock became a shared helper
+  (test/test_channel_mocks.dart) applied to the six affected files (D-147);
+  the tag was deleted and re-pointed at the fix commit. Local: analyze clean,
+  1266 tests green.
+
 - 2026-12-06: Phase 2 done (overnight agent): valued assets + bank card + own
   transfers, one commit. R-112/R-132: PriceProvider interface with the TGJU
   provider behind it; symbol/unit/rateKey fields on OtherAsset with the lazy
