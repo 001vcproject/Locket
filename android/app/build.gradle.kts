@@ -37,6 +37,10 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // flutter_local_notifications (R-128) uses Java 8+ language
+        // APIs on some paths and requires core library desugaring in
+        // the app module (the plugin's documented setup step).
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -93,6 +97,8 @@ flutter {
 }
 
 dependencies {
+    // Core library desugaring for flutter_local_notifications (R-128).
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     // Fingerprint unlock (R-024, D-029): the native BiometricPrompt used
     // through the locket/android method channel in MainActivity. No
     // third-party plugin is involved, so the Windows build is unaffected
