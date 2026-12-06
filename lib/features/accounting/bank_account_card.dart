@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
 import '../../core/design_system/design_system.dart';
-import '../../core/utils/balance_visibility.dart';
 import '../../core/utils/clipboard.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/edit_sheet.dart';
@@ -20,20 +19,16 @@ import 'cvv_store.dart';
 /// never by colour — with white text throughout: the bank name and
 /// initial-letter avatar, the card number large and grouped, the
 /// account number below it, and the balance (display only) with the
-/// last-update date/time and a white-outlined refresh pill. The
-/// balance has an eye icon (R-122): it hides the amount everywhere
-/// (dashboard, cards, assets) with the same local-only persisted
-/// setting. The card number itself is still unmasked in this phase
-/// (R-063); masking with tap-to-reveal is the Phase 2 card redesign
-/// (D-143). The card number and account number are tappable and copy
-/// the original Latin value, never the Persian display, so a pasted
-/// number stays valid; the balance cannot be copied. CVV2, expiry
-/// date and IBAN are NOT on the face: they live only in the details
-/// view behind the gear, each with a copy button. The account-type
-/// line from the sample is omitted: no account-type field exists in
-/// the data (see D-084). The gear opens the details view; the bank
-/// name is not editable there and the balance is never editable
-/// (R-031, R-032).
+/// last-update date/time and a white-outlined refresh pill. There is
+/// no mask and no eye icon anywhere on the face or in the details
+/// view. The card number and account number are tappable and copy the
+/// original Latin value, never the Persian display, so a pasted number
+/// stays valid; the balance cannot be copied. CVV2, expiry date and
+/// IBAN are NOT on the face: they live only in the details view behind
+/// the gear, each with a copy button. The account-type line from the
+/// sample is omitted: no account-type field exists in the data (see
+/// D-084). The gear opens the details view; the bank name is not
+/// editable there and the balance is never editable (R-031, R-032).
 class BankAccountCard extends StatefulWidget {
   const BankAccountCard({
     super.key,
@@ -287,46 +282,7 @@ class _BankAccountCardState extends State<BankAccountCard> {
           Divider(color: onCobalt.withValues(alpha: 0.35)),
           const SizedBox(height: LocketSpacing.sm),
           // Balance (display only, never copyable) with its
-          // last-update time, and the outlined refresh pill. The
-          // label row is full-width: the value + pill row below is
-          // only 110 px wide at 360 px, and the 'Balance' label
-          // (86 px) plus the eye (48 px) needs 134 px — inside the
-          // narrow column it overflowed by 24 px.
-          Row(
-            children: [
-              Text(
-                AppStrings.t('balance', locale),
-                style: LocketTypography.overlineLabel.copyWith(
-                  color: onCobalt,
-                ),
-              ),
-              // R-122: the same hide toggle as the Dashboard hero —
-              // one setting, local-only, persisted, hides every
-              // amount at once.
-              ValueListenableBuilder<bool>(
-                valueListenable: BalanceVisibility.hidden,
-                builder: (context, hidden, child) {
-                  return IconButton(
-                    icon: Icon(
-                      hidden
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                      size: 18,
-                      color: onCobalt,
-                    ),
-                    tooltip: AppStrings.t(
-                      hidden ? 'showBalances' : 'hideBalances',
-                      locale,
-                    ),
-                    onPressed: () {
-                      BalanceVisibility.setHidden(!hidden);
-                    },
-                  );
-                },
-              ),
-            ],
-          ),
-          const SizedBox(height: LocketSpacing.xs),
+          // last-update time, and the outlined refresh pill.
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -334,29 +290,27 @@ class _BankAccountCardState extends State<BankAccountCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Text(
+                      AppStrings.t('balance', locale),
+                      style: LocketTypography.overlineLabel.copyWith(
+                        color: onCobalt,
+                      ),
+                    ),
+                    const SizedBox(height: LocketSpacing.xs),
                     // FittedBox: a very large balance scales down
                     // instead of overflowing the card. Plain text,
                     // not tappable: the balance is display only
                     // (R-085) and has no copy icon or tap action.
-                    // R-122: hidden balances render as three dots in
-                    // the same style, so the card keeps its shape.
-                    ValueListenableBuilder<bool>(
-                      valueListenable: BalanceVisibility.hidden,
-                      builder: (context, hidden, child) {
-                        return FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(
-                            hidden
-                                ? BalanceVisibility.maskedText
-                                : formatToman(account.balanceToman, locale),
-                            style: LocketTypography.balanceLarge.copyWith(
-                              color: onCobalt,
-                            ),
-                            maxLines: 1,
-                          ),
-                        );
-                      },
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        formatToman(account.balanceToman, locale),
+                        style: LocketTypography.balanceLarge.copyWith(
+                          color: onCobalt,
+                        ),
+                        maxLines: 1,
+                      ),
                     ),
                     if (lastUpdate != null) ...[
                       const SizedBox(height: LocketSpacing.xs),

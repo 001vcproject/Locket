@@ -81,7 +81,6 @@ class LocketColorScheme {
     required this.surfaceContainer,
     required this.surfaceContainerHigh,
     required this.surfaceContainerHighest,
-    required this.cardSurface,
     required this.outline,
     required this.outlineVariant,
     required this.inverseSurface,
@@ -114,12 +113,6 @@ class LocketColorScheme {
   final Color surfaceContainer;
   final Color surfaceContainerHigh;
   final Color surfaceContainerHighest;
-
-  /// The card surface (R-123, D-144): cards sit on the plain page
-  /// surface in light mode and are lifted by their shadow, not by a
-  /// tint; in dark mode a black shadow is invisible, so the card
-  /// takes one tonal step above the scaffold instead.
-  final Color cardSurface;
   final Color outline;
   final Color outlineVariant;
   final Color inverseSurface;
@@ -160,7 +153,6 @@ class LocketColorScheme {
     surfaceContainer: Color(0xFFDEE0FB),
     surfaceContainerHigh: Color(0xFFD3D6F9),
     surfaceContainerHighest: Color(0xFFC6C9F6),
-    cardSurface: Color(0xFFFFFFFF),
     outline: Color(0xFF7A8494),
     outlineVariant: Color(0xFFD8DCE8),
     inverseSurface: LocketColors.night,
@@ -207,7 +199,6 @@ class LocketColorScheme {
     surfaceContainer: Color(0xFF252C40),
     surfaceContainerHigh: Color(0xFF2C344B),
     surfaceContainerHighest: Color(0xFF343D57),
-    cardSurface: Color(0xFF1D2334),
     outline: Color(0xFF6B7488),
     outlineVariant: Color(0xFF2A3249),
     inverseSurface: LocketColors.nightInk,

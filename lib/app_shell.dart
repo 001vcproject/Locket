@@ -11,18 +11,15 @@ import 'core/security/pin_lock.dart';
 import 'core/security/lock_screen.dart';
 import 'core/sync/sync_controller.dart';
 import 'features/accounting/accounting_page.dart';
+import 'features/authenticator/authenticator_page.dart';
+import 'features/daftarche/daftarche_page.dart';
 import 'features/dashboard/dashboard_page.dart';
 import 'features/more/more_page.dart';
-import 'features/reminders/reminders_page.dart';
-import 'features/vault/vault_page.dart';
 import 'features/accounting/detected_senders_page.dart';
 
 /// App shell: PIN lock first when a PIN is set, then the main
-/// navigation. Five destinations: Dashboard, Accounting, Reminders,
-/// Vault, More (R-056, R-059, R-121). Notebook and Authenticator
-/// live inside the Vault tab behind a segmented control; the
-/// Reminders tab is a placeholder until Phase 3 builds Dues
-/// (R-115).
+/// navigation. Five destinations: Dashboard, Accounting, Notebook,
+/// Authenticator, More (R-056, R-059).
 ///
 /// Lock behaviour: the shell observes the app lifecycle and re-locks
 /// when the app leaves the foreground, so the lock screen can never be
@@ -230,12 +227,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         locale: _locale,
         syncController: syncController,
       ),
-      RemindersPage(
-        key: ValueKey('reminders-${_nonces[2]}'),
+      DaftarchePage(
+        key: ValueKey('daftarche-${_nonces[2]}'),
         locale: _locale,
+        syncController: syncController,
       ),
-      VaultPage(
-        key: ValueKey('vault-${_nonces[3]}'),
+      AuthenticatorPage(
+        key: ValueKey('authenticator-${_nonces[3]}'),
         locale: _locale,
         isActive: _index == 3,
         syncController: syncController,
@@ -365,14 +363,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         label: _label('accounting'),
       ),
       NavigationDestination(
-        icon: const Icon(Icons.notifications_outlined),
-        selectedIcon: const Icon(Icons.notifications),
-        label: _label('reminders'),
+        icon: const Icon(Icons.menu_book_outlined),
+        selectedIcon: const Icon(Icons.menu_book),
+        label: _label('daftarche'),
       ),
       NavigationDestination(
-        icon: const Icon(Icons.shield_outlined),
-        selectedIcon: const Icon(Icons.shield),
-        label: _label('vault'),
+        icon: const Icon(Icons.verified_user_outlined),
+        selectedIcon: const Icon(Icons.verified_user),
+        label: _label('authenticator'),
       ),
       NavigationDestination(
         icon: const Icon(Icons.more_horiz_outlined),

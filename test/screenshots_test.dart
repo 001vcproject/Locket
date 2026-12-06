@@ -29,9 +29,7 @@ import 'package:locket/features/accounting/cvv_store.dart';
 import 'package:locket/features/accounting/other_assets_page.dart';
 import 'package:locket/features/dashboard/dashboard_page.dart';
 import 'package:locket/features/more/settings_page.dart';
-import 'package:locket/features/reminders/reminders_page.dart';
 import 'package:locket/features/sync/sync_page.dart';
-import 'package:locket/features/vault/vault_page.dart';
 import 'package:locket/main.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -284,22 +282,6 @@ void main() {
         'notebook_$locale',
         locale,
       );
-      // R-121: the Vault tab (Notebook + Authenticator behind a
-      // segmented control) and the Reminders placeholder page.
-      // isActive is false so the Authenticator ticker never runs
-      // while the harness settles; the Notebook segment is shown.
-      await phoneShots(
-        tester,
-        VaultPage(locale: locale, isActive: false),
-        'vault_$locale',
-        locale,
-      );
-      await phoneShots(
-        tester,
-        RemindersPage(locale: locale),
-        'reminders_$locale',
-        locale,
-      );
       await phoneShots(
         tester,
         LockScreen(locale: locale, onUnlocked: () {}),
@@ -342,8 +324,8 @@ void main() {
         locale,
       );
 
-      // Settings takes its theme mode as a parameter (the Appearance
-      // row shows the selected mode), so it needs one shot per
+      // Settings takes its theme mode as a parameter (the segmented
+      // control shows the selected mode), so it needs one shot per
       // brightness with the matching mode instead of phoneShots.
       for (final brightness in [Brightness.light, Brightness.dark]) {
         final mode = brightness == Brightness.dark

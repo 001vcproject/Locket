@@ -187,19 +187,14 @@ void main() {
     Future<void> pumpCard(
       WidgetTester tester,
       String locale,
-      DailyRatesService service, {
-      ValueNotifier<int>? refreshSignal,
-    }) async {
+      DailyRatesService service,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(
           theme: LocketTheme.lightTheme,
           home: Scaffold(
             body: SingleChildScrollView(
-              child: DailyRatesCard(
-                locale: locale,
-                service: service,
-                refreshSignal: refreshSignal,
-              ),
+              child: DailyRatesCard(locale: locale, service: service),
             ),
           ),
         ),
@@ -279,23 +274,17 @@ void main() {
       expect(find.text('هنوز نرخی نیست'), findsNothing);
     });
 
-    testWidgets('the refresh signal fetches again (R-124)',
-        (WidgetTester tester) async {
+    testWidgets('refresh fetches again', (WidgetTester tester) async {
       final backend = MemoryBackend();
       var calls = 0;
       final service = await serviceWithFakeNetwork(
         backend: backend,
         onCall: () => calls++,
       );
-      // R-124: the card has no own refresh button; the Dashboard's
-      // refresh signal drives its refetch.
-      final signal = ValueNotifier<int>(0);
-      addTearDown(signal.dispose);
-      await pumpCard(tester, 'en', service, refreshSignal: signal);
+      await pumpCard(tester, 'en', service);
       expect(calls, 5);
-      expect(find.byIcon(Icons.refresh), findsNothing);
 
-      signal.value++;
+      await tester.tap(find.byIcon(Icons.refresh));
       await tester.pumpAndSettle();
       expect(calls, 10);
       expect(find.text('26,350,500 Toman'), findsOneWidget);

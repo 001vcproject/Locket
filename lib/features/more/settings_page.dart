@@ -1,21 +1,4 @@
-// More tab — the Settings page (R-105, R-121).
-//
-// A grouped premium list, not one flat card: Preferences
-// (Language, Appearance), then single-row cards for Lock settings,
-// Synchronization and Notifications & background, then the Data
-// export card, then the installed version. No Support, Profile,
-// Addresses or Payment rows — Locket has none of those. The old
-// cobalt hero header card is gone (R-105): it duplicated the page
-// title, which now lives in the PageHeader exactly once (R-052).
-//
-// Appearance is a radio sheet (System / Light / Dark) instead of
-// the inline three-way segmented control: at 320 px the segments
-// were only ~85 px wide and the labels wrapped to orphan letters
-// (U-S02). The sheet also fixes a pre-existing bug — the old
-// segments used l10n keys that did not exist ('system', 'english',
-// 'persian'), so t() fell back to the raw Latin keys in both
-// locales; the keys now exist (R-105).
-
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -24,10 +7,8 @@ import '../../core/l10n/app_strings.dart';
 import '../../core/security/pin_setup_screen.dart';
 import '../../core/sync/sync_controller.dart';
 import '../../core/utils/share_file.dart';
-import '../../core/widgets/page_header.dart';
 import '../sync/sync_page.dart';
 import 'data_export.dart';
-import 'notifications_settings_page.dart';
 
 /// Settings area (R-056): everything that used to sit in the top app
 /// bar — language, lock settings, synchronization — now lives here,
@@ -84,7 +65,7 @@ class _SettingsPageState extends State<SettingsPage> {
   /// The installed version, e.g. "0.9.0 (1)" (U-N9): when the owner
   /// reports a bug from his phone, the first question ("which
   /// version?") now has an in-app answer. Empty until the platform
-  /// answers; a failed lookup simply leaves the version line hidden.
+  /// answers; a failed lookup simply leaves the row hidden.
   String _version = '';
 
   @override
@@ -105,7 +86,7 @@ class _SettingsPageState extends State<SettingsPage> {
       }
     } catch (_) {
       // No version available (for example in tests without the
-      // platform channel): the version line stays hidden.
+      // platform channel): the row stays hidden.
     }
   }
 
@@ -138,91 +119,6 @@ class _SettingsPageState extends State<SettingsPage> {
     widget.onThemeModeChanged(mode);
   }
 
-  String _themeModeName(ThemeMode mode) {
-    return switch (mode) {
-      ThemeMode.system => AppStrings.t('systemTheme', _locale),
-      ThemeMode.light => AppStrings.t('lightTheme', _locale),
-      ThemeMode.dark => AppStrings.t('darkTheme', _locale),
-    };
-  }
-
-  /// The short mode name for the Appearance row value (R-105): the
-  /// full name is too wide for the value slot at 400 px.
-  String _themeModeShortName(ThemeMode mode) {
-    return switch (mode) {
-      ThemeMode.system => AppStrings.t('systemShort', _locale),
-      ThemeMode.light => AppStrings.t('lightShort', _locale),
-      ThemeMode.dark => AppStrings.t('darkShort', _locale),
-    };
-  }
-
-  /// Appearance as a radio sheet (R-105): three rows, one check,
-  /// tap to choose and close. The sheet follows the app's sheet
-  /// shell — drag handle, section-title heading, close button.
-  void _openAppearanceSheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (sheetContext) {
-        final colors = LocketTheme.colorsOf(sheetContext);
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              LocketSpacing.pagePadding,
-              LocketSpacing.sm,
-              LocketSpacing.pagePadding,
-              LocketSpacing.xl,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: colors.outlineVariant,
-                      borderRadius: BorderRadius.circular(LocketRadii.full),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: LocketSpacing.md),
-                Text(
-                  AppStrings.t('appearance', _locale),
-                  style: LocketTypography.sectionTitle.copyWith(
-                    color: colors.onSurface,
-                  ),
-                ),
-                const SizedBox(height: LocketSpacing.sm),
-                for (final mode in <ThemeMode>[
-                  ThemeMode.system,
-                  ThemeMode.light,
-                  ThemeMode.dark,
-                ])
-                  LocketListRow(
-                    icon: switch (mode) {
-                      ThemeMode.system =>
-                        Icons.brightness_auto_outlined,
-                      ThemeMode.light => Icons.light_mode_outlined,
-                      ThemeMode.dark => Icons.dark_mode_outlined,
-                    },
-                    title: _themeModeName(mode),
-                    trailing: mode == _themeMode
-                        ? Icon(Icons.check, color: colors.primary)
-                        : null,
-                    onTap: () {
-                      _setThemeMode(mode);
-                      Navigator.of(sheetContext).pop();
-                    },
-                  ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
   void _openLockSettings() {
     Navigator.of(
       context,
@@ -234,14 +130,6 @@ class _SettingsPageState extends State<SettingsPage> {
       MaterialPageRoute(
         builder: (_) =>
             SyncPage(controller: widget.syncController, locale: _locale),
-      ),
-    );
-  }
-
-  void _openNotificationsPage() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => NotificationsSettingsPage(locale: _locale),
       ),
     );
   }
@@ -315,34 +203,88 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = LocketTheme.colorsOf(context);
-    final syncFailed = widget.syncController?.error != null;
+    // BOLD (R-093, Sway / swiftbank / Deep Suthar): the page opens
+    // with a colour-flooded header card — logo, bold title, version —
+    // and the settings live in tinted cards below it. The title sits
+    // in the hero exactly once (no AppBar title). The five list rows
+    // stay LocketListRow, the language value keeps its pinned style,
+    // and the theme choice stays the three-way segmented control
+    // (its selected segment is the cobalt fill). The row icons stay
+    // the neutral tile: cobalt on the pale tile fails 4.5:1 in light
+    // mode, so the cobalt accent is the hero, the segmented control
+    // and the export action, not the icons.
+    const white = Color(0xFFFFFFFF);
+    // U-S02: below ~360 px the theme segments are only ~85 px
+    // wide, and at 12 px "Dark theme" wrapped as "Dark / them / e"
+    // in English. Narrow widths use the 11 px label and drop the
+    // selected check icon, so every label fits its segment without
+    // an orphan letter. No string changes.
+    final narrowThemeSegments =
+        MediaQuery.of(context).size.width < 360;
+    final themeSegmentLabelStyle = narrowThemeSegments
+        ? LocketTypography.labelSmall
+        : LocketTypography.labelMedium;
     return Scaffold(
-      // R-086 F-26: no AppBar title — the PageHeader below is the
-      // page title, shown exactly once. The AppBar itself stays so
-      // the back button is still there when the page is pushed.
+      // R-086 F-26: no AppBar title — the hero below is the page
+      // title, shown exactly once. The AppBar itself stays so the
+      // back button is still there when the page is pushed.
       appBar: AppBar(),
       body: SingleChildScrollView(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(
-              maxWidth: LocketLayout.maxContentWidth,
+              maxWidth: LocketLayout.maxFormWidth,
             ),
             child: Padding(
-              padding: EdgeInsets.all(
-                LocketLayout.pagePaddingFor(
-                  MediaQuery.of(context).size.width,
-                ),
-              ),
+              padding: const EdgeInsets.all(LocketSpacing.pagePadding),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  PageHeader(title: AppStrings.t('settings', _locale)),
-                  const SizedBox(height: LocketSpacing.sectionGap),
-                  LocketSectionHeader(
-                    title: AppStrings.t('preferences', _locale),
+                  LocketGradientHero(
+                    child: Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius:
+                              BorderRadius.circular(LocketRadii.medium),
+                          child: SvgPicture.asset(
+                            'assets/brand/locket-logo.svg',
+                            width: 56,
+                            height: 56,
+                          ),
+                        ),
+                        const SizedBox(width: LocketSpacing.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                AppStrings.t('settings', _locale),
+                                style: LocketTypography.pageTitle.copyWith(
+                                  color: white,
+                                ),
+                              ),
+                              // U-N9: the installed version, under the
+                              // title — when the owner reports a bug
+                              // from his phone, the first question
+                              // ("which version?") has an in-app answer.
+                              // Empty until the platform answers; a
+                              // failed lookup simply leaves it hidden.
+                              if (_version.isNotEmpty)
+                                Text(
+                                  'Locket $_version',
+                                  style: LocketTypography.bodyMedium.copyWith(
+                                    color: white,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: LocketSpacing.sm),
+                  const SizedBox(height: LocketSpacing.sectionGap),
+                  // One flat card of Design System list rows, separated by
+                  // hairlines. The language code is surface text, not the
+                  // cobalt accent: it is a value, not an action.
                   LocketCard(
                     padding: EdgeInsets.zero,
                     child: Column(
@@ -353,120 +295,110 @@ class _SettingsPageState extends State<SettingsPage> {
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              // U-S21: the current language by name,
-                              // with a check mark — not the code of
-                              // the other one.
+                              // U-S21: the current language by name, with a
+                              // check mark — not the code of the other one.
                               Text(
-                                AppStrings.t(
-                                  _locale == 'en' ? 'english' : 'persian',
-                                  _locale,
-                                ),
+                                _locale == 'en' ? 'English' : 'فارسی',
                                 style: LocketTypography.labelLarge.copyWith(
-                                  color: colors.onSurface,
+                                  color: LocketTheme.colorsOf(context)
+                                      .onSurface,
                                 ),
                               ),
                               const SizedBox(width: LocketSpacing.xs),
                               Icon(
                                 Icons.check,
                                 size: 18,
-                                color: colors.primary,
+                                color: LocketTheme.colorsOf(context).primary,
                               ),
                             ],
                           ),
                           onTap: _toggleLocale,
                         ),
                         const Divider(height: 1),
-                        LocketListRow(
-                          icon: Icons.dark_mode_outlined,
-                          title: AppStrings.t('appearance', _locale),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
+                        Padding(
+                          padding: const EdgeInsets.all(LocketSpacing.lg),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                _themeModeShortName(_themeMode),
-                                style: LocketTypography.labelLarge.copyWith(
-                                  color: colors.onSurface,
-                                ),
+                              LocketListRow(
+                                icon: Icons.dark_mode_outlined,
+                                title: AppStrings.t('theme', _locale),
                               ),
-                              const SizedBox(width: LocketSpacing.xs),
-                              Icon(
-                                Icons.chevron_right,
-                                color: colors.onSurfaceVariant,
+                              const SizedBox(height: LocketSpacing.md),
+                              SizedBox(
+                                width: double.infinity,
+                                child: SegmentedButton<ThemeMode>(
+                                  showSelectedIcon: !narrowThemeSegments,
+                                  segments: [
+                                    ButtonSegment<ThemeMode>(
+                                      value: ThemeMode.system,
+                                      // R-095: the segment labels use
+                                      // labelMedium (12 px) instead of
+                                      // the theme's labelLarge: "Follow
+                                      // system theme" wrapped to three
+                                      // lines in a ~100 px segment, and
+                                      // the Persian label wrapped to
+                                      // two, at 14 px.
+                                      label: Text(
+                                        AppStrings.t('systemTheme', _locale),
+                                        style: themeSegmentLabelStyle,
+                                      ),
+                                    ),
+                                    ButtonSegment<ThemeMode>(
+                                      value: ThemeMode.light,
+                                      label: Text(
+                                        AppStrings.t('lightTheme', _locale),
+                                        style: themeSegmentLabelStyle,
+                                      ),
+                                    ),
+                                    ButtonSegment<ThemeMode>(
+                                      value: ThemeMode.dark,
+                                      label: Text(
+                                        AppStrings.t('darkTheme', _locale),
+                                        style: themeSegmentLabelStyle,
+                                      ),
+                                    ),
+                                  ],
+                                  selected: {_themeMode},
+                                  onSelectionChanged: (selected) {
+                                    if (selected.isNotEmpty) {
+                                      _setThemeMode(selected.first);
+                                    }
+                                  },
+                                ),
                               ),
                             ],
                           ),
-                          onTap: _openAppearanceSheet,
+                        ),
+                        const Divider(height: 1),
+                        LocketListRow(
+                          icon: Icons.lock_outline,
+                          title: AppStrings.t('lockSettings', _locale),
+                          trailing: Icon(
+                            Icons.chevron_right,
+                            color: LocketTheme.colorsOf(context)
+                                .onSurfaceVariant,
+                          ),
+                          onTap: _openLockSettings,
+                        ),
+                        const Divider(height: 1),
+                        LocketListRow(
+                          icon: widget.syncController?.error != null
+                              ? Icons.cloud_off_outlined
+                              : Icons.cloud_sync_outlined,
+                          iconColor: widget.syncController?.error != null
+                              ? LocketTheme.colorsOf(context).error.color
+                              : null,
+                          title: AppStrings.t('sync', _locale),
+                          subtitle: AppStrings.t('syncSubtitle', _locale),
+                          trailing: Icon(
+                            Icons.chevron_right,
+                            color: LocketTheme.colorsOf(context)
+                                .onSurfaceVariant,
+                          ),
+                          onTap: _openSyncPage,
                         ),
                       ],
-                    ),
-                  ),
-                  const SizedBox(height: LocketSpacing.sectionGap),
-                  LocketCard(
-                    padding: EdgeInsets.zero,
-                    child: LocketListRow(
-                      icon: Icons.lock_outline,
-                      title: AppStrings.t('lockSettings', _locale),
-                      trailing: Icon(
-                        Icons.chevron_right,
-                        color: colors.onSurfaceVariant,
-                      ),
-                      onTap: _openLockSettings,
-                    ),
-                  ),
-                  const SizedBox(height: LocketSpacing.sectionGap),
-                  LocketCard(
-                    padding: EdgeInsets.zero,
-                    child: LocketListRow(
-                      icon: syncFailed
-                          ? Icons.cloud_off_outlined
-                          : Icons.cloud_sync_outlined,
-                      iconColor: syncFailed ? colors.error.color : null,
-                      title: AppStrings.t('sync', _locale),
-                      subtitle: syncFailed
-                          ? AppStrings.t('syncNeedsAttention', _locale)
-                          : AppStrings.t('syncSubtitle', _locale),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // R-105: a warning dot on the Sync row
-                          // when the last run failed, so the failure
-                          // is visible without opening the page. The
-                          // subtitle carries the meaning in words
-                          // too, never by colour alone.
-                          if (syncFailed)
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                color: colors.error.color,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                          if (syncFailed)
-                            const SizedBox(width: LocketSpacing.sm),
-                          Icon(
-                            Icons.chevron_right,
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ],
-                      ),
-                      onTap: _openSyncPage,
-                    ),
-                  ),
-                  const SizedBox(height: LocketSpacing.sectionGap),
-                  LocketCard(
-                    padding: EdgeInsets.zero,
-                    child: LocketListRow(
-                      icon: Icons.notifications_outlined,
-                      title: AppStrings.t(
-                        'notificationsBackground',
-                        _locale,
-                      ),
-                      trailing: Icon(
-                        Icons.chevron_right,
-                        color: colors.onSurfaceVariant,
-                      ),
-                      onTap: _openNotificationsPage,
                     ),
                   ),
                   // Data export (R-090): one explicit tap builds a
@@ -475,10 +407,6 @@ class _SettingsPageState extends State<SettingsPage> {
                   // here, on the page, and again in the confirmation
                   // dialog before the file is created.
                   const SizedBox(height: LocketSpacing.xl),
-                  LocketSectionHeader(
-                    title: AppStrings.t('dataSection', _locale),
-                  ),
-                  const SizedBox(height: LocketSpacing.sm),
                   LocketCard(
                     padding: EdgeInsets.zero,
                     child: Column(
@@ -512,7 +440,9 @@ class _SettingsPageState extends State<SettingsPage> {
                               Text(
                                 AppStrings.t('exportWarning', _locale),
                                 style: LocketTypography.bodySmall.copyWith(
-                                  color: colors.onSurfaceVariant,
+                                  color: LocketTheme.colorsOf(
+                                    context,
+                                  ).onSurfaceVariant,
                                 ),
                               ),
                               const SizedBox(height: LocketSpacing.md),
@@ -524,7 +454,9 @@ class _SettingsPageState extends State<SettingsPage> {
                                       height: 20,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: colors.primary,
+                                        color: LocketTheme.colorsOf(
+                                          context,
+                                        ).primary,
                                       ),
                                     ),
                                     const SizedBox(
@@ -537,7 +469,9 @@ class _SettingsPageState extends State<SettingsPage> {
                                       ),
                                       style: LocketTypography.bodyMedium
                                           .copyWith(
-                                        color: colors.onSurfaceVariant,
+                                        color: LocketTheme.colorsOf(
+                                          context,
+                                        ).onSurfaceVariant,
                                       ),
                                     ),
                                   ],
@@ -548,6 +482,9 @@ class _SettingsPageState extends State<SettingsPage> {
                                     'exportData',
                                     _locale,
                                   ),
+                                  icon: Icons.ios_share_outlined,
+                                  expanded: true,
+                                  rounded: true,
                                   onPressed: _exportData,
                                 ),
                             ],
@@ -556,17 +493,6 @@ class _SettingsPageState extends State<SettingsPage> {
                       ],
                     ),
                   ),
-                  if (_version.isNotEmpty) ...[
-                    const SizedBox(height: LocketSpacing.xl),
-                    Center(
-                      child: Text(
-                        'Locket $_version',
-                        style: LocketTypography.caption.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),

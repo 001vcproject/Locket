@@ -95,15 +95,13 @@ void main() {
         // report's bars.
         expect(bars.first, scheme.primary);
         for (final bar in bars) {
-          // R-123: the bars live on the card surface (cardSurface),
-          // not the old surfaceContainerLowest panel.
           expect(
-            contrast(bar, scheme.cardSurface),
+            contrast(bar, scheme.surfaceContainerLowest),
             greaterThanOrEqualTo(3.0),
             reason: '${scheme.brightness} bar $bar',
           );
           expect(
-            meetsLargeTextContrast(bar, scheme.cardSurface),
+            meetsLargeTextContrast(bar, scheme.surfaceContainerLowest),
             isTrue,
           );
         }

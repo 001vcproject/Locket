@@ -4,11 +4,10 @@ import 'package:locket/main.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Verifies the navigation labels (R-051, R-121) and the page-title
-/// behaviour of the shell (R-052 section A): the third section is
-/// "Reminders" and the fourth is "Vault" in English ("یادآورها" /
-/// "گاوصندوق" in Persian). Notebook lives inside the Vault tab, and
-/// no user-facing English label says "Daftarche".
+/// Verifies the navigation labels of the third section (R-051) and the
+/// page-title behaviour of the shell (R-052 section A): the section is
+/// exactly "Notebook" in English and "دفترچه" in Persian, and no
+/// user-facing English label says "Daftarche".
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -30,21 +29,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('English navigation shows Reminders and Vault, never Daftarche',
+  testWidgets('English navigation shows Notebook and never Daftarche',
       (WidgetTester tester) async {
     await pumpShell(tester, const Size(400, 800));
 
-    // The bottom navigation shows the sections; Notebook lives
-    // inside the Vault tab (segment + page header, mounted but
-    // offstage until Vault is opened — finders skip offstage
-    // widgets by default, so the lookup opts out).
-    expect(find.text('Reminders'), findsWidgets);
-    expect(find.text('Vault'), findsOneWidget);
-    expect(find.text('Notebook', skipOffstage: false), findsWidgets);
+    // The bottom navigation shows the section once, the (mounted but
+    // offstage) Notebook page header adds the second visible instance.
+    expect(find.text('Notebook'), findsWidgets);
     expect(find.text('Daftarche'), findsNothing);
   });
 
-  testWidgets('Persian navigation shows یادآورها and گاوصندوق',
+  testWidgets('Persian navigation shows دفترچه',
       (WidgetTester tester) async {
     await pumpShell(tester, const Size(400, 800));
 
@@ -56,11 +51,7 @@ void main() {
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
 
-    expect(find.text('یادآورها'), findsWidgets);
-    expect(find.text('گاوصندوق'), findsOneWidget);
-    // Notebook is دفترچه inside the Vault tab (offstage until
-    // Vault is opened — see above).
-    expect(find.text('دفترچه', skipOffstage: false), findsWidgets);
+    expect(find.text('دفترچه'), findsWidgets);
     expect(find.text('Notebook'), findsNothing);
     expect(find.text('Daftarche'), findsNothing);
   });
@@ -97,10 +88,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // The Accounting page shows the segmented sub-section switcher.
-    // The Vault tab's switcher is also mounted (offstage), so only
-    // the visible one is counted.
     expect(find.text('Bank Accounts'), findsWidgets);
-    expect(find.byType(SegmentedButton<int>).hitTestable(), findsOneWidget);
+    expect(find.byType(SegmentedButton<int>), findsOneWidget);
   });
 
   testWidgets('expanded layout navigates from the rail',
@@ -119,6 +108,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Bank Accounts'), findsWidgets);
-    expect(find.byType(SegmentedButton<int>).hitTestable(), findsOneWidget);
+    expect(find.byType(SegmentedButton<int>), findsOneWidget);
   });
 }

@@ -58,16 +58,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// Opens the Appearance radio sheet (R-105): the three choices
-  /// live there now, not in an inline segmented control.
-  Future<void> openAppearanceSheet(WidgetTester tester) async {
-    await tester.tap(find.text('Appearance'));
-    await tester.pumpAndSettle();
-    expect(find.text('Follow system theme'), findsOneWidget);
-    expect(find.text('Light theme'), findsOneWidget);
-    expect(find.text('Dark theme'), findsOneWidget);
-  }
-
   testWidgets('theme choice in Settings flips between dark and light (U-S2/U-S3)',
       (WidgetTester tester) async {
     var reported = ThemeMode.system;
@@ -77,15 +67,19 @@ void main() {
       onChanged: (mode) => reported = mode,
     );
 
-    // U-S2/U-S3: the Switch is a three-way radio choice now (System
-    // / Light / Dark) in a sheet, so "follow system" is reachable
-    // and the row tap can no longer toggle twice. The row shows the
-    // short value; the sheet shows the full names.
-    expect(find.text('Light'), findsOneWidget);
+    // U-S2/U-S3: the Switch is a three-way segmented choice now
+    // (System / Light / Dark), so "follow system" is reachable and
+    // the row tap can no longer toggle twice.
+    expect(find.text('Follow system theme'), findsOneWidget);
+    expect(find.text('Light theme'), findsOneWidget);
+    expect(find.text('Dark theme'), findsOneWidget);
     expect(find.byType(Switch), findsNothing);
-    expect(find.byType(SegmentedButton<ThemeMode>), findsNothing);
+    var selected =
+        tester.widget<SegmentedButton<ThemeMode>>(
+          find.byType(SegmentedButton<ThemeMode>),
+        ).selected;
+    expect(selected, {ThemeMode.light});
 
-    await openAppearanceSheet(tester);
     await tester.tap(find.text('Dark theme'));
     await tester.pumpAndSettle();
     expect(reported, ThemeMode.dark);
@@ -100,9 +94,12 @@ void main() {
       onChanged: (mode) => reported = mode,
     );
 
-    expect(find.text('Dark'), findsOneWidget);
+    final selected =
+        tester.widget<SegmentedButton<ThemeMode>>(
+          find.byType(SegmentedButton<ThemeMode>),
+        ).selected;
+    expect(selected, {ThemeMode.dark});
 
-    await openAppearanceSheet(tester);
     await tester.tap(find.text('Light theme'));
     await tester.pumpAndSettle();
     expect(reported, ThemeMode.light);
@@ -117,7 +114,6 @@ void main() {
       onChanged: (mode) => reported = mode,
     );
 
-    await openAppearanceSheet(tester);
     await tester.tap(find.text('Follow system theme'));
     await tester.pumpAndSettle();
     expect(reported, ThemeMode.system);
@@ -143,15 +139,13 @@ void main() {
     await pumpApp(tester);
     await openSettings(tester);
 
-    expect(find.text('System'), findsOneWidget);
+    expect(find.text('Dark theme'), findsOneWidget);
     final appBefore = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(appBefore.themeMode, ThemeMode.system);
 
-    await openAppearanceSheet(tester);
     await tester.tap(find.text('Dark theme'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Dark'), findsOneWidget);
     final appAfter = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(appAfter.themeMode, ThemeMode.dark);
     // The choice reached storage, so the next cold start restores it.

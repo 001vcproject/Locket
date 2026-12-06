@@ -262,10 +262,9 @@ void main() {
   });
 
   group('formatMonthYear', () {
-    test('formats the month with locale digits and calendar', () {
+    test('formats the month with locale digits', () {
       expect(formatMonthYear(DateTime(2026, 12, 15), 'en'), '2026/12');
-      // 1 October 2026 is 9 Mehr 1405 (R-117).
-      expect(formatMonthYear(DateTime(2026, 10, 1), 'fa'), '۱۴۰۵/۰۷');
+      expect(formatMonthYear(DateTime(2026, 10, 1), 'fa'), '۲۰۲۶/۱۰');
       expect(formatMonthYear(DateTime(2027, 1, 31), 'en'), '2027/01');
     });
   });

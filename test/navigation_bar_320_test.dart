@@ -5,15 +5,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:locket/main.dart';
 
 /// The 320 px navigation bar (docs/audits/AUDIT_R077.md bottom-navigation
-/// assessment; Round 4 re-audit): the longest labels ("Accounting",
-/// 10 chars, and Persian "حسابداری") sit in the 64 px slot a
+/// assessment; Round 4 re-audit): "Authenticator" (13 chars, ~78 px)
+/// and Persian "احراز هویت" (~70 px) both exceed the 64 px slot a
 /// five-destination bar gives each label at 320 px wide, and the
 /// bar had no overflow protection verified from code alone. These
 /// tests pump the real shell at 320x640 in both locales and fail on
-/// any overflow exception. R-121: the destinations are Dashboard /
-/// Accounting / Reminders / Vault / More — only the bar labels are
-/// checked here; Notebook and Authenticator live inside the Vault
-/// tab (vault_page_test covers their segment).
+/// any overflow exception.
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -27,11 +24,11 @@ void main() {
   for (final entry in [
     (
       'en',
-      ['Dashboard', 'Accounting', 'Reminders', 'Vault', 'More'],
+      ['Dashboard', 'Accounting', 'Notebook', 'Authenticator', 'More'],
     ),
     (
       'fa',
-      ['داشبورد', 'حسابداری', 'یادآورها', 'گاوصندوق', 'بیشتر'],
+      ['داشبورد', 'حسابداری', 'دفترچه', 'احراز هویت', 'بیشتر'],
     ),
   ]) {
     testWidgets(

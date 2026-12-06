@@ -429,7 +429,7 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
                 duration: const Duration(milliseconds: 200),
                 width: active ? 24 : 8,
                 height: 8,
-                margin: const EdgeInsets.symmetric(horizontal: LocketSpacing.xs),
+                margin: const EdgeInsets.symmetric(horizontal: 4),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(LocketRadii.full),
                   color: active ? scheme.primary : scheme.outline,

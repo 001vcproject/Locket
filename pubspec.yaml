@@ -56,10 +56,6 @@ dependencies:
   # offered there. The Scan button is shown on Android only.
   mobile_scanner: ^7.5.0
   flutter_svg: ^2.5.1
-  # Jalali (Persian) calendar conversion (R-117, D-142): pure Dart,
-  # no dependencies. The date picker is a custom month-grid sheet
-  # built on this package, not jalali_calendar_picker (0.1.2).
-  jalali_date: ^1.3.3
   package_info_plus: ^10.2.2
   encrypt: ^5.0.3
   share_plus: ^13.3.1
