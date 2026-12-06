@@ -106,7 +106,6 @@ void main() {
               // spin its loading indicator forever.
               cvvStore: CvvStore(vault: InMemorySecretVault()),
               onChanged: (_) {},
-              onViewHistory: () {},
             ),
           ),
         ),
@@ -121,15 +120,13 @@ void main() {
 
     expect(find.text('بانک تجارت'), findsOneWidget);
     expect(find.text('Tejarat'), findsNothing);
-    // R-085 (supersedes R-063 on this point): the face shows only
-    // the card number, account number and balance in full, never
-    // masked. CVV2, expiry and IBAN live only in the details view,
-    // so the face shows no IBAN and no "not registered" placeholder
-    // for them.
-    expect(find.text('۶۰۳۷ ۹۹۹۹ ۸۸۷۷ ۶۶۵۵'), findsOneWidget);
-    expect(find.text('۰۱۲۳ ۴۵۶۷ ۸۹۰۱ ۲'), findsOneWidget);
+    // D-143 (supersedes the R-063 no-masking rule and R-085's
+    // account-number line): the number is masked in Persian digits
+    // and the account number lives on the flip back, not the face.
+    expect(find.text('•••• •••• •••• ۶۶۵۵'), findsOneWidget);
+    expect(find.text('۶۰۳۷ ۹۹۹۹ ۸۸۷۷ ۶۶۵۵'), findsNothing);
+    expect(find.text('۰۱۲۳ ۴۵۶۷ ۸۹۰۱ ۲'), findsNothing);
     expect(find.textContaining('IR'), findsNothing);
-    expect(find.text('•••• •••• •••• ۱۸۹۸'), findsNothing);
     // Balance already followed the locale; it still does.
     expect(find.text('۱٬۲۳۴٬۵۶۷ تومان'), findsOneWidget);
     expect(find.textContaining('ثبت نشده'), findsNothing);
@@ -143,16 +140,25 @@ void main() {
     expect(find.textContaining('ثبت نشده'), findsWidgets);
   });
 
-  testWidgets('the card number is not masked; the eye belongs to the balance (R-122)',
-      (WidgetTester tester) async {
+  testWidgets('the number masks and reveals in Persian digits; the '
+      'balance keeps its eye (R-122, D-143)', (WidgetTester tester) async {
     await pumpCard(tester, 'fa');
 
-    // The balance eye is on the face (balances start shown); the
-    // card number itself is never masked.
-    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.visibility_off_outlined), findsNothing);
+    // Two visibility icons: the balance eye (R-122) and the number
+    // reveal eye (D-143). The number starts masked in Persian digits.
+    expect(find.byIcon(Icons.visibility_outlined), findsNWidgets(2));
+    expect(find.text('•••• •••• •••• ۶۶۵۵'), findsOneWidget);
+    expect(find.text('6037 9999 8877 6655'), findsNothing);
+
+    // Reveal shows the full number in Persian digits (the card
+    // locale rule, R-060), then it hides itself after 5 seconds.
+    await tester.tap(find.text('•••• •••• •••• ۶۶۵۵'));
+    await tester.pumpAndSettle();
     expect(find.text('۶۰۳۷ ۹۹۹۹ ۸۸۷۷ ۶۶۵۵'), findsOneWidget);
     expect(find.text('6037 9999 8877 6655'), findsNothing);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('•••• •••• •••• ۶۶۵۵'), findsOneWidget);
   });
 
   testWidgets('English mode still shows the English name and Latin digits',
@@ -161,8 +167,10 @@ void main() {
 
     expect(find.text('Tejarat'), findsWidgets);
     expect(find.text('بانک تجارت'), findsNothing);
-    expect(find.text('6037 9999 8877 6655'), findsOneWidget);
-    expect(find.text('•••• •••• •••• 1898'), findsNothing);
+    // The number is masked in English digits now (D-143); the old
+    // R-063 full-number face is gone.
+    expect(find.text('•••• •••• •••• 6655'), findsOneWidget);
+    expect(find.text('6037 9999 8877 6655'), findsNothing);
   });
 
   testWidgets('the SMS sender is not on the card face (R-107)',
@@ -199,11 +207,10 @@ void main() {
 
     await pumpCard(tester, 'fa');
 
-    // The card number row's copy button (the first copy icon on the
-    // face is the card number's; the balance has no copy icon since
-    // R-085); the display shows Persian digits and the copy is the
-    // Latin value.
-    expect(find.text('۶۰۳۷ ۹۹۹۹ ۸۸۷۷ ۶۶۵۵'), findsOneWidget);
+    // The card number row's copy button (the face's single copy
+    // icon; the balance has no copy icon since R-085); the copy is
+    // the Latin value even while the display is masked Persian.
+    expect(find.text('•••• •••• •••• ۶۶۵۵'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.copy_outlined).at(0));
     await tester.pumpAndSettle();
 

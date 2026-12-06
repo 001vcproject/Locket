@@ -4,6 +4,7 @@ import '../../core/l10n/app_strings.dart';
 import '../../core/design_system/design_system.dart';
 import '../../core/sync/sync_controller.dart';
 import '../../core/sync/sync_reload_watcher.dart';
+import '../../core/utils/balance_visibility.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/edit_sheet.dart';
 import '../sms/sms_models.dart';
@@ -62,8 +63,10 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
   List<BankAccount> _accounts = [];
   int _pageIndex = 0;
   // U-S10: the controller lets the dots jump to a page; it is created
-  // once here and disposed with the page.
-  late final PageController _pageController = PageController();
+  // once here and disposed with the page. viewportFraction < 1 shows
+  // a peek of the next card (R-111: about 16 dp of the neighbour).
+  late final PageController _pageController =
+      PageController(viewportFraction: 0.92);
   bool _listeningStarted = false;
   bool _loading = true;
   bool _scanning = false;
@@ -74,6 +77,56 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
   /// measures the wrong card. Null until the first post-frame measure.
   double? _measuredPagerHeight;
   final Map<String, GlobalKey> _cardKeys = {};
+
+  /// The last transaction of the currently visible account and its
+  /// recent stated balances (the card-face sparkline, R-111). Both
+  /// reload with the page and whenever the pager lands on another
+  /// card; empty means "nothing to show", never a made-up value.
+  LedgerDocument? _lastTransaction;
+  List<int> _balanceHistory = [];
+
+  void _onPageChanged(int index) {
+    setState(() {
+      _pageIndex = index;
+    });
+    _loadCardContext();
+  }
+
+  /// Loads the visible card's context data: the newest ledger
+  /// document (the "last transaction" line under the card) and the
+  /// recent stated balances for the sparkline. Failures are silent:
+  /// these are decorations on top of the balance, not data the
+  /// page depends on.
+  Future<void> _loadCardContext() async {
+    if (_accounts.isEmpty) {
+      return;
+    }
+    final account = _accounts[_pageIndex.clamp(0, _accounts.length - 1)];
+    try {
+      final docs = await _ledger.documentsForAccount(account.id);
+      final stated = <int>[];
+      for (final doc in docs) {
+        if (doc.statedBalanceToman != null) {
+          stated.add(doc.statedBalanceToman!);
+        }
+        if (stated.length >= 12) {
+          break;
+        }
+      }
+      // documentsForAccount returns newest first; the sparkline reads
+      // oldest first.
+      final history = stated.reversed.toList();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _lastTransaction = docs.isEmpty ? null : docs.first;
+        _balanceHistory = history;
+      });
+    } catch (_) {
+      // Decorations only; the next reload retries.
+    }
+  }
 
   /// Measures the rendered cards after each frame and resizes the
   /// pager to the tallest one. setState runs only when the height
@@ -156,6 +209,7 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
           _loading = false;
         });
       }
+      await _loadCardContext();
     } catch (_) {
       // C-01: corrupt stored data throws; never show an empty list
       // as if the owner had no accounts.
@@ -187,6 +241,7 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
           _accounts = refreshed;
         });
       }
+      await _loadCardContext();
     } catch (_) {
       if (mounted) {
         showLocketSnackBar(context, AppStrings.t('scanFailed', widget.locale));
@@ -449,6 +504,76 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
     );
   }
 
+  /// The last transaction of the visible account, under the card
+  /// (R-111): a quiet one-line card with the description, the signed
+  /// amount and the date. Hidden entirely when the account has no
+  /// transactions — never a made-up row. The amount hides with the
+  /// same balance-hide eye as every other amount (R-122).
+  Widget _lastTransactionCard() {
+    final locale = widget.locale;
+    final scheme = LocketTheme.colorsOf(context);
+    final doc = _lastTransaction;
+    if (doc == null) {
+      return const SizedBox.shrink();
+    }
+    final incoming = doc.kind == 'deposit';
+    final amountText =
+        '${incoming ? '+' : '-'}${formatNumber(doc.amountToman, locale)}';
+    return LocketCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            AppStrings.t('lastTransaction', locale),
+            style: LocketTypography.labelMedium.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: LocketSpacing.xs),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  doc.description.isEmpty
+                      ? AppStrings.t('transaction', locale)
+                      : doc.description,
+                  style: LocketTypography.bodyMedium,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: LocketSpacing.sm),
+              ValueListenableBuilder<bool>(
+                valueListenable: BalanceVisibility.hidden,
+                builder: (context, hidden, child) {
+                  return Text(
+                    hidden
+                        ? BalanceVisibility.maskedText
+                        : toLocalizedDigits(amountText, locale),
+                    style: LocketTypography.numberText.copyWith(
+                      color:
+                          incoming ? scheme.success.color : scheme.error.color,
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(width: LocketSpacing.sm),
+              Text(
+                formatDateTimeMillis(
+                  doc.smsDateMillis ?? doc.createdAtMillis,
+                  locale,
+                ),
+                style: LocketTypography.caption.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final locale = widget.locale;
@@ -562,11 +687,7 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
                   // with the page position.
                   reverse: isFaLocale(locale),
                   itemCount: _accounts.length,
-                  onPageChanged: (index) {
-                    setState(() {
-                      _pageIndex = index;
-                    });
-                  },
+                  onPageChanged: _onPageChanged,
                   itemBuilder: (context, index) {
                     final account = _accounts[index];
                     return Align(
@@ -588,13 +709,11 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
                           cvvStore: widget.cvvStore,
                           onChanged: (updated) =>
                               _updateAccount(index, updated),
-                          onViewHistory: () => _openHistory(account),
-                          // R-085: the pill on the card re-scans the
-                          // inbox (on Windows it reloads the
-                          // accounts from storage) and shows a
-                          // spinner while the scan runs.
-                          onRefresh: _refresh,
-                          isRefreshing: _scanning,
+                          // The card-face sparkline (R-111): the
+                          // visible card gets the real history; the
+                          // offscreen ones get none (no trend).
+                          balanceHistory:
+                              index == _pageIndex ? _balanceHistory : const [],
                         ),
                       ),
                     );
@@ -603,18 +722,35 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
               ),
             ),
           ),
-          const SizedBox(height: LocketSpacing.lg),
+          const SizedBox(height: LocketSpacing.sm),
           if (_accounts.length > 1) _pagerDots(),
           const SizedBox(height: LocketSpacing.sm),
-          // R-089: manual transaction entry. A quiet secondary
-          // button under the pager, so it never competes with the
-          // "Check SMS" action at the top; it only exists when there
-          // is an account to record against.
-          LocketSecondaryButton(
-            label: AppStrings.t('addTransaction', locale),
-            icon: Icons.add,
-            expanded: true,
-            onPressed: _openManualTransaction,
+          // R-111 (D-143): under the card — the last transaction and
+          // the History / New transaction actions for the visible
+          // account. The refresh pill is gone from the card face
+          // (R-124): the page keeps the one refresh per screen.
+          _lastTransactionCard(),
+          const SizedBox(height: LocketSpacing.sm),
+          Row(
+            children: [
+              Expanded(
+                child: LocketSecondaryButton(
+                  label: AppStrings.t('viewHistory', locale),
+                  icon: Icons.history,
+                  onPressed: () => _openHistory(
+                    _accounts[_pageIndex.clamp(0, _accounts.length - 1)],
+                  ),
+                ),
+              ),
+              const SizedBox(width: LocketSpacing.sm),
+              Expanded(
+                child: LocketSecondaryButton(
+                  label: AppStrings.t('addTransaction', locale),
+                  icon: Icons.add,
+                  onPressed: _openManualTransaction,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: LocketSpacing.sm),
           Text(

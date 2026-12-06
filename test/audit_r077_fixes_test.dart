@@ -302,15 +302,23 @@ void main() {
   });
 
   group('U-S24 chart semantics label', () {
-    test('every kind appears with value and unit', () {
+    test('every category appears with its Toman value', () {
+      // R-132: the chart shows the asset categories' values in Toman.
       final label = displayKindsLabel(
-        {'cash': 1000, 'dollar': 2.5, 'gold': 0, 'cryptocurrency': 0},
+        {
+          'cash': 1000,
+          'gold': 0,
+          'coins': 0,
+          'currency': 2500,
+          'crypto': 0,
+        },
         'en',
       );
       expect(label, contains('Cash'));
-      expect(label, contains('Dollar'));
-      expect(label, contains('Gold'));
-      expect(label, contains('Cryptocurrency'));
+      expect(label, contains('1,000'));
+      expect(label, contains('Currency'));
+      expect(label, contains('2,500'));
+      expect(label, contains('Toman'));
     });
   });
 }

@@ -4,6 +4,7 @@ import '../../core/design_system/design_system.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/utils/format.dart';
 import '../rates/daily_rates.dart';
+import '../rates/price_provider.dart';
 
 /// Daily market rates card for the Dashboard (R-065), modeled on the
 /// owner's screenshot: a card with the title, the last-update time,
@@ -22,17 +23,23 @@ import '../rates/daily_rates.dart';
 /// again whenever the Dashboard's refresh signal fires (R-124). It
 /// has no own refresh button: the Dashboard keeps one refresh per
 /// page, so the card is a pure display fed by the shared rates load.
-/// A failed fetch keeps the last cached rates on screen with a
-/// "could not update" note; with no cached rates at all it shows an
-/// empty state with a retry button. A fetch failure can never crash
-/// the card or block the Dashboard: every error is caught and shown
-/// as a state, never thrown. While the first load is running, the
-/// rows are skeleton bars (R-125), not a bare spinner.
+/// Every fetched (and cached) set is published to the shared
+/// [RatesNotifier] (R-132), so the Dashboard total and the asset
+/// values recompute at the same moment — the reactive revaluation
+/// has exactly one trigger, the rates load. A failed fetch keeps
+/// the last cached rates on screen with a "could not update" note;
+/// with no cached rates at all it shows an empty state with a retry
+/// button. A fetch failure can never crash the card or block the
+/// Dashboard: every error is caught and shown as a state, never
+/// thrown. While the first load is running, the rows are skeleton
+/// bars (R-125), not a bare spinner.
 ///
-/// Numbers follow the locale (R-064): Persian digits in Persian mode,
-/// Latin digits in English mode, through the central formatter. The
-/// crypto rows show TGJU's US-dollar price with a dollar sign, never
-/// a converted Toman value.
+/// Numbers follow the locale (R-064): Persian digits in Persian
+/// mode, Latin digits in English mode, through the central
+/// formatter. Crypto rows show the Toman value as the primary
+/// figure with the USD price secondary (R-132: everything in Toman,
+/// USD only as the source reference); the three coin variants only
+/// show rows when the source gave them a price.
 class DailyRatesCard extends StatefulWidget {
   const DailyRatesCard({
     super.key,
@@ -87,6 +94,14 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
     setState(() {
       _rates = cached;
     });
+    // Seed the shared notifier from the cache (R-132): the asset
+    // values price themselves before the first fetch finishes. The
+    // seed does not push a previous set — there is nothing before it.
+    if (cached != null) {
+      RatesNotifier.ensureSeeded().then((_) {
+        RatesNotifier.latest.value ??= cached;
+      });
+    }
     await _fetchOnce();
   }
 
@@ -107,6 +122,10 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
     try {
       final rates = await _service.fetch();
       await _service.saveCached(rates);
+      // One trigger for the whole app's revaluation (R-132): the
+      // shared notifier publishes the fresh set, and every listener
+      // (Dashboard total, asset values) recomputes at once.
+      RatesNotifier.update(rates);
       if (!mounted) {
         return;
       }
@@ -165,6 +184,59 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
                   value,
                   style: LocketTypography.balanceSmall,
                   textAlign: TextAlign.end,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// A crypto rate row (R-132): the Toman value is the primary
+  /// figure (unit price x dollar rate, the number every valuation
+  /// uses), the raw USD price secondary after it — the source
+  /// reference, never the leading number.
+  Widget _cryptoRateRow(String label, double usdPrice, int dollarToman, String locale) {
+    final toman = dollarToman > 0 ? (usdPrice * dollarToman).round() : null;
+    final valueText = toman == null
+        ? '–'
+        : formatToman(toman, locale);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: LocketSpacing.sm),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: LocketTypography.bodyMedium,
+            ),
+          ),
+          const SizedBox(width: LocketSpacing.md),
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerEnd,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      valueText,
+                      style: LocketTypography.balanceSmall,
+                      textAlign: TextAlign.end,
+                    ),
+                    const SizedBox(width: LocketSpacing.xs),
+                    Text(
+                      '\$${formatDecimal(usdPrice, locale)}',
+                      style: LocketTypography.caption.copyWith(
+                        color: LocketTheme.colorsOf(context).onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -266,13 +338,37 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
                 AppStrings.t('emamiCoin', locale),
                 formatToman(rates.emamiCoinToman, locale),
               ),
-              _rateRow(
+              // The three Azadi coin variants (R-132): rows only
+              // when the source gave them a price — a missing rate
+              // is never shown as a zero.
+              if (rates.baharCoinToman > 0)
+                _rateRow(
+                  AppStrings.t('coinBahar', locale),
+                  formatToman(rates.baharCoinToman, locale),
+                ),
+              if (rates.halfCoinToman > 0)
+                _rateRow(
+                  AppStrings.t('coinHalf', locale),
+                  formatToman(rates.halfCoinToman, locale),
+                ),
+              if (rates.quarterCoinToman > 0)
+                _rateRow(
+                  AppStrings.t('coinQuarter', locale),
+                  formatToman(rates.quarterCoinToman, locale),
+                ),
+              // Crypto in Toman (R-132), the USD price secondary —
+              // everything on the card reads as Toman first.
+              _cryptoRateRow(
                 AppStrings.t('bitcoin', locale),
-                '\$${formatDecimal(rates.bitcoinUsd, locale)}',
+                rates.bitcoinUsd,
+                rates.dollarToman,
+                locale,
               ),
-              _rateRow(
+              _cryptoRateRow(
                 AppStrings.t('solana', locale),
-                '\$${formatDecimal(rates.solanaUsd, locale)}',
+                rates.solanaUsd,
+                rates.dollarToman,
+                locale,
               ),
             ] else if (_loading) ...[
               // R-125: skeleton rows while the first load runs, one

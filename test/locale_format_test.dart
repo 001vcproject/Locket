@@ -218,11 +218,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      // Balance and card number are localized (R-060/R-063); the IBAN
-      // is not on the face since R-085, so no IR appears there — it
-      // keeps its Latin IR prefix in the details view instead.
+      // Balance and card number are localized (R-060); the number is
+      // masked by default now (D-143), so its Persian mask shows and
+      // the IBAN is nowhere on the face — it keeps its Latin IR
+      // prefix in the details view instead.
       expect(find.text('۱٬۲۰۰٬۰۰۰ تومان'), findsOneWidget);
-      expect(find.text('۶۰۳۷ ۹۹۱۱ ۲۳۴۵ ۶۷۸۹'), findsOneWidget);
+      expect(find.text('•••• •••• •••• ۶۷۸۹'), findsOneWidget);
       expect(find.textContaining('IR'), findsNothing);
       await tester.tap(find.byIcon(Icons.settings_outlined));
       await tester.pumpAndSettle();

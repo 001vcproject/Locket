@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/design_system/design_system.dart';
 import 'package:locket/features/accounting/bank_account_card.dart';
@@ -18,7 +19,7 @@ BankAccount _account() {
 }
 
 void main() {
-  Future<void> pumpCard(WidgetTester tester, {VoidCallback? onHistory}) async {
+  Future<void> pumpCard(WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: LocketTheme.lightTheme,
@@ -32,7 +33,6 @@ void main() {
               // spin its loading indicator forever.
               cvvStore: CvvStore(vault: InMemorySecretVault()),
               onChanged: (_) {},
-              onViewHistory: onHistory,
             ),
           ),
         ),
@@ -41,65 +41,135 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('shows bank name, full numbers and balance',
-      (WidgetTester tester) async {
+  testWidgets('shows bank name, masked number and balance', (tester) async {
     await pumpCard(tester);
 
     expect(find.text('Mellat'), findsWidgets);
-    // R-085 (supersedes R-063 on this point): the face shows only
-    // the bank name, card number, account number and balance. CVV2,
-    // expiry and IBAN live only in the details view behind the gear,
-    // so the face shows none of them. The one eye on the face
-    // belongs to the balance (R-122), not to any number.
-    expect(find.text('6037 9911 2345 6789'), findsOneWidget);
-    expect(find.text('1234 5678 90'), findsOneWidget);
+    // D-143 (supersedes the R-063 full-number face): the card number
+    // is masked by default and reveals on tap. The account number is
+    // on the flip back, not the face. CVV2, expiry and IBAN live on
+    // the back and in the details view behind the gear.
+    expect(find.text('•••• •••• •••• 6789'), findsOneWidget);
+    expect(find.text('6037 9911 2345 6789'), findsNothing);
+    expect(find.text('1234 5678 90'), findsNothing);
     expect(find.text('1,200,000 Toman'), findsOneWidget);
     expect(find.textContaining('IR'), findsNothing);
-    expect(find.textContaining('••'), findsNothing);
-    // R-122: the balance has an eye (balances start shown); the
-    // card number itself is never masked (R-063) — masking with
-    // tap-to-reveal is the Phase 2 card redesign (D-143).
-    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.visibility_off_outlined), findsNothing);
-    // The refresh pill and the last-update time are on the face.
-    expect(find.text('Refresh'), findsOneWidget);
+    // Two eyes on the face: the balance eye (R-122) and the number
+    // reveal eye (D-143). Both start "shown"/masked respectively.
+    expect(find.byIcon(Icons.visibility_outlined), findsNWidgets(2));
+    // The refresh pill is gone from the face (R-124 Phase 2
+    // decision): the page keeps the one refresh per screen.
+    expect(find.text('Refresh'), findsNothing);
   });
 
-  testWidgets('the card number never masks: it stays fully visible',
-      (WidgetTester tester) async {
+  testWidgets('tapping the number reveals it, then it hides itself',
+      (tester) async {
     await pumpCard(tester);
 
+    // Reveal on tap.
+    await tester.tap(find.text('•••• •••• •••• 6789'));
+    await tester.pumpAndSettle();
     expect(find.text('6037 9911 2345 6789'), findsOneWidget);
-    expect(find.textContaining('••'), findsNothing);
-    // The eye belongs to the balance (R-122), not the number.
-    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
+    expect(find.text('•••• •••• •••• 6789'), findsNothing);
+
+    // Auto-hide after 5 seconds (D-143).
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('•••• •••• •••• 6789'), findsOneWidget);
+    expect(find.text('6037 9911 2345 6789'), findsNothing);
   });
 
-  testWidgets('gear icon opens the details view, history button works',
-      (WidgetTester tester) async {
-    var historyOpened = false;
-    await pumpCard(tester, onHistory: () => historyOpened = true);
+  testWidgets('the face copy button copies the Latin number while masked',
+      (tester) async {
+    String? copied;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      SystemChannels.platform,
+      (MethodCall call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null);
+    });
+    await pumpCard(tester);
+
+    await tester.tap(find.byIcon(Icons.copy_outlined));
+    await tester.pumpAndSettle();
+    expect(copied, '6037 9911 2345 6789');
+    // Let the clipboard auto-clear timer (S-S3) fire so the test
+    // ends with no pending timer.
+    await tester.pump(const Duration(seconds: 61));
+  });
+
+  testWidgets('flipping shows CVV2, expiry, IBAN and account number',
+      (tester) async {
+    String? copied;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      SystemChannels.platform,
+      (MethodCall call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null);
+    });
+    await pumpCard(tester);
+
+    // Tap the bank name (a plain part of the face) to flip.
+    await tester.tap(find.text('Mellat').first);
+    await tester.pumpAndSettle();
+
+    // The back face (D-143): CVV2, expiry, IBAN and account number,
+    // each with a copy button.
+    expect(find.textContaining('Not registered'), findsNWidgets(2));
+    expect(find.text('IR 1234 5678 9012 3456 7890 1234'), findsOneWidget);
+    expect(find.text('1234 5678 90'), findsOneWidget);
+    // Two copy buttons for the two values that exist (IBAN and
+    // account number); CVV2 and expiry are missing, so no copy.
+    expect(find.byIcon(Icons.copy_outlined), findsNWidgets(2));
+
+    // The account number copies as the Latin original.
+    await tester.tap(find.byIcon(Icons.copy_outlined).last);
+    await tester.pumpAndSettle();
+    expect(copied, '1234 5678 90');
+    await tester.pump(const Duration(seconds: 61));
+
+    // Flipping again returns to the masked front.
+    await tester.tap(find.text('Mellat').first);
+    await tester.pumpAndSettle();
+    expect(find.text('•••• •••• •••• 6789'), findsOneWidget);
+  });
+
+  testWidgets('gear icon opens the details view', (tester) async {
+    await pumpCard(tester);
 
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
     expect(find.text('Account details'), findsOneWidget);
-    // The hidden values live here, each with a copy button.
     expect(find.text('IR 1234 5678 9012 3456 7890 1234'), findsOneWidget);
-    // The details sheet is taller than the old edit sheet, so the
-    // action row can sit below the fold on the 800x600 test surface:
-    // scroll it into view before tapping Cancel.
+    // The low-balance threshold field is in the details (D-143),
+    // empty with the default as its hint.
+    expect(find.text('Low-balance alert threshold, Toman (optional)'),
+        findsOneWidget);
     await tester.ensureVisible(find.text('Cancel'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(find.text('Account details'), findsNothing);
-
-    await tester.tap(find.text('View history'));
-    expect(historyOpened, isTrue);
   });
 
   testWidgets('missing values show a dotted not-registered placeholder',
-      (WidgetTester tester) async {
+      (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: LocketTheme.lightTheme,
@@ -123,6 +193,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // The masked empty number shows the placeholder on the face.
     expect(find.textContaining('Not registered'), findsWidgets);
   });
 }

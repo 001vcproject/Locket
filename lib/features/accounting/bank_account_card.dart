@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
@@ -9,30 +12,37 @@ import '../../core/widgets/edit_sheet.dart';
 import '../daftarche/secret_vault.dart';
 import '../sms/bank_detector.dart';
 import 'accounting_models.dart';
+import 'bank_card_gradients.dart';
 
 export 'accounting_models.dart';
 import 'cvv_store.dart';
 
-/// Card UI for one bank account, modelled on the owner's Tejarat Bank
-/// app sample (R-085) in the Electric Cobalt direction (R-093). The
-/// face is one solid cobalt flood ([LocketGradientCard]),
-/// the same for every bank — banks are told apart by name and logo,
-/// never by colour — with white text throughout: the bank name and
-/// initial-letter avatar, the card number large and grouped, the
-/// account number below it, and the balance (display only) with the
-/// last-update date/time and a white-outlined refresh pill. The
-/// balance has an eye icon (R-122): it hides the amount everywhere
-/// (dashboard, cards, assets) with the same local-only persisted
-/// setting. The card number itself is still unmasked in this phase
-/// (R-063); masking with tap-to-reveal is the Phase 2 card redesign
-/// (D-143). The card number and account number are tappable and copy
-/// the original Latin value, never the Persian display, so a pasted
-/// number stays valid; the balance cannot be copied. CVV2, expiry
-/// date and IBAN are NOT on the face: they live only in the details
-/// view behind the gear, each with a copy button. The account-type
-/// line from the sample is omitted: no account-type field exists in
-/// the data (see D-084). The gear opens the details view; the bank
-/// name is not editable there and the balance is never editable
+/// Card UI for one bank account (R-111, D-143, D-146): a real card
+/// ratio (1.586:1) with a subtle per-bank gradient ([bankCardGradientFor])
+/// and the bank identity as a monogram tile plus name — real logo
+/// artwork is deferred until the owner provides the assets (D-146).
+///
+/// The card number is masked by default ("•••• •••• •••• 1898") and
+/// reveals on tap, hiding itself again after 5 seconds (D-143, which
+/// supersedes the R-063 no-masking rule). A small copy button next to
+/// the number still copies the original Latin value at any time, so
+/// pasting a number for a payment never needs the reveal first.
+///
+/// Tapping the card flips it over: the back shows CVV2 (from the
+/// secure vault, R-063), expiry, IBAN and the account number, each
+/// with a copy button that copies the original Latin value (D-143:
+/// account number on the flip, not the face). Tapping the back flips
+/// it forward again.
+///
+/// The balance keeps the eye icon (R-122, one hide setting everywhere)
+/// and the last-update time, with a small balance sparkline from the
+/// account's recent stated balances when there are at least two
+/// points. The refresh pill is gone from the face (R-124 Phase 2
+/// decision, D-146): the page keeps the one refresh per screen, and
+/// the last transaction, History and New transaction actions sit
+/// below the card in the page. The gear still opens the details view
+/// (which also edits the per-card low-balance threshold, D-143); the
+/// bank name is not editable there and the balance is never editable
 /// (R-031, R-032).
 class BankAccountCard extends StatefulWidget {
   const BankAccountCard({
@@ -40,39 +50,45 @@ class BankAccountCard extends StatefulWidget {
     required this.account,
     required this.locale,
     required this.onChanged,
-    this.onViewHistory,
     this.cvvStore,
-    this.onRefresh,
-    this.isRefreshing = false,
+    this.balanceHistory = const [],
   });
 
   final BankAccount account;
   final String locale;
   final ValueChanged<BankAccount> onChanged;
-  final VoidCallback? onViewHistory;
 
   /// Secure storage for the CVV2. Injectable so tests use an
   /// in-memory vault; production uses flutter_secure_storage.
   final CvvStore? cvvStore;
 
-  /// Re-scans the SMS inbox and reloads the accounts (the page-level
-  /// refresh). On Windows, where there is no SMS, it reloads the
-  /// accounts from storage instead. Null leaves the refresh pill
-  /// disabled; it is never a dead button that pretends to work.
-  final VoidCallback? onRefresh;
-
-  /// True while a refresh triggered from this card (or the page) is
-  /// running: the pill shows a spinner and cannot be pressed again.
-  final bool isRefreshing;
+  /// The account's recent stated balances, oldest first, for the
+  /// balance sparkline on the face. Empty (or a single point) hides
+  /// the sparkline entirely — never a made-up trend.
+  final List<int> balanceHistory;
 
   @override
   State<BankAccountCard> createState() => _BankAccountCardState();
 }
 
-class _BankAccountCardState extends State<BankAccountCard> {
+class _BankAccountCardState extends State<BankAccountCard>
+    with SingleTickerProviderStateMixin {
   late final CvvStore _cvvStore = widget.cvvStore ?? CvvStore();
   String? _cvv2;
   bool _cvvLoaded = false;
+
+  /// The flip animation: 0 = front, 1 = back. Driven by the shared
+  /// card motion token.
+  late final AnimationController _flip = AnimationController(
+    vsync: this,
+    duration: LocketMotion.medium,
+  );
+
+  /// True while the card number is revealed; hides itself after
+  /// [revealTimeout] (D-143).
+  bool _revealed = false;
+  Timer? _revealTimer;
+  static const Duration revealTimeout = Duration(seconds: 5);
 
   @override
   void initState() {
@@ -88,6 +104,13 @@ class _BankAccountCardState extends State<BankAccountCard> {
     }
   }
 
+  @override
+  void dispose() {
+    _revealTimer?.cancel();
+    _flip.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadCvv2() async {
     final cvv2 = await _cvvStore.read(widget.account.id);
     if (!mounted) {
@@ -99,67 +122,43 @@ class _BankAccountCardState extends State<BankAccountCard> {
     });
   }
 
+  void _revealNumber() {
+    _revealTimer?.cancel();
+    setState(() {
+      _revealed = true;
+    });
+    _revealTimer = Timer(revealTimeout, () {
+      if (mounted) {
+        setState(() {
+          _revealed = false;
+        });
+      }
+    });
+  }
+
+  void _hideNumber() {
+    _revealTimer?.cancel();
+    if (mounted && _revealed) {
+      setState(() {
+        _revealed = false;
+      });
+    }
+  }
+
+  void _toggleFlip() {
+    if (_flip.status == AnimationStatus.completed) {
+      _flip.reverse();
+    } else {
+      _flip.forward();
+    }
+  }
+
   Future<void> _copyValue(String latinText) async {
     await ClipboardHelper.copyAndClear(latinText);
     if (!mounted) {
       return;
     }
     showLocketSnackBar(context, AppStrings.t('copied', widget.locale));
-  }
-
-  Widget _missingValue() {
-    // On the solid cobalt face every text is white, including the
-    // placeholder (R-093): white on solid cobalt is
-    // 6.06:1 in light mode and 4.69:1 in dark mode.
-    return Text(
-      '··· ${AppStrings.t('notRegistered', widget.locale)}',
-      style: LocketTypography.bodyMedium.copyWith(
-        color: LocketTheme.colorsOf(context).onPrimary,
-      ),
-    );
-  }
-
-  /// A number on the card face (card number or account number):
-  /// grouped in fours, laid out left to right even in Persian so
-  /// digit groups never flip, tappable to copy the original Latin
-  /// value, with a copy button next to it. An empty value shows the
-  /// "not registered" placeholder instead (R-029) with no copy
-  /// button. Numbers follow the card locale (R-060, R-064): Persian
-  /// digits in Persian mode, Latin digits in English mode.
-  Widget _copyableNumber(String value, TextStyle style) {
-    final locale = widget.locale;
-    final display = value.isEmpty ? null : groupCardNumber(value, locale);
-    final copyText = value.isEmpty ? '' : groupCardNumber(value);
-    // White copy icon: the numbers sit on the solid cobalt face.
-    final onCobalt = LocketTheme.colorsOf(context).onPrimary;
-    return Row(
-      children: [
-        Expanded(
-          child: display == null
-              ? _missingValue()
-              : InkWell(
-                  onTap: () => _copyValue(copyText),
-                  borderRadius:
-                      BorderRadius.circular(LocketRadii.small),
-                  child: Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Text(
-                      display,
-                      style: style,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
-        ),
-        if (display != null)
-          IconButton(
-            icon: Icon(Icons.copy_outlined, size: 18, color: onCobalt),
-            tooltip: AppStrings.t('copy', locale),
-            onPressed: () => _copyValue(copyText),
-          ),
-      ],
-    );
   }
 
   /// The last-update date/time of the balance: the newest SMS that
@@ -192,7 +191,7 @@ class _BankAccountCardState extends State<BankAccountCard> {
     if (updated != null) {
       widget.onChanged(updated);
       // The CVV2 was saved to the vault by the dialog; reload it so
-      // the details view shows the new value next time it opens.
+      // the back face shows the new value next time it flips.
       await _loadCvv2();
     }
   }
@@ -201,129 +200,224 @@ class _BankAccountCardState extends State<BankAccountCard> {
   Widget build(BuildContext context) {
     final locale = widget.locale;
     final account = widget.account;
-    final colors = LocketTheme.colorsOf(context);
-    // The bank name follows the locale (R-060): "بانک تجارت" in
-    // Persian mode, "Tejarat" in English mode. The stored name is
-    // never changed; this is display only.
+    final gradient = bankCardGradientFor(account.bankName);
+    // Every text on the gradient face is white ([onPrimary]): white on
+    // every brand colour is pinned at 4.5:1 or better by
+    // bank_card_gradients_test.dart, in both themes.
+    return AspectRatio(
+      // The real bank-card ratio (R-111): width / height = 1.586.
+      aspectRatio: 1.586,
+      child: AnimatedBuilder(
+        animation: _flip,
+        builder: (context, child) {
+          final angle = _flip.value * math.pi;
+          final showFront = angle < math.pi / 2;
+          return Transform(
+            alignment: Alignment.center,
+            transform: Matrix4.identity()
+              ..setEntry(3, 2, 0.001)
+              ..rotateY(angle),
+            child: showFront
+                ? _buildFront(gradient, locale, account)
+                : Transform(
+                    alignment: Alignment.center,
+                    transform: Matrix4.identity()..rotateY(math.pi),
+                    child: _buildBack(gradient, locale, account),
+                  ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _monogram(Color onGradient, Color accent, String displayName) {
+    return Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        color: onGradient,
+        shape: BoxShape.circle,
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        bankAvatarInitial(displayName),
+        style: LocketTypography.labelLarge.copyWith(
+          color: accent,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+
+  /// A 32 px square icon button: the 1.586 ratio leaves no room for
+  /// the default 48 px touch targets on a 320 px card, and the
+  /// compact targets sit inside a 40 px+ spacing around them.
+  Widget _compactButton({
+    required IconData icon,
+    required String tooltip,
+    required Color color,
+    required VoidCallback? onPressed,
+  }) {
+    return SizedBox(
+      width: 32,
+      height: 32,
+      child: IconButton(
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.zero,
+        icon: Icon(icon, size: 18, color: color),
+        tooltip: tooltip,
+        onPressed: onPressed,
+      ),
+    );
+  }
+
+  /// The card front (R-111): bank identity, the masked number as the
+  /// hero line, the balance with its eye, update time and sparkline.
+  /// Tapping the face (outside the controls) flips the card.
+  Widget _buildFront(
+    BankCardGradient gradient,
+    String locale,
+    BankAccount account,
+  ) {
+    final scheme = LocketTheme.colorsOf(context);
+    final onGradient = scheme.onPrimary;
     final displayName = bankDisplayName(account.bankName, locale);
-    final initial = bankAvatarInitial(displayName);
-    final lastUpdate = _lastUpdateText();
-    // Every text on the solid cobalt face is white ([onPrimary]):
-    // white on solid cobalt is 6.06:1 light, 4.69:1 dark.
-    // The avatar tile is a solid white circle with a cobalt initial,
-    // so the letter clears 4.5:1 on the tile in both themes.
-    final onCobalt = colors.onPrimary;
-    return LocketGradientCard(
-      // R-095: the content is centred vertically, so when the pager
-      // stretches this card to the tallest card's height the empty
-      // space splits above and below instead of pooling as a bare
-      // cobalt band under the View history button.
+    return _CardFace(
+      gradient: gradient,
+      onTap: _toggleFlip,
+      flipTooltip: AppStrings.t('flipCard', locale),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Bank identity row with the details action.
           Row(
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: onCobalt,
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  initial,
-                  style: LocketTypography.titleMedium.copyWith(
-                    color: colors.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              const SizedBox(width: LocketSpacing.md),
+              _monogram(onGradient, scheme.primary, displayName),
+              const SizedBox(width: LocketSpacing.sm),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // R-107: the bank name is the only identity line
-                    // on the card face — the sender number is not
-                    // shown here. It still lives on the Detected
-                    // senders screen, the only place the owner can
-                    // see or ignore a monitored sender.
-                    displayName.isEmpty
-                        ? _missingValue()
-                        : Text(
-                            displayName,
-                            style: LocketTypography.cardTitle.copyWith(
-                              color: onCobalt,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                  ],
+                child: Text(
+                  displayName,
+                  style: LocketTypography.cardTitle.copyWith(
+                    color: onGradient,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-              IconButton(
-                icon: Icon(Icons.settings_outlined, color: onCobalt),
+              _compactButton(
+                icon: Icons.settings_outlined,
                 tooltip: AppStrings.t('accountDetails', locale),
+                color: onGradient,
                 onPressed: _openDetailsDialog,
               ),
             ],
           ),
-          const SizedBox(height: LocketSpacing.lg),
-          // Card number, large and grouped, tap-to-copy as Latin.
-          _copyableNumber(
-            account.cardNumber,
-            LocketTypography.headlineSmall.copyWith(color: onCobalt),
+          const Spacer(),
+          // The card number, masked by default (D-143): tap the
+          // number itself to reveal it for 5 seconds. The copy
+          // button always copies the original Latin value. An empty
+          // number shows the not-registered placeholder (R-029).
+          Row(
+            children: [
+              Expanded(
+                child: account.cardNumber.isEmpty
+                    ? Text(
+                        '··· ${AppStrings.t('notRegistered', locale)}',
+                        style: LocketTypography.headlineSmall.copyWith(
+                          color: onGradient,
+                        ),
+                        // One line, ellipsized: a wrapped placeholder
+                        // would overflow the 1.586 face height.
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      )
+                    : InkWell(
+                        onTap: _revealed ? _hideNumber : _revealNumber,
+                        borderRadius:
+                            BorderRadius.circular(LocketRadii.small),
+                        child: Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Text(
+                              _revealed
+                                  ? groupCardNumber(
+                                      account.cardNumber, locale)
+                                  : maskNumber(account.cardNumber, locale),
+                              style: LocketTypography.headlineSmall.copyWith(
+                                color: onGradient,
+                              ),
+                              maxLines: 1,
+                            ),
+                          ),
+                        ),
+                      ),
+              ),
+              const SizedBox(width: LocketSpacing.xs),
+              if (account.cardNumber.isNotEmpty)
+                _compactButton(
+                  icon: _revealed
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  tooltip: AppStrings.t(
+                    _revealed ? 'hideCardNumber' : 'showCardNumber',
+                    locale,
+                  ),
+                  color: onGradient,
+                  onPressed: _revealed ? _hideNumber : _revealNumber,
+                ),
+              _compactButton(
+                icon: Icons.copy_outlined,
+                tooltip: AppStrings.t('copy', locale),
+                color: onGradient,
+                onPressed: account.cardNumber.isEmpty
+                    ? null
+                    : () => _copyValue(
+                        groupCardNumber(account.cardNumber),
+                      ),
+              ),
+            ],
           ),
-          const SizedBox(height: LocketSpacing.xs),
-          // Account number below it, tap-to-copy as Latin.
-          _copyableNumber(
-            account.accountNumber,
-            LocketTypography.numberText.copyWith(color: onCobalt),
-          ),
-          const SizedBox(height: LocketSpacing.md),
-          Divider(color: onCobalt.withValues(alpha: 0.35)),
           const SizedBox(height: LocketSpacing.sm),
-          // Balance (display only, never copyable) with its
-          // last-update time, and the outlined refresh pill. The
-          // label row is full-width: the value + pill row below is
-          // only 110 px wide at 360 px, and the 'Balance' label
-          // (86 px) plus the eye (48 px) needs 134 px — inside the
-          // narrow column it overflowed by 24 px.
+          // Balance (display only) with the eye and the update time
+          // inline on the label row, so the 1.586 ratio always fits:
+          // the value hero (scaled down by FittedBox) shares its row
+          // with the sparkline.
           Row(
             children: [
               Text(
                 AppStrings.t('balance', locale),
                 style: LocketTypography.overlineLabel.copyWith(
-                  color: onCobalt,
+                  color: onGradient,
                 ),
               ),
-              // R-122: the same hide toggle as the Dashboard hero —
-              // one setting, local-only, persisted, hides every
-              // amount at once.
+              const SizedBox(width: LocketSpacing.xs),
               ValueListenableBuilder<bool>(
                 valueListenable: BalanceVisibility.hidden,
                 builder: (context, hidden, child) {
-                  return IconButton(
-                    icon: Icon(
-                      hidden
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                      size: 18,
-                      color: onCobalt,
-                    ),
+                  return _compactButton(
+                    icon: hidden
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
                     tooltip: AppStrings.t(
                       hidden ? 'showBalances' : 'hideBalances',
                       locale,
                     ),
+                    color: onGradient,
                     onPressed: () {
                       BalanceVisibility.setHidden(!hidden);
                     },
                   );
                 },
               ),
+              const Spacer(),
+              if (_lastUpdateText() != null)
+                Text(
+                  _lastUpdateText()!,
+                  style: LocketTypography.caption.copyWith(
+                    color: onGradient,
+                  ),
+                ),
             ],
           ),
           const SizedBox(height: LocketSpacing.xs),
@@ -331,84 +425,342 @@ class _BankAccountCardState extends State<BankAccountCard> {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // FittedBox: a very large balance scales down
-                    // instead of overflowing the card. Plain text,
-                    // not tappable: the balance is display only
-                    // (R-085) and has no copy icon or tap action.
-                    // R-122: hidden balances render as three dots in
-                    // the same style, so the card keeps its shape.
-                    ValueListenableBuilder<bool>(
-                      valueListenable: BalanceVisibility.hidden,
-                      builder: (context, hidden, child) {
-                        return FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(
-                            hidden
-                                ? BalanceVisibility.maskedText
-                                : formatToman(account.balanceToman, locale),
-                            style: LocketTypography.balanceLarge.copyWith(
-                              color: onCobalt,
-                            ),
-                            maxLines: 1,
-                          ),
-                        );
-                      },
-                    ),
-                    if (lastUpdate != null) ...[
-                      const SizedBox(height: LocketSpacing.xs),
-                      Text(
-                        lastUpdate,
-                        style: LocketTypography.caption.copyWith(
-                          color: onCobalt,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: BalanceVisibility.hidden,
+                    builder: (context, hidden, child) {
+                      return Text(
+                        hidden
+                            ? BalanceVisibility.maskedText
+                            : formatToman(account.balanceToman, locale),
+                        style: LocketTypography.balanceLarge.copyWith(
+                          color: onGradient,
                         ),
-                      ),
-                    ],
-                  ],
+                        maxLines: 1,
+                      );
+                    },
+                  ),
                 ),
               ),
               const SizedBox(width: LocketSpacing.md),
-              LocketSecondaryButton(
-                label: AppStrings.t('refreshBalance', locale),
-                icon: Icons.refresh,
-                rounded: true,
-                loading: widget.isRefreshing,
-                foregroundColor: onCobalt,
-                borderColor: onCobalt,
-                onPressed: widget.onRefresh,
+              BalanceSparkline(
+                points: widget.balanceHistory,
+                color: onGradient,
               ),
             ],
           ),
-          if (widget.onViewHistory != null) ...[
-            const SizedBox(height: LocketSpacing.md),
-            LocketSecondaryButton(
-              label: AppStrings.t('viewHistory', locale),
-              icon: Icons.history,
-              expanded: true,
-              foregroundColor: onCobalt,
-              borderColor: onCobalt,
-              onPressed: widget.onViewHistory,
+        ],
+      ),
+    );
+  }
+
+  /// The card back (D-143): CVV2, expiry, IBAN and account number,
+  /// each with a copy button. Missing values show the "not
+  /// registered" placeholder — never a made-up value. Tapping the
+  /// face flips it back to the front.
+  Widget _buildBack(
+    BankCardGradient gradient,
+    String locale,
+    BankAccount account,
+  ) {
+    final scheme = LocketTheme.colorsOf(context);
+    final onGradient = scheme.onPrimary;
+    final displayName = bankDisplayName(account.bankName, locale);
+    return _CardFace(
+      gradient: gradient,
+      onTap: _toggleFlip,
+      flipTooltip: AppStrings.t('flipCard', locale),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              _monogram(onGradient, scheme.primary, displayName),
+              const SizedBox(width: LocketSpacing.sm),
+              Expanded(
+                child: Text(
+                  displayName,
+                  style: LocketTypography.cardTitle.copyWith(
+                    color: onGradient,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              _compactButton(
+                icon: Icons.flip_outlined,
+                tooltip: AppStrings.t('flipCard', locale),
+                color: onGradient,
+                onPressed: _toggleFlip,
+              ),
+            ],
+          ),
+          const Spacer(),
+          _backRow(
+            AppStrings.t('cvv2', locale),
+            _cvvLoaded
+                ? (_cvv2 == null || _cvv2!.isEmpty
+                    ? null
+                    : toLocalizedDigits(_cvv2!, locale))
+                : null,
+            _cvv2 ?? '',
+            Icons.lock_outlined,
+            onGradient,
+            loading: !_cvvLoaded,
+          ),
+          _backRow(
+            AppStrings.t('expiry', locale),
+            account.expiry.isEmpty
+                ? null
+                : toLocalizedDigits(account.expiry, locale),
+            account.expiry,
+            Icons.date_range_outlined,
+            onGradient,
+          ),
+          _backRow(
+            AppStrings.t('iban', locale),
+            account.iban.isEmpty ? null : groupIban(account.iban, locale),
+            account.iban.isEmpty ? '' : groupIban(account.iban),
+            Icons.tag,
+            onGradient,
+          ),
+          _backRow(
+            AppStrings.t('accountNumber', locale),
+            account.accountNumber.isEmpty
+                ? null
+                : groupCardNumber(account.accountNumber, locale),
+            account.accountNumber.isEmpty
+                ? ''
+                : groupCardNumber(account.accountNumber),
+            Icons.account_balance_outlined,
+            onGradient,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// One compact row on the card back: label on one side, value on
+  /// the other (LTR digits, grouped), copy button copying the Latin
+  /// value. An empty value shows the "not registered" placeholder.
+  Widget _backRow(
+    String label,
+    String? display,
+    String copyText,
+    IconData icon,
+    Color onGradient, {
+    bool loading = false,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: LocketSpacing.xs),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: onGradient),
+          const SizedBox(width: LocketSpacing.sm),
+          Text(
+            label,
+            style: LocketTypography.bodySmall.copyWith(
+              color: onGradient,
             ),
-          ],
+          ),
+          const SizedBox(width: LocketSpacing.md),
+          Expanded(
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: loading
+                  ? SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: onGradient,
+                      ),
+                    )
+                  : display == null
+                      ? Text(
+                          '··· ${AppStrings.t('notRegistered', widget.locale)}',
+                          style: LocketTypography.bodySmall.copyWith(
+                            color: onGradient,
+                          ),
+                        )
+                      : Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: Text(
+                              display,
+                              style: LocketTypography.numberText.copyWith(
+                                color: onGradient,
+                              ),
+                            ),
+                          ),
+                        ),
+            ),
+          ),
+          if (!loading && display != null)
+            SizedBox(
+              width: 28,
+              height: 28,
+              child: IconButton(
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                icon: Icon(Icons.copy_outlined, size: 15, color: onGradient),
+                tooltip: AppStrings.t('copy', widget.locale),
+                onPressed: () => _copyValue(copyText),
+              ),
+            ),
         ],
       ),
     );
   }
 }
 
+/// One gradient face of the card: the flood, the rounded corners, the
+/// flip-on-tap gesture and the shared padding. The ripple paints on
+/// the same Ink as the flood (U-S4).
+class _CardFace extends StatelessWidget {
+  const _CardFace({
+    required this.gradient,
+    required this.child,
+    required this.onTap,
+    required this.flipTooltip,
+  });
+
+  final BankCardGradient gradient;
+  final Widget child;
+  final VoidCallback onTap;
+  final String flipTooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: Ink(
+        decoration: BoxDecoration(
+          gradient: gradient.decoration,
+          borderRadius: BorderRadius.circular(LocketRadii.large),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(LocketRadii.large),
+          child: Tooltip(
+            message: flipTooltip,
+            child: Padding(
+              // Vertical padding is tighter than the horizontal one:
+              // the 1.586 ratio gives a 320 px phone only ~176 px of
+              // card height, and every row must fit inside it.
+              padding: const EdgeInsets.fromLTRB(
+                LocketSpacing.lg,
+                LocketSpacing.md,
+                LocketSpacing.lg,
+                LocketSpacing.md,
+              ),
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The balance sparkline on the card face (R-111): a small
+/// CustomPainter polyline over the account's recent stated balances.
+/// Fewer than two points means no trend yet — nothing is painted,
+/// never a made-up line.
+class BalanceSparkline extends StatelessWidget {
+  const BalanceSparkline({
+    super.key,
+    required this.points,
+    required this.color,
+    this.width = 84,
+    this.height = 40,
+  });
+
+  final List<int> points;
+  final Color color;
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    if (points.length < 2) {
+      return const SizedBox.shrink();
+    }
+    return SizedBox(
+      width: width,
+      height: height,
+      child: CustomPaint(
+        painter: _SparklinePainter(points: points, color: color),
+      ),
+    );
+  }
+}
+
+class _SparklinePainter extends CustomPainter {
+  _SparklinePainter({required this.points, required this.color});
+
+  final List<int> points;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (points.length < 2) {
+      return;
+    }
+    var min = points.first.toDouble();
+    var max = min;
+    for (final p in points) {
+      if (p < min) {
+        min = p.toDouble();
+      }
+      if (p > max) {
+        max = p.toDouble();
+      }
+    }
+    final span = max - min;
+    final path = Path();
+    for (var i = 0; i < points.length; i++) {
+      final x = size.width * i / (points.length - 1);
+      final y = span <= 0
+          ? size.height / 2
+          : size.height - 2 - (points[i] - min) / span * (size.height - 4);
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    final paint = Paint()
+      ..color = color.withValues(alpha: 0.85)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round
+      ..isAntiAlias = true;
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SparklinePainter oldDelegate) {
+    return oldDelegate.points != points || oldDelegate.color != color;
+  }
+}
+
 /// The details view for one bank account, opened from the gear icon.
 /// It first shows CVV2, expiry date and IBAN as read-only rows, each
 /// with a copy button (copied as Latin digits, R-063/R-064), and
-/// below them the edit form from R-063: card number, account number,
-/// IBAN, CVV2 and expiry are editable, the bank name is shown but
-/// not editable, and the balance is deliberately not editable here:
-/// it is the ledger sum (R-032). The CVV2 is written to the secure
-/// vault on save, never to the JSON store. It owns its text
-/// controllers and disposes them when the dialog itself is disposed,
-/// so they are never used after disposal while the dialog pops away.
+/// below them the edit form: card number, account number, IBAN, CVV2
+/// and expiry are editable, the bank name is shown but not editable,
+/// and the balance is deliberately not editable here: it is the
+/// ledger sum (R-032). The per-card low-balance threshold (D-143) is
+/// editable too; empty means the default applies. The CVV2 is
+/// written to the secure vault on save, never to the JSON store. It
+/// owns its text controllers and disposes them when the dialog
+/// itself is disposed, so they are never used after disposal while
+/// the dialog pops away.
 class _BankAccountDetailsDialog extends StatefulWidget {
   const _BankAccountDetailsDialog({
     required this.account,
@@ -449,6 +801,15 @@ class _BankAccountDetailsDialogState
       TextEditingController(text: widget.initialCvv2);
   late final TextEditingController _expiryController =
       TextEditingController(text: widget.account.expiry);
+  late final TextEditingController _thresholdController =
+      TextEditingController(
+        text: widget.account.lowBalanceThresholdToman == null
+            ? ''
+            : toLocalizedDigits(
+                widget.account.lowBalanceThresholdToman!.toString(),
+                widget.locale,
+              ),
+      );
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   String? _saveError;
 
@@ -460,6 +821,7 @@ class _BankAccountDetailsDialogState
     _ibanController.dispose();
     _cvv2Controller.dispose();
     _expiryController.dispose();
+    _thresholdController.dispose();
     super.dispose();
   }
 
@@ -559,16 +921,6 @@ class _BankAccountDetailsDialogState
     );
   }
 
-  /// A grouped-number row (IBAN): the value is grouped in fours for
-  /// display and copied grouped in Latin digits, exactly as the
-  /// English display shows it.
-  Widget _ibanRow(String label, String value) {
-    final locale = widget.locale;
-    final display = value.isEmpty ? null : groupIban(value, locale);
-    final copyText = value.isEmpty ? '' : groupIban(value);
-    return _detailRow(label, display, copyText, icon: Icons.tag);
-  }
-
   /// Formats the expiry input as MM/YY while the owner types digits.
   /// Only the number keyboard is shown, so the slash is inserted here
   /// instead of typed.
@@ -625,12 +977,20 @@ class _BankAccountDetailsDialogState
     if (!mounted) {
       return;
     }
+    // The low-balance threshold (D-143): empty clears the per-card
+    // value back to the default; a number stores it.
+    final thresholdText = _thresholdController.text.trim();
+    final threshold = thresholdText.isEmpty
+        ? null
+        : parseLocalizedNumber(thresholdText)?.round();
     Navigator.of(context).pop(
       widget.account.copyWith(
         cardNumber: toLatinDigits(_cardController.text.trim()),
         accountNumber: toLatinDigits(_accountController.text.trim()),
         iban: iban,
         expiry: expiry,
+        lowBalanceThresholdToman: threshold,
+        clearLowBalanceThreshold: threshold == null,
       ),
     );
   }
@@ -733,6 +1093,26 @@ class _BankAccountDetailsDialogState
             return null;
           },
         ),
+        // The per-card low-balance threshold (R-111, D-143): the
+        // low-balance alert (Phase 3 notifications) fires under it;
+        // empty means the 1,000,000 Toman default applies.
+        LocketTextField(
+          controller: _thresholdController,
+          keyboardType: const TextInputType.numberWithOptions(),
+          label: AppStrings.t('lowBalanceThreshold', locale),
+          hint: formatNumber(defaultLowBalanceThresholdToman, locale),
+          validator: (value) {
+            final text = (value ?? '').trim();
+            if (text.isEmpty) {
+              return null;
+            }
+            final threshold = parseLocalizedNumber(text);
+            if (threshold == null || threshold < 0) {
+              return AppStrings.t('invalidAmount', locale);
+            }
+            return null;
+          },
+        ),
         if (_saveError != null)
           Text(
             _saveError!,
@@ -742,5 +1122,15 @@ class _BankAccountDetailsDialogState
           ),
       ],
     );
+  }
+
+  /// A grouped-number row (IBAN): the value is grouped in fours for
+  /// display and copied grouped in Latin digits, exactly as the
+  /// English display shows it.
+  Widget _ibanRow(String label, String value) {
+    final locale = widget.locale;
+    final display = value.isEmpty ? null : groupIban(value, locale);
+    final copyText = value.isEmpty ? '' : groupIban(value);
+    return _detailRow(label, display, copyText, icon: Icons.tag);
   }
 }

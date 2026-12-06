@@ -90,7 +90,7 @@ void main() {
     test('every bar step clears 3:1 on its card surface', () {
       for (final scheme in schemes) {
         final bars = dashboardBarColors(scheme);
-        expect(bars, hasLength(4));
+        expect(bars, hasLength(5));
         // The first bar is the solid primary, like the monthly
         // report's bars.
         expect(bars.first, scheme.primary);

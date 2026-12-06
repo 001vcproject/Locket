@@ -26,11 +26,19 @@ import '../../core/storage/local_store.dart';
 /// retried in a loop.
 
 /// One fetched set of daily rates.
+///
+/// The three Azadi-coin variants (R-132) were added in Phase 2 of the
+/// v0.11.0 redesign; caches written by older builds store none of
+/// them, so [fromJson] defaults them to 0 and every reader treats 0
+/// as "rate missing", never as a real price.
 class DailyRates {
   DailyRates({
     required this.goldPerGramToman,
     required this.dollarToman,
     required this.emamiCoinToman,
+    this.baharCoinToman = 0,
+    this.halfCoinToman = 0,
+    this.quarterCoinToman = 0,
     required this.bitcoinUsd,
     required this.solanaUsd,
     required this.fetchedAtMillis,
@@ -44,6 +52,15 @@ class DailyRates {
 
   /// Emami coin, in Toman.
   final int emamiCoinToman;
+
+  /// Bahar Azadi coin, in Toman. 0 when the source gave no price.
+  final int baharCoinToman;
+
+  /// Half Azadi coin, in Toman. 0 when the source gave no price.
+  final int halfCoinToman;
+
+  /// Quarter Azadi coin, in Toman. 0 when the source gave no price.
+  final int quarterCoinToman;
 
   /// Bitcoin, in US dollars, as TGJU lists it.
   final double bitcoinUsd;
@@ -59,6 +76,9 @@ class DailyRates {
       'goldPerGramToman': goldPerGramToman,
       'dollarToman': dollarToman,
       'emamiCoinToman': emamiCoinToman,
+      'baharCoinToman': baharCoinToman,
+      'halfCoinToman': halfCoinToman,
+      'quarterCoinToman': quarterCoinToman,
       'bitcoinUsd': bitcoinUsd,
       'solanaUsd': solanaUsd,
       'fetchedAtMillis': fetchedAtMillis,
@@ -70,6 +90,12 @@ class DailyRates {
       goldPerGramToman: (json['goldPerGramToman'] as num).toInt(),
       dollarToman: (json['dollarToman'] as num).toInt(),
       emamiCoinToman: (json['emamiCoinToman'] as num).toInt(),
+      // Absent in caches written before the Phase 2 rates extension:
+      // a missing coin price reads as 0, which every reader treats as
+      // "missing", never as a real price.
+      baharCoinToman: (json['baharCoinToman'] as num?)?.toInt() ?? 0,
+      halfCoinToman: (json['halfCoinToman'] as num?)?.toInt() ?? 0,
+      quarterCoinToman: (json['quarterCoinToman'] as num?)?.toInt() ?? 0,
       bitcoinUsd: (json['bitcoinUsd'] as num).toDouble(),
       solanaUsd: (json['solanaUsd'] as num).toDouble(),
       fetchedAtMillis: (json['fetchedAtMillis'] as num).toInt(),
@@ -102,23 +128,36 @@ class DailyRatesService {
   final RatesFetcher _fetcher;
   final LedgerBackend _backend;
 
-  /// Local cache key (plain device cache, never synchronized: the sync
-  /// engine only syncs its own entities, and this key is not one).
+  /// Local cache keys (plain device cache, never synchronized: the
+  /// sync engine only syncs its own entities, and these keys are not
+  /// among them). [prevCacheKey] keeps the previous fetch so the
+  /// percentage change works offline and across restarts (R-132).
   static const String cacheKey = 'daily_rates';
+  static const String prevCacheKey = 'daily_rates_prev';
 
   static const String _profileBase =
       'https://api.tgju.org/v1/market/indicator/profile';
 
-  /// TGJU profile slugs for the five rates. Note the coin slug: on
-  /// TGJU "sekee" is the Emami coin and "sekeb" is the Bahar Azadi
-  /// coin — the names are the other way round from the English labels.
+  /// TGJU profile slugs. Note the coin slugs: on TGJU "sekee" is the
+  /// Emami coin and "sekeb" is the Bahar Azadi coin — the names are
+  /// the other way round from the English labels. "nim" and "rob" are
+  /// the half and quarter Azadi coins (all three verified live on
+  /// 2026-12-06 against the real endpoint, R-132).
   static const Map<String, String> _slugs = {
     'gold': 'geram18',
     'dollar': 'price_dollar_rl',
     'coin': 'sekee',
+    'bahar': 'sekeb',
+    'half': 'nim',
+    'quarter': 'rob',
     'bitcoin': 'crypto-bitcoin',
     'solana': 'crypto-solana',
   };
+
+  /// The coin variants are optional (R-132): a variant whose slug
+  /// fails degrades to a missing price instead of failing the whole
+  /// fetch. The five core rates stay all-or-nothing.
+  static const Set<String> _optionalSlugs = {'bahar', 'half', 'quarter'};
 
   static const Duration _timeout = Duration(seconds: 10);
 
@@ -243,11 +282,18 @@ class DailyRatesService {
     }
   }
 
-  /// Builds a [DailyRates] set from the five fetched profile bodies,
-  /// keyed by rate id ('gold', 'dollar', 'coin', 'bitcoin', 'solana').
-  /// Returns null when any rate is missing or unreadable.
-  /// Rial prices are converted to Toman (divided by 10, rounded down);
-  /// crypto prices stay in US dollars.
+  /// Builds a [DailyRates] set from the fetched profile bodies,
+  /// keyed by rate id ('gold', 'dollar', 'coin', 'bahar', 'half',
+  /// 'quarter', 'bitcoin', 'solana'). Returns null when any core
+  /// rate is missing or unreadable. Rial prices are converted to
+  /// Toman (divided by 10, rounded down); crypto prices stay in US
+  /// dollars.
+  ///
+  /// The three coin variants are optional: a response that carries
+  /// the five core rates but no (or an unreadable) variant price
+  /// still succeeds, and the missing variant reads as 0 — "rate
+  /// missing" for the UI — so one flaky TGJU slug can never fail the
+  /// whole fetch.
   static DailyRates? parseRates(
     Map<String, String> bodies, {
     required int fetchedAtMillis,
@@ -255,10 +301,9 @@ class DailyRatesService {
     final values = <String, double>{};
     for (final entry in bodies.entries) {
       final value = parseProfilePrice(entry.value);
-      if (value == null || value <= 0) {
-        return null;
+      if (value != null && value > 0) {
+        values[entry.key] = value;
       }
-      values[entry.key] = value;
     }
     final gold = values['gold'];
     final dollar = values['dollar'];
@@ -276,20 +321,38 @@ class DailyRatesService {
       goldPerGramToman: (gold / 10).floor(),
       dollarToman: (dollar / 10).floor(),
       emamiCoinToman: (coin / 10).floor(),
+      baharCoinToman: values['bahar'] != null
+          ? (values['bahar']! / 10).floor()
+          : 0,
+      halfCoinToman: values['half'] != null
+          ? (values['half']! / 10).floor()
+          : 0,
+      quarterCoinToman: values['quarter'] != null
+          ? (values['quarter']! / 10).floor()
+          : 0,
       bitcoinUsd: bitcoin,
       solanaUsd: solana,
       fetchedAtMillis: fetchedAtMillis,
     );
   }
 
-  /// Fetches all five rates from TGJU. Throws [RatesFetchException]
-  /// when the network fails or any rate cannot be read. The caller
-  /// decides what to show then (cached rates, or the empty state).
+  /// Fetches all rates from TGJU (five core + three coin variants).
+  /// Throws [RatesFetchException] when the network fails or any core
+  /// rate cannot be read. A coin variant is optional: its slug failing
+  /// (network error or unreadable body) degrades to a missing price,
+  /// so one flaky variant can never sink the core rates the whole
+  /// valuation depends on. The caller decides what to show on a
+  /// failure (cached rates, or the empty state).
   Future<DailyRates> fetch() async {
     final bodies = <String, String>{};
+    // Core slugs first, all-or-nothing: a failure here is a failure
+    // of the fetch.
     try {
+      final coreEntries = _slugs.entries
+          .where((entry) => !_optionalSlugs.contains(entry.key))
+          .toList();
       final results = await Future.wait(
-        _slugs.entries.map((entry) async {
+        coreEntries.map((entry) async {
           final uri = Uri.parse('$_profileBase/${entry.value}');
           final body = await _fetcher(uri);
           return MapEntry(entry.key, body);
@@ -302,6 +365,20 @@ class DailyRatesService {
       rethrow;
     } catch (_) {
       throw RatesFetchException('fetch failed');
+    }
+    // Optional coin variants, each on its own: any failure degrades
+    // to a missing price (0), never a failed fetch (R-132).
+    for (final entry in _slugs.entries) {
+      if (!_optionalSlugs.contains(entry.key)) {
+        continue;
+      }
+      try {
+        bodies[entry.key] = await _fetcher(
+          Uri.parse('$_profileBase/${entry.value}'),
+        );
+      } catch (_) {
+        // Left absent: parseRates reads the variant as missing.
+      }
     }
     final rates = parseRates(
       bodies,
@@ -331,14 +408,38 @@ class DailyRatesService {
     }
   }
 
-  /// Saves a fetched set to the device cache. A cache failure never
-  /// throws: the rates are already on screen, and a lost cache only
-  /// means the next cold start shows the empty state instead.
+  /// Saves a fetched set to the device cache. The previously cached
+  /// set moves to [prevCacheKey] first (so the % change survives
+  /// offline), then the new set replaces [cacheKey]. A cache failure
+  /// never throws: the rates are already on screen, and a lost cache
+  /// only means the next cold start shows the empty state instead.
   Future<void> saveCached(DailyRates rates) async {
     try {
+      final old = await loadCached();
+      if (old != null) {
+        await _backend.saveString(prevCacheKey, jsonEncode(old.toJson()));
+      }
       await _backend.saveString(cacheKey, jsonEncode(rates.toJson()));
     } catch (_) {
       // Cache failures are silent by design; see above.
+    }
+  }
+
+  /// Loads the previous cached fetch, or null when none was saved
+  /// yet (first fetch ever) or the value is unreadable.
+  Future<DailyRates?> loadCachedPrevious() async {
+    final raw = await _backend.loadString(prevCacheKey);
+    if (raw == null || raw.isEmpty) {
+      return null;
+    }
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) {
+        return null;
+      }
+      return DailyRates.fromJson(decoded);
+    } catch (_) {
+      return null;
     }
   }
 }

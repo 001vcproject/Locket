@@ -49,6 +49,10 @@ class _ManualTransactionSheetState extends State<ManualTransactionSheet> {
   /// Money out is the default: a manual entry most often records
   /// spending the bank never messaged about.
   bool _moneyIn = false;
+
+  /// R-118: true when the entry only moved money between the owner's
+  /// own accounts.
+  bool _isOwnTransfer = false;
   BankAccount? _account;
   late final TextEditingController _amountController =
       TextEditingController();
@@ -92,6 +96,7 @@ class _ManualTransactionSheetState extends State<ManualTransactionSheet> {
         account: account,
         amountToman: signed,
         reason: reason,
+        isOwnTransfer: _isOwnTransfer,
       );
       if (mounted) {
         Navigator.of(context).pop(updated);
@@ -139,6 +144,23 @@ class _ManualTransactionSheetState extends State<ManualTransactionSheet> {
           onSelectionChanged: (selection) {
             setState(() {
               _moneyIn = selection.first;
+            });
+          },
+        ),
+        // R-118: the own-transfer toggle. Marking the entry as an
+        // own-account transfer excludes it from the report's in/out
+        // totals — the money never left the owner's pocket.
+        CheckboxListTile(
+          value: _isOwnTransfer,
+          controlAffinity: ListTileControlAffinity.leading,
+          contentPadding: EdgeInsets.zero,
+          title: Text(
+            AppStrings.t('ownTransfer', locale),
+            style: LocketTypography.bodyMedium,
+          ),
+          onChanged: (value) {
+            setState(() {
+              _isOwnTransfer = value ?? false;
             });
           },
         ),

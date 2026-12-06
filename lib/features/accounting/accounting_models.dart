@@ -44,6 +44,7 @@ class BankAccount {
     this.createdAtMillis = 0,
     this.lastSmsDateMillis,
     this.updatedAtMillis = 0,
+    this.lowBalanceThresholdToman,
   });
 
   final String bankName;
@@ -74,6 +75,13 @@ class BankAccount {
   /// balance). Null when no SMS has been applied yet.
   final int? lastSmsDateMillis;
 
+  /// Per-card low-balance threshold in Toman (R-111/R-128, D-143):
+  /// the low-balance notification (Phase 3) fires once when the
+  /// balance drops under it and re-arms only after the balance goes
+  /// back above. Null means the default threshold applies
+  /// (defaultLowBalanceThresholdToman). Editable in the card details.
+  final int? lowBalanceThresholdToman;
+
   factory BankAccount.fromJson(Map<String, dynamic> json) {
     return BankAccount(
       bankName: json['bankName'] as String? ?? '',
@@ -89,6 +97,8 @@ class BankAccount {
       createdAtMillis: (json['createdAtMillis'] as num?)?.toInt() ?? 0,
       lastSmsDateMillis: (json['lastSmsDateMillis'] as num?)?.toInt(),
       updatedAtMillis: (json['updatedAtMillis'] as num?)?.toInt() ?? 0,
+      lowBalanceThresholdToman:
+          (json['lowBalanceThresholdToman'] as num?)?.toInt(),
     );
   }
 
@@ -107,6 +117,8 @@ class BankAccount {
       'createdAtMillis': createdAtMillis,
       'updatedAtMillis': updatedAtMillis,
       if (lastSmsDateMillis != null) 'lastSmsDateMillis': lastSmsDateMillis,
+      if (lowBalanceThresholdToman != null)
+        'lowBalanceThresholdToman': lowBalanceThresholdToman,
     };
   }
 
@@ -126,6 +138,8 @@ class BankAccount {
     int? createdAtMillis,
     int? lastSmsDateMillis,
     int? updatedAtMillis,
+    int? lowBalanceThresholdToman,
+    bool clearLowBalanceThreshold = false,
   }) {
     return BankAccount(
       bankName: bankName ?? this.bankName,
@@ -141,8 +155,21 @@ class BankAccount {
       createdAtMillis: createdAtMillis ?? this.createdAtMillis,
       lastSmsDateMillis: lastSmsDateMillis ?? this.lastSmsDateMillis,
       updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
+      lowBalanceThresholdToman: clearLowBalanceThreshold
+          ? null
+          : (lowBalanceThresholdToman ?? this.lowBalanceThresholdToman),
     );
   }
+}
+
+/// The low-balance threshold used when a card has none of its own
+/// (D-143): 1,000,000 Toman, editable per card in the details view.
+const int defaultLowBalanceThresholdToman = 1000000;
+
+/// The threshold that applies to [account]: its own value when set,
+/// otherwise the default (D-143).
+int lowBalanceThresholdFor(BankAccount account) {
+  return account.lowBalanceThresholdToman ?? defaultLowBalanceThresholdToman;
 }
 
 class OtherAsset {
@@ -152,6 +179,11 @@ class OtherAsset {
     required this.amount,
     this.id = '',
     this.updatedAtMillis = 0,
+    this.symbol = '',
+    this.unit = '',
+    this.rateKey = '',
+    this.purchasePriceToman,
+    this.purchaseAtMillis,
   });
 
   final String kind;
@@ -167,13 +199,106 @@ class OtherAsset {
   /// wins conflict resolution during synchronization.
   final int updatedAtMillis;
 
+  /// The asset's symbol for kinds that have one: 'USD' for fiat
+  /// currency, 'BTC'/'SOL' for crypto, '' for plain cash and gold
+  /// (R-132). Legacy rows get a value inferred from their name on
+  /// load (see [fromLegacyJson]) so old data prices itself the same
+  /// way new data does.
+  final String symbol;
+
+  /// The measuring unit: 'toman' (plain cash), 'gram' (gold),
+  /// 'coin', 'fiat', 'crypto'. Empty on legacy rows and derived from
+  /// [kind] by [unitOrNull]; new rows always store it explicitly.
+  final String unit;
+
+  /// Which rate prices this asset: 'gold', 'dollar', 'emami',
+  /// 'bahar', 'half', 'quarter', 'btc', 'sol', or '' for plain Toman
+  /// cash (R-112: the link is a chosen field, never guessed from the
+  /// name at display time). Legacy rows get it inferred on load.
+  final String rateKey;
+
+  /// Optional purchase price in Toman for the profit/loss figure
+  /// (R-132). Null = unknown: no P/L is shown, never a fake 0.
+  final int? purchasePriceToman;
+
+  /// When it was purchased, epoch millis. Null = unknown.
+  final int? purchaseAtMillis;
+
   factory OtherAsset.fromJson(Map<String, dynamic> json) {
-    return OtherAsset(
+    return OtherAsset.fromLegacyJson(
       kind: json['kind'] as String? ?? 'cash',
       name: json['name'] as String? ?? '',
       amount: (json['amount'] as num?)?.toDouble() ?? 0,
       id: json['id'] as String? ?? '',
       updatedAtMillis: (json['updatedAtMillis'] as num?)?.toInt() ?? 0,
+      symbol: json['symbol'] as String?,
+      unit: json['unit'] as String?,
+      rateKey: json['rateKey'] as String?,
+      purchasePriceToman: (json['purchasePriceToman'] as num?)?.toInt(),
+      purchaseAtMillis: (json['purchaseAtMillis'] as num?)?.toInt(),
+    );
+  }
+
+  /// The single load path for stored rows, legacy and new (the lazy
+  /// migration, R-132): a row saved before the Phase 2 fields existed
+  /// carries no symbol/unit/rateKey, so they are derived here by rule
+  /// from the legacy [kind] and [name] — never guessed at display
+  /// time. New rows carry the fields and pass them through. A legacy
+  /// crypto row whose name names no known symbol keeps an empty
+  /// symbol and rateKey: it shows "no rate" until the owner picks the
+  /// symbol once in the edit sheet.
+  factory OtherAsset.fromLegacyJson({
+    required String kind,
+    required String name,
+    required double amount,
+    required String id,
+    required int updatedAtMillis,
+    String? symbol,
+    String? unit,
+    String? rateKey,
+    int? purchasePriceToman,
+    int? purchaseAtMillis,
+  }) {
+    var resolvedSymbol = symbol ?? '';
+    var resolvedUnit = unit ?? '';
+    var resolvedRateKey = rateKey ?? '';
+    if (rateKey == null || unit == null) {
+      switch (kind) {
+        case 'cash':
+          resolvedUnit = resolvedUnit.isNotEmpty ? resolvedUnit : 'toman';
+          resolvedRateKey = resolvedRateKey.isNotEmpty ? resolvedRateKey : '';
+          break;
+        case 'dollar':
+          resolvedUnit = resolvedUnit.isNotEmpty ? resolvedUnit : 'fiat';
+          resolvedSymbol = resolvedSymbol.isNotEmpty ? resolvedSymbol : 'USD';
+          resolvedRateKey = resolvedRateKey.isNotEmpty ? resolvedRateKey : 'dollar';
+          break;
+        case 'gold':
+          resolvedUnit = resolvedUnit.isNotEmpty ? resolvedUnit : 'gram';
+          resolvedRateKey = resolvedRateKey.isNotEmpty ? resolvedRateKey : 'gold';
+          break;
+        case 'cryptocurrency':
+          resolvedUnit = resolvedUnit.isNotEmpty ? resolvedUnit : 'crypto';
+          if (resolvedSymbol.isEmpty) {
+            resolvedSymbol = inferCryptoSymbol(name);
+          }
+          resolvedRateKey = resolvedRateKey.isNotEmpty
+              ? resolvedRateKey
+              : cryptoRateKeyForSymbol(resolvedSymbol);
+          break;
+      }
+    }
+    return OtherAsset(
+      kind: kind,
+      name: name,
+      amount: amount,
+      id: id,
+      updatedAtMillis: updatedAtMillis,
+      symbol: resolvedSymbol,
+      unit: resolvedUnit,
+      rateKey: resolvedRateKey,
+      purchasePriceToman: purchasePriceToman,
+      purchaseAtMillis: purchaseAtMillis,
     );
   }
 
@@ -184,6 +309,12 @@ class OtherAsset {
       'amount': amount,
       'id': id,
       'updatedAtMillis': updatedAtMillis,
+      'symbol': symbol,
+      'unit': unit,
+      'rateKey': rateKey,
+      if (purchasePriceToman != null)
+        'purchasePriceToman': purchasePriceToman,
+      if (purchaseAtMillis != null) 'purchaseAtMillis': purchaseAtMillis,
     };
   }
 
@@ -193,6 +324,13 @@ class OtherAsset {
     double? amount,
     String? id,
     int? updatedAtMillis,
+    String? symbol,
+    String? unit,
+    String? rateKey,
+    int? purchasePriceToman,
+    bool clearPurchasePrice = false,
+    int? purchaseAtMillis,
+    bool clearPurchaseAt = false,
   }) {
     return OtherAsset(
       kind: kind ?? this.kind,
@@ -200,6 +338,43 @@ class OtherAsset {
       amount: amount ?? this.amount,
       id: id ?? this.id,
       updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
+      symbol: symbol ?? this.symbol,
+      unit: unit ?? this.unit,
+      rateKey: rateKey ?? this.rateKey,
+      purchasePriceToman: clearPurchasePrice
+          ? null
+          : (purchasePriceToman ?? this.purchasePriceToman),
+      purchaseAtMillis: clearPurchaseAt
+          ? null
+          : (purchaseAtMillis ?? this.purchaseAtMillis),
     );
+  }
+}
+
+/// Best-effort symbol inference for legacy crypto rows, from the
+/// free-text name (R-132 migration): 'sol'/'solana' -> SOL, 'btc'/
+/// 'bitcoin' -> BTC. Anything else keeps '' — the edit sheet asks
+/// the owner once. Never used for new rows (they store the symbol).
+String inferCryptoSymbol(String name) {
+  final lowered = name.toLowerCase();
+  if (lowered.contains('sol')) {
+    return 'SOL';
+  }
+  if (lowered.contains('btc') || lowered.contains('bitcoin')) {
+    return 'BTC';
+  }
+  return '';
+}
+
+/// Maps a crypto symbol to its rateKey ('BTC' -> 'btc'). Unknown
+/// symbols map to '' (no rate).
+String cryptoRateKeyForSymbol(String symbol) {
+  switch (symbol.toUpperCase()) {
+    case 'BTC':
+      return 'btc';
+    case 'SOL':
+      return 'sol';
+    default:
+      return '';
   }
 }

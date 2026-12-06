@@ -8,15 +8,17 @@ import 'package:material_ui/material_ui.dart';
 
 import 'notebook_fakes.dart';
 
-/// Bank card redesign (R-085, supersedes R-063 on the card face):
-/// the face shows only the bank name, card number (large, grouped),
-/// account number, balance (display only, not copyable) with the
-/// last-update date/time, and an outlined refresh pill, plus the
-/// gear. CVV2, expiry and IBAN live only in the details view behind
-/// the gear, each with a copy button. The one eye on the face
-/// belongs to the balance (R-122); no account-type line is shown:
-/// no account-type field exists (D-084). All values below are
-/// synthetic.
+/// Bank card redesign (R-111, D-143): a 1.586:1 card with a per-bank
+/// gradient; the face shows the bank name, the MASKED card number
+/// (tap-to-reveal, 5 s auto-hide), the balance (display only, not
+/// copyable) with the last-update date/time and the balance
+/// sparkline, plus the gear. The refresh pill is gone from the face
+/// (R-124 Phase 2 decision): the page keeps the one refresh per
+/// screen. CVV2, expiry, IBAN and the account number live on the
+/// flip back and in the details view behind the gear, each with a
+/// copy button. The balance eye is the R-122 hide toggle; the number
+/// has its own reveal eye. No account-type line: no account-type
+/// field exists (D-084). All values below are synthetic.
 void main() {
   BankAccount account({
     int? lastSmsDateMillis,
@@ -41,8 +43,7 @@ void main() {
     String locale, {
     BankAccount? accountOverride,
     CvvStore? cvvStore,
-    VoidCallback? onRefresh,
-    bool isRefreshing = false,
+    List<int> balanceHistory = const [],
     ValueChanged<BankAccount>? onChanged,
     // False skips pumpAndSettle: a spinning loading indicator never
     // settles, so the loading-state test pumps manually instead.
@@ -58,9 +59,7 @@ void main() {
               locale: locale,
               cvvStore: cvvStore ?? CvvStore(vault: InMemorySecretVault()),
               onChanged: onChanged ?? (_) {},
-              onViewHistory: () {},
-              onRefresh: onRefresh,
-              isRefreshing: isRefreshing,
+              balanceHistory: balanceHistory,
             ),
           ),
         ),
@@ -101,26 +100,29 @@ void main() {
       'en',
       accountOverride: account(lastSmsDateMillis: 1796227200000),
       cvvStore: CvvStore(vault: vault),
-      onRefresh: () {},
     );
 
     expect(find.text('Tejarat'), findsWidgets);
-    expect(find.text('6037 9999 8877 6655'), findsOneWidget);
-    expect(find.text('0123 4567 8901 2'), findsOneWidget);
+    // The number is masked by default (D-143) and the account number
+    // is on the back, not the face.
+    expect(find.text('•••• •••• •••• 6655'), findsOneWidget);
+    expect(find.text('6037 9999 8877 6655'), findsNothing);
+    expect(find.text('0123 4567 8901 2'), findsNothing);
     expect(find.text('1,234,567 Toman'), findsOneWidget);
     // Last-update time from the last applied SMS.
     expect(
       find.text(formatDateTimeMillis(1796227200000, 'en')),
       findsOneWidget,
     );
-    expect(find.text('Refresh'), findsOneWidget);
+    expect(find.text('Refresh'), findsNothing);
     expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
     // Hidden values are nowhere on the face.
     expect(find.text('123'), findsNothing);
     expect(find.text('09/28'), findsNothing);
     expect(find.textContaining('IR'), findsNothing);
-    // R-122: the balance eye is on the face (balances start shown).
-    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
+    // Two visibility icons on the face: the balance eye (R-122) and
+    // the number reveal eye (D-143).
+    expect(find.byIcon(Icons.visibility_outlined), findsNWidgets(2));
     expect(find.byIcon(Icons.visibility_off_outlined), findsNothing);
   });
 
@@ -128,27 +130,34 @@ void main() {
       (tester) async {
     installClipboardMock();
     addTearDown(uninstallClipboardMock);
-    await pumpCard(tester, 'en', onRefresh: () {});
+    await pumpCard(tester, 'en');
 
-    // Only the card number and account number have copy buttons.
-    expect(find.byIcon(Icons.copy_outlined), findsNWidgets(2));
+    // Only the card number has a copy button on the face now (the
+    // account number copies from the back).
+    expect(find.byIcon(Icons.copy_outlined), findsNWidgets(1));
     await tester.tap(find.text('1,234,567 Toman'));
     await tester.pumpAndSettle();
     expect(copied, isNull);
     await tester.pump(const Duration(seconds: 61));
   });
 
-  testWidgets('card and account numbers tap-to-copy as Latin in fa mode',
-      (tester) async {
+  testWidgets('numbers copy as Latin: the card from the face, the account '
+      'number from the back (fa)', (tester) async {
     installClipboardMock();
     addTearDown(uninstallClipboardMock);
-    await pumpCard(tester, 'fa', onRefresh: () {});
+    await pumpCard(tester, 'fa');
 
-    await tester.tap(find.text('۶۰۳۷ ۹۹۹۹ ۸۸۷۷ ۶۶۵۵'));
+    // The face's copy button copies the Latin number even masked.
+    await tester.tap(find.byIcon(Icons.copy_outlined).at(0));
     await tester.pumpAndSettle();
     expect(copied, '6037 9999 8877 6655');
 
-    await tester.tap(find.byIcon(Icons.copy_outlined).at(1));
+    // Flip: the account number copies from its back row. The vault
+    // is empty here, so the back copy icons are expiry(0), IBAN(1),
+    // account(2).
+    await tester.tap(find.text('بانک تجارت'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.copy_outlined).at(2));
     await tester.pumpAndSettle();
     expect(copied, '0123 4567 8901 2');
     await tester.pump(const Duration(seconds: 61));
@@ -164,7 +173,6 @@ void main() {
       tester,
       'fa',
       cvvStore: CvvStore(vault: vault),
-      onRefresh: () {},
     );
 
     await tester.tap(find.byIcon(Icons.settings_outlined));
@@ -174,12 +182,12 @@ void main() {
     expect(find.text('۰۹/۲۸'), findsOneWidget);
     expect(find.text('IR ۱۲۰۱ ۸۰۰۰ ۰۰۰۰ ۰۰۱۲ ۳۴۵۶ ۷۸۹۰'), findsOneWidget);
 
-    // The details rows add three copy buttons to the face's two.
-    expect(find.byIcon(Icons.copy_outlined), findsNWidgets(5));
-    await tester.tap(find.byIcon(Icons.copy_outlined).at(2));
+    // The details rows add three copy buttons to the face's one.
+    expect(find.byIcon(Icons.copy_outlined), findsNWidgets(4));
+    await tester.tap(find.byIcon(Icons.copy_outlined).at(1));
     await tester.pumpAndSettle();
     expect(copied, '123');
-    await tester.tap(find.byIcon(Icons.copy_outlined).at(4));
+    await tester.tap(find.byIcon(Icons.copy_outlined).at(3));
     await tester.pumpAndSettle();
     expect(copied, 'IR 1201 8000 0000 0012 3456 7890');
     await tester.pump(const Duration(seconds: 61));
@@ -191,47 +199,35 @@ void main() {
       tester,
       'en',
       accountOverride: account().copyWith(iban: '', expiry: ''),
-      onRefresh: () {},
     );
 
-    // The face shows no placeholder for the hidden values.
+    // The face shows no placeholder for the hidden values (they are
+    // not on the face at all any more).
     expect(find.textContaining('Not registered'), findsNothing);
 
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
     // CVV2, expiry and IBAN are all missing here.
     expect(find.textContaining('Not registered'), findsNWidgets(3));
-    // A missing value has no copy button: only the two face icons.
-    expect(find.byIcon(Icons.copy_outlined), findsNWidgets(2));
+    // A missing value has no copy button: only the face's one.
+    expect(find.byIcon(Icons.copy_outlined), findsNWidgets(1));
   });
 
-  testWidgets('refresh pill triggers the re-scan and shows a loading state',
+  testWidgets('no refresh control on the face (R-124 Phase 2, D-146)',
       (tester) async {
-    var refreshed = 0;
-    await pumpCard(tester, 'en', onRefresh: () => refreshed++);
+    await pumpCard(tester, 'en');
 
-    await tester.tap(find.text('Refresh'));
-    await tester.pumpAndSettle();
-    expect(refreshed, 1);
-
-    // While a refresh runs, the pill shows a spinner and is disabled.
-    // A spinning indicator never settles, so pump manually here.
-    await pumpCard(
-      tester,
-      'en',
-      onRefresh: () => refreshed++,
-      isRefreshing: true,
-      settle: false,
-    );
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    await tester.tap(find.text('Refresh'));
-    await tester.pump();
-    expect(refreshed, 1);
+    // The refresh pill is gone from the card face: the page keeps
+    // the one refresh per screen (pull-to-refresh plus its own
+    // button), so the card has no second refresh anywhere.
+    expect(find.text('Refresh'), findsNothing);
+    expect(find.byIcon(Icons.refresh), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
   testWidgets('no last-update time is shown when neither date exists',
       (tester) async {
-    await pumpCard(tester, 'en', onRefresh: () {});
+    await pumpCard(tester, 'en');
 
     // The account has no last-SMS date and updatedAtMillis is 0, so
     // the face shows the balance but no date/time text at all.
@@ -253,7 +249,6 @@ void main() {
       tester,
       'en',
       accountOverride: account(updatedAtMillis: 1796227200000),
-      onRefresh: () {},
     );
 
     expect(

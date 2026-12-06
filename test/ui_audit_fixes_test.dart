@@ -275,13 +275,14 @@ void main() {
       // The rates card lengthened the page, so the chart sits below
       // the fold at this size: scroll it into view first.
       await tester.scrollUntilVisible(
-        find.text('ارز دیجیتال'),
+        find.text('رمزارز'),
         200,
       );
       await tester.pumpAndSettle();
 
-      // The longest Persian category name is present in full.
-      expect(find.text('ارز دیجیتال'), findsOneWidget);
+      // The longest Persian category name is present in full (R-132
+      // Toman categories: نقد، طلا، سکه، ارز، رمزارز).
+      expect(find.text('رمزارز'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

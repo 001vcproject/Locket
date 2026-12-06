@@ -19,9 +19,10 @@ Windows test fix. The redesign continues in phases (owner's overnight
 authorization, D-143): v0.11.0 = Phase 1 + Phase 2 (assets + bank card),
 v0.12.0 = Phase 3 (Reminders/Dues + notifications + permissions), v0.13.0 =
 Phase 4 (dashboard + security) + R-119 restorable backup, v0.14.0 = Phase 5
-(extras). Phase 2 is next: R-111 card redesign, R-112/R-132 valued assets,
-R-118 transfers/chips; then the v0.11.0 bump + tag in one batched push.
-Verified in widget tests + harness renders + CI, not on a real phone or Windows.
+(extras). Phase 2 is DONE (valued assets, bank card, own transfers; D-146). The v0.11.0
+version bump + tag follow in one batched push. Phase 3 (Reminders/Dues +
+notifications + Permissions Center, v0.12.0) is next. Verified in widget tests
++ harness renders, not on a real phone or Windows.
 
 ## In progress
 
@@ -95,6 +96,38 @@ Finish Phase 1: regenerate the harness goldens, inspect the before/after renders
 
 Newest first, one short entry per session. Older entries live in
 docs/archive/STATUS-history-2026-12-05.md.
+
+- 2026-12-06: Phase 2 done (overnight agent): valued assets + bank card + own
+  transfers, one commit. R-112/R-132: PriceProvider interface with the TGJU
+  provider behind it; symbol/unit/rateKey fields on OtherAsset with the lazy
+  legacy migration (cash->toman, dollar->fiat/USD, gold->gram, crypto->symbol
+  inferred from the name); valuation in Toman with the spec example unit-tested
+  (10 SOL x 58.9 x 294,000 = 173,166,000); reactive revaluation through the
+  shared RatesNotifier (one trigger: the rates load); stale badge with the
+  cached timestamp; Bahar/half/quarter coin slugs verified live (sekeb/nim/rob)
+  and fetched as OPTIONAL slugs (a failing variant degrades to a missing
+  price, the five core rates stay all-or-nothing); net-worth snapshots store
+  (daily, capped 365, local-only) with the app-open fallback recording on the
+  Dashboard; the new-asset form is kind -> symbol -> amount with an optional
+  purchase price and a live Toman preview; the Dashboard hero total is banks +
+  valued assets and the chart shows the five Toman categories. R-111: the card
+  is a true 1.586:1 face with per-bank gradients (24 banks + cobalt fallback,
+  all pinned 4.5:1 with white by test), masked number with 5 s tap-reveal, flip
+  back with CVV2/expiry/IBAN/account number + copy, peek carousel
+  (viewportFraction 0.92), balance sparkline from stated balances, per-card
+  low-balance threshold (default 1,000,000) in the details sheet, the refresh
+  pill removed from the face (one refresh per screen), last transaction +
+  History + New transaction below the card. R-118: isOwnTransfer on the
+  document, normalized reason grouping, top-5 reason chips + Own-transfer chip
+  in the reason sheet, a checkbox in the manual sheet, own transfers excluded
+  from every report total/group/chart and summarized on their own line.
+  Decisions D-146 recorded; R-111/R-112/R-118/R-132 marked Done.
+  Local verification on Flutter 3.50.1: `flutter analyze` clean, full
+  `flutter test` green (1266 tests incl. 55 new), 34 harness goldens
+  regenerated and inspected before/after (masked numbers, gradients, Toman
+  totals, no-rate hints). The Windows pending-timer class of failure was
+  addressed at the root in Phase 1 (D-145); the new widget tests mock the
+  secure-storage channel the same way.
 
 - 2026-12-06: Phase 1 redo (overnight agent): the owner's overnight authorization
   (D-143) restarts the redesign run. The reverted Phase 1 commit 2fd92e1 was

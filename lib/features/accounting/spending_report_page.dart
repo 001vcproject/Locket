@@ -167,6 +167,34 @@ class _SpendingReportPageState extends State<SpendingReportPage> {
                                   ),
                                 ),
                         ),
+                        // R-118: own-account transfers are reported
+                        // as their own quiet line, never inside the
+                        // in/out totals or the reason groups.
+                        if (summary.ownTransferCount > 0) ...[
+                          const SizedBox(height: LocketSpacing.sm),
+                          Center(
+                            child: Text(
+                              AppStrings.t('ownTransfersSummary', locale)
+                                  .replaceFirst(
+                                    '{count}',
+                                    formatNumber(
+                                      summary.ownTransferCount,
+                                      locale,
+                                    ),
+                                  )
+                                  .replaceFirst(
+                                    '{net}',
+                                    formatNumber(
+                                      summary.ownTransferNet,
+                                      locale,
+                                    ),
+                                  ),
+                              style: LocketTypography.caption.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: LocketSpacing.sectionGap),
                         LocketSectionHeader(
                           title: AppStrings.t('reportByReason', locale),

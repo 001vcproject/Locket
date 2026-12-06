@@ -105,9 +105,10 @@ void main() {
     await tester.pumpAndSettle();
 
     // Every amount is three dots in the same styles: hero, bank
-    // total, and the four chart value labels. The eye flips to the
-    // "show" icon.
-    expect(find.text('•••'), findsNWidgets(6));
+    // total, and the five chart value labels (the chart has five
+    // Toman categories since R-132). The eye flips to the "show"
+    // icon.
+    expect(find.text('•••'), findsNWidgets(7));
     expect(find.text('1,250,000 Toman'), findsNothing);
     expect(find.text('1,200,000 Toman'), findsNothing);
     expect(find.text('50,000'), findsNothing);
@@ -127,7 +128,7 @@ void main() {
 
     await pumpDashboard(tester);
 
-    expect(find.text('•••'), findsNWidgets(6));
+    expect(find.text('•••'), findsNWidgets(7));
     expect(find.text('1,250,000 Toman'), findsNothing);
   });
 
@@ -149,17 +150,23 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Each amount appears twice: in its asset row and in the totals
-    // card above the list.
-    expect(find.text('50,000 Toman'), findsNWidgets(2));
-    expect(find.text('100 USD'), findsNWidgets(2));
+    // R-132: the cash row shows its Toman value, the totals card's
+    // cash row and the grand total repeat it (three places). The
+    // dollar asset has no rate in this test (no cached rates), so it
+    // shows the no-rate dash plus its quantity line — never a number
+    // built from a missing rate.
+    expect(find.text('50,000 Toman'), findsNWidgets(3));
+    expect(find.text('–'), findsOneWidget);
+    expect(find.textContaining('100 USD'), findsOneWidget);
 
     await BalanceVisibility.setHidden(true);
     await tester.pumpAndSettle();
 
-    expect(find.text('•••'), findsNWidgets(4));
+    // Three value slots on the cash asset (row, totals row, grand
+    // total) plus the quantity line and the no-rate dash on the
+    // dollar row all hide behind the mask.
     expect(find.text('50,000 Toman'), findsNothing);
-    expect(find.text('100 USD'), findsNothing);
+    expect(find.text('•••'), findsNWidgets(5));
   });
 
   testWidgets('the bank card eye hides its balance',
@@ -195,8 +202,9 @@ void main() {
 
     expect(find.text('•••'), findsOneWidget);
     expect(find.text('1,200,000 Toman'), findsNothing);
-    // The card number itself is never masked (R-063): only the
-    // balance hides.
-    expect(find.text('6037 9911 2345 6789'), findsOneWidget);
+    // The card number is masked by default too (D-143): its own mask
+    // and the balance mask are distinct texts.
+    expect(find.text('•••• •••• •••• 6789'), findsOneWidget);
+    expect(find.text('6037 9911 2345 6789'), findsNothing);
   });
 }

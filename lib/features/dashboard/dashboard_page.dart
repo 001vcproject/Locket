@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -11,21 +12,28 @@ import '../../core/utils/balance_visibility.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/page_header.dart';
 import '../accounting/ledger_store.dart';
+import '../accounting/net_worth_snapshots.dart';
 import '../accounting/other_assets_page.dart';
 import '../accounting/spending_report_page.dart';
 import '../rates/daily_rates.dart';
+import '../rates/price_provider.dart';
+import '../accounting/asset_valuation.dart' as valuation;
 import 'balance_check_banner.dart';
 import 'daily_rates_card.dart';
 import 'pending_reason_banner.dart';
 
 /// Dashboard overview: a prominent scoped total-balance panel, summary
-/// cards, shortcut tiles, and a bar chart of asset totals per category.
-/// Every value comes from local data (starting at 0); nothing is
-/// invented (R-021, R-022, R-052 section B).
+/// cards, shortcut tiles, and a bar chart of the asset categories'
+/// values in Toman. Every value comes from local data (starting at
+/// 0); nothing is invented (R-021, R-022, R-052 section B).
 ///
-/// Scope note (R-052): the total adds bank balances and cash only, and
-/// the panel says so explicitly. Dollars, gold and crypto are shown in
-/// their own units in the chart and are never merged into the total.
+/// Scope note (R-112, R-132): the total is bank balances plus every
+/// valued asset — gold, coins, currency, crypto — converted at the
+/// current rates, and the panel says so explicitly. The values
+/// recompute reactively whenever the rates refresh (the shared
+/// [RatesNotifier]); no manual refresh anywhere. Assets whose rate
+/// is missing contribute nothing, never a number built from mixed
+/// times.
 class DashboardPage extends StatefulWidget {
   const DashboardPage({
     super.key,
@@ -79,6 +87,17 @@ class _DashboardPageState extends State<DashboardPage> {
   /// keep the old values on screen, so this never turns true again.
   bool _loading = true;
 
+  /// The latest rates, shared with the Other Assets page (R-132).
+  /// The hero total and the chart recompute reactively when the
+  /// rates refresh — the page never fetches on its own.
+  DailyRates? get _rates => RatesNotifier.latest.value;
+
+  void _onRatesChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   /// The rates card's refresh signal (R-124): the Dashboard keeps
   /// one refresh per page, and the card refetches whenever this
   /// value changes.
@@ -112,12 +131,18 @@ class _DashboardPageState extends State<DashboardPage> {
   void initState() {
     super.initState();
     _syncWatcher.start();
+    RatesNotifier.latest.addListener(_onRatesChanged);
+    // Seed the shared rates from the device cache once per app run
+    // (R-132): the hero prices itself from the cache even before
+    // the rates card's first fetch completes.
+    unawaited(RatesNotifier.ensureSeeded());
     _load();
   }
 
   @override
   void dispose() {
     _syncWatcher.stop();
+    RatesNotifier.latest.removeListener(_onRatesChanged);
     _ratesRefreshSignal.dispose();
     super.dispose();
   }
@@ -170,6 +195,9 @@ class _DashboardPageState extends State<DashboardPage> {
           _loading = false;
         });
       }
+      // The app-open snapshot fallback (R-132): after the first
+      // successful load, when today has no entry yet.
+      await _recordSnapshot();
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -213,19 +241,36 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   /// "Add reason" on the banner: opens the reason sheet for the
-  /// transaction, saves the typed reason, then removes the document
-  /// from the pending list so its banner never reappears.
-  /// Dismissing the sheet (null) leaves everything untouched.
+  /// transaction (with the owner's most-used reasons as chips and
+  /// the Own-transfer chip, R-118), saves the typed reason and the
+  /// own-transfer flag, then removes the document from the pending
+  /// list so its banner never reappears. Dismissing the sheet (null)
+  /// leaves everything untouched.
   Future<void> _handleAddReason(LedgerDocument doc) async {
-    final reason = await showTransactionReasonSheet(
+    List<String> topReasons = const [];
+    try {
+      topReasons = await _ledger.mostUsedReasons();
+    } catch (_) {
+      // The chips are optional: a ledger read failure leaves the
+      // sheet with free text only.
+    }
+    if (!mounted) {
+      return;
+    }
+    final result = await showTransactionReasonSheet(
       context: context,
       locale: widget.locale,
       initialReason: doc.reason,
+      topReasons: topReasons,
     );
-    if (reason == null || !mounted) {
+    if (result == null || !mounted) {
       return;
     }
-    final saved = await _ledger.setDocumentReason(doc.id, reason);
+    final saved = await _ledger.setDocumentReason(
+      doc.id,
+      result.reason,
+      isOwnTransfer: result.isOwnTransfer,
+    );
     if (!mounted) {
       return;
     }
@@ -291,31 +336,52 @@ class _DashboardPageState extends State<DashboardPage> {
     await _loadPending();
   }
 
-  /// Bank balances plus cash, in Toman. This is the only combined
-  /// figure on the page and the hero panel states that scope.
+  /// Bank balances plus every valued asset, in Toman (R-112/R-132).
+  /// This is the only combined figure on the page and the hero panel
+  /// states that scope. Assets whose rate is missing contribute
+  /// nothing, never a number built from mixed times.
   int get _totalBalance {
-    var total = _accounts.fold<int>(0, (sum, a) => sum + a.balanceToman);
-    total += _assets
-        .where((a) => a.kind == 'cash')
-        .fold<int>(0, (sum, a) => sum + a.amount.round());
-    return total;
+    return valuation.portfolioTotalToman(
+      bankTotalToman: _bankTotal,
+      assets: _assets,
+      rates: _rates,
+    );
   }
 
   int get _bankTotal {
     return _accounts.fold<int>(0, (sum, a) => sum + a.balanceToman);
   }
 
-  Map<String, double> get _categoryTotals {
-    final totals = <String, double>{
-      'cash': 0,
-      'dollar': 0,
-      'gold': 0,
-      'cryptocurrency': 0,
-    };
-    for (final asset in _assets) {
-      totals[asset.kind] = (totals[asset.kind] ?? 0) + asset.amount;
+  /// The assets' values per category, all in Toman (R-132). The old
+  /// mixed-unit totals (Toman + dollars + grams + units added
+  /// together) are gone: every category is converted at the current
+  /// rates first, and an asset with no rate contributes nothing.
+  Map<String, int> get _categoryTotals {
+    return valuation.assetCategoryTotalsToman(_assets, _rates);
+  }
+
+  /// Writes today's net-worth snapshot when the day has none yet
+  /// (R-132, the app-open fallback; the nightly job comes in Phase
+  /// 3). Snapshots are local-only and never synchronized. A failure
+  /// is silent: the chart loses a day, nothing else.
+  Future<void> _recordSnapshot() async {
+    try {
+      final store = NetWorthSnapshotStore();
+      final now = DateTime.now().millisecondsSinceEpoch;
+      if (!await store.needsSnapshotFor(now)) {
+        return;
+      }
+      final assetsTotal = _categoryTotals.values
+          .fold<int>(0, (sum, value) => sum + value);
+      await store.record(
+        totalToman: _bankTotal + assetsTotal,
+        banksToman: _bankTotal,
+        assetsToman: assetsTotal,
+        nowMillis: now,
+      );
+    } catch (_) {
+      // A lost snapshot is a lost chart day, never a crash.
     }
-    return totals;
   }
 
   /// Summary card for one group: label, main value, supporting line.
@@ -595,7 +661,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       ),
                     const SizedBox(height: LocketSpacing.sm),
                     Text(
-                      AppStrings.t('totalBalanceScope', locale),
+                      AppStrings.t('totalBalanceScopeValued', locale),
                       style: LocketTypography.bodyMedium.copyWith(
                         // U-M02: solid white, not white at 85% —
                         // the faded scope line was 3.85:1 in dark
@@ -838,7 +904,7 @@ class _DashboardPageState extends State<DashboardPage> {
                           ),
                           const SizedBox(height: LocketSpacing.md),
                           Text(
-                            AppStrings.t('chartUnitsNote', locale),
+                            AppStrings.t('chartTomanNote', locale),
                             style: LocketTypography.caption.copyWith(
                               color: scheme.onSurfaceVariant,
                             ),
@@ -914,36 +980,55 @@ const Color heroCountChipFill = Color(0x33000000);
 /// dark. So the steps move toward a darker cobalt in light mode
 /// (toward black) and toward the lighter accent text colour in
 /// dark mode (toward `primaryText`). The order matches the
-/// category order in [AssetBarChart] (cash, dollar, gold, crypto).
-/// The exact ratios are pinned by
+/// category order in [AssetBarChart] (cash, gold, coins, currency,
+/// crypto). The exact ratios are pinned by
 /// `dashboard_hero_contrast_r096_test.dart`.
 List<Color> dashboardBarColors(LocketColorScheme scheme) {
   final isDark = scheme.brightness == Brightness.dark;
   final target = isDark ? scheme.primaryText : Colors.black;
   final steps = isDark
-      ? const [0.0, 0.25, 0.5, 0.75]
-      : const [0.0, 0.2, 0.4, 0.6];
+      ? const [0.0, 0.25, 0.5, 0.75, 0.9]
+      : const [0.0, 0.2, 0.4, 0.6, 0.75];
   return [
     for (final step in steps) Color.lerp(scheme.primary, target, step)!,
   ];
 }
 
-/// Bar chart drawn with a CustomPainter (no chart dependency).
-/// Shows the asset totals per category with a value label above each
-/// bar, the category's own unit under the value, and the category name
-/// below it. In Persian the order is reversed so the first category
-/// sits on the right, matching RTL reading. Values are never combined
-/// across units (R-052 section B).
+/// The chart categories and their labels (R-132): every asset
+/// category's value in Toman, no per-kind units anywhere.
+const List<String> dashboardChartCategories = [
+  'cash',
+  'gold',
+  'coins',
+  'currency',
+  'crypto',
+];
+
+String dashboardCategoryLabel(String category, String locale) {
+  switch (category) {
+    case 'cash':
+      return AppStrings.t('categoryCash', locale);
+    case 'gold':
+      return AppStrings.t('categoryGold', locale);
+    case 'coins':
+      return AppStrings.t('categoryCoins', locale);
+    case 'currency':
+      return AppStrings.t('categoryCurrency', locale);
+    case 'crypto':
+      return AppStrings.t('categoryCrypto', locale);
+    default:
+      return category;
+  }
+}
+
 /// Plain-text summary of the dashboard chart for screen readers:
-/// one "label: value unit" entry per kind.
-String displayKindsLabel(Map<String, double> totals, String locale) {
-  const kinds = ['cash', 'dollar', 'gold', 'cryptocurrency'];
-  return kinds
+/// one "label: value Toman" entry per category.
+String displayKindsLabel(Map<String, int> totals, String locale) {
+  return dashboardChartCategories
       .map(
-        (kind) =>
-            '${assetKindLabel(kind, locale)}: '
-            '${kind == 'cash' ? formatNumber((totals[kind] ?? 0).round(), locale) : formatDecimal(totals[kind] ?? 0, locale)} '
-            '${assetUnitLabel(kind, locale)}',
+        (category) =>
+            '${dashboardCategoryLabel(category, locale)}: '
+            '${formatNumber(totals[category] ?? 0, locale)} ${AppStrings.t('toman', locale)}',
       )
       .join(', ');
 }
@@ -951,24 +1036,17 @@ String displayKindsLabel(Map<String, double> totals, String locale) {
 class AssetBarChart extends StatelessWidget {
   const AssetBarChart({super.key, required this.totals, required this.locale});
 
-  final Map<String, double> totals;
+  /// Category -> Toman value (R-132).
+  final Map<String, int> totals;
   final String locale;
-
-  String _valueLabel(String kind, double value) {
-    // All chart values go through the central formatter (D-031);
-    // the chart itself only reverses the category order in Persian.
-    if (kind == 'cash') {
-      return formatNumber(value.round(), locale);
-    }
-    return formatDecimal(value, locale);
-  }
 
   @override
   Widget build(BuildContext context) {
-    const kinds = ['cash', 'dollar', 'gold', 'cryptocurrency'];
     // Reverse in Persian so the chart reads right to left.
-    final displayKinds = locale == 'fa' ? kinds.reversed.toList() : kinds;
-    final maxValue = totals.values.fold<double>(0, math.max);
+    final displayCategories = isFaLocale(locale)
+        ? dashboardChartCategories.reversed.toList()
+        : dashboardChartCategories;
+    final maxValue = totals.values.fold<int>(0, math.max);
     final scheme = LocketTheme.colorsOf(context);
     final colors = LocketTheme.colorsOf(context);
     // Bold (R-093): every bar is cobalt, stepping toward a darker
@@ -979,7 +1057,7 @@ class AssetBarChart extends StatelessWidget {
     return Column(
       children: [
         Row(
-          children: displayKinds.map((kind) {
+          children: displayCategories.map((category) {
             return Expanded(
               child: Column(
                 children: [
@@ -992,7 +1070,7 @@ class AssetBarChart extends StatelessWidget {
                       return Text(
                         hidden
                             ? BalanceVisibility.maskedText
-                            : _valueLabel(kind, totals[kind] ?? 0),
+                            : formatNumber(totals[category] ?? 0, locale),
                         textAlign: TextAlign.center,
                         // Two lines: on a phone each column is only
                         // ~80px wide, so a long value wraps instead
@@ -1007,7 +1085,7 @@ class AssetBarChart extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    assetUnitLabel(kind, locale),
+                    AppStrings.t('toman', locale),
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -1025,10 +1103,13 @@ class AssetBarChart extends StatelessWidget {
           height: 150,
           child: CustomPaint(
             painter: _BarChartPainter(
-              values: displayKinds.map((k) => totals[k] ?? 0).toList(),
-              maxValue: maxValue,
-              barColors: displayKinds.map((k) {
-                return barColors[kinds.indexOf(k)];
+              values: displayCategories
+                  .map((c) => (totals[c] ?? 0).toDouble())
+                  .toList(),
+              maxValue: maxValue.toDouble(),
+              barColors: displayCategories.map((c) {
+                return barColors[
+                    dashboardChartCategories.indexOf(c)];
               }).toList(),
               axisColor: scheme.outlineVariant,
             ),
@@ -1037,10 +1118,11 @@ class AssetBarChart extends StatelessWidget {
         ),
         const SizedBox(height: LocketSpacing.sm),
         Row(
-          children: displayKinds.map((kind) {
+          children: displayCategories.map((category) {
             // U-N6: a colour dot ties each label to its bar (the
             // legend the chart was missing).
-            final color = barColors[kinds.indexOf(kind)];
+            final color = barColors[
+                dashboardChartCategories.indexOf(category)];
             return Expanded(
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -1056,7 +1138,7 @@ class AssetBarChart extends StatelessWidget {
                   const SizedBox(width: LocketSpacing.xs),
                   Flexible(
                     child: Text(
-                      assetKindLabel(kind, locale),
+                      dashboardCategoryLabel(category, locale),
                       textAlign: TextAlign.center,
                       // Two lines: Persian names such as
                       // "ارز دیجیتال" need the room on a

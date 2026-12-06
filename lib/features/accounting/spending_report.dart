@@ -20,6 +20,7 @@ class ReportTransaction {
     required this.createdAtMillis,
     this.reason = '',
     this.kind = 'transaction',
+    this.isOwnTransfer = false,
   });
 
   /// Builds the report view of one ledger document. Only the fields
@@ -30,8 +31,13 @@ class ReportTransaction {
       createdAtMillis: doc.createdAtMillis,
       reason: reportReasonOf(doc),
       kind: doc.kind,
+      isOwnTransfer: doc.isOwnTransfer,
     );
   }
+
+  /// True when this transaction only moved money between the owner's
+  /// own accounts (R-118): excluded from every total and group here.
+  final bool isOwnTransfer;
 
   /// Signed amount in Toman: positive is money in, negative is money
   /// out. Amounts are stored as Latin digits (R-064); formatting
@@ -93,6 +99,8 @@ class MonthlySpending {
     required this.groups,
     required this.dailyOut,
     required this.transactionCount,
+    this.ownTransferCount = 0,
+    this.ownTransferNet = 0,
   });
 
   final int year;
@@ -115,6 +123,14 @@ class MonthlySpending {
 
   /// Number of transactions in the month.
   final int transactionCount;
+
+  /// Own-account transfers in the month (R-118): excluded from every
+  /// total above, reported as their own line. The net of an
+  /// own-transfer month is 0 by construction — the same money leaves
+  /// one account and enters another — but a part-marked transfer can
+  /// net non-zero within one month.
+  final int ownTransferCount;
+  final int ownTransferNet;
 
   /// Net total of the month: money in plus money out (signed).
   int get net => totalIn + totalOut;
@@ -186,6 +202,8 @@ MonthlySpending summarizeReportTransactions(
   var totalIn = 0;
   var totalOut = 0;
   var count = 0;
+  var ownCount = 0;
+  var ownNet = 0;
   final byReason = <String, _GroupAccumulator>{};
   for (final transaction in transactions) {
     if (transaction.kind != 'transaction') {
@@ -197,6 +215,13 @@ MonthlySpending summarizeReportTransactions(
     if (date.year != year || date.month != month) {
       continue;
     }
+    // R-118: own-account transfers are excluded from every total,
+    // group and chart bar; they are summarised separately instead.
+    if (transaction.isOwnTransfer) {
+      ownCount++;
+      ownNet += transaction.amountToman;
+      continue;
+    }
     count++;
     final amount = transaction.amountToman;
     if (amount >= 0) {
@@ -205,8 +230,10 @@ MonthlySpending summarizeReportTransactions(
       totalOut += amount;
       dailyOut[date.day - 1] += -amount;
     }
+    // R-118: the grouping key is the NORMALIZED reason, so 'خرید',
+    // 'خرید ' and a Persian-digit variant form one group.
     final group = byReason.putIfAbsent(
-      transaction.reason,
+      normalizeReason(transaction.reason),
       () => _GroupAccumulator(),
     );
     group.add(amount);
@@ -234,6 +261,8 @@ MonthlySpending summarizeReportTransactions(
     groups: groups,
     dailyOut: dailyOut,
     transactionCount: count,
+    ownTransferCount: ownCount,
+    ownTransferNet: ownNet,
   );
 }
 

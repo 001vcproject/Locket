@@ -10,14 +10,25 @@ import '../../core/sync/sync_reload_watcher.dart';
 import '../../core/utils/balance_visibility.dart';
 import '../../core/utils/clipboard.dart';
 import '../../core/utils/format.dart';
+import '../rates/daily_rates.dart';
+import '../rates/price_provider.dart';
 import 'accounting_models.dart';
 
 export 'accounting_models.dart';
 import '../../core/utils/ids.dart';
 import '../../core/widgets/edit_sheet.dart';
+import 'asset_valuation.dart';
 
-/// Asset kinds supported in v0.1.0.
-const List<String> assetKinds = ['cash', 'dollar', 'gold', 'cryptocurrency'];
+/// Asset kinds. 'coin' joins in Phase 2 (R-132); the four legacy
+/// kinds keep their strings so stored rows and sync payloads stay
+/// readable across versions.
+const List<String> assetKinds = [
+  'cash',
+  'dollar',
+  'gold',
+  'coin',
+  'cryptocurrency',
+];
 
 String assetKindLabel(String kind, String locale) {
   return AppStrings.t(kind, locale);
@@ -31,6 +42,8 @@ IconData assetKindIcon(String kind) {
       return Icons.attach_money;
     case 'gold':
       return Icons.diamond;
+    case 'coin':
+      return Icons.paid;
     case 'cryptocurrency':
     default:
       return Icons.currency_bitcoin;
@@ -45,21 +58,65 @@ String assetUnitLabel(String kind, String locale) {
       return 'USD';
     case 'gold':
       return locale == 'fa' ? 'گرم' : 'gram';
+    case 'coin':
+      return locale == 'fa' ? 'سکه' : 'coin';
     case 'cryptocurrency':
     default:
       return locale == 'fa' ? 'واحد' : 'unit';
   }
 }
 
-/// Local CRUD for other assets (cash, dollar, gold, cryptocurrency),
-/// stored as JSON in SharedPreferences under key 'other_assets'. Add
-/// and edit use a Material 3 bottom sheet with validation, and a search
-/// field filters the list by name or kind.
+/// The measuring unit stored on an asset of [kind] (R-132).
+String unitForKind(String kind) {
+  switch (kind) {
+    case 'cash':
+      return 'toman';
+    case 'dollar':
+      return 'fiat';
+    case 'gold':
+      return 'gram';
+    case 'coin':
+      return 'coin';
+    case 'cryptocurrency':
+      return 'crypto';
+    default:
+      return '';
+  }
+}
+
+/// The rateKey stored on an asset of [kind] with [symbol]
+/// (R-112: the link is a chosen field, stored on the row).
+String rateKeyFor(String kind, String symbol) {
+  switch (kind) {
+    case 'cash':
+      return '';
+    case 'dollar':
+      return 'dollar';
+    case 'gold':
+      return 'gold';
+    case 'coin':
+      return symbol;
+    case 'cryptocurrency':
+      return cryptoRateKeyForSymbol(symbol);
+    default:
+      return '';
+  }
+}
+
+/// Local CRUD for other assets (cash, fiat currency, gold, coins,
+/// crypto), stored as JSON in SharedPreferences under key
+/// 'other_assets'. Add and edit use a Material 3 bottom sheet with
+/// validation, and a search field filters the list by name or kind.
 ///
-/// The per-category totals each carry their own unit: the page never
-/// adds Toman, dollars, grams and crypto units together (R-052
-/// section F). A true zero amount is shown as a real zero, never as a
-/// missing value.
+/// Every asset with a known rate also shows its current value in
+/// Toman (R-112/R-132): the values recompute reactively whenever the
+/// rates refresh (the shared [RatesNotifier]), a missing rate shows
+/// "–" with a one-time symbol hint, and stale cached rates carry a
+/// badge with the cached timestamp. The Toman value is computed at
+/// display time only — it is never stored and never synchronized.
+/// The old per-kind unit totals are replaced by Toman category
+/// totals: kinds are never summed across units, each is converted
+/// to Toman first.
 class OtherAssetsPage extends StatefulWidget {
   const OtherAssetsPage({super.key, required this.locale, this.syncController});
 
@@ -83,6 +140,17 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
   List<OtherAsset> _assets = [];
   String _query = '';
 
+  /// The latest rates, shared with the Dashboard (R-132). The page
+  /// listens and recomputes every Toman value whenever the rates
+  /// refresh — no manual refresh anywhere.
+  DailyRates? get _rates => RatesNotifier.latest.value;
+
+  void _onRatesChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   /// Re-reads the list when synchronization applies data (R-102).
   late final SyncReloadWatcher _syncWatcher = SyncReloadWatcher(
     widget.syncController,
@@ -97,12 +165,17 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
   void initState() {
     super.initState();
     _syncWatcher.start();
+    RatesNotifier.latest.addListener(_onRatesChanged);
+    // Seed the shared rates from the device cache once per app run,
+    // so the values price themselves even before the first fetch.
+    unawaited(RatesNotifier.ensureSeeded());
     _load();
   }
 
   @override
   void dispose() {
     _syncWatcher.stop();
+    RatesNotifier.latest.removeListener(_onRatesChanged);
     _searchController.dispose();
     super.dispose();
   }
@@ -161,26 +234,115 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
     }).toList();
   }
 
-  String _formatAmount(OtherAsset asset) {
-    if (asset.kind == 'cash') {
-      return formatToman(asset.amount.round(), widget.locale);
+  /// The quantity line under the Toman value: "Quantity: 2.5 gram".
+  /// Cash has no quantity line (its value is the amount).
+  String? _quantityLine(OtherAsset asset) {
+    if (asset.unit == 'toman') {
+      return null;
     }
-    return '${formatDecimal(asset.amount, widget.locale)} '
-        '${assetUnitLabel(asset.kind, widget.locale)}';
+    return AppStrings.t('assetQuantityLine', widget.locale)
+        .replaceFirst(
+          '{qty}',
+          formatDecimal(asset.amount, widget.locale),
+        )
+        .replaceFirst(
+          '{unit}',
+          assetUnitLabel(asset.kind, widget.locale),
+        );
   }
 
-  /// An amount that hides behind ••• while balances are hidden
-  /// (R-122), in the same style as the shown amount. The asset rows
-  /// and the totals card share it, so the two never disagree.
-  Widget _amountText(OtherAsset asset, TextStyle style) {
+  /// The Toman value of one asset, masked with the balance-hide eye
+  /// like every other amount (R-122). A missing rate shows "–" plus
+  /// the one-time symbol hint; a stale cache adds the stale badge
+  /// with the cached timestamp (R-112/R-132).
+  Widget _valueBlock(OtherAsset asset) {
+    final locale = widget.locale;
+    final scheme = LocketTheme.colorsOf(context);
+    final rates = _rates;
+    final valuation = assetValuation(asset, rates);
+    final pl = assetProfitLoss(asset, rates);
+    final plPct = assetProfitLossPct(asset, rates);
+    final quantity = _quantityLine(asset);
     return ValueListenableBuilder<bool>(
       valueListenable: BalanceVisibility.hidden,
       builder: (context, hidden, child) {
-        return Text(
-          hidden ? BalanceVisibility.maskedText : _formatAmount(asset),
-          style: style,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        final valueText = hidden
+            ? BalanceVisibility.maskedText
+            : (valuation.valueToman == null
+                ? '–'
+                : formatToman(valuation.valueToman!, locale));
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                valueText,
+                style: LocketTypography.balanceMedium,
+                maxLines: 1,
+              ),
+            ),
+            if (quantity != null) ...[
+              const SizedBox(height: 2),
+              Text(
+                hidden ? BalanceVisibility.maskedText : quantity,
+                style: LocketTypography.caption.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+            if (!hidden && valuation.hasRate && valuation.isStale) ...[
+              const SizedBox(height: LocketSpacing.xs),
+              Row(
+                children: [
+                  Icon(
+                    Icons.history_outlined,
+                    size: 14,
+                    color: scheme.warning.color,
+                  ),
+                  const SizedBox(width: LocketSpacing.xs),
+                  Expanded(
+                    child: Text(
+                      AppStrings.t('staleSince', locale).replaceFirst(
+                        '{time}',
+                        formatDateTimeMillis(
+                          rates?.fetchedAtMillis ?? 0,
+                          locale,
+                        ),
+                      ),
+                      style: LocketTypography.caption.copyWith(
+                        color: scheme.warning.color,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            if (!hidden && !valuation.hasRate && asset.unit == 'crypto') ...[
+              const SizedBox(height: LocketSpacing.xs),
+              Text(
+                '${AppStrings.t('noRate', locale)} '
+                '${AppStrings.t('noRateHint', locale)}',
+                style: LocketTypography.caption.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+            if (!hidden && pl != null) ...[
+              const SizedBox(height: 2),
+              Text(
+                '${AppStrings.t('profitLoss', locale)}: '
+                '${pl >= 0 ? '+' : ''}${formatNumber(pl, locale)} '
+                '${plPct != null ? '(${plPct >= 0 ? '+' : ''}${formatDecimal(plPct, locale)}%)' : ''}',
+                style: LocketTypography.caption.copyWith(
+                  color: pl >= 0
+                      ? scheme.success.color
+                      : scheme.error.color,
+                ),
+              ),
+            ],
+          ],
         );
       },
     );
@@ -452,24 +614,16 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
             Row(
               children: [
                 Expanded(
-                  // Bold (R-093): the amount is the row's hero
-                  // numeral — 24 px heavy — on its own line.
-                  // FittedBox, like the totals card above it: the
-                  // longest cash amount ("35,000,000 Toman") is
-                  // wider than a 320 px row, so it scales down
-                  // instead of truncating — the amount is the one
-                  // number that must never be cut (U-S01).
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerStart,
-                    child: _amountText(asset, LocketTypography.balanceMedium),
-                  ),
+                  // The Toman value is the row's hero numeral; the
+                  // quantity line sits under it. FittedBox, like the
+                  // totals card above it: the longest value scales
+                  // down instead of truncating (U-S01).
+                  child: _valueBlock(asset),
                 ),
                 const SizedBox(width: LocketSpacing.sm),
                 // U-S01: no repeated unit label here — the amount
-                // already carries its unit ("35,000,000 Toman",
-                // "850 USD"), and the extra label stole the width
-                // the amount needed at 320 px.
+                // already carries its unit, and the extra label stole
+                // the width the value needed at 320 px.
                 IconButton(
                   icon: const Icon(Icons.copy_outlined),
                   tooltip: AppStrings.t('copyAmount', locale),
@@ -483,10 +637,23 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
     );
   }
 
-  /// Per-category totals, each in its own unit.
-  Widget _totalsCard(Map<String, double> totals) {
+  /// Per-category totals, all in Toman (R-132): every category is
+  /// converted at the current rates first, so nothing is ever summed
+  /// across units, plus the grand total. Hidden with the same eye as
+  /// every other amount (R-122).
+  Widget _totalsCard(Map<String, int> totals) {
     final locale = widget.locale;
     final scheme = LocketTheme.colorsOf(context);
+    final rates = _rates;
+    final stale = ratesAreStale(rates, DateTime.now().millisecondsSinceEpoch);
+    const categoryKeys = <String, String>{
+      'cash': 'categoryCash',
+      'gold': 'categoryGold',
+      'coins': 'categoryCoins',
+      'currency': 'categoryCurrency',
+      'crypto': 'categoryCrypto',
+    };
+    final grandTotal = totals.values.fold<int>(0, (sum, value) => sum + value);
     return Padding(
       padding: const EdgeInsets.only(bottom: LocketSpacing.cardGap),
       child: LocketCard(
@@ -495,8 +662,8 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
           children: [
             LocketSectionHeader(title: AppStrings.t('totalAssets', locale)),
             const SizedBox(height: LocketSpacing.md),
-            for (final kind in assetKinds)
-              if (totals.containsKey(kind))
+            for (final entry in categoryKeys.entries)
+              if ((totals[entry.key] ?? 0) > 0)
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     vertical: LocketSpacing.xs,
@@ -504,7 +671,11 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                   child: Row(
                     children: [
                       Icon(
-                        assetKindIcon(kind),
+                        assetKindIcon(
+                          entry.key == 'currency'
+                              ? 'dollar'
+                              : (entry.key == 'coins' ? 'coin' : entry.key),
+                        ),
                         size: 20,
                         // Bold (R-093): the totals rows carry the
                         // cobalt icon, matching the asset rows.
@@ -513,7 +684,7 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                       const SizedBox(width: LocketSpacing.sm),
                       Expanded(
                         child: Text(
-                          assetKindLabel(kind, locale),
+                          AppStrings.t(entry.value, locale),
                           style: LocketTypography.bodyMedium,
                         ),
                       ),
@@ -523,22 +694,84 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: AlignmentDirectional.centerEnd,
-                          // Bold (R-093): totals are heavy 20 px
-                          // numerals, one step above the old
-                          // 16 px number text.
-                          child: _amountText(
-                            OtherAsset(
-                              kind: kind,
-                              name: '',
-                              amount: totals[kind]!,
-                            ),
-                            LocketTypography.balanceSmall,
+                          child: ValueListenableBuilder<bool>(
+                            valueListenable: BalanceVisibility.hidden,
+                            builder: (context, hidden, child) {
+                              return Text(
+                                hidden
+                                    ? BalanceVisibility.maskedText
+                                    : formatToman(
+                                        totals[entry.key]!,
+                                        locale,
+                                      ),
+                                style: LocketTypography.balanceSmall,
+                              );
+                            },
                           ),
                         ),
                       ),
                     ],
                   ),
                 ),
+            if (totals.values.any((value) => value > 0)) ...[
+              const Divider(),
+              const SizedBox(height: LocketSpacing.xs),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      AppStrings.t('grandTotal', locale),
+                      style: LocketTypography.cardTitle,
+                    ),
+                  ),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: ValueListenableBuilder<bool>(
+                        valueListenable: BalanceVisibility.hidden,
+                        builder: (context, hidden, child) {
+                          return Text(
+                            hidden
+                                ? BalanceVisibility.maskedText
+                                : formatToman(grandTotal, locale),
+                            style: LocketTypography.balanceMedium,
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: LocketSpacing.xs),
+              Text(
+                AppStrings.t('totalValueScope', locale),
+                style: LocketTypography.caption.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+            if (stale) ...[
+              const SizedBox(height: LocketSpacing.xs),
+              Row(
+                children: [
+                  Icon(
+                    Icons.history_outlined,
+                    size: 14,
+                    color: scheme.warning.color,
+                  ),
+                  const SizedBox(width: LocketSpacing.xs),
+                  Expanded(
+                    child: Text(
+                      AppStrings.t('staleRates', locale),
+                      style: LocketTypography.caption.copyWith(
+                        color: scheme.warning.color,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
@@ -550,13 +783,10 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
     final locale = widget.locale;
     final filtered = _filtered;
     final searching = _query.trim().isNotEmpty;
-    final totals = <String, double>{};
-    for (final asset in _assets) {
-      totals[asset.kind] = (totals[asset.kind] ?? 0) + asset.amount;
-    }
+    final totals = assetCategoryTotalsToman(_assets, _rates);
     // The totals card shows the full list; hide it while searching so
     // the numbers above the results never disagree with the list.
-    final showTotals = totals.isNotEmpty && !searching;
+    final showTotals = _assets.isNotEmpty && !searching;
     return Scaffold(
       body: Column(
         children: [
@@ -662,6 +892,13 @@ class _OtherAssetEditSheet extends StatefulWidget {
 class _OtherAssetEditSheetState extends State<_OtherAssetEditSheet> {
   final _formKey = GlobalKey<FormState>();
   late String _kind = widget.existing?.kind ?? 'cash';
+
+  /// The chosen symbol for kinds that need one: the coin variant
+  /// ('emami'/'bahar'/'half'/'quarter') or the crypto symbol
+  /// ('BTC'/'SOL'). The rateKey derives from it via [rateKeyFor]
+  /// (R-112: the rate link is a stored field, never name-guessed).
+  late String _symbol = widget.existing?.symbol ?? '';
+
   late final TextEditingController _nameController = TextEditingController(
     text: widget.existing?.name ?? '',
   );
@@ -670,12 +907,67 @@ class _OtherAssetEditSheetState extends State<_OtherAssetEditSheet> {
         ? ''
         : toLocalizedDigits(widget.existing!.amount.toString(), widget.locale),
   );
+  late final TextEditingController _purchaseController = TextEditingController(
+    text: widget.existing?.purchasePriceToman == null
+        ? ''
+        : toLocalizedDigits(
+            widget.existing!.purchasePriceToman!.toString(),
+            widget.locale,
+          ),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    // The live Toman preview (R-132) updates as the amount changes.
+    _amountController.addListener(_onPreviewChanged);
+    _kind = widget.existing?.kind ?? 'cash';
+    _symbol = _defaultSymbolForKind(_kind, widget.existing);
+  }
+
+  void _onPreviewChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  /// Picks a sensible symbol when the kind changes: fiat is always
+  /// USD; a legacy crypto row keeps its inferred symbol; everything
+  /// else starts empty and the owner picks.
+  String _defaultSymbolForKind(String kind, OtherAsset? existing) {
+    if (kind == 'dollar') {
+      return 'USD';
+    }
+    if (existing != null && existing.kind == kind) {
+      return existing.symbol;
+    }
+    return '';
+  }
 
   @override
   void dispose() {
     _nameController.dispose();
     _amountController.dispose();
+    _purchaseController.dispose();
     super.dispose();
+  }
+
+  /// The live preview value in Toman, recomputed from the current
+  /// form state and the shared cached rates (marked stale exactly
+  /// like the list rows when the cache is old).
+  int? _previewValue() {
+    final amount = parseLocalizedNumber(_amountController.text.trim());
+    if (amount == null) {
+      return null;
+    }
+    final draft = OtherAsset(
+      kind: _kind,
+      name: _nameController.text.trim(),
+      amount: amount,
+      unit: unitForKind(_kind),
+      rateKey: rateKeyFor(_kind, _symbol),
+    );
+    return assetValuation(draft, RatesNotifier.latest.value).valueToman;
   }
 
   @override
@@ -683,17 +975,30 @@ class _OtherAssetEditSheetState extends State<_OtherAssetEditSheet> {
     final locale = widget.locale;
     final existing = widget.existing;
     final scheme = LocketTheme.colorsOf(context);
+    final needsSymbol = _kind == 'coin' || _kind == 'cryptocurrency';
+    final preview = _previewValue();
     return EditBottomSheet(
       title: AppStrings.t(existing == null ? 'newAsset' : 'editAsset', locale),
       formKey: _formKey,
       locale: locale,
       onSave: () {
         final amount = parseLocalizedNumber(_amountController.text.trim()) ?? 0;
+        final purchase =
+            parseLocalizedNumber(_purchaseController.text.trim());
         Navigator.of(context).pop(
           OtherAsset(
             kind: _kind,
             name: _nameController.text.trim(),
             amount: amount,
+            unit: unitForKind(_kind),
+            rateKey: rateKeyFor(_kind, _symbol),
+            symbol: _kind == 'dollar'
+                ? 'USD'
+                : (needsSymbol ? _symbol : ''),
+            purchasePriceToman: purchase == null
+                ? existing?.purchasePriceToman
+                : purchase.round(),
+            purchaseAtMillis: existing?.purchaseAtMillis,
           ),
         );
       },
@@ -718,10 +1023,48 @@ class _OtherAssetEditSheetState extends State<_OtherAssetEditSheet> {
             if (value != null) {
               setState(() {
                 _kind = value;
+                _symbol = _defaultSymbolForKind(value, widget.existing);
               });
             }
           },
         ),
+        // The symbol picker: which coin, which crypto. Fiat is always
+        // USD and the other kinds have no symbol, so the picker shows
+        // only where it matters (R-132).
+        if (needsSymbol)
+          DropdownButtonFormField<String>(
+            initialValue: _symbol,
+            decoration: InputDecoration(
+              labelText: AppStrings.t('symbol', locale),
+              prefixIcon: Icon(
+                assetKindIcon(_kind),
+                size: 20,
+                color: scheme.primaryText,
+              ),
+            ),
+            items: (_kind == 'coin'
+                    ? const ['emami', 'bahar', 'half', 'quarter']
+                    : const ['BTC', 'SOL'])
+                .map((key) {
+              return DropdownMenuItem(
+                value: key,
+                child: Text(_symbolLabel(key, locale)),
+              );
+            }).toList(),
+            onChanged: (value) {
+              if (value != null) {
+                setState(() {
+                  _symbol = value;
+                });
+              }
+            },
+            validator: (value) {
+              if (_kind == 'cryptocurrency' && (value == null || value.isEmpty)) {
+                return AppStrings.t('chooseSymbol', locale);
+              }
+              return null;
+            },
+          ),
         LocketTextField(
           controller: _nameController,
           textInputAction: TextInputAction.next,
@@ -730,7 +1073,7 @@ class _OtherAssetEditSheetState extends State<_OtherAssetEditSheet> {
         LocketTextField(
           controller: _amountController,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          textInputAction: TextInputAction.done,
+          textInputAction: TextInputAction.next,
           label:
               '${AppStrings.t('amount', locale)} (${assetUnitLabel(_kind, locale)})',
           validator: (value) {
@@ -741,7 +1084,76 @@ class _OtherAssetEditSheetState extends State<_OtherAssetEditSheet> {
             return null;
           },
         ),
+        LocketTextField(
+          controller: _purchaseController,
+          keyboardType: const TextInputType.numberWithOptions(),
+          textInputAction: TextInputAction.done,
+          label: AppStrings.t('purchasePrice', locale),
+          validator: (value) {
+            final text = value?.trim() ?? '';
+            if (text.isEmpty) {
+              return null;
+            }
+            final price = parseLocalizedNumber(text);
+            if (price == null || price < 0) {
+              return AppStrings.t('invalidAmount', locale);
+            }
+            return null;
+          },
+        ),
+        // The live Toman preview (R-132): recomputes on every amount
+        // or symbol change from the cached rates, with the stale mark
+        // when the cache is old. Not a form field: read-only.
+        ValueListenableBuilder<bool>(
+          valueListenable: BalanceVisibility.hidden,
+          builder: (context, hidden, child) {
+            final text = hidden
+                ? BalanceVisibility.maskedText
+                : (preview == null
+                    ? '–'
+                    : formatToman(preview, locale));
+            return Row(
+              children: [
+                Icon(
+                  Icons.calculate_outlined,
+                  size: 18,
+                  color: scheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: LocketSpacing.sm),
+                Text(
+                  '${AppStrings.t('currentValue', locale)}: ',
+                  style: LocketTypography.bodyMedium.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Text(
+                      text,
+                      style: LocketTypography.balanceSmall,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ],
     );
+  }
+
+  /// Label for one symbol option in the picker.
+  String _symbolLabel(String key, String locale) {
+    switch (key) {
+      case 'emami':
+      case 'bahar':
+      case 'half':
+      case 'quarter':
+        return AppStrings.t('coin$key', locale);
+      default:
+        return key;
+    }
   }
 }

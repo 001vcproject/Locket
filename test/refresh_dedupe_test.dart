@@ -104,12 +104,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // One fetch per rate (five TGJU profile URIs) on first load.
-    expect(fetchCalls, 5);
+    // One fetch per rate (five core + three coin variant URIs,
+    // R-132) on first load.
+    expect(fetchCalls, 8);
     expect(find.text('100,000 Toman'), findsWidgets);
 
     signal.value++;
     await tester.pumpAndSettle();
-    expect(fetchCalls, 10);
+    expect(fetchCalls, 16);
   });
 }

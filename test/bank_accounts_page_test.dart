@@ -51,9 +51,9 @@ void main() {
 
     expect(find.text('Mellat'), findsOneWidget);
     expect(find.text('Check SMS'), findsOneWidget);
-    // Two refresh controls: the page-level icon button and the
-    // refresh pill on the card itself (R-085).
-    expect(find.byIcon(Icons.refresh), findsNWidgets(2));
+    // One refresh control per screen (R-124, D-146): the page-level
+    // icon button; the card face has no refresh pill any more.
+    expect(find.byIcon(Icons.refresh), findsOneWidget);
     expect(find.text('No bank accounts yet.'), findsNothing);
   });
 

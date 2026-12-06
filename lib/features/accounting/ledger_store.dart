@@ -23,6 +23,7 @@ class LedgerDocument {
     int? updatedAtMillis,
     this.reason = '',
     this.source = 'sms',
+    this.isOwnTransfer = false,
   }) : updatedAtMillis = updatedAtMillis ?? createdAtMillis;
 
   final String id;
@@ -52,6 +53,14 @@ class LedgerDocument {
   /// (R-089). Only SMS transactions ever raise a reason banner.
   final String source;
 
+  /// True when this transaction only moved money between the
+  /// owner's own accounts (R-118): own transfers are excluded from
+  /// the in/out totals and listed separately in the report, because
+  /// the money never left the owner's pocket — counting it would
+  /// book the same move as spending in one account and income in
+  /// the other. Defaults to false for every legacy document.
+  final bool isOwnTransfer;
+
   /// A copy with the given fields replaced. [reason] and [source]
   /// are covered so the reason flow (R-088) and manual entry
   /// (R-089) never need to rebuild a document by hand.
@@ -69,6 +78,7 @@ class LedgerDocument {
     int? updatedAtMillis,
     String? reason,
     String? source,
+    bool? isOwnTransfer,
   }) {
     return LedgerDocument(
       id: id ?? this.id,
@@ -82,6 +92,7 @@ class LedgerDocument {
       updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
       reason: reason ?? this.reason,
       source: source ?? this.source,
+      isOwnTransfer: isOwnTransfer ?? this.isOwnTransfer,
     );
   }
 
@@ -100,6 +111,9 @@ class LedgerDocument {
       updatedAtMillis: (json['updatedAtMillis'] as num?)?.toInt(),
       reason: json['reason'] as String? ?? '',
       source: json['source'] as String? ?? 'sms',
+      // Absent in documents written before R-118: false, so legacy
+      // transactions keep counting in the totals.
+      isOwnTransfer: json['isOwnTransfer'] as bool? ?? false,
     );
   }
 
@@ -123,8 +137,23 @@ class LedgerDocument {
       // as before and legacy documents read back as '' / 'sms'.
       if (reason.isNotEmpty) 'reason': reason,
       if (source != 'sms') 'source': source,
+      if (isOwnTransfer) 'isOwnTransfer': true,
     };
   }
+}
+
+/// Normalizes a free-text reason for grouping (R-118): trimmed, all
+/// digits converted to Latin, internal whitespace collapsed — so
+/// 'خرید', 'خرید ' and a Persian-digit variant of the same reason
+/// form ONE report group, not three. The stored reason keeps the
+/// text exactly as typed; this is a grouping key only.
+String normalizeReason(String reason) {
+  final trimmed = reason.trim();
+  if (trimmed.isEmpty) {
+    return '';
+  }
+  final latin = toLatinDigits(trimmed);
+  return latin.replaceAll(RegExp(r'\s+'), ' ');
 }
 
 /// A bank-stated balance held for the owner's decision (R-116,
@@ -469,7 +498,17 @@ class LedgerStore {
   /// SMS created later on another device (C-S01). Returns whether
   /// the save succeeded; false when no document with [docId] exists
   /// or the save failed.
-  Future<bool> setDocumentReason(String docId, String reason) async {
+  /// Sets the reason of one document and, optionally, its
+  /// own-transfer flag (R-118): the reason sheet's "Own transfer"
+  /// chip marks the transaction as money that moved between the
+  /// owner's own accounts, so the report excludes it from the
+  /// in/out totals. The flag rides the same single-document save as
+  /// the reason, so one edit stamps one updatedAtMillis.
+  Future<bool> setDocumentReason(
+    String docId,
+    String reason, {
+    bool isOwnTransfer = false,
+  }) async {
     final trimmed = reason.trim();
     final capped = String.fromCharCodes(trimmed.runes.take(200));
     final documents = await loadDocuments();
@@ -479,9 +518,35 @@ class LedgerStore {
     }
     documents[index] = documents[index].copyWith(
       reason: capped,
+      isOwnTransfer: isOwnTransfer,
       updatedAtMillis: DateTime.now().millisecondsSinceEpoch,
     );
     return saveDocuments(documents);
+  }
+
+  /// The most-used normalized reasons across the ledger, biggest
+  /// first (R-118): the pending-reason sheet offers the top five as
+  /// chips. Computed from the documents themselves, so it needs no
+  /// extra storage and never disagrees with the report's grouping.
+  Future<List<String>> mostUsedReasons({int limit = 5}) async {
+    final documents = await loadDocuments();
+    final counts = <String, int>{};
+    for (final doc in documents) {
+      final key = normalizeReason(doc.reason);
+      if (key.isEmpty) {
+        continue;
+      }
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+    final entries = counts.entries.toList()
+      ..sort((a, b) {
+        final byCount = b.value.compareTo(a.value);
+        if (byCount != 0) {
+          return byCount;
+        }
+        return a.key.compareTo(b.key);
+      });
+    return entries.take(limit).map((e) => e.key).toList();
   }
 
   /// Pending reason document ids, in enqueue order.
@@ -1039,12 +1104,14 @@ class LedgerStore {
     required BankAccount account,
     required int amountToman,
     required String reason,
+    bool isOwnTransfer = false,
   }) {
     final task = _applyQueue.then(
       (_) => _addManualTransactionLocked(
         account: account,
         amountToman: amountToman,
         reason: reason,
+        isOwnTransfer: isOwnTransfer,
       ),
     );
     _applyQueue = task.then<void>((_) {}, onError: (_) {});
@@ -1055,6 +1122,7 @@ class LedgerStore {
     required BankAccount account,
     required int amountToman,
     required String reason,
+    bool isOwnTransfer = false,
   }) async {
     if (amountToman == 0) {
       throw ArgumentError('amountToman must not be zero');
@@ -1082,6 +1150,7 @@ class LedgerStore {
       createdAtMillis: now,
       reason: cappedReason,
       source: 'manual',
+      isOwnTransfer: isOwnTransfer,
     );
     final documents = await loadDocuments();
     _upsertDocById(documents, document);

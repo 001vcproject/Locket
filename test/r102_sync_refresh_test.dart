@@ -268,9 +268,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('No assets yet.'), findsNothing);
-      // The row renders with its unit, "17 USD" — once in the asset
-      // row and once in the dollar total on the totals card.
-      expect(find.text('17 USD'), findsWidgets);
+      // R-132: the row shows its quantity line "Quantity: 17 USD"
+      // (the Toman value needs a rate, which this test has none of —
+      // the value slot shows the no-rate dash instead).
+      expect(find.textContaining('17 USD'), findsWidgets);
     });
   });
 
@@ -323,8 +324,8 @@ void main() {
       );
       await controller.synchronize();
       await tester.pumpAndSettle();
-      // The synced row is on the page (row + totals card).
-      expect(find.text('17 USD'), findsWidgets);
+      // The synced row is on the page (quantity line present).
+      expect(find.textContaining('17 USD'), findsWidgets);
 
       // The owner then edits an asset through the sheet: the save must
       // land as a single-row upsert on a freshly read list, so the

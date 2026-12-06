@@ -104,7 +104,7 @@ void main() {
   });
 
   group('DailyRatesService fetch and cache', () {
-    test('fetch reads all five profiles', () async {
+    test('fetch reads the five core profiles and tries the coins', () async {
       var calls = 0;
       final service = DailyRatesService(
         backend: MemoryBackend(),
@@ -118,12 +118,18 @@ void main() {
             'crypto-bitcoin': bitcoinPlain,
             'crypto-solana': solanaPlain,
           };
+          // The three coin slugs are unmapped: null triggers a null-
+          // deref error inside the fake, exactly like a dead endpoint.
           return profileBody(bySlug[slug]!);
         },
       );
       final rates = await service.fetch();
-      expect(calls, 5);
+      // Eight requests: five core + three optional coin variants.
+      expect(calls, 8);
+      // A coin variant failing (here: the fake throws for it) never
+      // sinks the core rates (R-132).
       expect(rates.goldPerGramToman, 26350500);
+      expect(rates.baharCoinToman, 0);
       expect(rates.bitcoinUsd, 59572.49);
     });
 
@@ -207,7 +213,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('shows all five rates in Persian digits in fa mode',
+    testWidgets('shows all rates in Persian digits in fa mode',
         (WidgetTester tester) async {
       final service = await serviceWithFakeNetwork(
         backend: MemoryBackend(),
@@ -219,6 +225,11 @@ void main() {
       expect(find.text('۲۶٬۳۵۰٬۵۰۰ تومان'), findsOneWidget);
       expect(find.text('۲۹۵٬۰۰۰ تومان'), findsOneWidget);
       expect(find.text('۲۶۵٬۵۳۰٬۰۰۰ تومان'), findsOneWidget);
+      // Crypto reads in Toman first (R-132), the USD price secondary:
+      // 59,572.49 x 295,000 = 17,573,884,550 Toman for Bitcoin and
+      // 72.34 x 295,000 = 21,340,300 Toman for Solana.
+      expect(find.text('۱۷٬۵۷۳٬۸۸۴٬۵۵۰ تومان'), findsOneWidget);
+      expect(find.text('۲۱٬۳۴۰٬۳۰۰ تومان'), findsOneWidget);
       expect(find.text('\$۵۹٬۵۷۲٫۴۹'), findsOneWidget);
       expect(find.text('\$۷۲٫۳۴'), findsOneWidget);
       expect(find.text('26,350,500 Toman'), findsNothing);
@@ -234,6 +245,9 @@ void main() {
       expect(find.text('Daily rates'), findsOneWidget);
       expect(find.text('26,350,500 Toman'), findsOneWidget);
       expect(find.text('295,000 Toman'), findsOneWidget);
+      // Crypto in Toman with the USD price secondary (R-132).
+      expect(find.text('17,573,884,550 Toman'), findsOneWidget);
+      expect(find.text('21,340,300 Toman'), findsOneWidget);
       expect(find.text('\$59,572.49'), findsOneWidget);
       expect(find.text('\$72.34'), findsOneWidget);
     });
@@ -292,12 +306,12 @@ void main() {
       final signal = ValueNotifier<int>(0);
       addTearDown(signal.dispose);
       await pumpCard(tester, 'en', service, refreshSignal: signal);
-      expect(calls, 5);
+      expect(calls, 8);
       expect(find.byIcon(Icons.refresh), findsNothing);
 
       signal.value++;
       await tester.pumpAndSettle();
-      expect(calls, 10);
+      expect(calls, 16);
       expect(find.text('26,350,500 Toman'), findsOneWidget);
     });
   });

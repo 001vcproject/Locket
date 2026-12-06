@@ -10,16 +10,14 @@ import 'package:material_ui/material_ui.dart';
 import 'notebook_fakes.dart';
 
 /// Bank card content and actions (R-063, supersedes R-028/R-027 for
-/// the card only; R-085 supersedes R-063 on the card face: CVV2,
-/// expiry and IBAN no longer appear on the face, the balance is no
-/// longer copyable, and the hidden values live only in the details
-/// view behind the gear, each with a copy button): the face shows
-/// bank name, balance, card number and account number in full; the
-/// numbers are never masked, and the one eye on the face belongs to
-/// the balance (R-122); card and account numbers are tap-to-copy as
-/// Latin digits; the edit ability stays (the five values editable,
-/// never the bank name); CVV2 lives in secure storage, never in the
-/// plain JSON store.
+/// the card only; D-143 supersedes the R-063 no-masking rule and the
+/// R-085 account-number line): the face shows the bank name, balance
+/// and the MASKED card number (tap-to-reveal, 5 s auto-hide); the
+/// account number, CVV2, expiry and IBAN live on the flip back and
+/// in the details view behind the gear, each with a copy button; the
+/// card number still copies as Latin digits from the face; the edit
+/// ability stays (the five values editable, never the bank name);
+/// CVV2 lives in secure storage, never in the plain JSON store.
 void main() {
   group('CvvStore', () {
     test('round-trips a CVV2 through the vault', () async {
@@ -127,7 +125,6 @@ void main() {
               locale: locale,
               cvvStore: cvvStore,
               onChanged: onChanged ?? (_) {},
-              onViewHistory: () {},
             ),
           ),
         ),
@@ -156,26 +153,36 @@ void main() {
         .setMockMethodCallHandler(SystemChannels.platform, null);
   }
 
-  testWidgets('fa mode shows the face values in full, in Persian digits',
+  testWidgets('fa mode masks the number, then reveals it in Persian digits',
       (WidgetTester tester) async {
     final vault = InMemorySecretVault();
     await vault.write('locket_cvv_acc-1', '123');
     await pumpCard(tester, 'fa', cvvStore: CvvStore(vault: vault));
 
-    // R-085: the face shows only the bank name, balance, card number
-    // and account number. CVV2, expiry and IBAN are not on the face.
+    // D-143 (supersedes the R-063 full-number face and R-085's
+    // account-number line): the face shows the bank name, balance
+    // and the MASKED card number; the account number moved to the
+    // flip back. CVV2, expiry and IBAN are not on the face.
     expect(find.text('بانک تجارت'), findsOneWidget);
     expect(find.text('۱٬۲۳۴٬۵۶۷ تومان'), findsOneWidget);
-    expect(find.text('۶۰۳۷ ۹۹۹۹ ۸۸۷۷ ۶۶۵۵'), findsOneWidget);
-    expect(find.text('۰۱۲۳ ۴۵۶۷ ۸۹۰۱ ۲'), findsOneWidget);
+    expect(find.text('•••• •••• •••• ۶۶۵۵'), findsOneWidget);
+    expect(find.text('۶۰۳۷ ۹۹۹۹ ۸۸۷۷ ۶۶۵۵'), findsNothing);
+    expect(find.text('۰۱۲۳ ۴۵۶۷ ۸۹۰۱ ۲'), findsNothing);
     expect(find.text('۱۲۳'), findsNothing);
     expect(find.text('۰۹/۲۸'), findsNothing);
     expect(find.textContaining('IR'), findsNothing);
-    // R-122: the balance eye is on the face (balances start shown);
-    // the numbers themselves are never masked.
-    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.visibility_off_outlined), findsNothing);
-    expect(find.textContaining('••'), findsNothing);
+    // Two visibility icons on the face: the balance eye (R-122) and
+    // the number reveal eye (D-143).
+    expect(find.byIcon(Icons.visibility_outlined), findsNWidgets(2));
+
+    // Tap to reveal, then it hides itself after 5 seconds.
+    await tester.tap(find.text('•••• •••• •••• ۶۶۵۵'));
+    await tester.pumpAndSettle();
+    expect(find.text('۶۰۳۷ ۹۹۹۹ ۸۸۷۷ ۶۶۵۵'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('•••• •••• •••• ۶۶۵۵'), findsOneWidget);
+    expect(find.text('۶۰۳۷ ۹۹۹۹ ۸۸۷۷ ۶۶۵۵'), findsNothing);
 
     // Behind the gear, the hidden values appear in full.
     await tester.tap(find.byIcon(Icons.settings_outlined));
@@ -185,7 +192,7 @@ void main() {
     expect(find.text('IR ۱۲۰۱ ۸۰۰۰ ۰۰۰۰ ۰۰۱۲ ۳۴۵۶ ۷۸۹۰'), findsOneWidget);
   });
 
-  testWidgets('tapping a value copies the Latin original in fa mode',
+  testWidgets('copy buttons copy the Latin original in fa mode',
       (WidgetTester tester) async {
     final vault = InMemorySecretVault();
     await vault.write('locket_cvv_acc-1', '123');
@@ -193,33 +200,20 @@ void main() {
     addTearDown(uninstallClipboardMock);
     await pumpCard(tester, 'fa', cvvStore: CvvStore(vault: vault));
 
-    // Card number row: display is Persian digits, copy is Latin.
+    // The face has one copy button (the card number): it copies the
+    // Latin value even while the number is masked.
     await tester.tap(find.byIcon(Icons.copy_outlined).at(0));
     await tester.pumpAndSettle();
     expect(copied, '6037 9999 8877 6655');
 
-    // Account number row.
-    await tester.tap(find.byIcon(Icons.copy_outlined).at(1));
+    // Flip to the back: only the back face exists now, so the copy
+    // icons are CVV2(0), expiry(1), IBAN(2), account(3).
+    await tester.tap(find.text('بانک تجارت'));
     await tester.pumpAndSettle();
-    expect(copied, '0123 4567 8901 2');
-
-    // The hidden values copy from the details view: the face holds
-    // the first two copy icons, so the details rows follow at 2-4.
-    await tester.tap(find.byIcon(Icons.settings_outlined));
-    await tester.pumpAndSettle();
-
-    // CVV2 row.
-    await tester.tap(find.byIcon(Icons.copy_outlined).at(2));
+    await tester.tap(find.byIcon(Icons.copy_outlined).at(0));
     await tester.pumpAndSettle();
     expect(copied, '123');
-
-    // Expiry row.
-    await tester.tap(find.byIcon(Icons.copy_outlined).at(3));
-    await tester.pumpAndSettle();
-    expect(copied, '09/28');
-
-    // IBAN row.
-    await tester.tap(find.byIcon(Icons.copy_outlined).at(4));
+    await tester.tap(find.byIcon(Icons.copy_outlined).at(2));
     await tester.pumpAndSettle();
     expect(copied, 'IR 1201 8000 0000 0012 3456 7890');
     expect(find.text('کپی شد'), findsOneWidget);

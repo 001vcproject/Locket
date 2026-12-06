@@ -75,12 +75,15 @@ void main() {
     });
     await pumpDashboard(tester);
 
-    // Total: 1,200,000 bank + 50,000 cash.
+    // Total: 1,200,000 bank + 50,000 cash (R-132 valued assets; the
+    // cash value needs no rate).
     expect(find.text('1,250,000 Toman'), findsOneWidget);
-    // Chart value labels: cash grouped, dollar as a plain number.
+    // Chart value labels: the cash category shows its Toman value;
+    // the dollar asset has no rate in this test, so its category
+    // contributes nothing (0) instead of a mixed-unit number.
     expect(find.text('50,000'), findsOneWidget);
-    expect(find.text('100'), findsOneWidget);
-    expect(find.text('US Dollar'), findsOneWidget);
+    expect(find.text('100'), findsNothing);
+    expect(find.text('Currency'), findsOneWidget);
   });
 
   testWidgets('rates card matches the summary cards (R-071)',
