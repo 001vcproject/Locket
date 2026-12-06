@@ -17,6 +17,7 @@ import '../accounting/other_assets_page.dart';
 import '../accounting/spending_report_page.dart';
 import '../rates/daily_rates.dart';
 import '../rates/price_provider.dart';
+import '../reminders/dues.dart';
 import '../accounting/asset_valuation.dart' as valuation;
 import 'balance_check_banner.dart';
 import 'daily_rates_card.dart';
@@ -79,6 +80,7 @@ class _DashboardPageState extends State<DashboardPage> {
   final JsonStore _store = JsonStore();
   List<OtherAsset> _assets = [];
   List<BankAccount> _accounts = [];
+  List<Due> _upcomingDues = [];
   bool _refreshing = false;
 
   /// True only until the first load finishes (R-125): the hero
@@ -174,6 +176,14 @@ class _DashboardPageState extends State<DashboardPage> {
     try {
       final assets = await _store.loadList('other_assets');
       final accounts = await _store.loadList('bank_accounts');
+      // The 7-day obligations window (R-115 step B / R-131). A dues
+      // read failure never blocks the rest of the page: the card
+      // hides instead.
+      try {
+        _upcomingDues = duesWithinDays(await DuesStore().load(), 7);
+      } catch (_) {
+        _upcomingDues = [];
+      }
       final pending = await _ledger.pendingReasonDocuments();
       final balanceChecks = await _ledger.pendingBalanceChecks();
       final parsedAccounts =
@@ -753,6 +763,12 @@ class _DashboardPageState extends State<DashboardPage> {
                   refreshSignal: _ratesRefreshSignal,
                 ),
               ),
+              // R-115 step B / R-131: the 7-day obligations card,
+              // between the rates and the overview.
+              if (_upcomingDues.isNotEmpty) ...[
+                const SizedBox(height: LocketSpacing.sectionGap),
+                _upcomingDuesCard(locale, scheme),
+              ],
               const SizedBox(height: LocketSpacing.sectionGap),
               // Bold (R-093): section titles are heavy 20 px titles,
               // not quiet labels, so each Dashboard section is
@@ -924,6 +940,95 @@ class _DashboardPageState extends State<DashboardPage> {
               const SizedBox(height: LocketSpacing.sm),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// The upcoming-obligations card (R-115 step B / R-131): the
+  /// pending dues of the next 7 days with direction colouring. The
+  /// full list lives on the Reminders tab.
+  Widget _upcomingDuesCard(String locale, LocketColorScheme scheme) {
+    return LocketEntrance(
+      delay: const Duration(milliseconds: 90),
+      child: LocketCard(
+        onTap: () => widget.onNavigate(2),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    borderRadius:
+                        BorderRadius.circular(LocketRadii.medium),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(
+                    Icons.event_note_outlined,
+                    size: 22,
+                    color: scheme.primaryText,
+                  ),
+                ),
+                const SizedBox(width: LocketSpacing.md),
+                Expanded(
+                  child: Text(
+                    AppStrings.t('upcomingDues', locale),
+                    style: LocketTypography.cardTitle,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: LocketSpacing.sm),
+            for (final due in _upcomingDues.take(3))
+              Padding(
+                padding:
+                    const EdgeInsets.only(bottom: LocketSpacing.xs),
+                child: Row(
+                  children: [
+                    Icon(
+                      due.direction == 'pay'
+                          ? Icons.arrow_upward
+                          : Icons.arrow_downward,
+                      size: 14,
+                      color: due.direction == 'pay'
+                          ? scheme.error.color
+                          : scheme.success.color,
+                    ),
+                    const SizedBox(width: LocketSpacing.xs),
+                    Expanded(
+                      child: Text(
+                        due.title,
+                        style: LocketTypography.bodyMedium,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    Text(
+                      formatNumber(due.remainingToman, locale),
+                      style: LocketTypography.numberText.copyWith(
+                        color: due.direction == 'pay'
+                            ? scheme.error.color
+                            : scheme.success.color,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            if (_upcomingDues.length > 3)
+              Text(
+                AppStrings.t('reportTransactions', locale).replaceFirst(
+                  '{count}',
+                  formatNumber(_upcomingDues.length, locale),
+                ),
+                style: LocketTypography.caption.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+          ],
         ),
       ),
     );

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
@@ -7,11 +9,13 @@ import '../../core/sync/sync_reload_watcher.dart';
 import '../../core/utils/balance_visibility.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/edit_sheet.dart';
+import '../notifications/notification_service.dart' as notifications;
 import '../sms/sms_models.dart';
 import '../sms/sms_parser.dart';
 import '../sms/sms_service.dart';
 import 'account_history_page.dart';
 import 'bank_account_card.dart';
+import '../sms/bank_detector.dart';
 import 'cvv_store.dart';
 import 'detected_senders_page.dart';
 import 'ledger_store.dart';
@@ -358,6 +362,18 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
       parsedAmount: transaction?.amount,
       statedBalance: balance,
     );
+    // R-128: a new transaction raises the notification (generic
+    // text, amounts hidden on the lock screen, R-113). Fire-and-
+    // forget: a notification failure never blocks the SMS apply.
+    if (transaction != null && transaction.amount != 0) {
+      unawaited(
+        notifications.notifyTransaction(
+          bankName: bankDisplayName(account.bankName, widget.locale),
+          moneyIn: transaction.amount > 0,
+          locale: widget.locale,
+        ),
+      );
+    }
     return updated.balanceToman != before;
   }
 

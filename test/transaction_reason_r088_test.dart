@@ -305,6 +305,7 @@ void main() {
           'authenticator_secret',
           'monitored_sender',
           'ignored_sender',
+          'due',
         ]),
       );
       final dumped = jsonEncode(

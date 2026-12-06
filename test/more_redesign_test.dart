@@ -94,7 +94,7 @@ void main() {
         Brightness.dark);
   });
 
-  testWidgets('Notifications & background opens the placeholder page',
+  testWidgets('Notifications & background opens the settings page',
       (WidgetTester tester) async {
     await pumpShell(tester, const Size(400, 800));
 
@@ -102,13 +102,13 @@ void main() {
     await tester.tap(find.text('Notifications & background'));
     await tester.pumpAndSettle();
 
+    // R-128 (Phase 3): the real settings page with the per-category
+    // toggles, quiet hours and the Permissions Center link.
     expect(find.text('Notifications & background'), findsWidgets);
-    expect(
-      find.text(
-        'Notification and background settings arrive in the next release.',
-      ),
-      findsWidgets,
-    );
+    expect(find.text('Due reminders'), findsOneWidget);
+    expect(find.text('New transaction alerts'), findsOneWidget);
+    expect(find.text('Quiet hours'), findsOneWidget);
+    expect(find.text('Permissions Center'), findsOneWidget);
   });
 
   Future<void> pumpSettings(

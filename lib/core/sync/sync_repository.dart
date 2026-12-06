@@ -11,6 +11,7 @@ import '../../features/authenticator/authenticator_models.dart';
 import '../../features/authenticator/authenticator_store.dart';
 import '../../features/authenticator/totp.dart';
 import '../../features/daftarche/notebook_models.dart';
+import '../../features/reminders/dues.dart';
 import '../../features/daftarche/notebook_store.dart';
 import '../../features/daftarche/secret_vault.dart';
 import '../storage/local_store.dart';
@@ -49,6 +50,11 @@ abstract final class SyncEntities {
   static const String account = 'account';
   static const String document = 'document';
   static const String asset = 'asset';
+
+  /// Dues (R-115, Phase 3 of the v0.11.0 redesign): cheques,
+  /// installments, debts and recurring tasks. The payload carries the
+  /// full due JSON, so new fields ride along like every other entity.
+  static const String due = 'due';
   static const String monitoredSender = 'monitored_sender';
   static const String ignoredSender = 'ignored_sender';
 
@@ -304,6 +310,20 @@ class SyncRepository {
       );
     }).toList();
 
+    // Dues (R-115): the payload is the stored row itself, so every
+    // field travels without a field-by-field re-copy.
+    final dues = await _loadJsonList(DuesStore.storageKey);
+    result[SyncEntities.due] = dues
+        .map(Due.fromJson)
+        .where((due) => due.id.isNotEmpty)
+        .map((due) => SyncRow(
+              entity: SyncEntities.due,
+              id: due.id,
+              payload: due.toJson(),
+              updatedAtMs: due.updatedAtMillis,
+            ))
+        .toList();
+
     // Authenticator accounts (R-070): the structure row holds the
     // non-secret fields; the TOTP secret rides in its own row, so a
     // device that has never seen the account adopts both as fresh
@@ -542,6 +562,11 @@ class SyncRepository {
     await _refreshAccountBalances();
     await _applyAssets(
       byEntity[SyncEntities.asset] ?? [],
+      mirrorUpdates,
+      knownMirror,
+    );
+    await _applyDues(
+      byEntity[SyncEntities.due] ?? [],
       mirrorUpdates,
       knownMirror,
     );

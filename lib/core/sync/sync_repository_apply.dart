@@ -924,6 +924,75 @@ extension SyncRepositoryApply on SyncRepository {
       }
     }
 
+    /// Dues (R-115): the payload is the full due JSON, validated at
+    /// the trust boundary for the string fields whose reader would
+    /// throw on a wrong type, then applied by id with the same
+    /// last-write-wins + tombstone rules as every other entity.
+    Future<void> _applyDues(
+      List<SyncRow> rows,
+      List<SyncRow> mirrorUpdates,
+      Map<String, Map<String, dynamic>> knownMirror,
+    ) async {
+      if (rows.isEmpty) {
+        return;
+      }
+      final list =
+          (await _loadJsonList(DuesStore.storageKey)).map(Due.fromJson).toList();
+      var changed = false;
+      const stringFields = [
+        'id',
+        'kind',
+        'direction',
+        'title',
+        'status',
+        'recurrence',
+      ];
+      for (final row in rows) {
+        final index = list.indexWhere((d) => d.id == row.id);
+        if (row.deleted) {
+          if (index >= 0 &&
+              row.updatedAtMs > list[index].updatedAtMillis) {
+            list.removeAt(index);
+            changed = true;
+          }
+          mirrorUpdates.add(row);
+          continue;
+        }
+        if (row.id.isEmpty) {
+          continue;
+        }
+        if (index < 0 &&
+            SyncRepository._knownRowPendingDeletion(knownMirror, row)) {
+          mirrorUpdates.add(row);
+          continue;
+        }
+        if (stringFields.any(
+          (field) => _payloadFieldWrongType<String>(row.payload, field),
+        )) {
+          continue;
+        }
+        final next = Due.fromJson({
+          ...row.payload,
+          'id': row.id,
+          'updatedAtMillis': row.updatedAtMs,
+        });
+        if (index < 0) {
+          list.add(next);
+          changed = true;
+        } else if (row.updatedAtMs > list[index].updatedAtMillis) {
+          list[index] = next;
+          changed = true;
+        }
+        mirrorUpdates.add(row);
+      }
+      if (changed) {
+        await _saveJsonList(
+          DuesStore.storageKey,
+          list.map((d) => d.toJson()).toList(),
+        );
+      }
+    }
+
     Future<void> _applySenders(
       List<SyncRow> rows,
       String entity,

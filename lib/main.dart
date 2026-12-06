@@ -11,6 +11,8 @@ import 'core/sync/supabase_transport.dart';
 import 'core/sync/sync_controller.dart';
 import 'core/design_system/design_system.dart';
 import 'features/daftarche/secret_vault.dart';
+import 'features/notifications/background.dart';
+import 'features/notifications/notification_service.dart' as notifications;
 
 /// SharedPreferences key for the saved locale choice (R-055). The
 /// language toggle writes here so a cold start restores the last
@@ -58,6 +60,14 @@ Future<void> main() async {
   // locale and the theme, so the first paint never flashes amounts
   // the owner chose to hide.
   await BalanceVisibility.load();
+  // Notifications (R-113/R-128, Phase 3): plugin + channels + the
+  // app-start reschedule. The reschedule on every start is the
+  // reliable post-reboot and post-update fallback (R-128); the
+  // workmanager sweep covers the days the app never opens. Windows
+  // has no notifications and every call inside is a no-op there.
+  await notifications.initialize();
+  await notifications.rescheduleAll();
+  await registerBackgroundSweep();
   runApp(MyApp(
     initialLocale: savedLocale,
     initialThemeMode: themeModeFromSaved(savedThemeMode),

@@ -19,10 +19,10 @@ Windows test fix. The redesign continues in phases (owner's overnight
 authorization, D-143): v0.11.0 = Phase 1 + Phase 2 (assets + bank card),
 v0.12.0 = Phase 3 (Reminders/Dues + notifications + permissions), v0.13.0 =
 Phase 4 (dashboard + security) + R-119 restorable backup, v0.14.0 = Phase 5
-(extras). Phase 2 is DONE (valued assets, bank card, own transfers; D-146). The v0.11.0
-version bump + tag follow in one batched push. Phase 3 (Reminders/Dues +
-notifications + Permissions Center, v0.12.0) is next. Verified in widget tests
-+ harness renders, not on a real phone or Windows.
+(extras). Phase 3 is DONE (Dues + notifications + Permissions Center, D-148/D-149) and
+ships as v0.12.0 in one batched push. Phase 4 (new Dashboard visuals + security
+polish + restorable backup, v0.13.0) is next. Verified in widget tests, not on
+a real phone or Windows.
 
 ## In progress
 
@@ -96,6 +96,21 @@ Finish Phase 1: regenerate the harness goldens, inspect the before/after renders
 
 Newest first, one short entry per session. Older entries live in
 docs/archive/STATUS-history-2026-12-05.md.
+
+- 2026-12-06: Phase 3 done (overnight agent): the Dues tab is real (R-115/R-126/R-127/
+  R-128/R-129, D-148/D-149). New module lib/features/reminders (model + store +
+  series + schedules + mark-paid with the ledger's double-count dedupe, 21 new
+  unit tests incl. SMS-before/after mark-paid, amount mismatch, undo, partials);
+  sync entity `due` (collect + apply with tombstones); the Reminders tab UI with
+  list + Jalali calendar + filters + Pay/Receive/Net header; Dashboard 7-day
+  obligations card; notifications (flutter_local_notifications 18 + timezone
+  Asia/Tehran + workmanager 12 h sweep + app-start reschedule, four channels,
+  generic lock-screen text, low-balance fire-once re-arm, per-category toggles +
+  quiet hours); Permissions Center with the locket/android/permissions channel
+  (statuses + Fix + OEM deep links), manifest permissions added. Verified
+  locally: analyze clean, 1287 tests green on Flutter 3.50.1. Device-only
+  checks (notification delivery, exact alarms, autostart, reboot, SMS) go to
+  MANUAL_DEVICE_TESTING.md.
 
 - 2026-12-06: v0.11.0 train re-pointed (overnight agent): the first push went
   red on Windows only (1250/16; Linux 1266 green) — the Phase 2 snapshot write

@@ -1,9 +1,16 @@
 package com.locket.locket
 
+import android.app.AlarmManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
-import android.os.Bundle
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -50,6 +57,128 @@ class MainActivity : FlutterFragmentActivity() {
                 "authenticate" -> authenticate(call.arguments, result)
                 else -> result.notImplemented()
             }
+        }
+        // The Permissions Center channel (R-129): live status per
+        // background need and Fix buttons that open the right
+        // settings surface. Autostart has no status API — the
+        // Flutter side keeps that row honest.
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "locket/android/permissions"
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "status" -> result.success(permissionsStatus())
+                "fix" -> {
+                    openPermissionSettings(
+                        (call.arguments as? Map<*, *>)
+                            ?.get("target") as? String ?: ""
+                    )
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    /** Live status of every queryable background permission (R-129). */
+    private fun permissionsStatus(): Map<String, Boolean> {
+        val notifications = if (Build.VERSION.SDK_INT >= 33) {
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+        } else {
+            // Below Android 13 notifications are granted at install.
+            true
+        }
+        val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val exactAlarms = if (Build.VERSION.SDK_INT >= 31) {
+            alarmManager.canScheduleExactAlarms()
+        } else {
+            true
+        }
+        val sms = checkSelfPermission(android.Manifest.permission.RECEIVE_SMS) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        val battery = (getSystemService(Context.POWER_SERVICE) as PowerManager)
+            .isIgnoringBatteryOptimizations(packageName)
+        return mapOf(
+            "notifications" to notifications,
+            "exactAlarms" to exactAlarms,
+            "sms" to sms,
+            "batteryExempt" to battery
+        )
+    }
+
+    /** Opens the right settings surface for a Fix tap (R-129). */
+    private fun openPermissionSettings(target: String) {
+        when (target) {
+            "exactAlarms" -> {
+                if (Build.VERSION.SDK_INT >= 31) {
+                    try {
+                        startActivity(
+                            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                Uri.parse("package:$packageName"))
+                        )
+                        return
+                    } catch (_: Exception) { /* fall through to app info */ }
+                }
+            }
+            "sms" -> {
+                try {
+                    startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.parse("package:$packageName"))
+                    )
+                    return
+                } catch (_: Exception) { /* fall through */ }
+            }
+            "battery" -> {
+                try {
+                    startActivity(
+                        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                            Uri.parse("package:$packageName"))
+                    )
+                    return
+                } catch (_: Exception) { /* fall through */ }
+            }
+            "autostart" -> {
+                // OEM-specific screens first (Xiaomi/MIUI, Huawei,
+                // Oppo/Realme/OnePlus), then the app-info fallback
+                // (R-129). No status API exists: the row stays honest.
+                val autostartIntents = listOf(
+                    Intent().setClassName(
+                        "com.miui.securitycenter",
+                        "com.miui.permcenter.autostart.AutoStartManagementActivity"
+                    ),
+                    Intent().setClassName(
+                        "com.huawei.systemmanager",
+                        "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"
+                    ),
+                    Intent().setClassName(
+                        "com.coloros.safecenter",
+                        "com.coloros.safecenter.permission.startup.StartupAppListActivity"
+                    ),
+                    Intent().setClassName(
+                        "com.oneplus.security",
+                        "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity"
+                    )
+                )
+                for (intent in autostartIntents) {
+                    try {
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        startActivity(intent)
+                        return
+                    } catch (_: Exception) { /* try the next OEM screen */ }
+                }
+            }
+        }
+        // Fallback: the app-info screen, where every permission lives.
+        try {
+            startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:$packageName"))
+            )
+        } catch (_: Exception) {
+            // Nothing more the app can do; the Permissions Center
+            // shows the current states.
         }
     }
 

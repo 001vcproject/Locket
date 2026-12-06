@@ -24,6 +24,7 @@ class LedgerDocument {
     this.reason = '',
     this.source = 'sms',
     this.isOwnTransfer = false,
+    this.dueId = '',
   }) : updatedAtMillis = updatedAtMillis ?? createdAtMillis;
 
   final String id;
@@ -61,6 +62,11 @@ class LedgerDocument {
   /// the other. Defaults to false for every legacy document.
   final bool isOwnTransfer;
 
+  /// The due this document was posted for (R-126), '' when the
+  /// document is an ordinary transaction (see the field's full
+  /// documentation above the constructor).
+  final String dueId;
+
   /// A copy with the given fields replaced. [reason] and [source]
   /// are covered so the reason flow (R-088) and manual entry
   /// (R-089) never need to rebuild a document by hand.
@@ -79,6 +85,7 @@ class LedgerDocument {
     String? reason,
     String? source,
     bool? isOwnTransfer,
+    String? dueId,
   }) {
     return LedgerDocument(
       id: id ?? this.id,
@@ -93,6 +100,7 @@ class LedgerDocument {
       reason: reason ?? this.reason,
       source: source ?? this.source,
       isOwnTransfer: isOwnTransfer ?? this.isOwnTransfer,
+      dueId: dueId ?? this.dueId,
     );
   }
 
@@ -114,6 +122,7 @@ class LedgerDocument {
       // Absent in documents written before R-118: false, so legacy
       // transactions keep counting in the totals.
       isOwnTransfer: json['isOwnTransfer'] as bool? ?? false,
+      dueId: json['dueId'] as String? ?? '',
     );
   }
 
@@ -138,9 +147,16 @@ class LedgerDocument {
       if (reason.isNotEmpty) 'reason': reason,
       if (source != 'sms') 'source': source,
       if (isOwnTransfer) 'isOwnTransfer': true,
+      if (dueId.isNotEmpty) 'dueId': dueId,
     };
   }
 }
+
+/// How far from a due-posted document a matching bank SMS may arrive
+/// and still be linked into it instead of booking the money twice
+/// (R-126): 24 hours in either direction covers an SMS that lands
+/// just before or just after the owner taps mark-as-paid.
+const Duration dueSmsMatchWindow = Duration(hours: 24);
 
 /// Normalizes a free-text reason for grouping (R-118): trimmed, all
 /// digits converted to Latin, internal whitespace collapsed — so
@@ -886,6 +902,73 @@ class LedgerStore {
     return sha256.convert(bytes).toString();
   }
 
+  /// Finds the due-posted document an incoming bank SMS confirms
+  /// (R-126): source 'due', same account, same signed amount, and
+  /// the SMS arrived within [dueSmsMatchWindow] of the posting.
+  /// Null when nothing matches — the SMS books normally.
+  static LedgerDocument? _findDuePostedDocument(
+    List<LedgerDocument> documents, {
+    required String accountId,
+    required int amountToman,
+    required int smsDateMillis,
+  }) {
+    LedgerDocument? best;
+    for (final doc in documents) {
+      if (doc.source != 'due' ||
+          doc.dueId.isEmpty ||
+          doc.accountId != accountId ||
+          doc.amountToman != amountToman) {
+        continue;
+      }
+      final distance =
+          (smsDateMillis - doc.createdAtMillis).abs();
+      if (distance <= dueSmsMatchWindow.inMilliseconds &&
+          (best == null ||
+              distance <
+                  (smsDateMillis - best.createdAtMillis).abs())) {
+        best = doc;
+      }
+    }
+    return best;
+  }
+
+  /// Refreshes an account's cached balance from the documents (the
+  /// ledger sum) after a merge that added no new document. In the
+  /// normal merge case the sum already equals the cached balance
+  /// (mark-as-paid moved it when it posted), so the account returns
+  /// unchanged; any difference is left to the bank-wins stated
+  /// balance path, never silently patched here.
+  BankAccount _withRefreshedBalance(
+    List<LedgerDocument> documents,
+    BankAccount account,
+  ) {
+    final sum = balanceOf(documents, account.id);
+    if (sum == account.balanceToman) {
+      return account;
+    }
+    // The ledger sum moved without the cached copy knowing (the
+    // posted document landed between the cached read and this SMS):
+    // persist the corrected cache the same way applyBankSms does.
+    final updated = BankAccount(
+      id: account.id,
+      bankName: account.bankName,
+      cardNumber: account.cardNumber,
+      accountNumber: account.accountNumber,
+      iban: account.iban,
+      balanceToman: sum,
+      sender: account.sender,
+      accountClue: account.accountClue,
+      ledgerAccountId: account.ledgerAccountId,
+      createdAtMillis: account.createdAtMillis,
+      lastSmsDateMillis: account.lastSmsDateMillis,
+      updatedAtMillis: account.updatedAtMillis,
+      lowBalanceThresholdToman: account.lowBalanceThresholdToman,
+      expiry: account.expiry,
+    );
+    saveAccounts([updated]);
+    return updated;
+  }
+
   /// Applies one bank SMS to an account. Reliability contract:
   ///
   /// - OTP and advertising messages are ignored and never create a
@@ -975,6 +1058,45 @@ class LedgerStore {
     }
     final now = DateTime.now().millisecondsSinceEpoch;
     final documents = await loadDocuments();
+    // R-126 double-count protection: a bank SMS that matches a
+    // transaction the mark-as-paid flow already posted (source 'due'
+    // with a dueId, same account, same signed amount, arrived within
+    // 24 hours of the posting) is LINKED into that document instead
+    // of booking the money a second time. The posted document
+    // already moved the balance; the SMS then only confirms it. The
+    // stated balance below still applies through the normal
+    // bank-wins path, and it now agrees with the ledger sum, so no
+    // adjustment is written.
+    if (parsedAmount != null && parsedAmount != 0) {
+      final matchedDueDoc = _findDuePostedDocument(
+        documents,
+        accountId: account.id,
+        amountToman: parsedAmount,
+        smsDateMillis: smsDateMillis,
+      );
+      if (matchedDueDoc != null) {
+        documents[documents.indexWhere((d) => d.id == matchedDueDoc.id)] =
+            matchedDueDoc.copyWith(
+          smsDateMillis: smsDateMillis,
+          updatedAtMillis: now,
+        );
+        // The balance already includes the posted document; refresh
+        // the cached copy and mark the SMS processed. No new
+        // transaction, no second balance move.
+        if (statedBalance == null || statedBalance == balanceOf(documents, account.id)) {
+          if (await saveDocuments(documents)) {
+            processed.add(hash);
+            await _saveProcessedSms(processed);
+            return _withRefreshedBalance(documents, account);
+          }
+          throw StateError('due-matched document could not be persisted');
+        }
+        // A stated balance also came with the SMS: fall through so
+        // the normal bank-wins adjustment applies on top of the
+        // linked document.
+        parsedAmount = null;
+      }
+    }
     // R-088: a transaction document is new only when no document
     // with its deterministic id exists yet. A retried application
     // overwrites the same document and must not enqueue it again,
