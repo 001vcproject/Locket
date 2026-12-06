@@ -189,7 +189,9 @@ void main() {
     test('every bar colour is visible on the card in both themes', () {
       for (final brightness in [Brightness.light, Brightness.dark]) {
         final colors = LocketColors.scheme(brightness);
-        final card = colors.surfaceContainerLowest;
+        // R-123: the card surface is cardSurface, not the old
+        // surfaceContainerLowest panel.
+        final card = colors.cardSurface;
         // One cobalt accent bar, the rest neutral tones.
         final barColors = [
           colors.primary,
@@ -254,7 +256,7 @@ void main() {
       final siblingSurface =
           cardSurface(tester, find.byType(LocketCard).last);
       final surface =
-          LocketColors.scheme(Brightness.light).surfaceContainerLowest;
+          LocketColors.scheme(Brightness.light).cardSurface;
       expect(ratesSurface, surface);
       expect(siblingSurface, surface);
       expect(ratesSurface, isNot(cobalt));
@@ -269,7 +271,7 @@ void main() {
       final siblingSurface =
           cardSurface(tester, find.byType(LocketCard).last);
       final surface =
-          LocketColors.scheme(Brightness.dark).surfaceContainerLowest;
+          LocketColors.scheme(Brightness.dark).cardSurface;
       expect(ratesSurface, surface);
       expect(siblingSurface, surface);
       expect(ratesSurface, isNot(cobalt));

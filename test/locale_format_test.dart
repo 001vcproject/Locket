@@ -65,13 +65,14 @@ void main() {
       expect(isFaLocale('xx'), isFalse);
     });
 
-    test('formatDateTime localizes digits only, not the calendar', () {
+    test('formatDateTime follows the locale calendar (R-117)', () {
+      // 2026-12-02 is 11 Azar 1405.
       final date = DateTime(2026, 12, 2, 15, 4);
       expect(formatDateTime(date, 'en'), '2026/12/02 15:04');
-      expect(formatDateTime(date, 'fa'), '۲۰۲۶/۱۲/۰۲ ۱۵:۰۴');
+      expect(formatDateTime(date, 'fa'), '۱۴۰۵/۰۹/۱۱ ۱۵:۰۴');
       expect(
         formatDateTimeMillis(date.millisecondsSinceEpoch, 'fa'),
-        '۲۰۲۶/۱۲/۰۲ ۱۵:۰۴',
+        '۱۴۰۵/۰۹/۱۱ ۱۵:۰۴',
       );
     });
 

@@ -49,26 +49,30 @@ void main() {
     // R-085 (supersedes R-063 on this point): the face shows only
     // the bank name, card number, account number and balance. CVV2,
     // expiry and IBAN live only in the details view behind the gear,
-    // so the face shows none of them — and no eye icon anywhere.
+    // so the face shows none of them. The one eye on the face
+    // belongs to the balance (R-122), not to any number.
     expect(find.text('6037 9911 2345 6789'), findsOneWidget);
     expect(find.text('1234 5678 90'), findsOneWidget);
     expect(find.text('1,200,000 Toman'), findsOneWidget);
     expect(find.textContaining('IR'), findsNothing);
     expect(find.textContaining('••'), findsNothing);
-    expect(find.byIcon(Icons.visibility_outlined), findsNothing);
+    // R-122: the balance has an eye (balances start shown); the
+    // card number itself is never masked (R-063) — masking with
+    // tap-to-reveal is the Phase 2 card redesign (D-143).
+    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
     expect(find.byIcon(Icons.visibility_off_outlined), findsNothing);
     // The refresh pill and the last-update time are on the face.
     expect(find.text('Refresh'), findsOneWidget);
   });
 
-  testWidgets('the card never masks: every number stays fully visible',
+  testWidgets('the card number never masks: it stays fully visible',
       (WidgetTester tester) async {
     await pumpCard(tester);
 
-    expect(find.byIcon(Icons.visibility_outlined), findsNothing);
-    expect(find.byIcon(Icons.visibility_off_outlined), findsNothing);
     expect(find.text('6037 9911 2345 6789'), findsOneWidget);
     expect(find.textContaining('••'), findsNothing);
+    // The eye belongs to the balance (R-122), not the number.
+    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
   });
 
   testWidgets('gear icon opens the details view, history button works',

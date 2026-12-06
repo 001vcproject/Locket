@@ -178,7 +178,7 @@ void main() {
   });
 
   group('Settings (Design System list rows)', () {
-    testWidgets('rows are LocketListRow; language shows its name, theme is segmented (U-S2/U-S3/U-S21)',
+    testWidgets('rows are LocketListRow; language shows its name, theme is a radio sheet (U-S2/U-S3/U-S21, R-105)',
         (tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -194,8 +194,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      // Four settings rows plus the R-090 Export data row.
-      expect(find.byType(LocketListRow), findsNWidgets(5));
+      // Six settings rows: Language, Appearance, Lock Settings,
+      // Synchronization, Notifications & background, Export data.
+      expect(find.byType(LocketListRow), findsNWidgets(6));
       // The export title and its action button share the label.
       expect(find.text('Export data'), findsNWidgets(2));
       expect(find.byType(ListTile), findsNothing);
@@ -204,9 +205,16 @@ void main() {
       expect(language.style?.color, LocketColorScheme.light.onSurface);
       expect(language.style?.fontWeight, FontWeight.w600);
       expect(find.text('FA'), findsNothing);
-      // U-S2/U-S3: the theme Switch is a three-way segmented choice.
+      // U-S2/U-S3, R-105: the theme Switch is a three-way radio
+      // choice in a sheet now. The row shows the short value; the
+      // sheet shows the full names.
       expect(find.byType(Switch), findsNothing);
-      expect(find.byType(SegmentedButton<ThemeMode>), findsOneWidget);
+      expect(find.byType(SegmentedButton<ThemeMode>), findsNothing);
+      expect(find.text('Light'), findsOneWidget);
+      expect(find.text('Follow system theme'), findsNothing);
+
+      await tester.tap(find.text('Appearance'));
+      await tester.pumpAndSettle();
       expect(find.text('Follow system theme'), findsOneWidget);
       expect(find.text('Light theme'), findsOneWidget);
       expect(find.text('Dark theme'), findsOneWidget);

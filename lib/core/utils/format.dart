@@ -1,5 +1,10 @@
 // Central locale-aware formatting (R-055, D-031).
 //
+// Dates are locale-aware through jalali.dart (R-117): Jalali in
+// Persian mode, Gregorian in English mode.
+
+import 'jalali.dart';
+//
 // The selected app locale ('en' or 'fa') is the single source of
 // truth for every user-facing number, amount, count and date. Screens
 // pass their locale String down from AppShell and call these helpers;
@@ -146,14 +151,16 @@ String formatToman(int amount, String locale) {
 }
 
 /// Formats a date and time as 'yyyy/MM/dd HH:mm' with locale digits,
-/// for example 2026/12/02 15:04 in English and ۲۰۲۶/۱۲/۰۲ ۱۵:۰۴ in
-/// Persian. The calendar stays Gregorian in both locales; only the
-/// digits and the reading direction follow the locale.
+/// for example 2026/12/02 15:04 in English and ۱۴۰۵/۰۹/۱۵ ۱۵:۰۴ in
+/// Persian. The calendar follows the locale (R-117): Jalali in
+/// Persian mode, Gregorian in English mode.
 String formatDateTime(DateTime date, String locale) {
+  if (isFaLocale(locale)) {
+    return formatJalaliDateTime(date, locale);
+  }
   String two(int n) => n.toString().padLeft(2, '0');
-  final text = '${date.year}/${two(date.month)}/${two(date.day)} '
+  return '${date.year}/${two(date.month)}/${two(date.day)} '
       '${two(date.hour)}:${two(date.minute)}';
-  return isFaLocale(locale) ? toPersianDigits(text) : text;
 }
 
 /// Formats an epoch-milliseconds timestamp in local time, see
@@ -166,12 +173,12 @@ String formatDateTimeMillis(int millis, String locale) {
 }
 
 /// Formats a month as 'yyyy/MM' with locale digits, for example
-/// 2026/12 in English and ۲۰۲۶/۱۲ in Persian. The calendar stays
-/// Gregorian in both locales, like every other date in the app.
+/// 2026/12 in English and ۱۴۰۵/۰۹ in Persian. The calendar follows
+/// the locale (R-117): Jalali in Persian mode, Gregorian in English
+/// mode. Note: this formats the month of the given date; the monthly
+/// report's own month grouping switches to Jalali months in Phase 5.
 String formatMonthYear(DateTime date, String locale) {
-  final text =
-      '${date.year}/${date.month.toString().padLeft(2, '0')}';
-  return isFaLocale(locale) ? toPersianDigits(text) : text;
+  return formatMonth(date, locale);
 }
 
 /// Parses a number the user typed in a form field. Accepts Persian,

@@ -100,13 +100,15 @@ class LocketTheme {
         ),
       ),
       cardTheme: CardThemeData(
-        color: colors.surfaceContainerLowest,
-        surfaceTintColor: colors.surfaceContainerLowest,
-        elevation: 0,
-        shadowColor: Colors.transparent,
+        // R-123, D-144: the Material Card follows LocketCard —
+        // plain card surface, subtle shadow, no border — so the
+        // two never disagree.
+        color: colors.cardSurface,
+        surfaceTintColor: colors.cardSurface,
+        elevation: 2,
+        shadowColor: Colors.black.withValues(alpha: 0.12),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(LocketRadii.large),
-          side: BorderSide(color: hairline),
         ),
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,

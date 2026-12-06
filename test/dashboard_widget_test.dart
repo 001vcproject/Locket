@@ -102,8 +102,9 @@ void main() {
     }
 
     final ratesSurface = cardSurface(find.byType(DailyRatesCard));
-    final surface =
-        LocketColors.scheme(Brightness.light).surfaceContainerLowest;
+    // R-123: cards are the plain card surface now, not the old
+    // surfaceContainerLowest panel.
+    final surface = LocketColors.scheme(Brightness.light).cardSurface;
     expect(ratesSurface, surface);
     expect(ratesSurface, isNot(LocketColors.cobalt));
     // The summary and chart cards share the same surface.
@@ -148,7 +149,10 @@ void main() {
     await tester.tap(find.text('Accounting').first);
     expect(navigatedTo, 1);
     // The third section is labelled "Notebook" in English (R-051).
+    // The Notebook lives inside the Vault tab since the R-121 nav
+    // reshuffle, so the shortcut opens tab 3 (Vault, whose first
+    // segment is the Notebook) — not tab 2, which is Reminders now.
     await tester.tap(find.text('Notebook'));
-    expect(navigatedTo, 2);
+    expect(navigatedTo, 3);
   });
 }

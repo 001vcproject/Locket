@@ -13,9 +13,10 @@ import 'notebook_fakes.dart';
 /// account number, balance (display only, not copyable) with the
 /// last-update date/time, and an outlined refresh pill, plus the
 /// gear. CVV2, expiry and IBAN live only in the details view behind
-/// the gear, each with a copy button. There is no eye icon anywhere,
-/// and no account-type line is shown: no account-type field exists
-/// (D-084). All values below are synthetic.
+/// the gear, each with a copy button. The one eye on the face
+/// belongs to the balance (R-122); no account-type line is shown:
+/// no account-type field exists (D-084). All values below are
+/// synthetic.
 void main() {
   BankAccount account({
     int? lastSmsDateMillis,
@@ -118,7 +119,8 @@ void main() {
     expect(find.text('123'), findsNothing);
     expect(find.text('09/28'), findsNothing);
     expect(find.textContaining('IR'), findsNothing);
-    expect(find.byIcon(Icons.visibility_outlined), findsNothing);
+    // R-122: the balance eye is on the face (balances start shown).
+    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
     expect(find.byIcon(Icons.visibility_off_outlined), findsNothing);
   });
 

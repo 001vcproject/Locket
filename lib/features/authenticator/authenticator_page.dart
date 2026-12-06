@@ -663,7 +663,7 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
               IconButton(
                 style: IconButton.styleFrom(
                   minimumSize: const Size(40, 40),
-                  padding: const EdgeInsets.all(4),
+                  padding: const EdgeInsets.all(LocketSpacing.xs),
                   iconSize: 22,
                 ),
                 icon: Icon(
@@ -684,7 +684,7 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                 // (the default 48 px trio overflowed it).
                 style: IconButton.styleFrom(
                   minimumSize: const Size(40, 40),
-                  padding: const EdgeInsets.all(4),
+                  padding: const EdgeInsets.all(LocketSpacing.xs),
                   iconSize: 20,
                 ),
                 icon: Icon(
@@ -697,7 +697,7 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
               IconButton(
                 style: IconButton.styleFrom(
                   minimumSize: const Size(40, 40),
-                  padding: const EdgeInsets.all(4),
+                  padding: const EdgeInsets.all(LocketSpacing.xs),
                   iconSize: 20,
                 ),
                 icon: Icon(

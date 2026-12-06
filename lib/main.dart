@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app_shell.dart';
 import 'core/l10n/app_strings.dart';
 import 'core/storage/local_store.dart';
+import 'core/utils/balance_visibility.dart';
 import 'core/sync/supabase_transport.dart';
 import 'core/sync/sync_controller.dart';
 import 'core/design_system/design_system.dart';
@@ -53,6 +54,10 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final savedLocale = await JsonStore().loadString(_savedLocaleKey);
   final savedThemeMode = await JsonStore().loadString(_savedThemeModeKey);
+  // Balance-hide (R-122): restored before the first frame like the
+  // locale and the theme, so the first paint never flashes amounts
+  // the owner chose to hide.
+  await BalanceVisibility.load();
   runApp(MyApp(
     initialLocale: savedLocale,
     initialThemeMode: themeModeFromSaved(savedThemeMode),

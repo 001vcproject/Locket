@@ -34,7 +34,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('More is a fourth destination in the bottom navigation',
+  testWidgets('More is a fifth destination in the bottom navigation',
       (WidgetTester tester) async {
     await pumpShell(tester, const Size(400, 800));
 
