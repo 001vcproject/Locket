@@ -14,11 +14,12 @@ import 'notebook_fakes.dart';
 /// expiry and IBAN no longer appear on the face, the balance is no
 /// longer copyable, and the hidden values live only in the details
 /// view behind the gear, each with a copy button): the face shows
-/// bank name, balance, card number and account number in full with
-/// no eye icon; card and account numbers are tap-to-copy as Latin
-/// digits; the edit ability stays (the five values editable, never
-/// the bank name); CVV2 lives in secure storage, never in the plain
-/// JSON store.
+/// bank name, balance, card number and account number in full; the
+/// numbers are never masked, and the one eye on the face belongs to
+/// the balance (R-122); card and account numbers are tap-to-copy as
+/// Latin digits; the edit ability stays (the five values editable,
+/// never the bank name); CVV2 lives in secure storage, never in the
+/// plain JSON store.
 void main() {
   group('CvvStore', () {
     test('round-trips a CVV2 through the vault', () async {
@@ -170,7 +171,9 @@ void main() {
     expect(find.text('۱۲۳'), findsNothing);
     expect(find.text('۰۹/۲۸'), findsNothing);
     expect(find.textContaining('IR'), findsNothing);
-    expect(find.byIcon(Icons.visibility_outlined), findsNothing);
+    // R-122: the balance eye is on the face (balances start shown);
+    // the numbers themselves are never masked.
+    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
     expect(find.byIcon(Icons.visibility_off_outlined), findsNothing);
     expect(find.textContaining('••'), findsNothing);
 

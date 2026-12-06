@@ -7,6 +7,7 @@ import '../../core/storage/local_store.dart';
 import '../../core/design_system/design_system.dart';
 import '../../core/sync/sync_controller.dart';
 import '../../core/sync/sync_reload_watcher.dart';
+import '../../core/utils/balance_visibility.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/page_header.dart';
 import '../accounting/ledger_store.dart';
@@ -72,6 +73,17 @@ class _DashboardPageState extends State<DashboardPage> {
   List<BankAccount> _accounts = [];
   bool _refreshing = false;
 
+  /// True only until the first load finishes (R-125): the hero
+  /// value and the summary values are skeleton bars until then,
+  /// instead of flashing zeros. Later loads (pull-to-refresh, sync)
+  /// keep the old values on screen, so this never turns true again.
+  bool _loading = true;
+
+  /// The rates card's refresh signal (R-124): the Dashboard keeps
+  /// one refresh per page, and the card refetches whenever this
+  /// value changes.
+  final ValueNotifier<int> _ratesRefreshSignal = ValueNotifier<int>(0);
+
   /// Newly detected SMS transactions still waiting for a reason
   /// (R-088). Only the first is shown; handling it reveals the
   /// next, so the Dashboard never stacks banners.
@@ -106,12 +118,15 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   void dispose() {
     _syncWatcher.stop();
+    _ratesRefreshSignal.dispose();
     super.dispose();
   }
 
   /// A manual refresh (U-N2): the same reload the pull gesture
   /// does, with the button showing a spinner while it runs so the
-  /// tap has visible feedback.
+  /// tap has visible feedback. It also fires the rates signal, so
+  /// the rates card refetches on the same tap (R-124) — the page
+  /// has one refresh, not two.
   Future<void> _refresh() async {
     if (_refreshing) {
       return;
@@ -120,6 +135,7 @@ class _DashboardPageState extends State<DashboardPage> {
       _refreshing = true;
     });
     await _load();
+    _ratesRefreshSignal.value++;
     if (mounted) {
       setState(() {
         _refreshing = false;
@@ -151,10 +167,14 @@ class _DashboardPageState extends State<DashboardPage> {
           _accounts = parsedAccounts;
           _pendingDocs = pending;
           _pendingBalanceChecks = balanceChecks;
+          _loading = false;
         });
       }
     } catch (_) {
       if (mounted) {
+        setState(() {
+          _loading = false;
+        });
         showLocketSnackBar(
           context,
           AppStrings.t('syncErrorLocalRead', widget.locale),
@@ -301,11 +321,18 @@ class _DashboardPageState extends State<DashboardPage> {
   /// Summary card for one group: label, main value, supporting line.
   /// Bold (R-093): the value is a large heavy numeral and the icon
   /// sits in a cobalt tile, so the card reads as a number first.
+  /// When [maskedValue] is given, the value slot listens to the
+  /// balance-hide setting (R-122) and shows the mask instead of the
+  /// amount while balances are hidden. While [loading] is true the
+  /// value slot is a skeleton bar (R-125), so the card never
+  /// flashes a zero before the first load finishes.
   Widget _summaryCard({
     required IconData icon,
     required String label,
     required String value,
     required String support,
+    String? maskedValue,
+    bool loading = false,
     Duration delay = Duration.zero,
   }) {
     final colors = LocketTheme.colorsOf(context);
@@ -341,15 +368,29 @@ class _DashboardPageState extends State<DashboardPage> {
           const SizedBox(height: LocketSpacing.md),
           // FittedBox: a long value scales down instead of
           // overflowing the narrow card.
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              value,
-              style: LocketTypography.balanceMedium,
-              maxLines: 1,
+          if (loading)
+            const LocketSkeleton(width: 120, height: 28)
+          else
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: maskedValue == null
+                  ? Text(
+                      value,
+                      style: LocketTypography.balanceMedium,
+                      maxLines: 1,
+                    )
+                  : ValueListenableBuilder<bool>(
+                      valueListenable: BalanceVisibility.hidden,
+                      builder: (context, hidden, child) {
+                        return Text(
+                          hidden ? maskedValue : value,
+                          style: LocketTypography.balanceMedium,
+                          maxLines: 1,
+                        );
+                      },
+                    ),
             ),
-          ),
           const SizedBox(height: LocketSpacing.xs),
           Text(
             support,
@@ -488,24 +529,70 @@ class _DashboardPageState extends State<DashboardPage> {
                             ),
                           ),
                         ),
+                        // R-122: hide the amounts. The eye sits next
+                        // to the label; the setting is local-only and
+                        // persisted, and the same toggle hides the
+                        // bank total and the card balances.
+                        ValueListenableBuilder<bool>(
+                          valueListenable: BalanceVisibility.hidden,
+                          builder: (context, hidden, child) {
+                            return IconButton(
+                              icon: Icon(
+                                hidden
+                                    ? Icons.visibility_off_outlined
+                                    : Icons.visibility_outlined,
+                                color: Colors.white,
+                              ),
+                              tooltip: AppStrings.t(
+                                hidden ? 'showBalances' : 'hideBalances',
+                                locale,
+                              ),
+                              onPressed: () {
+                                BalanceVisibility.setHidden(!hidden);
+                              },
+                            );
+                          },
+                        ),
                       ],
                     ),
                     const SizedBox(height: LocketSpacing.sm),
-                    // Round 3 (D-073): the hero balance counts up
-                    // from zero on first load and from the previous
-                    // total whenever it changes, instead of jumping.
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: AlignmentDirectional.centerStart,
-                      child: LocketCountUp(
-                        value: _totalBalance.toDouble(),
-                        format: (animated) =>
-                            formatToman(animated.round(), locale),
-                        style: LocketTypography.balanceHero.copyWith(
-                          color: Colors.white,
-                        ),
+                    // R-125: a skeleton bar until the first load
+                    // finishes, so the hero never flashes a zero.
+                    if (_loading)
+                      const LocketSkeleton(width: 220, height: 44)
+                    else
+                      // R-122: the hidden balance is three dots in
+                      // the same hero style, so the layout does not
+                      // jump when the eye is tapped.
+                      ValueListenableBuilder<bool>(
+                        valueListenable: BalanceVisibility.hidden,
+                        builder: (context, hidden, child) {
+                          if (hidden) {
+                            return Text(
+                              BalanceVisibility.maskedText,
+                              style: LocketTypography.balanceHero.copyWith(
+                                color: Colors.white,
+                              ),
+                            );
+                          }
+                          // Round 3 (D-073): the hero balance counts
+                          // up from zero on first load and from the
+                          // previous total whenever it changes,
+                          // instead of jumping.
+                          return FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: LocketCountUp(
+                              value: _totalBalance.toDouble(),
+                              format: (animated) =>
+                                  formatToman(animated.round(), locale),
+                              style: LocketTypography.balanceHero.copyWith(
+                                color: Colors.white,
+                              ),
+                            ),
+                          );
+                        },
                       ),
-                    ),
                     const SizedBox(height: LocketSpacing.sm),
                     Text(
                       AppStrings.t('totalBalanceScope', locale),
@@ -597,6 +684,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 child: DailyRatesCard(
                   locale: locale,
                   service: widget.ratesService,
+                  refreshSignal: _ratesRefreshSignal,
                 ),
               ),
               const SizedBox(height: LocketSpacing.sectionGap),
@@ -621,6 +709,8 @@ class _DashboardPageState extends State<DashboardPage> {
                   support:
                       '${formatNumber(_accounts.length, locale)} '
                       '${AppStrings.t('bankAccounts', locale)}',
+                  maskedValue: BalanceVisibility.maskedText,
+                  loading: _loading,
                 ),
                 const SizedBox(height: LocketSpacing.cardGap),
                 _summaryCard(
@@ -629,6 +719,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   label: AppStrings.t('assetsCount', locale),
                   value: formatNumber(_assets.length, locale),
                   support: AppStrings.t('multipleUnits', locale),
+                  loading: _loading,
                 ),
               ] else
                 IntrinsicHeight(
@@ -644,6 +735,8 @@ class _DashboardPageState extends State<DashboardPage> {
                           support:
                               '${formatNumber(_accounts.length, locale)} '
                               '${AppStrings.t('bankAccounts', locale)}',
+                          maskedValue: BalanceVisibility.maskedText,
+                          loading: _loading,
                         ),
                       ),
                       const SizedBox(width: LocketSpacing.cardGap),
@@ -654,6 +747,7 @@ class _DashboardPageState extends State<DashboardPage> {
                           label: AppStrings.t('assetsCount', locale),
                           value: formatNumber(_assets.length, locale),
                           support: AppStrings.t('multipleUnits', locale),
+                          loading: _loading,
                         ),
                       ),
                     ],
@@ -810,14 +904,15 @@ const Color heroCountChipFill = Color(0x33000000);
 
 /// The Dashboard chart bar colours (C-S04): one step per category,
 /// each clearing the 3:1 graphics bar on its card surface
-/// (`surfaceContainerLowest`) in both themes. Stepping down in
+/// (`cardSurface`, R-123) in both themes. Stepping down in
 /// opacity failed the bar — in dark mode the faintest bar was
 /// 1.50:1 — because a fainter cobalt on the dark card is still
 /// dark. So the steps move toward a darker cobalt in light mode
 /// (toward black) and toward the lighter accent text colour in
-/// dark mode (toward `primaryText`): light 5.49 / 7.51 / 10.24 /
-/// 13.56:1, dark 3.69 / 4.51 / 5.49 / 6.64:1. The order matches the
+/// dark mode (toward `primaryText`). The order matches the
 /// category order in [AssetBarChart] (cash, dollar, gold, crypto).
+/// The exact ratios are pinned by
+/// `dashboard_hero_contrast_r096_test.dart`.
 List<Color> dashboardBarColors(LocketColorScheme scheme) {
   final isDark = scheme.brightness == Brightness.dark;
   final target = isDark ? scheme.primaryText : Colors.black;
@@ -884,16 +979,27 @@ class AssetBarChart extends StatelessWidget {
             return Expanded(
               child: Column(
                 children: [
-                  Text(
-                    _valueLabel(kind, totals[kind] ?? 0),
-                    textAlign: TextAlign.center,
-                    // Two lines: on a phone each column is only ~80px
-                    // wide, so a long value wraps instead of clipping.
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: LocketTypography.titleMedium.copyWith(
-                      color: scheme.onSurface,
-                    ),
+                  // R-122: hidden chart values render as three dots,
+                  // like every other amount. The bars themselves
+                  // stay: they are shapes, not numbers.
+                  ValueListenableBuilder<bool>(
+                    valueListenable: BalanceVisibility.hidden,
+                    builder: (context, hidden, child) {
+                      return Text(
+                        hidden
+                            ? BalanceVisibility.maskedText
+                            : _valueLabel(kind, totals[kind] ?? 0),
+                        textAlign: TextAlign.center,
+                        // Two lines: on a phone each column is only
+                        // ~80px wide, so a long value wraps instead
+                        // of clipping.
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: LocketTypography.titleMedium.copyWith(
+                          color: scheme.onSurface,
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 2),
                   Text(

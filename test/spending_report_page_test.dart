@@ -183,7 +183,10 @@ void main() {
     final store = await _seededStore();
     await _pumpReport(tester, store, locale: 'fa');
 
-    expect(find.text('۲۰۲۶/۱۰'), findsOneWidget);
+    // October 2026 renders as the Jalali month of its first day
+    // (9 Mehr 1405) in Persian mode (R-117); the report's own month
+    // grouping switches to Jalali months in Phase 5.
+    expect(find.text('۱۴۰۵/۰۷'), findsOneWidget);
     expect(find.text('ورود پول'), findsOneWidget);
     expect(find.text('۲۰۰٬۰۰۰ تومان'), findsOneWidget);
     expect(find.text('خروج پول'), findsOneWidget);

@@ -4,9 +4,10 @@ import 'package:locket/main.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Verifies the navigation order with the Authenticator section
-/// (R-059): Dashboard / Accounting / Notebook / Authenticator / More
-/// in both the bottom navigation bar and the navigation rail.
+/// Verifies the navigation order with the Vault tab (R-059, R-121):
+/// Dashboard / Accounting / Reminders / Vault / More in both the
+/// bottom navigation bar and the navigation rail. Notebook and
+/// Authenticator live inside Vault behind a segmented control.
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -31,19 +32,19 @@ void main() {
   const expectedOrder = [
     'Dashboard',
     'Accounting',
-    'Notebook',
-    'Authenticator',
+    'Reminders',
+    'Vault',
     'More',
   ];
 
-  testWidgets('bottom bar order is Dashboard, Accounting, Notebook, '
-      'Authenticator, More', (WidgetTester tester) async {
+  testWidgets('bottom bar order is Dashboard, Accounting, Reminders, '
+      'Vault, More', (WidgetTester tester) async {
     await pumpShell(tester, const Size(400, 800));
 
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
     final labels = bar.destinations.map((d) => (d as NavigationDestination).label).toList();
     expect(labels, expectedOrder);
-    expect(labels.indexOf('Authenticator'), 3);
+    expect(labels.indexOf('Vault'), 3);
     expect(labels.indexOf('More'), 4);
   });
 
@@ -59,11 +60,20 @@ void main() {
     expect(labels, expectedOrder);
   });
 
-  testWidgets('tapping Authenticator opens its page',
+  testWidgets('tapping Vault then Authenticator opens its page',
       (WidgetTester tester) async {
     await pumpShell(tester, const Size(400, 800));
 
-    await tester.tap(find.text('Authenticator'));
+    await tester.tap(find.text('Vault'));
+    await tester.pumpAndSettle();
+    // The Vault opens on the Notebook segment; switch to the
+    // Authenticator segment.
+    await tester.tap(
+      find.descendant(
+        of: find.byType(SegmentedButton<int>),
+        matching: find.text('Authenticator'),
+      ),
+    );
     // The Authenticator ticker runs while its tab is active, so the
     // page is driven with explicit pumps instead of pumpAndSettle.
     await tester.pump();
@@ -72,7 +82,7 @@ void main() {
     expect(find.text('One-time codes for your accounts'), findsOneWidget);
   });
 
-  testWidgets('Persian navigation shows احراز هویت fourth',
+  testWidgets('Persian navigation shows گاوصندوق fourth',
       (WidgetTester tester) async {
     await pumpShell(tester, const Size(400, 800));
 
@@ -87,12 +97,19 @@ void main() {
     expect(labels, [
       'داشبورد',
       'حسابداری',
-      'دفترچه',
-      'احراز هویت',
+      'یادآورها',
+      'گاوصندوق',
       'بیشتر',
     ]);
 
-    await tester.tap(find.text('احراز هویت'));
+    await tester.tap(find.text('گاوصندوق'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(SegmentedButton<int>),
+        matching: find.text('احراز هویت'),
+      ),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(

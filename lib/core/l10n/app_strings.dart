@@ -91,6 +91,19 @@ class AppStrings {
       'pinCheckFailed': 'The lock could not be checked. Please try again.',
       'currentPin': 'Current PIN',
       'language': 'Language',
+      // R-105: the language names, by name — the old theme switcher
+      // used keys that did not exist ('system', 'english',
+      // 'persian'), so t() fell back to the raw Latin keys in both
+      // locales. These keys make the names real strings.
+      'english': 'English',
+      'persian': 'Persian',
+      // R-105: short theme-mode names for the Appearance row value.
+      // The full names ('Follow system theme', …) are 271 px wide at
+      // the value size and overflowed the row at 400 px; the row
+      // shows the short name and the radio sheet shows the full one.
+      'systemShort': 'System',
+      'lightShort': 'Light',
+      'darkShort': 'Dark',
       'sync': 'Synchronization',
       'syncSubtitle': 'Keep your data the same on all your devices.',
       'syncNotConfigured': 'Synchronization is not configured in this build.',
@@ -349,6 +362,25 @@ class AppStrings {
       'restoreNothingNew': 'Nothing new to restore: every account in the backup is already on this device.',
       'restoreFailed': 'The backup could not be read. Nothing was restored.',
       'restoreFileTooLarge': 'The backup file is too large.',
+      // Phase 1 of the v0.11.0 redesign (R-121 to R-125, R-117).
+      'reminders': 'Reminders',
+      'vault': 'Vault',
+      'remindersComingSoon':
+          'Reminders (cheques, installments, debts and credits) arrive in the next release.',
+      'hideBalances': 'Hide balances',
+      'showBalances': 'Show balances',
+      'balancesHidden': 'Balances are hidden.',
+      'preferences': 'Preferences',
+      'appearance': 'Appearance',
+      'dataSection': 'Data',
+      'notificationsBackground': 'Notifications & background',
+      'notificationsComingSoon':
+          'Notification and background settings arrive in the next release.',
+      'pickDate': 'Choose a date',
+      'today': 'Today',
+      'previousMonth': 'Previous month',
+      'nextMonth': 'Next month',
+      'syncNeedsAttention': 'Synchronization needs attention.',
     },
     'fa': {
       'appTitle': 'لاکت',
@@ -440,6 +472,11 @@ class AppStrings {
       'pinCheckFailed': 'بررسی قفل ناموفق بود؛ لطفاً دوباره تلاش کنید.',
       'currentPin': 'رمز فعلی',
       'language': 'زبان',
+      'english': 'انگلیسی',
+      'persian': 'فارسی',
+      'systemShort': 'سیستم',
+      'lightShort': 'روشن',
+      'darkShort': 'تیره',
       'sync': 'همگام‌سازی',
       'syncSubtitle': 'داده‌های شما روی همه دستگاه‌ها یکسان می‌ماند.',
       'syncNotConfigured': 'همگام‌سازی در این نسخه تنظیم نشده است.',
@@ -694,6 +731,25 @@ class AppStrings {
       'restoreNothingNew': 'چیز جدیدی برای بازیابی نیست؛ همه‌ی حساب‌های این پشتیبان از پیش روی این دستگاه هستند.',
       'restoreFailed': 'خواندن پشتیبان ناموفق بود؛ چیزی بازیابی نشد.',
       'restoreFileTooLarge': 'فایل پشتیبان خیلی بزرگ است.',
+      // Phase 1 of the v0.11.0 redesign (R-121 to R-125, R-117).
+      'reminders': 'یادآورها',
+      'vault': 'گاوصندوق',
+      'remindersComingSoon':
+          'یادآورها (چک، اقساط، بدهی و بستانکاری) در نسخه‌ی بعدی اضافه می‌شوند.',
+      'hideBalances': 'پنهان کردن موجودی‌ها',
+      'showBalances': 'نمایش موجودی‌ها',
+      'balancesHidden': 'موجودی‌ها پنهان شدند.',
+      'preferences': 'ترجیحات',
+      'appearance': 'ظاهر',
+      'dataSection': 'داده‌ها',
+      'notificationsBackground': 'اعلان‌ها و پس‌زمینه',
+      'notificationsComingSoon':
+          'تنظیمات اعلان‌ها و پس‌زمینه در نسخه‌ی بعدی اضافه می‌شوند.',
+      'pickDate': 'انتخاب تاریخ',
+      'today': 'امروز',
+      'previousMonth': 'ماه قبل',
+      'nextMonth': 'ماه بعد',
+      'syncNeedsAttention': 'همگام‌سازی نیاز به توجه دارد.',
     },
   };
 

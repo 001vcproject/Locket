@@ -7,6 +7,7 @@ import '../../core/storage/local_store.dart';
 import '../../core/design_system/design_system.dart';
 import '../../core/sync/sync_controller.dart';
 import '../../core/sync/sync_reload_watcher.dart';
+import '../../core/utils/balance_visibility.dart';
 import '../../core/utils/clipboard.dart';
 import '../../core/utils/format.dart';
 import 'accounting_models.dart';
@@ -166,6 +167,23 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
     }
     return '${formatDecimal(asset.amount, widget.locale)} '
         '${assetUnitLabel(asset.kind, widget.locale)}';
+  }
+
+  /// An amount that hides behind ••• while balances are hidden
+  /// (R-122), in the same style as the shown amount. The asset rows
+  /// and the totals card share it, so the two never disagree.
+  Widget _amountText(OtherAsset asset, TextStyle style) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: BalanceVisibility.hidden,
+      builder: (context, hidden, child) {
+        return Text(
+          hidden ? BalanceVisibility.maskedText : _formatAmount(asset),
+          style: style,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        );
+      },
+    );
   }
 
   void _copyAmount(OtherAsset asset) {
@@ -444,12 +462,7 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: AlignmentDirectional.centerStart,
-                    child: Text(
-                      _formatAmount(asset),
-                      style: LocketTypography.balanceMedium,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    child: _amountText(asset, LocketTypography.balanceMedium),
                   ),
                 ),
                 const SizedBox(width: LocketSpacing.sm),
@@ -510,19 +523,16 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: AlignmentDirectional.centerEnd,
-                          child: Text(
-                            _formatAmount(
-                              OtherAsset(
-                                kind: kind,
-                                name: '',
-                                amount: totals[kind]!,
-                              ),
+                          // Bold (R-093): totals are heavy 20 px
+                          // numerals, one step above the old
+                          // 16 px number text.
+                          child: _amountText(
+                            OtherAsset(
+                              kind: kind,
+                              name: '',
+                              amount: totals[kind]!,
                             ),
-                            // Bold (R-093): totals are heavy 20 px
-                            // numerals, one step above the old
-                            // 16 px number text.
-                            style: LocketTypography.balanceSmall,
-                            maxLines: 1,
+                            LocketTypography.balanceSmall,
                           ),
                         ),
                       ),

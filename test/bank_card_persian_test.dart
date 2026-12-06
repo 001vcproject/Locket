@@ -143,11 +143,13 @@ void main() {
     expect(find.textContaining('ثبت نشده'), findsWidgets);
   });
 
-  testWidgets('there is no eye icon and no masking on the card',
+  testWidgets('the card number is not masked; the eye belongs to the balance (R-122)',
       (WidgetTester tester) async {
     await pumpCard(tester, 'fa');
 
-    expect(find.byIcon(Icons.visibility_outlined), findsNothing);
+    // The balance eye is on the face (balances start shown); the
+    // card number itself is never masked.
+    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
     expect(find.byIcon(Icons.visibility_off_outlined), findsNothing);
     expect(find.text('۶۰۳۷ ۹۹۹۹ ۸۸۷۷ ۶۶۵۵'), findsOneWidget);
     expect(find.text('6037 9999 8877 6655'), findsNothing);

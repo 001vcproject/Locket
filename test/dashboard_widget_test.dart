@@ -102,8 +102,9 @@ void main() {
     }
 
     final ratesSurface = cardSurface(find.byType(DailyRatesCard));
-    final surface =
-        LocketColors.scheme(Brightness.light).surfaceContainerLowest;
+    // R-123: cards are the plain card surface now, not the old
+    // surfaceContainerLowest panel.
+    final surface = LocketColors.scheme(Brightness.light).cardSurface;
     expect(ratesSurface, surface);
     expect(ratesSurface, isNot(LocketColors.cobalt));
     // The summary and chart cards share the same surface.

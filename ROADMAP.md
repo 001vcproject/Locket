@@ -2,7 +2,7 @@
 
 This is the plan for the future: what gets built, and in what order. `STATUS.md` looks at the present and `REQUIREMENTS.md` records what I asked for, while this file looks ahead. Every item here should trace back to a requirement. It's written in English only.
 
-Last updated: 2026-12-05 (R-098 to R-103 sync fixes done on main; v0.10.4 published as a GitHub Release)
+Last updated: 2026-12-06 (v0.10.5 published; Phase 1 of the v0.11.0 redesign in progress)
 
 ---
 
@@ -170,9 +170,10 @@ Goal: Stop Blu promo messages from being read as bank statements, so the account
 Goal: Ship the owner-approved Claude review (D-131) as four small releases, each needing the owner's approval (R-049), one CI run plus one release run each (D-036). Nothing is added to v0.10.4.
 
 - [x] v0.10.5 — P0-1 polish batch (R-106, R-107, R-108, R-109, R-110), P0-2 SMS parser safety (R-116), P0-3 docs truth (R-104 to R-120 recorded, README current, ROADMAP reflects R-098 onward, STATUS Known problems purged, PR #1 merged or closed with a note). Small, visible, low risk. Built 2026-12-05 on branch `redesign-more-accounting-2026-12-05`; PR #1, #2 and #3 all merged to main 2026-12-05 (main 3aa6b3a5): R-106 (Android label + Windows title/ProductName/FileDescription), R-107 (sender off the card face), R-108 (inline-fill SVG + pixel test), R-109 (foregroundColor + 14-test guard, negative control verified), R-110 (rule deleted), R-116 (held-balance banner + 19 tests) are built; harness adds the AccountingPage render (4 goldens) and the balance-banner render (4 goldens); 93 goldens inspected, 48 changed exactly as the fixes require. R-120 doc trim done as a separate docs-only commit on the same branch. Version bumped to 0.10.5+1 with the owner's approval (R-049); CI run, then tag v0.10.5 triggers the release run.
-- [ ] v0.11.0 — P0-4 Jalali calendar (R-117), P1-1 premium bank card (R-111), P1-2 More list (R-105), P1-3 valued assets and net worth (R-112), P1-4 own-transfer flag, reason chips, normalised reasons (R-118).
+- [ ] v0.11.0 — P0-4 Jalali calendar (R-117), P1-1 premium bank card (R-111), P1-2 More list (R-105), P1-3 valued assets and net worth (R-112), P1-4 own-transfer flag, reason chips, normalised reasons (R-118). Phase 1 foundation (tokens, Jalali, nav reshuffle to Vault/Reminders, More redesign, balance-hide, skeletons, refresh dedupe — R-121 to R-125) being built 2026-12-06, one phase at a time with a report after each phase, per the owner's 2026-12-06 restart instruction.
 - [ ] v0.12.0 — P1-5 Dues steps A to C (R-115) and P1-6 stage 1 (R-114 then R-113: permissions and Dues reminders). First release that needs the Xiaomi device checklist.
 - [ ] v0.13.0 — P1-6 stage 2 (R-113 transaction notification) and P1-7 restorable backup (R-119).
+- [ ] v0.14.0 — Phase 5 extras (plan-redesign-v011.md §7): price alerts with dedupe, net-worth history chart, Jalali monthly report. Owner-approved 2026-12-06 (D-143).
 - [x] P1-8 trim the shared memory (R-120, Done 2026-12-05, D-140): STATUS.md 224 → 99 lines with history in docs/archive/, audit files in docs/audits/, REQUIREMENTS.md rows in ID order (R-000 first), docs/** in the CI paths-ignore (push + pull_request). The review's "reading list under about 40 KB" cannot be met literally — REQUIREMENTS.md (97 KB) and DECISIONS.md (208 KB) cannot be cut without deleting requirements or decisions, which the project rules forbid.
 - [ ] Before/after screenshots from the harness (test/screenshots_test.dart), inspected and fixed until clean; then owner review on his phone. Only the owner can set Verified.
 

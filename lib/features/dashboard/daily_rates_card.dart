@@ -6,25 +6,28 @@ import '../../core/utils/format.dart';
 import '../rates/daily_rates.dart';
 
 /// Daily market rates card for the Dashboard (R-065), modeled on the
-/// owner's screenshot: a card with the title, a refresh button, the
-/// last-update time, and one row per rate — label on one side, price
-/// on the other.
+/// owner's screenshot: a card with the title, the last-update time,
+/// and one row per rate — label on one side, price on the other.
 ///
 /// The card is a plain Design System [LocketCard] in the theme
 /// surface colour (R-071), exactly like the other Dashboard cards:
 /// it has no own inverted colour. It used to be a charcoal/cream
 /// primary-colour card (R-067); the owner asked for it to match its
 /// siblings instead. The bold restyle (R-093) keeps that surface and
-/// adds the bold treatment inside it: a cobalt icon tile, heavy
-/// 20 px rate numerals, and a cobalt filled refresh action.
+/// adds the bold treatment inside it: a cobalt icon tile and heavy
+/// 20 px rate numerals.
 ///
 /// Behaviour: the card fetches once when it first appears (once per
-/// app open: the Dashboard stays mounted while the app runs) and again
-/// on every refresh tap, never on a timer. A failed fetch keeps the
-/// last cached rates on screen with a "could not update" note; with
-/// no cached rates at all it shows an empty state with a retry button.
-/// A fetch failure can never crash the card or block the Dashboard:
-/// every error is caught and shown as a state, never thrown.
+/// app open: the Dashboard stays mounted while the app runs) and
+/// again whenever the Dashboard's refresh signal fires (R-124). It
+/// has no own refresh button: the Dashboard keeps one refresh per
+/// page, so the card is a pure display fed by the shared rates load.
+/// A failed fetch keeps the last cached rates on screen with a
+/// "could not update" note; with no cached rates at all it shows an
+/// empty state with a retry button. A fetch failure can never crash
+/// the card or block the Dashboard: every error is caught and shown
+/// as a state, never thrown. While the first load is running, the
+/// rows are skeleton bars (R-125), not a bare spinner.
 ///
 /// Numbers follow the locale (R-064): Persian digits in Persian mode,
 /// Latin digits in English mode, through the central formatter. The
@@ -35,12 +38,18 @@ class DailyRatesCard extends StatefulWidget {
     super.key,
     required this.locale,
     this.service,
+    this.refreshSignal,
   });
 
   final String locale;
 
   /// Injectable so tests use a fake fetcher; production fetches TGJU.
   final DailyRatesService? service;
+
+  /// The Dashboard's refresh signal (R-124): the card refetches
+  /// whenever this notifier's value changes. Null in tests that
+  /// drive the card directly.
+  final ValueNotifier<int>? refreshSignal;
 
   @override
   State<DailyRatesCard> createState() => _DailyRatesCardState();
@@ -56,7 +65,18 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
   @override
   void initState() {
     super.initState();
+    widget.refreshSignal?.addListener(_onRefreshSignal);
     _loadCachedThenFetch();
+  }
+
+  @override
+  void dispose() {
+    widget.refreshSignal?.removeListener(_onRefreshSignal);
+    super.dispose();
+  }
+
+  void _onRefreshSignal() {
+    _refresh();
   }
 
   Future<void> _loadCachedThenFetch() async {
@@ -197,26 +217,18 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
-                const SizedBox(width: LocketSpacing.sm),
-                if (_loading)
+                // R-124: no own refresh button — the Dashboard keeps
+                // one refresh per page. A small spinner while a
+                // refresh is running (cached rates still on screen);
+                // the first load shows skeleton rows instead.
+                if (_loading && rates != null) ...[
+                  const SizedBox(width: LocketSpacing.sm),
                   const SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                else
-                  // Bold (R-093): the refresh is a cobalt filled
-                  // action, not a quiet icon — white on cobalt is
-                  // 6.06:1 light, 4.69:1 dark.
-                  IconButton.filled(
-                    icon: const Icon(Icons.refresh),
-                    tooltip: AppStrings.t('refresh', locale),
-                    onPressed: _refresh,
-                    style: IconButton.styleFrom(
-                      backgroundColor: scheme.primary,
-                      foregroundColor: scheme.onPrimary,
-                    ),
                   ),
+                ],
               ],
             ),
             if (_failed && rates != null) ...[
@@ -263,11 +275,22 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
                 '\$${formatDecimal(rates.solanaUsd, locale)}',
               ),
             ] else if (_loading) ...[
-              const SizedBox(
-                height: 24,
-                width: 24,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
+              // R-125: skeleton rows while the first load runs, one
+              // per rate row, so the card already has its shape.
+              for (var i = 0; i < 5; i++) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: LocketSpacing.sm,
+                  ),
+                  child: Row(
+                    children: [
+                      const LocketSkeleton(width: 120, height: 16),
+                      const Spacer(),
+                      const LocketSkeleton(width: 96, height: 20),
+                    ],
+                  ),
+                ),
+              ],
             ] else ...[
               // U-N06: no icon here. The card header already carries
               // the trend icon in its tile, so a second one in the

@@ -196,7 +196,7 @@ void main() {
       expect(tapped, isTrue);
     });
 
-    testWidgets('card is flat with a hairline border, no accent bar',
+    testWidgets('card is light with a subtle shadow and no border, no accent bar (R-123)',
         (tester) async {
       await pump(
         tester,
@@ -218,15 +218,14 @@ void main() {
           (widget) =>
               widget is Material &&
               widget.shape is RoundedRectangleBorder &&
-              widget.color ==
-                  LocketColorScheme.light.surfaceContainerLowest,
+              widget.color == LocketColorScheme.light.cardSurface,
         ),
       );
+      // R-123: the card is lifted by a subtle shadow, not by a
+      // tinted panel or a hairline edge — elevation 2, no border.
+      expect(card.elevation, 2);
       final shape = card.shape as RoundedRectangleBorder;
-      expect(
-        shape.side.color,
-        LocketColorScheme.light.outlineVariant.withValues(alpha: 0.55),
-      );
+      expect(shape.side, BorderSide.none);
     });
 
     testWidgets('list row shows title, subtitle, trailing and tap',
