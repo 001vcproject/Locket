@@ -31,41 +31,42 @@ void main() {
   /// without platform plugins.
   void mockClipboard(WidgetTester tester) {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'Clipboard.setData') {
-          final args = call.arguments as Map;
-          clipboard = args['text'] as String?;
-        }
-        return null;
-      },
-    );
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'Clipboard.setData') {
+            final args = call.arguments as Map;
+            clipboard = args['text'] as String?;
+          }
+          return null;
+        });
   }
 
   Future<void> pumpList(WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: LocketTheme.lightTheme,
-        home: Scaffold(body: DaftarchePage(locale: 'en', store: store)),
+        home: Scaffold(
+          body: DaftarchePage(locale: 'en', store: store),
+        ),
       ),
     );
     await tester.pumpAndSettle();
   }
 
-  testWidgets('empty state offers adding the first profile',
-      (WidgetTester tester) async {
+  testWidgets('empty state offers adding the first profile', (
+    WidgetTester tester,
+  ) async {
     await pumpList(tester);
 
     expect(find.text('No email profiles yet.'), findsOneWidget);
     expect(find.text('Add profile'), findsOneWidget);
   });
 
-  testWidgets('adding a profile requires a valid email',
-      (WidgetTester tester) async {
+  testWidgets('adding a profile requires a valid email', (
+    WidgetTester tester,
+  ) async {
     await pumpList(tester);
 
-    await tester.tap(find.text('Add'));
+    await tester.tap(find.text('Add profile'));
     await tester.pumpAndSettle();
     expect(find.text('New profile'), findsOneWidget);
 
@@ -102,12 +103,13 @@ void main() {
     expect(profiles.first.email, 'meelad@example.com');
   });
 
-  testWidgets('a duplicate normalized email is rejected with a message',
-      (WidgetTester tester) async {
+  testWidgets('a duplicate normalized email is rejected with a message', (
+    WidgetTester tester,
+  ) async {
     await store.addProfile(email: 'meelad@example.com');
     await pumpList(tester);
 
-    await tester.tap(find.text('Add'));
+    await tester.tap(find.text('Add profile'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Email'),
@@ -126,8 +128,9 @@ void main() {
     expect(await store.loadProfiles(), hasLength(1));
   });
 
-  testWidgets('tapping a profile opens its detail page',
-      (WidgetTester tester) async {
+  testWidgets('tapping a profile opens its detail page', (
+    WidgetTester tester,
+  ) async {
     final profile = await store.addProfile(
       email: 'meelad@example.com',
       password: 'pw',
@@ -149,15 +152,16 @@ void main() {
     expect(find.text('GitHub PAT'), findsOneWidget);
   });
 
-  testWidgets('a credential can be added with a preset title',
-      (WidgetTester tester) async {
+  testWidgets('a credential can be added with a preset title', (
+    WidgetTester tester,
+  ) async {
     final profile = await store.addProfile(email: 'meelad@example.com');
     await pumpList(tester);
 
     await tester.tap(find.text('meelad@example.com'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Add'));
+    await tester.tap(find.text('Add credential'));
     await tester.pumpAndSettle();
     expect(find.text('New credential'), findsOneWidget);
 
@@ -185,14 +189,15 @@ void main() {
     );
   });
 
-  testWidgets('a credential can be added with a custom title',
-      (WidgetTester tester) async {
+  testWidgets('a credential can be added with a custom title', (
+    WidgetTester tester,
+  ) async {
     await store.addProfile(email: 'meelad@example.com');
     await pumpList(tester);
 
     await tester.tap(find.text('meelad@example.com'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add'));
+    await tester.tap(find.text('Add credential'));
     await tester.pumpAndSettle();
 
     await tester.enterText(
@@ -209,14 +214,15 @@ void main() {
     expect(find.text('DeepSeek API Key'), findsOneWidget);
   });
 
-  testWidgets('the credential sheet validates title and value',
-      (WidgetTester tester) async {
+  testWidgets('the credential sheet validates title and value', (
+    WidgetTester tester,
+  ) async {
     final profile = await store.addProfile(email: 'meelad@example.com');
     await pumpList(tester);
 
     await tester.tap(find.text('meelad@example.com'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add'));
+    await tester.tap(find.text('Add credential'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Save'));
@@ -236,8 +242,9 @@ void main() {
     expect(await store.credentialsOf(profile.id), isEmpty);
   });
 
-  testWidgets('duplicate credential titles are allowed',
-      (WidgetTester tester) async {
+  testWidgets('duplicate credential titles are allowed', (
+    WidgetTester tester,
+  ) async {
     final profile = await store.addProfile(email: 'meelad@example.com');
     await store.addCredential(
       profileId: profile.id,
@@ -248,16 +255,13 @@ void main() {
 
     await tester.tap(find.text('meelad@example.com'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add'));
+    await tester.tap(find.text('Add credential'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Title'),
       'Access Token',
     );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Value'),
-      'two',
-    );
+    await tester.enterText(find.widgetWithText(TextFormField, 'Value'), 'two');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
@@ -266,8 +270,9 @@ void main() {
     expect(credentials, hasLength(2));
   });
 
-  testWidgets('copying a secret does not reveal it on screen',
-      (WidgetTester tester) async {
+  testWidgets('copying a secret does not reveal it on screen', (
+    WidgetTester tester,
+  ) async {
     mockClipboard(tester);
     final profile = await store.addProfile(
       email: 'meelad@example.com',
@@ -296,8 +301,9 @@ void main() {
     await tester.pump(const Duration(seconds: 61));
   });
 
-  testWidgets('preset manager can add, rename and remove presets',
-      (WidgetTester tester) async {
+  testWidgets('preset manager can add, rename and remove presets', (
+    WidgetTester tester,
+  ) async {
     await store.addProfile(email: 'meelad@example.com');
     await pumpList(tester);
 
@@ -317,8 +323,7 @@ void main() {
     await tester.tap(find.byTooltip('Add preset'));
     await tester.pumpAndSettle();
     expect(
-      (await store.loadPresets())
-          .any((p) => p.title == 'OpenAI API Key'),
+      (await store.loadPresets()).any((p) => p.title == 'OpenAI API Key'),
       isTrue,
     );
 
@@ -352,8 +357,9 @@ void main() {
     expect(presets.any((p) => p.title == 'OpenAI API Key'), isTrue);
   });
 
-  testWidgets('renaming a preset never renames a saved credential',
-      (WidgetTester tester) async {
+  testWidgets('renaming a preset never renames a saved credential', (
+    WidgetTester tester,
+  ) async {
     final profile = await store.addProfile(email: 'meelad@example.com');
     await store.addCredential(
       profileId: profile.id,
@@ -396,14 +402,12 @@ void main() {
     expect(find.text('GitHub PAT'), findsOneWidget);
     final credentials = await store.credentialsOf(profile.id);
     expect(credentials.first.title, 'GitHub PAT');
-    expect(
-      await store.readCredentialValue(credentials.first.id),
-      'tok',
-    );
+    expect(await store.readCredentialValue(credentials.first.id), 'tok');
   });
 
-  testWidgets('deleting a profile confirms and removes it and its data',
-      (WidgetTester tester) async {
+  testWidgets('deleting a profile confirms and removes it and its data', (
+    WidgetTester tester,
+  ) async {
     final profile = await store.addProfile(
       email: 'meelad@example.com',
       password: 'pw',
@@ -435,11 +439,12 @@ void main() {
     expect(vault.values, isEmpty);
   });
 
-  testWidgets('deleting a credential offers undo and puts it back (U-N1)',
-      (WidgetTester tester) async {
+  testWidgets('deleting a credential offers undo and puts it back (U-N1)', (
+    WidgetTester tester,
+  ) async {
     final profile = await store.addProfile(
       email: 'meelad@example.com',
-password: 'pw'
+      password: 'pw',
     );
     await store.addCredential(
       profileId: profile.id,
@@ -468,11 +473,12 @@ password: 'pw'
     await tester.pump(const Duration(seconds: 6));
   });
 
-  testWidgets('deleting a profile offers undo and puts it back (U-N1)',
-      (WidgetTester tester) async {
+  testWidgets('deleting a profile offers undo and puts it back (U-N1)', (
+    WidgetTester tester,
+  ) async {
     final profile = await store.addProfile(
       email: 'meelad@example.com',
-password: 'pw'
+      password: 'pw',
     );
     await store.addCredential(
       profileId: profile.id,
@@ -503,8 +509,9 @@ password: 'pw'
     await tester.pump(const Duration(seconds: 6));
   });
 
-  testWidgets('editing a profile can remove the saved password',
-      (WidgetTester tester) async {
+  testWidgets('editing a profile can remove the saved password', (
+    WidgetTester tester,
+  ) async {
     final profile = await store.addProfile(
       email: 'meelad@example.com',
       password: 'pw',
@@ -525,15 +532,13 @@ password: 'pw'
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
-    expect(
-      await store.readProfilePassword(profile.id),
-      isNull,
-    );
+    expect(await store.readProfilePassword(profile.id), isNull);
     expect((await store.loadProfiles()).first.hasPassword, isFalse);
   });
 
-  testWidgets('search filters profiles by email, description and title',
-      (WidgetTester tester) async {
+  testWidgets('search filters profiles by email, description and title', (
+    WidgetTester tester,
+  ) async {
     final gmail = await store.addProfile(
       email: 'meelad@example.com',
       description: 'personal',

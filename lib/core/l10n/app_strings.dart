@@ -190,6 +190,8 @@ class AppStrings {
       'showPassword': 'Show password',
       'hidePassword': 'Hide password',
       'noAssets': 'No assets yet.',
+      'assetsEmptyHint':
+          'Add cash, gold, coins, currency or crypto and Locket will value them in Toman.',
       'unit': 'Unit',
       'toman': 'Toman',
       'checkSms': 'Check SMS',
@@ -716,6 +718,8 @@ class AppStrings {
       'showPassword': 'نمایش رمز عبور',
       'hidePassword': 'پنهان کردن رمز عبور',
       'noAssets': 'هنوز دارایی ثبت نشده است.',
+      'assetsEmptyHint':
+          'پول نقد، طلا، سکه، ارز یا رمزارز اضافه کنید تا لاست ارزش آن‌ها را به تومان نشان دهد.',
       'unit': 'واحد',
       'toman': 'تومان',
       'checkSms': 'بررسی پیامک‌ها',

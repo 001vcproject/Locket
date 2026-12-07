@@ -21,10 +21,7 @@ void main() {
     installPersistingVaultMock();
   });
 
-  Future<void> pumpWithKeyboard(
-    WidgetTester tester,
-    Widget page,
-  ) async {
+  Future<void> pumpWithKeyboard(WidgetTester tester, Widget page) async {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1.0;
     // Simulate a keyboard covering the lower half of the screen.
@@ -35,19 +32,18 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: LocketTheme.lightTheme,
-        home: Scaffold(
-          body: page,
-        ),
+        home: Scaffold(body: page),
       ),
     );
     await tester.pumpAndSettle();
   }
 
-  testWidgets('the Notebook form stays reachable with the keyboard open',
-      (WidgetTester tester) async {
+  testWidgets('the Notebook form stays reachable with the keyboard open', (
+    WidgetTester tester,
+  ) async {
     await pumpWithKeyboard(tester, const DaftarchePage(locale: 'en'));
 
-    await tester.tap(find.text('Add'));
+    await tester.tap(find.text('Add profile'));
     await tester.pumpAndSettle();
 
     // The sheet is open and the actions are on screen above the

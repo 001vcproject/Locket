@@ -41,8 +41,7 @@ void main() {
   });
 
   group('engine: received counts only new or changed rows', () {
-    test('a repeat row is not counted, a new or changed row is',
-        () async {
+    test('a repeat row is not counted, a new or changed row is', () async {
       final backend = MemoryBackend();
       await backend.saveList('other_assets', [
         {
@@ -134,8 +133,7 @@ void main() {
   });
 
   group('controller: last-run counter', () {
-    test('exposes the last successful run, resets on sign-out',
-        () async {
+    test('exposes the last successful run, resets on sign-out', () async {
       final backend = MemoryBackend();
       final transport = FakeTransport();
       final controller = SyncController(
@@ -183,8 +181,7 @@ void main() {
   });
 
   group('SyncReloadWatcher', () {
-    test('fires once per data change, never on a plain notification',
-        () async {
+    test('fires once per data change, never on a plain notification', () async {
       final backend = MemoryBackend();
       final transport = FakeTransport();
       final controller = SyncController(
@@ -223,8 +220,9 @@ void main() {
   });
 
   group('page re-read after sync (finding 1)', () {
-    testWidgets('OtherAssetsPage shows an asset the next run applied',
-        (WidgetTester tester) async {
+    testWidgets('OtherAssetsPage shows an asset the next run applied', (
+      WidgetTester tester,
+    ) async {
       // The page and the sync engine share the same storage: both use
       // the real JsonStore over the mocked SharedPreferences, exactly
       // like production where the engine's backend IS the JsonStore.
@@ -331,7 +329,7 @@ void main() {
       // land as a single-row upsert on a freshly read list, so the
       // synced row survives (the old whole-list save wiped it, and the
       // next sync pushed a tombstone for it — real data loss).
-      await tester.tap(find.byType(FloatingActionButton));
+      await tester.tap(find.text('Add asset'));
       await tester.pumpAndSettle();
       final nameField = find.widgetWithText(TextFormField, 'Name');
       expect(nameField, findsOneWidget);
@@ -346,14 +344,10 @@ void main() {
       final ids = stored.map((row) => row['id'] as String).toSet();
       expect(stored, hasLength(3));
       expect(ids, containsAll(<String>['x1', 'y1']));
-      expect(
-        stored.where((row) => row['id'] == 'y1').single['amount'],
-        17.0,
-      );
+      expect(stored.where((row) => row['id'] == 'y1').single['amount'], 17.0);
     });
 
-    test('LedgerStore.updateAccount merges into the stored list',
-        () async {
+    test('LedgerStore.updateAccount merges into the stored list', () async {
       final backend = MemoryBackend();
       final ledger = LedgerStore(backend: backend);
       final accountA = BankAccount(
@@ -401,18 +395,14 @@ void main() {
 
       final accounts = await ledger.loadAccounts();
       expect(accounts, hasLength(2));
-      expect(
-        accounts.map((a) => a.id).toSet(),
-        equals(<String>{'a1', 'b1'}),
-      );
+      expect(accounts.map((a) => a.id).toSet(), equals(<String>{'a1', 'b1'}));
       expect(
         accounts.firstWhere((a) => a.id == 'a1').iban,
         'IR000000000000000000000001',
       );
     });
 
-    test('updateAccount adds a row the store does not know yet',
-        () async {
+    test('updateAccount adds a row the store does not know yet', () async {
       final backend = MemoryBackend();
       final ledger = LedgerStore(backend: backend);
       final account = BankAccount(
@@ -434,16 +424,9 @@ void main() {
   });
 
   group('canonical payload hash (R-102)', () {
-    test('7 and 7.0 hash the same: a PostgREST round-trip is not a change',
-        () {
-      expect(
-        payloadHash({'amount': 7}),
-        payloadHash({'amount': 7.0}),
-      );
-      expect(
-        payloadHash({'a': 1, 'b': 2}),
-        payloadHash({'b': 2.0, 'a': 1.0}),
-      );
+    test('7 and 7.0 hash the same: a PostgREST round-trip is not a change', () {
+      expect(payloadHash({'amount': 7}), payloadHash({'amount': 7.0}));
+      expect(payloadHash({'a': 1, 'b': 2}), payloadHash({'b': 2.0, 'a': 1.0}));
     });
   });
 }

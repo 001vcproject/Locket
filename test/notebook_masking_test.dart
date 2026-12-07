@@ -53,8 +53,38 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('profile list shows the email but no secret values',
-      (WidgetTester tester) async {
+  testWidgets('profile detail has one add-credential action, no FAB', (
+    WidgetTester tester,
+  ) async {
+    // A profile with no credentials yet: the only "Add credential"
+    // is the AppBar action; the empty state explains itself and the
+    // floating button is gone (owner request 2026-12-07).
+    final profile = await store.addProfile(
+      email: 'empty@example.com',
+      password: 'pw',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: LocketTheme.lightTheme,
+        home: Scaffold(
+          body: ProfileDetailPage(
+            locale: 'en',
+            store: store,
+            profileId: profile.id,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('No credentials yet for this profile.'), findsOneWidget);
+    expect(find.text('Add credential'), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsNothing);
+  });
+
+  testWidgets('profile list shows the email but no secret values', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: LocketTheme.lightTheme,
@@ -70,8 +100,9 @@ void main() {
     expect(find.text('tok_1234567890'), findsNothing);
   });
 
-  testWidgets('email password and credential value are masked by default',
-      (WidgetTester tester) async {
+  testWidgets('email password and credential value are masked by default', (
+    WidgetTester tester,
+  ) async {
     await pumpDetail(tester);
 
     // The identity and the credential title are visible...
@@ -86,8 +117,9 @@ void main() {
     expect(find.byIcon(Icons.visibility_outlined), findsNWidgets(2));
   });
 
-  testWidgets('the eye action reveals only the chosen secret',
-      (WidgetTester tester) async {
+  testWidgets('the eye action reveals only the chosen secret', (
+    WidgetTester tester,
+  ) async {
     await pumpDetail(tester);
 
     // Reveal the email password (the first eye action).

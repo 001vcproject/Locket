@@ -273,7 +273,6 @@ class _DaftarchePageState extends State<DaftarchePage> {
   @override
   Widget build(BuildContext context) {
     final locale = widget.locale;
-    final scheme = LocketTheme.colorsOf(context);
     final filtered = _filtered;
     final searching = _query.trim().isNotEmpty;
     return Scaffold(
@@ -297,6 +296,17 @@ class _DaftarchePageState extends State<DaftarchePage> {
                     PageHeader(
                       title: AppStrings.t('daftarche', locale),
                       subtitle: AppStrings.t('notebookSubtitle', locale),
+                      // One add action only (owner request
+                      // 2026-12-07): the header button. The empty
+                      // state no longer offers it a second time, and
+                      // the floating button is gone.
+                      actions: [
+                        LocketPrimaryButton(
+                          label: AppStrings.t('addProfile', locale),
+                          icon: Icons.add,
+                          onPressed: () => _openProfileSheet(),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: LocketSpacing.md),
                     LocketSearchField(
@@ -327,45 +337,80 @@ class _DaftarchePageState extends State<DaftarchePage> {
                   ),
                 ),
               Expanded(
+                // The loading and empty states scroll instead of
+                // overflowing when the keyboard is open: with the
+                // header button the title wraps taller, so the
+                // remaining space can be shorter than the skeleton
+                // or the empty state. The min-height box keeps the
+                // content centred when it fits and scrollable when
+                // it does not.
                 child: _loading
-                    ? const Padding(
-                        padding: EdgeInsets.all(LocketSpacing.pagePadding),
-                        child: LocketSkeletonList(),
+                    ? LayoutBuilder(
+                        builder: (context, constraints) {
+                          return SingleChildScrollView(
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minHeight: constraints.maxHeight,
+                              ),
+                              child: const Padding(
+                                padding: EdgeInsets.all(
+                                  LocketSpacing.pagePadding,
+                                ),
+                                child: LocketSkeletonList(),
+                              ),
+                            ),
+                          );
+                        },
                       )
                     : filtered.isEmpty
-                    ? Center(
-                        child: searching
-                            ? LocketEmptyState(
-                                icon: Icons.search_off,
-                                title: AppStrings.t('noResults', locale),
-                                actionLabel: AppStrings.t(
-                                  'clearSearch',
-                                  locale,
-                                ),
-                                onAction: () {
-                                  _searchController.clear();
-                                  setState(() {
-                                    _query = '';
-                                  });
-                                },
-                              )
-                            : LocketEmptyState(
-                                icon: Icons.mail_outline,
-                                title: AppStrings.t('noProfiles', locale),
-                                message: AppStrings.t(
-                                  'notebookSubtitle',
-                                  locale,
-                                ),
-                                actionLabel: AppStrings.t('addProfile', locale),
-                                onAction: () => _openProfileSheet(),
+                    ? LayoutBuilder(
+                        builder: (context, constraints) {
+                          return SingleChildScrollView(
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minHeight: constraints.maxHeight,
                               ),
+                              child: Center(
+                                child: searching
+                                    ? LocketEmptyState(
+                                        icon: Icons.search_off,
+                                        title: AppStrings.t(
+                                          'noResults',
+                                          locale,
+                                        ),
+                                        actionLabel: AppStrings.t(
+                                          'clearSearch',
+                                          locale,
+                                        ),
+                                        onAction: () {
+                                          _searchController.clear();
+                                          setState(() {
+                                            _query = '';
+                                          });
+                                        },
+                                      )
+                                    : LocketEmptyState(
+                                        icon: Icons.mail_outline,
+                                        title: AppStrings.t(
+                                          'noProfiles',
+                                          locale,
+                                        ),
+                                        message: AppStrings.t(
+                                          'notebookSubtitle',
+                                          locale,
+                                        ),
+                                      ),
+                              ),
+                            ),
+                          );
+                        },
                       )
                     : ListView.builder(
                         padding: const EdgeInsets.fromLTRB(
                           LocketSpacing.pagePadding,
                           LocketSpacing.sm,
                           LocketSpacing.pagePadding,
-                          LocketSpacing.fabClearance,
+                          LocketSpacing.pagePadding,
                         ),
                         itemCount: filtered.length,
                         itemBuilder: (context, index) {
@@ -393,18 +438,6 @@ class _DaftarchePageState extends State<DaftarchePage> {
             ],
           ),
         ),
-      ),
-      // Bold add action (R-093, Savethepass reference): a prominent
-      // solid-cobalt "+" instead of the pale themed container.
-      // White on cobalt is 6.06:1 (light) / 4.69:1 (dark).
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'notebookAddProfile',
-        backgroundColor: scheme.primary,
-        foregroundColor: scheme.onPrimary,
-        onPressed: () => _openProfileSheet(),
-        tooltip: AppStrings.t('addProfile', locale),
-        icon: const Icon(Icons.add),
-        label: Text(AppStrings.t('add', locale)),
       ),
     );
   }
