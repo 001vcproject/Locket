@@ -62,7 +62,11 @@ Future<void> initialize() async {
   // the timezone database entry is still the correct source.
   tz.setLocalLocation(tz.getLocation('Asia/Tehran'));
   final plugin = FlutterLocalNotificationsPlugin();
-  const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+  // The small icon is a white-on-transparent vector drawable
+  // (res/drawable/ic_notification.xml): Android renders the small
+  // icon from the alpha channel only, so the full-colour launcher
+  // icon used to show up as a solid white box.
+  const androidInit = AndroidInitializationSettings('@drawable/ic_notification');
   const initSettings = InitializationSettings(android: androidInit);
   await plugin.initialize(
     initSettings,

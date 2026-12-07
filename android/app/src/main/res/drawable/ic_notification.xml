@@ -1,0 +1,35 @@
+<!-- Notification small icon (owner request 2026-12-07): the Locket
+  "L" mark + dot from assets/brand/locket-logo.svg, in white on a
+  transparent background.
+
+  Android renders the status-bar small icon from the alpha channel
+  only and tints it white, so the full-colour launcher icon
+  (@mipmap/ic_launcher: a cream square with a dark L) showed up as
+  a solid white box. This drawable keeps only the L mark and the dot
+  — no cream square — recoloured white, so the system draws a crisp
+  white L + dot. It is a vector drawable (@drawable), as the small
+  icon must be; a @mipmap launcher PNG is not valid here.
+
+  Geometry: the L + dot span x 431.25..1568.73, y 584..1416 in the
+  2000x2000 logo viewBox. The group transform scales that box by
+  0.017583 and centres it in the 24dp canvas (x 2..22, y 4.69..19.31),
+  i.e. 2dp of padding on the sides. The dot circle from the logo is
+  written as two arcs (vector drawables have no <circle>). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="2000"
+    android:viewportHeight="2000">
+  <group
+      android:translateX="-5.583"
+      android:translateY="-5.583"
+      android:scaleX="0.017583"
+      android:scaleY="0.017583">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M1205.48,1319.45V1416H710.6C567,1416,448.66,1307.6,433,1168.14a284.39,284.39,0,0,1-1.75-31.48V584H578a146.7,146.7,0,0,1,146.7,146.71v341.47a96,96,0,0,0,96,96h233.55A151.31,151.31,0,0,1,1205.48,1319.45Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M1320.87,1292.07a123.93,123.93 0 1,0 247.86,0a123.93,123.93 0 1,0 -247.86,0Z" />
+  </group>
+</vector>
