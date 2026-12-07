@@ -193,9 +193,10 @@ class _BankAccountCardState extends State<BankAccountCard>
     final locale = widget.locale;
     final account = widget.account;
     final gradient = bankCardGradientFor(account.bankName);
-    // Every text on the gradient face is white ([onPrimary]): white on
-    // every brand colour is pinned at 4.5:1 or better by
-    // bank_card_gradients_test.dart, in both themes.
+    // Every text on the gradient face is white ([onBrandGradient]):
+    // the gradients are brand data, not theme data (D-154), so their
+    // text colour is pinned white in both themes — white on every
+    // brand colour is 4.5:1 or better by bank_card_gradients_test.dart.
     return AspectRatio(
       // The real bank-card ratio (R-111): width / height = 1.586.
       aspectRatio: 1.586,
@@ -222,6 +223,11 @@ class _BankAccountCardState extends State<BankAccountCard>
     );
   }
 
+  /// The identity mark: a white circle (the brand-face pairing) with
+  /// the bank initial. The circle is [onBrandGradient] white in both
+  /// themes, so the initial pairs with white and uses the token
+  /// file's light ink — the face is brand data, not theme data
+  /// (D-154), and the pair must read the same in both themes.
   Widget _monogram(Color onGradient, Color accent, String displayName) {
     return Container(
       width: 32,
@@ -272,7 +278,7 @@ class _BankAccountCardState extends State<BankAccountCard>
     BankAccount account,
   ) {
     final scheme = LocketTheme.colorsOf(context);
-    final onGradient = scheme.onPrimary;
+    final onGradient = scheme.onBrandGradient;
     final displayName = bankDisplayName(account.bankName, locale);
     return _CardFace(
       gradient: gradient,
@@ -283,7 +289,7 @@ class _BankAccountCardState extends State<BankAccountCard>
         children: [
           Row(
             children: [
-              _monogram(onGradient, scheme.primary, displayName),
+              _monogram(onGradient, LocketColors.ink, displayName),
               const SizedBox(width: LocketSpacing.sm),
               Expanded(
                 child: Text(
@@ -451,7 +457,7 @@ class _BankAccountCardState extends State<BankAccountCard>
     BankAccount account,
   ) {
     final scheme = LocketTheme.colorsOf(context);
-    final onGradient = scheme.onPrimary;
+    final onGradient = scheme.onBrandGradient;
     final displayName = bankDisplayName(account.bankName, locale);
     return _CardFace(
       gradient: gradient,
@@ -462,7 +468,7 @@ class _BankAccountCardState extends State<BankAccountCard>
         children: [
           Row(
             children: [
-              _monogram(onGradient, scheme.primary, displayName),
+              _monogram(onGradient, LocketColors.ink, displayName),
               const SizedBox(width: LocketSpacing.sm),
               Expanded(
                 child: Text(

@@ -36,9 +36,11 @@ void main() {
       await tester.pumpAndSettle();
       final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
       expect(app.theme?.colorScheme.surface, LocketColors.paper);
-      expect(app.theme?.colorScheme.primary, LocketColors.cobalt);
+      expect(
+          app.theme?.colorScheme.primary, const Color(0xFF141414));
       expect(app.darkTheme?.colorScheme.surface, LocketColors.night);
-      expect(app.darkTheme?.colorScheme.primary, LocketColors.cobaltLight);
+      expect(
+          app.darkTheme?.colorScheme.primary, const Color(0xFFF3F3F0));
     });
   });
 

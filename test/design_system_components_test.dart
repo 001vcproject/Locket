@@ -209,7 +209,7 @@ void main() {
       expect(
         find.byWidgetPredicate(
           (widget) =>
-              widget is Container && widget.color == LocketColors.cobalt,
+              widget is Container && widget.color == LocketColors.accent,
         ),
         findsNothing,
       );

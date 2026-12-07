@@ -198,25 +198,25 @@ class _SyncPageState extends State<SyncPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // BOLD (R-093): the page opens with the colour-flooded
-                  // hero — white cloud tile, bold title, subtitle — in
+                  // hero — on-hero cloud tile, bold title, subtitle — in
                   // place of the plain PageHeader. The title and the
-                  // subtitle appear exactly once, in white on the
-                  // solid cobalt.
+                  // subtitle appear exactly once, in the on-hero ink on
+                  // the solid accent flood.
                   LocketGradientHero(
                     child: Row(
                       children: [
                         Container(
                           width: 56,
                           height: 56,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFFFFFFF),
+                          decoration: BoxDecoration(
+                            color: scheme.onHero,
                             shape: BoxShape.circle,
                           ),
                           alignment: Alignment.center,
                           child: Icon(
                             Icons.cloud_sync_outlined,
                             size: 28,
-                            color: scheme.primary,
+                            color: scheme.heroFill,
                           ),
                         ),
                         const SizedBox(width: LocketSpacing.md),
@@ -227,14 +227,14 @@ class _SyncPageState extends State<SyncPage> {
                               Text(
                                 AppStrings.t('sync', locale),
                                 style: LocketTypography.pageTitle.copyWith(
-                                  color: const Color(0xFFFFFFFF),
+                                  color: scheme.onHero,
                                 ),
                               ),
                               const SizedBox(height: LocketSpacing.xs),
                               Text(
                                 AppStrings.t('syncSubtitle', locale),
                                 style: LocketTypography.bodyMedium.copyWith(
-                                  color: const Color(0xFFFFFFFF),
+                                  color: scheme.onHero,
                                 ),
                               ),
                             ],

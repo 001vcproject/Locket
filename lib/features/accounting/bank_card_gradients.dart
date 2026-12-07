@@ -10,15 +10,20 @@
 /// - the gradient is subtle (same hue, darker bottom), not a loud
 ///   two-colour sweep.
 ///
-/// Unknown banks fall back to the cobalt gradient (the theme primary
-/// toward black), so a bank outside the map still gets a readable,
-/// branded-looking card. Real bank logo artwork is deferred until the
-/// owner provides the assets (D-146): the identity mark is the
-/// existing monogram tile (white circle, bank initial), which every
-/// known bank already renders.
+/// Unknown banks fall back to the accent gradient (the token file's
+/// `--accent`, R-139/D-154 — where the old cobalt fallback and the
+/// tokens conflicted, the tokens won), so a bank outside the map
+/// still gets a readable, branded-looking card. The gradient is
+/// brand data, not theme data (D-154): the same face renders in both
+/// themes, and white text clears 4.5:1 on its lightest stop. Real
+/// bank logo artwork is deferred until the owner provides the assets
+/// (D-146): the identity mark is the existing monogram tile (white
+/// circle, bank initial), which every known bank already renders.
 library;
 
 import 'package:material_ui/material_ui.dart';
+
+import '../../core/design_system/colors.dart';
 
 /// One bank's gradient: [base] is the brand colour, [end] the darker
 /// bottom stop.
@@ -41,10 +46,9 @@ class BankCardGradient {
 }
 
 /// The fallback gradient for banks outside [bankCardGradients]: the
-/// cobalt the solid face used to be, darkened at the bottom edge.
+/// token accent the solid face uses, darkened at the bottom edge.
 final BankCardGradient fallbackBankCardGradient = BankCardGradient(
-  const Color(0xFF494FDF),
-  end: const Color(0xFF2E3194),
+  LocketColors.accent,
 );
 
 /// The per-bank map (R-111). Colours are the banks' brand colours,
@@ -82,7 +86,7 @@ final Map<String, BankCardGradient> bankCardGradients = {
 /// Looks up the gradient for a stored bank display name. The stored
 /// names are the English bank names bank_detector wrote at detection
 /// time (e.g. 'Tejarat'); unknown names (a renamed bank, or a name
-/// entered by hand) get the cobalt fallback. Lookup is on the
+/// entered by hand) get the accent fallback. Lookup is on the
 /// lowercase name with Persian bank words stripped, so 'بانک تجارت'
 /// and 'Tejarat' both hit the same entry through the detector's
 /// English name.

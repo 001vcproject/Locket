@@ -1,5 +1,6 @@
-/// The Dashboard charts (R-131, Phase 4): the category DONUT with its
-/// legend, and the net-worth trend sparkline on the hero.
+/// The Dashboard charts (R-131, Phase 4; chart tokens R-139, D-154):
+/// the category DONUT with its legend, and the net-worth trend
+/// sparkline on the hero.
 ///
 /// Both are hand-painted with CustomPainter, the pattern the bank
 /// card sparkline and the old asset bar chart already use (D-152):
@@ -10,11 +11,12 @@
 /// left the choice to build time).
 ///
 /// The donut breaks the portfolio down into bank + the five valued
-/// asset categories, all in Toman (R-131). Every slice clears the
-/// 3:1 graphics bar on the card surface by reusing the pinned
-/// `dashboardBarColors` steps (C-S04); the bank slice is the theme
-/// primary itself. Zero-value categories paint no slice and no
-/// legend row — a missing asset is never a 0% slice.
+/// asset categories, all in Toman (R-131). Every slice comes from
+/// the token file's categorical chart ramp (`--chart-1` …
+/// `--chart-6`), the CVD-tuned series set (R-139, D-154), and clears
+/// the 3:1 graphics bar on the card surface in both themes. Zero-
+/// value categories paint no slice and no legend row — a missing
+/// asset is never a 0% slice.
 library;
 
 import 'dart:math' as math;
@@ -68,26 +70,14 @@ String dashboardCategoryLabel(String category, String locale) {
   }
 }
 
-/// The chart colour ramp (C-S04), carried over from the bar chart:
-/// one step per asset category, each clearing the 3:1 graphics bar
-/// on its card surface (`cardSurface`, R-123) in both themes.
-/// Stepping down in opacity failed the bar — in dark mode the
-/// faintest bar was 1.50:1 — because a fainter cobalt on the dark
-/// card is still dark. So the steps move toward a darker cobalt in
-/// light mode (toward black) and toward the lighter accent text
-/// colour in dark mode (toward `primaryText`). The order matches
-/// [dashboardChartCategories] (cash, gold, coins, currency, crypto).
-/// The exact ratios are pinned by
-/// `dashboard_hero_contrast_r096_test.dart`.
-List<Color> dashboardBarColors(LocketColorScheme scheme) {
-  final isDark = scheme.brightness == Brightness.dark;
-  final target = isDark ? scheme.primaryText : Colors.black;
-  final steps = isDark
-      ? const [0.0, 0.25, 0.5, 0.75, 0.9]
-      : const [0.0, 0.2, 0.4, 0.6, 0.75];
-  return [
-    for (final step in steps) Color.lerp(scheme.primary, target, step)!,
-  ];
+/// The donut slice colours (R-139, D-154): the first six tokens of
+/// the categorical chart ramp (`--chart-1` … `--chart-6`), one per
+/// slice in the fixed category order (bank first). The ramp is the
+/// token file's CVD-tuned series set, and every step clears the 3:1
+/// graphics bar on the card surface in both themes. The exact ratios
+/// are pinned by `dashboard_hero_contrast_r096_test.dart`.
+List<Color> donutSliceColors(LocketColorScheme scheme) {
+  return scheme.charts.categorical.sublist(0, 6);
 }
 
 /// Plain-text summary of the asset categories for screen readers:
@@ -108,15 +98,6 @@ String donutCategoryLabel(String category, String locale) {
     return AppStrings.t('bankAccounts', locale);
   }
   return dashboardCategoryLabel(category, locale);
-}
-
-/// The donut slice colours (C-S04): the bank slice is the theme
-/// primary, the asset categories reuse the pinned five-step ramp
-/// that already clears 3:1 on the card surface in both themes. The
-/// exact ratios of the ramp are pinned by
-/// `dashboard_hero_contrast_r096_test.dart`.
-List<Color> donutSliceColors(LocketColorScheme scheme) {
-  return [scheme.primary, ...dashboardBarColors(scheme)];
 }
 
 /// One donut slice: category key, Toman value, and the fraction of
@@ -364,12 +345,14 @@ class _DonutPainter extends CustomPainter {
 }
 
 /// The hero's net-worth trend sparkline (R-131): the last
-/// [maxPoints] daily snapshots as a thin white polyline over the
-/// solid cobalt hero. Paints nothing under two points — one day has
-/// no trend yet. White on the hero cobalt is the same pair the
-/// balance itself uses (6.06:1 light / 4.69:1 dark), so the line is
-/// as readable as the number above it. The area under the line gets
-/// a faint white fill so the shape reads at a glance.
+/// [maxPoints] daily snapshots as a thin on-hero polyline over the
+/// solid accent hero. Paints nothing under two points — one day has
+/// no trend yet. The line is `--on-accent` at 90% on the hero fill,
+/// the same pair the balance itself uses (6.24:1 light / 7.91:1
+/// dark; the 90% composite still clears the 3:1 graphics bar), so
+/// the line is as readable as the number above it. The area under
+/// the line gets a faint on-hero fill so the shape reads at a
+/// glance.
 class NetWorthSparkline extends StatelessWidget {
   const NetWorthSparkline({super.key, required this.snapshots});
 
@@ -396,10 +379,17 @@ class NetWorthSparkline extends StatelessWidget {
     if (values.length < 2) {
       return const SizedBox.shrink();
     }
+    // The line and the area are on-hero ink (D-154): the tokens own
+    // the pair, so the painter never hard-codes white.
+    final colors = LocketTheme.colorsOf(context);
     return SizedBox(
       height: 36,
       child: CustomPaint(
-        painter: _TrendPainter(values: values),
+        painter: _TrendPainter(
+          values: values,
+          lineColor: colors.onHero.withValues(alpha: 0.9),
+          fillColor: colors.onHero.withValues(alpha: 0.14),
+        ),
         child: const SizedBox.expand(),
       ),
     );
@@ -407,9 +397,15 @@ class NetWorthSparkline extends StatelessWidget {
 }
 
 class _TrendPainter extends CustomPainter {
-  _TrendPainter({required this.values});
+  _TrendPainter({
+    required this.values,
+    required this.lineColor,
+    required this.fillColor,
+  });
 
   final List<double> values;
+  final Color lineColor;
+  final Color fillColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -432,13 +428,13 @@ class _TrendPainter extends CustomPainter {
     }
 
     final linePaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.9)
+      ..color = lineColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2
       ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round;
     final fillPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.14)
+      ..color = fillColor
       ..style = PaintingStyle.fill;
     final path = Path()..moveTo(pointAt(0).dx, pointAt(0).dy);
     for (var i = 1; i < values.length; i++) {

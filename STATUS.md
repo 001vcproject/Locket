@@ -2,32 +2,43 @@
 
 This is a live snapshot of the project. Anyone who reads it, human or AI, should quickly understand what's been done, what's happening now and what comes next. It's the most useful file when I switch from one assistant to another, so it gets updated at the end of every work session. It's written in English only.
 
-Last updated: 2026-12-07
-Updated by: Beny (docs for the ZCode handoff)
+Last updated: 2026-12-08
+Updated by: ZCode (design-tokens alignment session, R-139/D-154)
 
 ---
 
 ## In one line
 
-Phase 4 of the redesign is DONE and RELEASED as v0.13.0 (2026-12-07).
-The owner's phone-reported UI/UX fixes (R-133–R-138, D-153) are MERGED
-to main (PR #4, dd9e0916) and CI is green on main; the v0.13.1 release
-is still pending (version still 0.13.0+1). A new task is recorded for
-ZCode: apply the owner's design-tokens.css as the design-system source
-of truth (R-139, D-154, file docs/design-tokens.css).
+The owner's design-tokens.css is now the DESIGN SYSTEM SOURCE OF
+TRUTH: R-139 (D-154) is implemented, verified locally and MERGED to
+main — the CSS tokens are translated 1:1 into Dart in
+lib/core/design_system/colors.dart, the hero flood is the token
+accent, the donut uses the token chart ramp, and every ad-hoc hex in
+the components is gone (D-155 records the mapping). Verified before
+the push: flutter analyze clean, 1340 tests green, 101 harness
+renders regenerated and inspected, before/after renders in
+docs/r139-design-tokens/. v0.13.1 (audit fixes + token alignment) is
+tagged; Phase 5 (v0.14.0) is the only redesign work left.
 
 ## Current phase
 
 The v0.11.0 redesign train is on its last car: Phases 1–4 are DONE and
-shipped as v0.11.0, v0.12.0 and now v0.13.0 (Phase 4). v0.14.0 = Phase 5
+shipped as v0.11.0, v0.12.0 and v0.13.0 (Phase 4), and the design-tokens
+alignment (R-139) is now implemented and merged on top. v0.14.0 = Phase 5
 extras (price alerts with dedupe, net-worth history chart, Jalali monthly
 report), owner-approved in D-143 — that is the only redesign work left.
 Everything shipped in this train is verified only in widget tests, CI and
 harness renders; the device-level checks are queued in
-MANUAL_DEVICE_TESTING.md sections 4–7. The UI/UX audit fixes (R-133–R-138) are merged to main and CI is green; their device checks are section 8. The next work queued is the design-tokens alignment (R-139), which the owner will hand to ZCode.
+MANUAL_DEVICE_TESTING.md sections 4–7. The UI/UX audit fixes (R-133–R-138)
+are merged to main; their device checks are section 8.
 
 ## In progress
 
+- Owner review of the design-tokens alignment (R-139): the mapping is
+  recorded in D-155 and the before/after renders live in
+  docs/r139-design-tokens/; only the owner can set Verified.
+- v0.13.1 release: version bumped and tagged; the release run builds
+  the signed APK and the Windows zip and publishes the GitHub release.
 - UI/UX audit fixes (done 2026-12-07, D-153, PR #4 merged 2026-12-07
   dd9e0916, CI green on main run 47863797909; v0.13.1 release pending): per-number
   Rial/Toman parsing (R-133, the 10x Total Balance bug); Permissions
@@ -42,11 +53,6 @@ MANUAL_DEVICE_TESTING.md sections 4–7. The UI/UX audit fixes (R-133–R-138) a
   on the Notebook/Other Assets empty states (R-138). Verified locally:
   analyze clean, 1335 tests green; 101 harness renders regenerated and
   inspected. Device-only checks in MANUAL_DEVICE_TESTING.md section 8.
-- Design-tokens alignment (R-139, D-154, Planned, 2026-12-07): the
-  owner supplied design-tokens.css (docs/design-tokens.css) and asked
-  ZCode to apply it as the design-system source of truth, then build.
-  Tokens are translated to Dart (no CSS at runtime); per-bank card
-  gradients stay with token contrast rules.
 - Phase 4 (done 2026-12-07, D-151/D-152): Dashboard rebuilt — hand-painted
   donut (bank + five valued categories, no fl_chart), net-worth trend
   sparkline on the hero, rates as horizontal chips with % arrows (no
@@ -71,17 +77,18 @@ MANUAL_DEVICE_TESTING.md sections 4–7. The UI/UX audit fixes (R-133–R-138) a
 
 ## Next step (one clear action)
 
-The owner hands the design-tokens task (R-139, D-154) to ZCode; the
-token file is docs/design-tokens.css and the rules are in
-REQUIREMENTS.md (R-139) and DECISIONS.md (D-154). The v0.13.1 release
-(audit fixes on main, CI green) is still pending his decision. Then
-Phase 5 (v0.14.0) is the only redesign work left — still waiting for
-his go-ahead. Device checks stay in MANUAL_DEVICE_TESTING.md section 8.
+The owner installs v0.13.1 when the release publishes, works through
+MANUAL_DEVICE_TESTING.md (sections 1–8) and reviews the token
+alignment renders in docs/r139-design-tokens/ (dark mode especially:
+the hero flood is now the light accent with dark ink). Then Phase 5
+(v0.14.0) is the only redesign work left — still waiting for his
+go-ahead.
 
 ## Known problems and risks
 
 | Problem | Impact | Related requirement |
 |---|---|---|
+| Design-tokens alignment (R-139) verified only in widget tests, harness renders and CI | `flutter analyze` clean and 1340 tests pass (contrast pins re-pinned to the token values), 101 harness renders inspected, before/after renders recorded — but nothing in this round has been seen on a real phone or Windows, including the dark accent hero with dark ink, the new donut palette with real data, and the strong 3:1 input borders | R-139, D-154 |
 | UI/UX audit fixes verified only in widget tests, harness renders and CI | `flutter analyze` clean and 1335 tests pass, 101 harness renders inspected, but nothing in this round has been seen on a real phone — including the Permissions Center buttons opening the right screens, the notification icon in the status bar, the Total Balance after the next real balance SMS, and the Reminders layout at real data sizes | R-133, R-134, R-135, R-136, R-137, R-138 |
 | Stored balances may already hold 10x adjustments from mixed-unit SMS | A Rial balance stored undivided before the R-133 fix stays wrong until the next correctly parsed real balance SMS self-corrects it through the bank-wins adjustment (as with R-104); no data migration is applied without the owner's say-so | R-133, R-032 |
 | Phase 4 verified only in widget tests, harness renders and CI | `flutter analyze` clean and 1315 tests pass (28 new), the donut/sparkline/chips render in the harness, but nothing in this phase has been seen on a real phone or Windows — including the FLAG_SECURE screenshot behaviour, the notification Paid/Snooze buttons, the full-backup restore round-trip, and the donut at real data sizes | R-113, R-119, R-130, R-131 |
@@ -113,7 +120,7 @@ his go-ahead. Device checks stay in MANUAL_DEVICE_TESTING.md section 8.
 
 ## Waiting on the owner
 
-- Install v0.13.0 when the release publishes, then work through
+- Install v0.13.1 when the release publishes, then work through
   `MANUAL_DEVICE_TESTING.md` — now sections 1–7: the SMS pipeline,
   fingerprint, sync between the two devices, the notification behaviours
   and the Paid/Snooze actions, FLAG_SECURE, the full-backup restore
@@ -136,6 +143,21 @@ his go-ahead. Device checks stay in MANUAL_DEVICE_TESTING.md section 8.
 Newest first, one short entry per session. Older entries live in
 docs/archive/STATUS-history-2026-12-05.md and
 docs/archive/STATUS-history-2026-12-07.md.
+
+- 2026-12-08: Design-tokens alignment (R-139, D-154, branch
+  design-tokens-r139): docs/design-tokens.css translated 1:1 into
+  Dart tokens in lib/core/design_system/colors.dart
+  (LocketColorScheme.light/dark + LocketChartPalette; raw hex lives
+  only there); theme re-wired (scrim/selection/focus = accent,
+  sheets/dialogs/popovers = --surface-raised, control borders =
+  --border-strong, shadow tint per theme); hero flood = the accent
+  (tokens win over cobalt) with onHero/heroChipFill/onBrandGradient
+  tokens; donut slices = --chart-1..--chart-6 (dashboardBarColors
+  removed); info banner = --info; QR scanner chrome re-pointed to the
+  token constants; bank monogram initial pairs with its white circle.
+  Verified locally: flutter analyze clean, 1340 tests green, 101
+  harness renders regenerated and inspected, before/after renders in
+  docs/r139-design-tokens/. v0.13.1 tagged for the release run.
 
 - 2026-12-07: Docs updated for the ZCode handoff (R-139, D-154):
   the owner's design-tokens.css is stored at docs/design-tokens.css
