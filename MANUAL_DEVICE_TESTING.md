@@ -146,3 +146,27 @@ Real notification behaviour cannot be proven in a test host.
 - [ ] The obligations card shows the 7-day pay/receive totals and the
       "after this month's obligations" line; in Persian mode the month
       is the Jalali month.
+
+## 8. UI/UX audit fixes (R-133–R-138; branch fix-uiux-audit-2026-12-07)
+
+- [ ] Total Balance: after the next real bank balance SMS arrives, the
+      balance shows the right Toman value (a Rial balance that also
+      mentions Toman is divided by 10 now). If the phone still holds a
+      10x adjustment from before the fix, the next real balance SMS
+      corrects it by itself — check the number, do not edit it by hand.
+- [ ] Permissions Center: every Fix button opens its settings screen
+      (Notifications → the permission request; Exact alarms → the exact
+      alarm screen; SMS → app info; Battery → the exemption request;
+      Autostart → the OEM screen or app info), and the two OEM guide
+      buttons open Autostart / Battery saver. The statuses read true
+      where the permission is granted. Opening the page asks for
+      nothing by itself.
+- [ ] Reminders: the filter chips sit on one row, the List/Calendar
+      switch and one "+ New due" button share a row, the empty state
+      shows the hint text with no button, and there is no floating
+      button. The same single-add look holds on Other Assets, Notebook,
+      Authenticator and Profile detail.
+- [ ] Bank card: no line chart inside the card; the balance, number,
+      eye and gear are unchanged.
+- [ ] Notification icon: a small white "L" with a dot shows in the
+      status bar and the notification shade (not a white box).
