@@ -3,7 +3,7 @@
 This is a live snapshot of the project. Anyone who reads it, human or AI, should quickly understand what's been done, what's happening now and what comes next. It's the most useful file when I switch from one assistant to another, so it gets updated at the end of every work session. It's written in English only.
 
 Last updated: 2026-12-08
-Updated by: Beny (R-140 audit fixes, D-157, branch redo-design-tokens-r139)
+Updated by: Beny (R-140 close-out: PR #6 merged, post-merge verification builds checked, no tag)
 
 ---
 
@@ -17,27 +17,32 @@ show — the literal `--primary` as the main-action fill only, the
 accent blue reserved for icons and active/selected states, and a
 deep neutral hero (near-black in light, deep surface-variant in
 dark) instead of the bright accent flood. Phase 2's UI/UX audit
-findings (all 20, H-1 to L-11) are now FIXED on the same branch
+findings (all 20, H-1 to L-11) are FIXED on the same branch
 (R-140, D-157): the balance banner is a warning with a demoted
 Accept and an order-of-magnitude confirm, the spending chart has a
 value scale, history rows carry descriptions, Accounting has one
-primary, and the whole Low list is polished. The branch is on
-`redo-design-tokens-r139` as PR #6; verified locally with flutter
-analyze clean, 1361 tests green, 101 harness renders regenerated
-(87 changed) and inspected, before/after renders in docs/r140-fixes/.
-v0.13.1 (first alignment) is tagged; Phase 5 (v0.14.0) is the only
-redesign work left after this.
+primary, and the whole Low list is polished. PR #6 (the redo plus
+the fixes) is MERGED to main 2026-12-07 (merge commit 01f39331);
+CI is green on main (run 47924072864), and the post-merge
+verification builds from main passed the checks: the release
+workflow run 47924181185 produced the Android APK (77,038,435
+bytes, versionName 0.13.1 — no bump) whose signing certificate
+matches the permanent release key, and a complete Windows release
+bundle. No tag, no GitHub Release — the owner decides the release
+version. Phase 5 (v0.14.0) is the only redesign work left.
 
 ## Current phase
 
 The v0.11.0 redesign train is on its last car: Phases 1–4 are DONE and
 shipped as v0.11.0, v0.12.0 and v0.13.0 (Phase 4), and the design-tokens
 alignment (R-139) is implemented and shipped in v0.13.1 — but the owner
-did not like that first alignment, so it is being redone on branch
-`redo-design-tokens-r139` (D-156, PR for the owner to merge himself).
+did not like that first alignment, so it was redone on branch
+`redo-design-tokens-r139` (D-156) and MERGED to main with the R-140
+audit fixes as PR #6 on 2026-12-07 (merge commit 01f39331), CI green
+(run 47924072864).
 v0.14.0 = Phase 5 extras (price alerts with dedupe, net-worth history
 chart, Jalali monthly report), owner-approved in D-143 — that is the only
-redesign work left after the redo. Everything shipped in this train is
+redesign work left. Everything shipped in this train is
 verified only in widget tests, CI and harness renders; the device-level
 checks are queued in MANUAL_DEVICE_TESTING.md sections 4–7. The UI/UX
 audit fixes (R-133–R-138) are merged to main; their device checks are
@@ -46,7 +51,9 @@ section 8.
 ## In progress
 
 - R-140 DONE (2026-12-08, D-157, same branch `redo-design-tokens-r139`,
-  PR #6): all 20 findings of the phase-2 UI/UX audit
+  PR #6 MERGED to main 2026-12-07T21:32:34Z, merge commit 01f39331;
+  CI green on main run 47924072864): all 20 findings of the phase-2
+  UI/UX audit
   (docs/audits/UI_UX_AUDIT_2026-12-07.md) are fixed in severity
   order. H-1: the balance-check banner uses the warning tokens,
   Accept is demoted to an outlined secondary with Ignore at equal
@@ -76,9 +83,18 @@ section 8.
   affected expectations re-pinned), 101 harness renders regenerated
   (87 changed) and inspected, before/after pairs in docs/r140-fixes/.
   No version bump; no new dependencies. Only the owner can set
-  Verified.
-- R-139 REDO in progress (D-156, branch `redo-design-tokens-r139`,
-  PR for the owner to merge himself): the owner did not like the
+  Verified. Post-merge verification builds from main (release run
+  47924181185, no tag) were downloaded and checked: the APK is
+  signed with the permanent release key (APK Signature Scheme v2,
+  certificate SHA-256 matches the fingerprint recorded in D-079/D-111
+  C3:C6:7A:B0:B7:12:6A:E6:E5:D5:DF:CE:29:E3:36:0C:32:A3:43:EE:8C:
+  9C:EB:A6:A5:7E:F6:97:B9:3D:E8:10, so it installs over v0.13.1
+  with no uninstall), its versionName is 0.13.1 (pubspec
+  0.13.1+1 unchanged), and the Windows bundle carries locket.exe
+  (PE32+ x86-64) with flutter_windows.dll, the plugin DLLs and the
+  data/ directory. No GitHub Release was published.
+- R-139 REDO DONE (D-156, branch `redo-design-tokens-r139`, PR #6
+  merged): the owner did not like the
   first alignment (PR #5, v0.13.1) and sent two sample dashboard
   mockups showing the look he wants. The redo keeps the 1:1 token
   translation (D-154/D-155) and corrects its application — the
@@ -141,22 +157,24 @@ section 8.
 
 ## Next step (one clear action)
 
-CI runs on the R-140 push; when it is green, PR #6 (the R-139 redo
-plus the R-140 audit fixes, renders in docs/r139-redo/ and
-docs/r140-fixes/) is merged. After the merge the Android APK and the
-Windows app are built from main and their artifacts verified (the
-APK against the permanent release key) — no version bump and no tag,
-the owner decides the release version. Then the owner installs the
-next build when it publishes, works through MANUAL_DEVICE_TESTING.md
-(sections 1–8) and reviews the token alignment plus the audit fixes
-on his phone. Phase 5 (v0.14.0) is the only redesign work left after
-that — still waiting for his go-ahead.
+The close-out is complete: PR #6 (the R-139 redo plus the R-140
+audit fixes, renders in docs/r139-redo/ and docs/r140-fixes/) is
+merged to main (01f39331), CI is green on main (run 47924072864),
+and the post-merge Android APK and Windows build were produced by
+release run 47924181185 and verified — the APK against the
+permanent release key — with no version bump and no tag. The next
+action belongs to the owner: he decides the release version (no
+bump was made and no tag was set on purpose), publishes it, then
+installs the build and works through MANUAL_DEVICE_TESTING.md
+(sections 1–8), reviewing the token alignment plus the audit fixes
+on his phone. Phase 5 (v0.14.0) is the only redesign work left
+after that — still waiting for his go-ahead.
 
 ## Known problems and risks
 
 | Problem | Impact | Related requirement |
 |---|---|---|
-| Design-tokens alignment (R-139) verified only in widget tests, harness renders and CI | `flutter analyze` clean and 1348 tests pass (contrast pins re-pinned to the token values), 99 harness renders regenerated and inspected, before/after renders recorded — but nothing in this round has been seen on a real phone or Windows, including the deep dark hero, the new donut palette with real data, and the strong 3:1 input borders. The first alignment shipped in v0.13.1; the D-156 redo is unmerged (branch redo-design-tokens-r139) | R-139, D-154, D-156 |
+| R-139 redo and R-140 audit fixes verified only in widget tests, harness renders and CI | `flutter analyze` clean and 1361 tests pass, 101 harness renders regenerated (87 changed) and inspected, before/after renders recorded, PR #6 merged to main (01f39331) with CI green (run 47924072864), and the post-merge verification builds pass the artifact checks (APK signature = the permanent release key, versionName 0.13.1, complete Windows bundle) — but the redo and the fixes have not been seen on a real phone or Windows, including the deep dark hero, the new donut palette with real data, the warning balance banner, and the strong 3:1 input borders | R-139, R-140, D-156, D-157 |
 | UI/UX audit fixes verified only in widget tests, harness renders and CI | `flutter analyze` clean and 1335 tests pass, 101 harness renders inspected, but nothing in this round has been seen on a real phone — including the Permissions Center buttons opening the right screens, the notification icon in the status bar, the Total Balance after the next real balance SMS, and the Reminders layout at real data sizes | R-133, R-134, R-135, R-136, R-137, R-138 |
 | Stored balances may already hold 10x adjustments from mixed-unit SMS | A Rial balance stored undivided before the R-133 fix stays wrong until the next correctly parsed real balance SMS self-corrects it through the bank-wins adjustment (as with R-104); no data migration is applied without the owner's say-so | R-133, R-032 |
 | Phase 4 verified only in widget tests, harness renders and CI | `flutter analyze` clean and 1315 tests pass (28 new), the donut/sparkline/chips render in the harness, but nothing in this phase has been seen on a real phone or Windows — including the FLAG_SECURE screenshot behaviour, the notification Paid/Snooze buttons, the full-backup restore round-trip, and the donut at real data sizes | R-113, R-119, R-130, R-131 |
@@ -211,6 +229,20 @@ that — still waiting for his go-ahead.
 Newest first, one short entry per session. Older entries live in
 docs/archive/STATUS-history-2026-12-05.md and
 docs/archive/STATUS-history-2026-12-07.md.
+
+- 2026-12-08: R-140 close-out — PR #6 (the R-139 redo plus the
+  R-140 audit fixes) merged to main by the owner 2026-12-07T21:32:34Z
+  (merge commit 01f39331); CI green on main (run 47924072864, both
+  jobs flutter analyze + flutter test + release build). Post-merge
+  verification builds ran without a tag (release run 47924181185):
+  the artifacts locket-android-apk (app-release.apk, 77,038,435
+  bytes) and locket-windows (Release bundle, locket.exe PE32+
+  x86-64 + flutter_windows.dll + plugin DLLs + data/) were
+  downloaded and verified — the APK signs with the permanent
+  release key (v2 scheme, cert SHA-256 matches the fingerprint
+  recorded in D-062) and carries versionName 0.13.1 (pubspec
+  0.13.1+1 unchanged, no bump). No tag, no GitHub Release — the
+  release version is the owner's call.
 
 - 2026-12-08: R-140 — the 20 phase-2 audit findings fixed (D-157,
   branch redo-design-tokens-r139, PR #6): the balance banner is a
