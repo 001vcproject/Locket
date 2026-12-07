@@ -61,7 +61,7 @@ class BalanceCheckBanner extends StatelessWidget {
         color: colors.primaryContainer,
         borderRadius: BorderRadius.circular(LocketRadii.large),
         border: Border.all(
-          color: colors.outlineVariant.withValues(alpha: 0.55),
+          color: colors.borderSubtle,
         ),
       ),
       padding: const EdgeInsets.all(LocketSpacing.md),

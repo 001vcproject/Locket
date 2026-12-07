@@ -3,10 +3,10 @@
 /// Notices come in two shapes with the same severity language:
 /// [LocketBanner] is an inline card on the page; [showLocketSnackBar]
 /// is a short floating message after an action (for example "Copied").
-/// Severities are info (the quiet cobalt soft container), success,
-/// warning and error (the muted semantic containers); each has its
-/// own icon and container tone, and the meaning is always carried by
-/// the message text too, never by colour alone.
+/// Severities are info, success, warning and error (the token file's
+/// status containers); each has its own icon and container tone, and
+/// the meaning is always carried by the message text too, never by
+/// colour alone.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -42,8 +42,10 @@ class LocketBanner extends StatelessWidget {
     final IconData icon;
     switch (severity) {
       case LocketSeverity.info:
-        containerColor = colors.primaryContainer;
-        contentColor = colors.onPrimaryContainer;
+        // The token file has a dedicated info status (`--info`,
+        // R-139): pale cyan container, cyan ink.
+        containerColor = colors.info.container;
+        contentColor = colors.info.onContainer;
         icon = Icons.info_outline;
       case LocketSeverity.success:
         containerColor = colors.success.container;
@@ -54,8 +56,8 @@ class LocketBanner extends StatelessWidget {
         contentColor = colors.warning.onContainer;
         icon = Icons.warning_amber_outlined;
       case LocketSeverity.error:
-        containerColor = colors.errorContainer;
-        contentColor = colors.onErrorContainer;
+        containerColor = colors.error.container;
+        contentColor = colors.error.onContainer;
         icon = Icons.error_outline;
     }
     return Container(

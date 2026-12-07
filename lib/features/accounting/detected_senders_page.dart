@@ -623,7 +623,7 @@ class _DetectedSenderCardState extends State<DetectedSenderCard> {
                 ),
                 borderRadius: BorderRadius.circular(LocketRadii.medium),
                 border: Border.all(
-                  color: scheme.outlineVariant.withValues(alpha: 0.55),
+                  color: scheme.borderSubtle,
                 ),
               ),
               child: Column(

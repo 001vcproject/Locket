@@ -1,4 +1,4 @@
-/// Theme wiring for the Locket Design System (R-093, D-091).
+/// Theme wiring for the Locket Design System (R-139, D-154).
 ///
 /// [LocketTheme] builds a Material 3 [ThemeData] from the Design
 /// System tokens ([LocketColorScheme], [LocketTypography],
@@ -6,13 +6,17 @@
 /// brightness through [colorsOf].
 ///
 /// This is the only theme the app runs on: `LocketTheme` is wired
-/// into `main.dart` and every screen is built on it. The navigation
-/// indicator is a neutral surface tone, never a colour tint (D-051,
-/// kept by D-091); the single accent (Electric Cobalt) is used
-/// boldly — primary actions, focus, selection, progress, hero
-/// surfaces — with white on-accent text. Accent *text* uses
-/// `primaryText`, not the fill, because the dark fill does not meet
-/// 4.5:1 as text (see colors.dart).
+/// into `main.dart` and every screen is built on it. The tokens are
+/// the Dart translation of the owner's `design-tokens.css` (R-139,
+/// D-154): a neutral, theme-aware base with a near-black primary
+/// action fill and ONE accent (cobalt blue) for links, focus and
+/// selection. The navigation indicator is a neutral surface tone,
+/// never a colour tint (D-051); the accent is used boldly — hero
+/// surfaces, focus, selection, links — with the token file's
+/// `--on-accent` text. Control borders (inputs, outlined buttons)
+/// carry `--border-strong`, the 3:1 token; the modal scrim, the text
+/// selection highlight and the shadow tint all come from the token
+/// file as well.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -71,10 +75,10 @@ class LocketTheme {
       inverseSurface: colors.inverseSurface,
       onInverseSurface: colors.onInverseSurface,
       surfaceTint: colors.surface,
-      shadow: const Color(0xFF000000),
-      scrim: const Color(0xFF000000),
+      shadow: colors.shadowTint,
+      scrim: colors.overlay,
     );
-    final hairline = colors.outlineVariant.withValues(alpha: 0.55);
+    final hairline = colors.borderSubtle;
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
@@ -83,9 +87,12 @@ class LocketTheme {
       fontFamily: LocketTypography.fontFamily,
       textTheme: LocketTypography.textThemeFor(colors.onSurface),
       textSelectionTheme: TextSelectionThemeData(
-        cursorColor: colors.primary,
-        selectionColor: colors.primary.withValues(alpha: 0.25),
-        selectionHandleColor: colors.primary,
+        // The token file pins focus and selection to the accent:
+        // `--focus-ring` colours the cursor and the handles, and
+        // `--selection` is the alpha-baked highlight.
+        cursorColor: colors.focusRing,
+        selectionColor: colors.selection,
+        selectionHandleColor: colors.focusRing,
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: colors.surface,
@@ -102,11 +109,12 @@ class LocketTheme {
       cardTheme: CardThemeData(
         // R-123, D-144: the Material Card follows LocketCard —
         // plain card surface, subtle shadow, no border — so the
-        // two never disagree.
+        // two never disagree. The shadow tint is the token file's
+        // shadow colour (rgba(17,17,17) in light, black in dark).
         color: colors.cardSurface,
         surfaceTintColor: colors.cardSurface,
         elevation: 2,
-        shadowColor: Colors.black.withValues(alpha: 0.12),
+        shadowColor: colors.shadowTint.withValues(alpha: 0.12),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(LocketRadii.large),
         ),
@@ -182,10 +190,9 @@ class LocketTheme {
           // ButtonStyleButton builds the label as
           // textStyle.copyWith(color: foregroundColor), so
           // foregroundColor wins; without it the Material 3 default
-          // (onSecondaryContainer, near-black ink) shows on the
-          // cobalt fill even though textStyle says white. The icon
-          // colour falls back to foregroundColor too, so the same
-          // fix covers the segment icons.
+          // shows through even though textStyle says otherwise. The
+          // icon colour falls back to foregroundColor too, so the
+          // same fix covers the segment icons.
           foregroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
               return colors.onPrimary;
@@ -199,7 +206,8 @@ class LocketTheme {
             return null;
           }),
           side: WidgetStatePropertyAll(
-            BorderSide(color: colors.outlineVariant),
+            // Control borders carry `--border-strong` (3:1).
+            BorderSide(color: colors.outline),
           ),
           shape: WidgetStatePropertyAll(
             RoundedRectangleBorder(
@@ -229,15 +237,16 @@ class LocketTheme {
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(LocketRadii.medium),
-          borderSide: BorderSide(color: hairline),
+          // Control borders carry `--border-strong` (3:1).
+          borderSide: BorderSide(color: colors.outline),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(LocketRadii.medium),
-          borderSide: BorderSide(color: hairline),
+          borderSide: BorderSide(color: colors.outline),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(LocketRadii.medium),
-          borderSide: BorderSide(color: colors.primary, width: 1.5),
+          borderSide: BorderSide(color: colors.focusRing, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(LocketRadii.medium),
@@ -293,7 +302,8 @@ class LocketTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(LocketRadii.medium),
           ),
-          side: BorderSide(color: colors.outlineVariant),
+          // Control borders carry `--border-strong` (3:1).
+          side: BorderSide(color: colors.outline),
           textStyle: LocketTypography.labelLarge,
         ),
       ),
@@ -325,8 +335,10 @@ class LocketTheme {
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: colors.surfaceContainerHigh,
-        surfaceTintColor: colors.surfaceContainerHigh,
+        // `--surface-raised`: modal, popover, dropdown — the surface
+        // above the card surface.
+        backgroundColor: colors.surfaceRaised,
+        surfaceTintColor: colors.surfaceRaised,
         showDragHandle: false,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
@@ -335,8 +347,8 @@ class LocketTheme {
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: colors.surfaceContainerHigh,
-        surfaceTintColor: colors.surfaceContainerHigh,
+        backgroundColor: colors.surfaceRaised,
+        surfaceTintColor: colors.surfaceRaised,
         titleTextStyle: LocketTypography.titleLarge.copyWith(
           color: colors.onSurface,
         ),
@@ -348,8 +360,8 @@ class LocketTheme {
         ),
       ),
       popupMenuTheme: PopupMenuThemeData(
-        color: colors.surfaceContainerHigh,
-        surfaceTintColor: colors.surfaceContainerHigh,
+        color: colors.surfaceRaised,
+        surfaceTintColor: colors.surfaceRaised,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(LocketRadii.medium),
           side: BorderSide(color: hairline),

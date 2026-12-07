@@ -1,13 +1,13 @@
-/// Cards of the Design System (R-093, D-091, R-123, D-144).
+/// Cards of the Design System (R-093, R-123, D-144, R-139, D-154).
 ///
-/// A light card: the plain card surface (white in light mode, one
-/// tonal step above the scaffold in dark mode), a subtle shadow
-/// (elevation 2), no border, 20 px corners. The card is lifted by
-/// its shadow, not by a tinted panel or a hairline edge. No accent
-/// bars, no module colours: a card is identified by its content,
-/// never by a coloured edge. The one exception is the solid cobalt
-/// hero/card ([LocketGradientCard]), which is a deliberate colour
-/// flood.
+/// A light card: the plain card surface (`--surface`: white in light
+/// mode, one tonal step above the scaffold in dark mode), a subtle
+/// shadow tinted with the token file's shadow colour, no border, 20 px
+/// corners. The card is lifted by its shadow, not by a tinted panel or
+/// a hairline edge. No accent bars, no module colours: a card is
+/// identified by its content, never by a coloured edge. The one
+/// exception is the solid accent hero ([LocketGradientHero]), which is
+/// a deliberate colour flood.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -39,8 +39,9 @@ class LocketCard extends StatelessWidget {
       color: colors.cardSurface,
       // R-123: a subtle shadow lifts the card; the value sits
       // between the level-1 (1) and level-2 (3) tokens on purpose.
+      // The tint is the token file's shadow colour (R-139).
       elevation: 2,
-      shadowColor: Colors.black.withValues(alpha: 0.12),
+      shadowColor: colors.shadowTint.withValues(alpha: 0.12),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(LocketRadii.large),
       ),

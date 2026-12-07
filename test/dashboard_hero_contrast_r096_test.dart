@@ -3,11 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/design_system/colors.dart';
 import 'package:locket/core/design_system/contrast.dart';
-import 'package:locket/features/dashboard/dashboard_page.dart';
+import 'package:locket/features/dashboard/dashboard_charts.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// R-096 (U-M02, C-S04): the Dashboard hero text pairs and the chart
-/// bar colours, pinned against the WCAG formula in both themes.
+/// R-096 (U-M02) checks, re-pinned to the owner's tokens (R-139,
+/// D-154): the Dashboard hero text pairs and the donut slice
+/// colours, pinned against the WCAG formula in both themes.
 ///
 /// The luminance/contrast helpers below are computed independently
 /// from the library's own [contrastRatio], so the test checks the
@@ -36,78 +37,108 @@ void main() {
   const schemes = [LocketColorScheme.light, LocketColorScheme.dark];
 
   group('hero count pills and scope line (U-M02)', () {
-    test('white on the pill fill clears 4.5:1 in both themes', () {
+    test('the on-hero ink on the pill fill clears 4.5:1 in both themes',
+        () {
       for (final scheme in schemes) {
-        // The pill paints translucent black over the solid cobalt
-        // hero, so the pair is white on the alpha-blended composite.
-        final fill = Color.alphaBlend(heroCountChipFill, scheme.primary);
+        // The pill paints its token fill over the solid accent hero,
+        // so the pair is the on-hero ink on the alpha-blended
+        // composite (black 20% in light, white 25% in dark).
+        final fill = Color.alphaBlend(scheme.heroChipFill, scheme.heroFill);
         expect(
-          contrast(Colors.white, fill),
+          contrast(scheme.onHero, fill),
           greaterThanOrEqualTo(4.5),
           reason: '${scheme.brightness} pill',
         );
-        expect(meetsTextContrast(Colors.white, fill), isTrue);
+        expect(meetsTextContrast(scheme.onHero, fill), isTrue);
       }
     });
 
-    test('solid white on the cobalt hero clears 4.5:1 in both themes',
+    test('the on-hero ink on the accent flood clears 4.5:1 in both themes',
         () {
       for (final scheme in schemes) {
         expect(
-          contrast(Colors.white, scheme.primary),
+          contrast(scheme.onHero, scheme.heroFill),
           greaterThanOrEqualTo(4.5),
           reason: '${scheme.brightness} scope line',
         );
-        expect(meetsTextContrast(Colors.white, scheme.primary), isTrue);
+        expect(meetsTextContrast(scheme.onHero, scheme.heroFill), isTrue);
       }
     });
 
     test('the pinned ratios', () {
       final lightPill = Color.alphaBlend(
-        heroCountChipFill,
-        LocketColorScheme.light.primary,
+        LocketColorScheme.light.heroChipFill,
+        LocketColorScheme.light.heroFill,
       );
       final darkPill = Color.alphaBlend(
-        heroCountChipFill,
-        LocketColorScheme.dark.primary,
+        LocketColorScheme.dark.heroChipFill,
+        LocketColorScheme.dark.heroFill,
       );
-      // White at 20% over cobalt only reached 4.05:1 (light) /
-      // 3.31:1 (dark); black at 20% must stay at these values.
-      expect(contrast(Colors.white, lightPill), closeTo(8.29, 0.05));
-      expect(contrast(Colors.white, darkPill), closeTo(6.62, 0.05));
+      // The token composites: white at 8.46:1 over the darkened light
+      // flood, dark ink at 10.00:1 over the lightened dark flood.
+      expect(contrast(const Color(0xFFFFFFFF), lightPill),
+          closeTo(8.46, 0.05));
+      expect(contrast(const Color(0xFF111111), darkPill),
+          closeTo(10.00, 0.05));
+      // The hero pair itself: `--on-accent` on `--accent`.
       expect(
-        contrast(Colors.white, LocketColorScheme.light.primary),
-        closeTo(6.06, 0.05),
+        contrast(
+          const Color(0xFFFFFFFF),
+          LocketColorScheme.light.heroFill,
+        ),
+        closeTo(6.24, 0.05),
       );
       expect(
-        contrast(Colors.white, LocketColorScheme.dark.primary),
-        closeTo(4.69, 0.05),
+        contrast(
+          const Color(0xFF111111),
+          LocketColorScheme.dark.heroFill,
+        ),
+        closeTo(7.91, 0.05),
       );
     });
   });
 
-  group('chart bars (C-S04)', () {
-    test('every bar step clears 3:1 on its card surface', () {
+  group('donut slices (R-139, D-154)', () {
+    test('every slice clears 3:1 on its card surface', () {
       for (final scheme in schemes) {
-        final bars = dashboardBarColors(scheme);
-        expect(bars, hasLength(5));
-        // The first bar is the solid primary, like the monthly
-        // report's bars.
-        expect(bars.first, scheme.primary);
-        for (final bar in bars) {
-          // R-123: the bars live on the card surface (cardSurface),
+        final slices = donutSliceColors(scheme);
+        expect(slices, hasLength(6));
+        // The slices are the token file's categorical chart ramp,
+        // in order, untouched.
+        expect(slices, scheme.charts.categorical.sublist(0, 6));
+        for (final slice in slices) {
+          // R-123: the slices live on the card surface (cardSurface),
           // not the old surfaceContainerLowest panel.
           expect(
-            contrast(bar, scheme.cardSurface),
+            contrast(slice, scheme.cardSurface),
             greaterThanOrEqualTo(3.0),
-            reason: '${scheme.brightness} bar $bar',
+            reason: '${scheme.brightness} slice $slice',
           );
           expect(
-            meetsLargeTextContrast(bar, scheme.cardSurface),
+            meetsLargeTextContrast(slice, scheme.cardSurface),
             isTrue,
           );
         }
       }
+    });
+
+    test('the categorical ramp is distinct: no duplicate series colours',
+        () {
+      for (final scheme in schemes) {
+        expect(scheme.charts.categorical.toSet().length,
+            scheme.charts.categorical.length);
+      }
+    });
+
+    test('the positive and negative series alias the status tokens', () {
+      expect(LocketColorScheme.light.charts.positive,
+          LocketColorScheme.light.success.color);
+      expect(LocketColorScheme.light.charts.negative,
+          LocketColorScheme.light.error.color);
+      expect(LocketColorScheme.dark.charts.positive,
+          LocketColorScheme.dark.success.color);
+      expect(LocketColorScheme.dark.charts.negative,
+          LocketColorScheme.dark.error.color);
     });
   });
 }

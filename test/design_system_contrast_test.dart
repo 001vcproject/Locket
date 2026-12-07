@@ -6,14 +6,15 @@ import 'package:locket/core/design_system/contrast.dart';
 import 'package:locket/core/design_system/typography.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Design System colour tokens (R-093, D-091): the "Electric Cobalt"
-/// palette — white / near-black base, cobalt as the ONE accent,
-/// vivid semantic colours — with every text pair checked to WCAG
-/// 4.5:1 in code, in both themes. There is no contrast exception
-/// anywhere: the primary button clears 4.5:1 in both themes. Accent
-/// *text* uses `primaryText`, not the fill: the dark fill
-/// `#5B61F5` on the near-black background is only 4.20:1, so dark
-/// text uses the lighter `#A5A9FF` (9.13:1).
+/// Design System colour tokens (R-139, D-154): the owner's
+/// design-tokens.css translated to Dart — neutral paper/night base,
+/// the near-black / off-white primary action fill, cobalt blue as the
+/// ONE accent, the token status colours — with every text pair
+/// checked to WCAG 4.5:1 in code, in both themes. There is no
+/// contrast exception anywhere: the primary button clears 4.5:1 in
+/// both themes. Accent *text* uses `primaryText` (the `--accent`
+/// token), which clears 4.5:1 on the page in both themes (5.77:1
+/// light, 8.20:1 dark).
 ///
 /// The luminance/contrast helpers below are computed independently
 /// from the library's own [contrastRatio], so the test checks the
@@ -23,9 +24,7 @@ void main() {
   double luminance(Color color) {
     double linear(int channel) {
       final c = channel / 255.0;
-      return c <= 0.04045
-          ? c / 12.92
-          : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+      return c <= 0.04045 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
     }
 
     return 0.2126 * linear((color.r * 255.0).round().clamp(0, 255)) +
@@ -36,53 +35,69 @@ void main() {
   double contrast(Color a, Color b) {
     final la = luminance(a);
     final lb = luminance(b);
-    return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+    final hi = math.max(la, lb);
+    final lo = math.min(la, lb);
+    return (hi + 0.05) / (lo + 0.05);
   }
 
-  group('Electric Cobalt palette base (D-091)', () {
-    test('light base is white with ink text', () {
-      expect(LocketColors.paper, const Color(0xFFFFFFFF));
-      expect(LocketColors.ink, const Color(0xFF191C1F));
+  group('token palette base (R-139, D-154)', () {
+    test('light base is warm paper with ink text', () {
+      expect(LocketColors.paper, const Color(0xFFF6F6F4));
+      expect(LocketColors.ink, const Color(0xFF111111));
       expect(LocketColorScheme.light.surface, LocketColors.paper);
       expect(LocketColorScheme.light.onSurface, LocketColors.ink);
     });
 
-    test('dark base is night with white text, never black', () {
-      expect(LocketColors.night, const Color(0xFF0A0A12));
-      expect(LocketColors.nightInk, const Color(0xFFFFFFFF));
+    test('dark base is near-black with off-white text, never pure black',
+        () {
+      expect(LocketColors.night, const Color(0xFF0C0C0B));
+      expect(LocketColors.nightInk, const Color(0xFFF3F3F0));
       expect(LocketColorScheme.dark.surface, LocketColors.night);
       expect(LocketColorScheme.dark.onSurface, LocketColors.nightInk);
       expect(LocketColorScheme.dark.surface, isNot(const Color(0xFF000000)));
     });
 
-    test('the single accent is Electric Cobalt (light) / lighter cobalt (dark)',
-        () {
-      expect(LocketColors.cobalt, const Color(0xFF494FDF));
-      expect(LocketColors.cobaltLight, const Color(0xFF5B61F5));
-      expect(LocketColorScheme.light.primary, LocketColors.cobalt);
-      expect(LocketColorScheme.dark.primary, LocketColors.cobaltLight);
+    test('the single accent is the accent token in both themes', () {
+      expect(LocketColors.accent, const Color(0xFF2056D6));
+      expect(LocketColors.accentDark, const Color(0xFF7AA7FF));
+      expect(LocketColorScheme.light.primaryText, LocketColors.accent);
+      expect(LocketColorScheme.dark.primaryText, LocketColors.accentDark);
     });
 
-    test('no Ledgerly or Charcoal/Ivory tokens remain', () {
-      // The old bases are gone: the palette is the bold one, not
-      // the warm paper/teal palette and not the logo colours.
-      expect(LocketColorScheme.light.surface, isNot(const Color(0xFFFAF8F4)));
-      expect(LocketColorScheme.dark.surface, isNot(const Color(0xFF12191D)));
-      expect(LocketColorScheme.light.primary, isNot(const Color(0xFF1F5F5B)));
-      expect(LocketColorScheme.dark.primary, isNot(const Color(0xFF6FC2B6)));
-      expect(LocketColorScheme.light.surface, isNot(const Color(0xFFFEFBED)));
-      expect(LocketColorScheme.dark.surface, isNot(const Color(0xFF343A40)));
+    test('the primary fill is the token action fill in both themes', () {
+      expect(LocketColorScheme.light.primary, const Color(0xFF141414));
+      expect(LocketColorScheme.dark.primary, const Color(0xFFF3F3F0));
+      expect(LocketColorScheme.light.onPrimary, const Color(0xFFFFFFFF));
+      expect(LocketColorScheme.dark.onPrimary, const Color(0xFF111111));
+    });
+
+    test('no Electric Cobalt tokens remain', () {
+      // The old bases are gone: the palette is the owner's token
+      // file, not the Electric Cobalt palette (D-091) and not the
+      // older Ledgerly warm palette.
+      expect(LocketColorScheme.light.primary,
+          isNot(const Color(0xFF494FDF)));
+      expect(LocketColorScheme.dark.primary,
+          isNot(const Color(0xFF5B61F5)));
+      expect(LocketColorScheme.light.surface,
+          isNot(const Color(0xFFFAF8F4)));
+      expect(LocketColorScheme.dark.surface,
+          isNot(const Color(0xFF12191D)));
+      expect(LocketColorScheme.light.surface,
+          isNot(const Color(0xFFFEFBED)));
+      expect(LocketColorScheme.dark.surface,
+          isNot(const Color(0xFF343A40)));
     });
   });
 
   group('primary button clears 4.5:1 in both themes, no exception', () {
-    test('light: white text on the cobalt fill is 6.06:1', () {
+    test('light: white text on the near-black fill clears AA', () {
       expect(
         contrast(
           LocketColorScheme.light.onPrimary,
           LocketColorScheme.light.primary,
         ),
-        closeTo(6.06, 0.05),
+        closeTo(18.44, 0.2),
       );
       expect(
         contrast(
@@ -93,13 +108,13 @@ void main() {
       );
     });
 
-    test('dark: white text on the lighter cobalt fill is 4.69:1', () {
+    test('dark: dark ink on the off-white fill clears AA', () {
       expect(
         contrast(
           LocketColorScheme.dark.onPrimary,
           LocketColorScheme.dark.primary,
         ),
-        closeTo(4.69, 0.05),
+        closeTo(16.99, 0.2),
       );
       expect(
         contrast(
@@ -112,9 +127,9 @@ void main() {
 
     test('accent text on the theme surface clears 4.5:1 in both themes',
         () {
-      // Accent text uses `primaryText`, not the fill: the dark fill
-      // on the dark surface is only 4.20:1, so the text token is a
-      // lighter cobalt in dark mode.
+      // The token file designed --accent to work as text on its
+      // backgrounds in BOTH themes (5.77:1 light, 8.20:1 dark), so
+      // one token serves fill text and links.
       for (final scheme in [
         LocketColorScheme.light,
         LocketColorScheme.dark,
@@ -172,27 +187,23 @@ void main() {
           () {
         // Accent *text* sits on the surface and on the containers
         // that carry text (cards, inputs, the nav bar background):
-        // it clears 4.5:1 on all of those. The two deepest container
-        // levels carry only graphics (the nav indicator icon on
-        // Highest, sheets/dialogs on High use ink text), so the
-        // accent there needs only the 3:1 graphics bar.
+        // it clears 4.5:1 on all of those. The deepest container
+        // level carries only graphics (the nav indicator icon on
+        // Highest), so the accent there needs only the 3:1 graphics
+        // bar.
         expect(contrast(scheme.primaryText, scheme.surface),
             greaterThanOrEqualTo(4.5));
         for (final container in [
           scheme.surfaceContainerLowest,
           scheme.surfaceContainerLow,
           scheme.surfaceContainer,
+          scheme.surfaceContainerHigh,
         ]) {
           expect(contrast(scheme.primaryText, container),
               greaterThanOrEqualTo(4.5));
         }
-        for (final container in [
-          scheme.surfaceContainerHigh,
-          scheme.surfaceContainerHighest,
-        ]) {
-          expect(contrast(scheme.primaryText, container),
-              greaterThanOrEqualTo(3.0));
-        }
+        expect(contrast(scheme.primaryText, scheme.surfaceContainerHighest),
+            greaterThanOrEqualTo(3.0));
       });
       test('$name: button text on primary', () {
         expect(contrast(scheme.onPrimary, scheme.primary),
@@ -220,11 +231,21 @@ void main() {
         expect(contrast(scheme.onInverseSurface, scheme.inverseSurface),
             greaterThanOrEqualTo(4.5));
       });
+      test('$name: muted text on surface and card', () {
+        // --text-muted is the placeholder/caption token; the token
+        // file pins it AA on the page and the variant fill.
+        expect(contrast(scheme.textMuted, scheme.surface),
+            greaterThanOrEqualTo(4.5));
+        expect(contrast(scheme.textMuted, scheme.cardSurface),
+            greaterThanOrEqualTo(4.5));
+        expect(contrast(scheme.textMuted, scheme.surfaceContainerHigh),
+            greaterThanOrEqualTo(4.5));
+      });
     }
   });
 
   group('one accent only: semantics are independent of the accent', () {
-    test('success, warning and error differ from each other and '
+    test('success, warning, error and info differ from each other and '
         'from the accent', () {
       for (final scheme in [
         LocketColorScheme.light,
@@ -235,15 +256,17 @@ void main() {
             scheme.success.color,
             scheme.warning.color,
             scheme.error.color,
+            scheme.info.color,
           }.length,
-          3,
+          4,
         );
         for (final semantic in [
           scheme.success,
           scheme.warning,
           scheme.error,
+          scheme.info,
         ]) {
-          expect(semantic.color, isNot(scheme.primary));
+          expect(semantic.color, isNot(scheme.primaryText));
         }
       }
     });
@@ -257,6 +280,7 @@ void main() {
           scheme.success,
           scheme.warning,
           scheme.error,
+          scheme.info,
         ]) {
           expect(contrast(semantic.color, scheme.surface),
               greaterThanOrEqualTo(4.5));
@@ -273,6 +297,7 @@ void main() {
           scheme.success,
           scheme.warning,
           scheme.error,
+          scheme.info,
         ]) {
           expect(contrast(semantic.onContainer, semantic.container),
               greaterThanOrEqualTo(4.5));
@@ -285,11 +310,11 @@ void main() {
       () {
     test('contrastRatio matches for the key pairs', () {
       const pairs = [
-        (Color(0xFF191C1F), Color(0xFFFFFFFF)),
-        (Color(0xFFFFFFFF), Color(0xFF494FDF)),
-        (Color(0xFF0A0A12), Color(0xFF5B61F5)),
-        (Color(0xFF047857), Color(0xFFFFFFFF)),
-        (Color(0xFFD92D20), Color(0xFFFFFFFF)),
+        (Color(0xFF111111), Color(0xFFF6F6F4)),
+        (Color(0xFFFFFFFF), Color(0xFF141414)),
+        (Color(0xFF111111), Color(0xFFF3F3F0)),
+        (Color(0xFF17794F), Color(0xFFF6F6F4)),
+        (Color(0xFFB93A31), Color(0xFFF6F6F4)),
       ];
       for (final (a, b) in pairs) {
         expect(
@@ -302,15 +327,14 @@ void main() {
     test('meetsTextContrast and meetsLargeTextContrast use the right bars',
         () {
       expect(
-        meetsTextContrast(LocketColors.cobalt, LocketColors.paper),
+        meetsTextContrast(LocketColors.accent, LocketColors.paper),
         isTrue,
       );
-      // The dark fill itself does not clear 4.5:1 as text on the
-      // dark background (4.20:1) — that is what `primaryText` is
-      // for: the lighter cobalt clears it easily.
+      // The dark accent clears the text bar on the dark page too
+      // (8.20:1) — one token serves as fill and text in dark.
       expect(
-        meetsTextContrast(LocketColors.cobaltLight, LocketColors.night),
-        isFalse,
+        meetsTextContrast(LocketColors.accentDark, LocketColors.night),
+        isTrue,
       );
       expect(
         meetsTextContrast(
@@ -319,18 +343,18 @@ void main() {
         ),
         isTrue,
       );
-      // The outline colour is a UI-only 3:1 colour, not a text
+      // The control-border colour is a UI-only 3:1 colour, not a text
       // colour: it passes the large-text bar, not the text bar.
       expect(
         meetsTextContrast(
-          const Color(0xFF7A8494),
+          LocketColorScheme.light.outline,
           LocketColors.paper,
         ),
         isFalse,
       );
       expect(
         meetsLargeTextContrast(
-          const Color(0xFF7A8494),
+          LocketColorScheme.light.outline,
           LocketColors.paper,
         ),
         isTrue,

@@ -284,17 +284,17 @@ class _LockScreenState extends State<LockScreen> {
   Widget build(BuildContext context) {
     final locale = widget.locale;
     final scheme = LocketTheme.colorsOf(context);
-    // BOLD (R-093, D-093): the lock screen is the colour-flooded
-    // moment — the full screen is solid cobalt (MAE yellow /
-    // ING orange precedent), with the logo, app name and prompt in
-    // white on the cobalt. The keypad itself
+    // BOLD (R-093, R-139, D-154): the lock screen is the colour-flooded
+    // moment — the full screen is the solid accent flood (MAE yellow /
+    // ING orange precedent), with the logo, app name and prompt in the
+    // on-hero ink (`--on-accent`). The keypad itself
     // sits on a surface panel: LocketPinKeypad is token-driven and
     // cannot be re-tinted from here (the Design System owns it), so
-    // ink digits on the solid cobalt would fail contrast and the
-    // cobalt dots would vanish into it. On the panel every token
-    // keeps its verified contrast, and the wrong-PIN shake, error
-    // text, fingerprint key and forgot-PIN path are unchanged.
-    const white = Color(0xFFFFFFFF);
+    // ink digits on the flood would fail contrast and the accent dots
+    // would vanish into it. On the panel every token keeps its
+    // verified contrast, and the wrong-PIN shake, error text,
+    // fingerprint key and forgot-PIN path are unchanged.
+    final white = scheme.onHero;
     return Focus(
       focusNode: _keyboardFocus,
       autofocus: true,
@@ -304,7 +304,7 @@ class _LockScreenState extends State<LockScreen> {
           width: double.infinity,
           height: double.infinity,
           decoration: BoxDecoration(
-            color: scheme.primary,
+            color: scheme.heroFill,
           ),
           child: SafeArea(
             // R-095: the panel fills the screen to the bottom. The

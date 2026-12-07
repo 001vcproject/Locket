@@ -176,28 +176,28 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
   Widget build(BuildContext context) {
     final locale = widget.locale;
     final scheme = LocketTheme.colorsOf(context);
-    // BOLD (R-093, D-093): the same colour flood as the lock screen
-    // — the full screen is solid cobalt, with a white lock
-    // circle, the title and the hint in white on the cobalt.
+    // BOLD (R-093, R-139, D-154): the same colour flood as the lock
+    // screen — the full screen is the solid accent flood, with an
+    // on-hero lock circle, the title and the hint in the on-hero ink.
     // The form sits on a surface panel so the fields, the error text
     // and the fingerprint switch keep their verified contrast (an
     // error in the semantic error colour would not read on the
-    // cobalt flood). The 64 px circle with the 30 px password icon stays
+    // flood). The 64 px circle with the 30 px password icon stays
     // centred above the hint; the AppBar is gone, so the back action
-    // is the white BackButton at the top of the cobalt flood.
-    const white = Color(0xFFFFFFFF);
+    // is the on-hero BackButton at the top of the flood.
+    final white = scheme.onHero;
     return Scaffold(
       body: Container(
         width: double.infinity,
         height: double.infinity,
         decoration: BoxDecoration(
-          color: scheme.primary,
+          color: scheme.heroFill,
         ),
         child: SafeArea(
           // R-095: the same fill-to-bottom treatment as the lock
           // screen — the form panel stretches to the bottom of
           // the viewport instead of ending above an empty
-          // cobalt band; tall content still scrolls.
+          // flood band; tall content still scrolls.
           child: LayoutBuilder(
             builder: (context, constraints) {
               return SingleChildScrollView(
@@ -226,7 +226,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                                 child: Container(
                                   width: 64,
                                   height: 64,
-                                  decoration: const BoxDecoration(
+                                  decoration: BoxDecoration(
                                     color: white,
                                     shape: BoxShape.circle,
                                   ),
@@ -234,7 +234,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                                   child: Icon(
                                     Icons.password,
                                     size: 30,
-                                    color: scheme.primary,
+                                    color: scheme.heroFill,
                                   ),
                                 ),
                               ),

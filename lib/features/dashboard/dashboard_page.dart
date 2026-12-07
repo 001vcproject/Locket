@@ -33,7 +33,6 @@ export 'dashboard_charts.dart'
     show
         dashboardChartCategories,
         dashboardCategoryLabel,
-        dashboardBarColors,
         displayKindsLabel;
 
 /// Dashboard overview: a prominent scoped total-balance panel, summary
@@ -605,15 +604,16 @@ class _DashboardPageState extends State<DashboardPage> {
                 ),
               ],
               const SizedBox(height: LocketSpacing.xl),
-              // Bold hero (R-093, D-091, D-093): the total balance is
-              // the billboard — a solid cobalt flood with the
-              // huge w800 balance in white, the counts as white
-              // pills, and the actions in white on the cobalt.
-              // The hero is information, not a banner: no progress
-              // bar, no decorative pill (U-N10). White reads 6.06:1
-              // (light) / 4.69:1 (dark) on the solid cobalt. Round 3
-              // (D-073): the page settles in one calm wave — hero
-              // first, then rates, overview, shortcuts, chart.
+              // Bold hero (R-093, R-139, D-154): the total balance is
+              // the billboard — a solid accent flood with the
+              // huge w800 balance in the on-hero ink, the counts as
+              // pills, and the actions in the on-hero ink. The hero
+              // is information, not a banner: no progress bar, no
+              // decorative pill (U-N10). The on-hero pair is the
+              // token file's `--on-accent` on `--accent`: 6.24:1
+              // (light) / 7.91:1 (dark). Round 3 (D-073): the page
+              // settles in one calm wave — hero first, then rates,
+              // overview, shortcuts, chart.
               LocketEntrance(
                 child: LocketGradientHero(
                 child: Column(
@@ -624,14 +624,14 @@ class _DashboardPageState extends State<DashboardPage> {
                         Icon(
                           Icons.account_balance_wallet,
                           size: 20,
-                          color: Colors.white,
+                          color: scheme.onHero,
                         ),
                         const SizedBox(width: LocketSpacing.sm),
                         Expanded(
                           child: Text(
                             AppStrings.t('totalBalance', locale),
                             style: LocketTypography.overlineLabel.copyWith(
-                              color: Colors.white,
+                              color: scheme.onHero,
                             ),
                           ),
                         ),
@@ -647,7 +647,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                 hidden
                                     ? Icons.visibility_off_outlined
                                     : Icons.visibility_outlined,
-                                color: Colors.white,
+                                color: scheme.onHero,
                               ),
                               tooltip: AppStrings.t(
                                 hidden ? 'showBalances' : 'hideBalances',
@@ -677,7 +677,7 @@ class _DashboardPageState extends State<DashboardPage> {
                             return Text(
                               BalanceVisibility.maskedText,
                               style: LocketTypography.balanceHero.copyWith(
-                                color: Colors.white,
+                                color: scheme.onHero,
                               ),
                             );
                           }
@@ -693,7 +693,7 @@ class _DashboardPageState extends State<DashboardPage> {
                               format: (animated) =>
                                   formatToman(animated.round(), locale),
                               style: LocketTypography.balanceHero.copyWith(
-                                color: Colors.white,
+                                color: scheme.onHero,
                               ),
                             ),
                           );
@@ -703,15 +703,15 @@ class _DashboardPageState extends State<DashboardPage> {
                     Text(
                       AppStrings.t('totalBalanceScopeValued', locale),
                       style: LocketTypography.bodyMedium.copyWith(
-                        // U-M02: solid white, not white at 85% —
-                        // the faded scope line was 3.85:1 in dark
-                        // mode, below the 4.5:1 bar; solid white on
-                        // the cobalt hero is 6.06:1 (light) /
-                        // 4.69:1 (dark).
-                        color: Colors.white,
+                        // U-M02: solid on-hero ink, not a faded tint —
+                        // the faded scope line failed the text bar in
+                        // dark mode once; solid `--on-accent` on the
+                        // accent flood is 6.24:1 (light) / 7.91:1
+                        // (dark).
+                        color: scheme.onHero,
                       ),
                     ),
-                    // R-131: the net-worth trend, a small white
+                    // R-131: the net-worth trend, a small on-hero
                     // sparkline from the daily snapshots. Invisible
                     // under two points (one day has no trend).
                     if (!_loading && _snapshots.length >= 2) ...[
@@ -740,8 +740,8 @@ class _DashboardPageState extends State<DashboardPage> {
                     // affordance — nothing on the page hinted that
                     // pulling refreshes. A refresh button sits next
                     // to "Check SMS" and does the same reload. Both
-                    // actions are white on the solid cobalt, so they
-                    // read on cobalt in either theme.
+                    // actions are on-hero ink on the accent flood, so
+                    // they read in either theme.
                     Row(
                       children: [
                         // Expanded: the Persian label ("بررسی پیامک‌ها")
@@ -751,9 +751,8 @@ class _DashboardPageState extends State<DashboardPage> {
                           child: LocketSecondaryButton(
                             label: AppStrings.t('checkSms', locale),
                             icon: Icons.sms_outlined,
-                            foregroundColor: Colors.white,
-                            borderColor:
-                                Colors.white.withValues(alpha: 0.6),
+                            foregroundColor: scheme.onHero,
+                            borderColor: scheme.onHero,
                             // U-S30: "Check SMS" goes to the scan
                             // itself, not to the Accounting tab.
                             onPressed:
@@ -764,21 +763,21 @@ class _DashboardPageState extends State<DashboardPage> {
                         const SizedBox(width: LocketSpacing.sm),
                         IconButton.outlined(
                           icon: _refreshing
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 20,
                                   height: 20,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: Colors.white,
+                                    color: scheme.onHero,
                                   ),
                                 )
                               : const Icon(Icons.refresh),
                           tooltip: AppStrings.t('refresh', locale),
                           onPressed: _refreshing ? null : _refresh,
                           style: IconButton.styleFrom(
-                            foregroundColor: Colors.white,
+                            foregroundColor: scheme.onHero,
                             side: BorderSide(
-                              color: Colors.white.withValues(alpha: 0.6),
+                              color: scheme.onHero,
                             ),
                           ),
                         ),
@@ -1196,35 +1195,31 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
-  /// White pill on the solid cobalt hero: the count and the label in
-  /// white on translucent black (U-M02), so the pill reads on cobalt
-  /// in either theme. White text on the composite is 8.29:1 (light)
-  /// / 6.62:1 (dark); the old white-at-20% fill lightened the cobalt
-  /// and only reached 4.05:1 / 3.31:1.
+  /// Pill on the accent hero: the count and the label in the on-hero
+  /// ink on the hero chip fill (U-M02), so the pill reads on the
+  /// flood in either theme. Light floods darken under a translucent
+  /// black chip (white text on the composite is 8.46:1); dark floods
+  /// lighten under a translucent white chip (near-black text on the
+  /// composite is 10.00:1). The fill is a scheme token, so the
+  /// contrast test pins the exact composite each theme paints.
   Widget _heroChip(String label, String count) {
+    final scheme = LocketTheme.colorsOf(context);
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: LocketSpacing.md,
         vertical: LocketSpacing.xs,
       ),
       decoration: BoxDecoration(
-        color: heroCountChipFill,
+        color: scheme.heroChipFill,
         borderRadius: BorderRadius.circular(LocketRadii.full),
       ),
       child: Text(
         '$count $label',
-        style: LocketTypography.labelMedium.copyWith(color: Colors.white),
+        style: LocketTypography.labelMedium.copyWith(
+          color: scheme.onHero,
+        ),
       ),
     );
   }
 }
-
-/// Fill of the hero count pills (U-M02): translucent black over the
-/// solid cobalt hero. White text on the pill must clear 4.5:1 in
-/// both themes; the old white-at-20% fill only reached 3.31:1
-/// (dark) / 4.05:1 (light) because it lightened the cobalt. Black
-/// at 20% darkens it instead: the painted composite is #3A3FB2 in
-/// light (8.29:1) and #494EC4 in dark (6.62:1). A constant, so the
-/// contrast test pins the exact fill the widget paints.
-const Color heroCountChipFill = Color(0x33000000);
 

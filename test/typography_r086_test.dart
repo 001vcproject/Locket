@@ -139,12 +139,20 @@ void main() {
 
     testWidgets('Undo action uses onInverseSurface in light',
         (tester) async {
-      await checkUndo(tester, Brightness.light, LocketColors.paper);
+      await checkUndo(
+        tester,
+        Brightness.light,
+        LocketColorScheme.light.onInverseSurface,
+      );
     });
 
     testWidgets('Undo action uses onInverseSurface in dark',
         (tester) async {
-      await checkUndo(tester, Brightness.dark, LocketColors.night);
+      await checkUndo(
+        tester,
+        Brightness.dark,
+        LocketColorScheme.dark.onInverseSurface,
+      );
     });
   });
 

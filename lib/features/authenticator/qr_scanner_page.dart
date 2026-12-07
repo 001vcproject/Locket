@@ -168,7 +168,7 @@ class _QrScannerPageState extends State<QrScannerPage> {
                 width: 72,
                 height: 72,
                 decoration: const BoxDecoration(
-                  color: LocketColors.cobaltLight,
+                  color: LocketColors.accentDark,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -202,7 +202,7 @@ class _QrScannerPageState extends State<QrScannerPage> {
               LocketSecondaryButton(
                 label: AppStrings.t('enterManually', widget.locale),
                 foregroundColor: LocketColors.nightInk,
-                borderColor: LocketColors.cobaltLight,
+                borderColor: LocketColors.accentDark,
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ],
@@ -268,7 +268,7 @@ class _QrScannerPageState extends State<QrScannerPage> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const CircularProgressIndicator(
-                          color: LocketColors.cobaltLight,
+                          color: LocketColors.accentDark,
                         ),
                         const SizedBox(height: LocketSpacing.lg),
                         Text(
@@ -309,7 +309,7 @@ class _QrScannerPageState extends State<QrScannerPage> {
                           height: 240,
                           decoration: BoxDecoration(
                             border: Border.all(
-                              color: LocketColors.cobaltLight,
+                              color: LocketColors.accentDark,
                               width: 3,
                             ),
                             borderRadius: BorderRadius.circular(
@@ -341,7 +341,7 @@ class _QrScannerPageState extends State<QrScannerPage> {
                                 // The torch state is a cobalt accent
                                 // on the dark surface when it is on.
                                 color: on
-                                    ? LocketColors.cobaltLight
+                                    ? LocketColors.accentDark
                                     : LocketColors.nightInk,
                               ),
                               tooltip: AppStrings.t(
@@ -378,7 +378,7 @@ class _QrScannerPageState extends State<QrScannerPage> {
                             borderRadius:
                                 BorderRadius.circular(LocketRadii.large),
                             border: Border.all(
-                              color: LocketColors.cobaltLight.withValues(
+                              color: LocketColors.accentDark.withValues(
                                 alpha: 0.55,
                               ),
                             ),
