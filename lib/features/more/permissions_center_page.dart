@@ -30,7 +30,12 @@ class _PermissionsCenterPageState extends State<PermissionsCenterPage> {
   bool _batteryExempt = false;
   bool _loading = true;
 
-  static const MethodChannel _channel = MethodChannel('locket.android/permissions');
+  // The native side registers this name in MainActivity
+  // ("locket/android/permissions", slashes). A dotted name here used
+  // to make every call throw MissingPluginException, so all seven
+  // buttons silently did nothing (owner report 2026-12-07).
+  static const MethodChannel _channel =
+      MethodChannel('locket/android/permissions');
 
   @override
   void initState() {
@@ -60,9 +65,11 @@ class _PermissionsCenterPageState extends State<PermissionsCenterPage> {
       // UI shows the not-needed state instead of false alarms.
     }
     // The notification permission comes from the plugin itself when
-    // the channel did not answer (Windows tests).
+    // the channel did not answer (Windows tests). This is a read-only
+    // check: requesting the permission is the Fix button's job, never
+    // a side effect of opening this page.
     if (!notifications && supported) {
-      notifications = await requestPermission();
+      notifications = await notificationsEnabled();
     }
     if (!mounted) {
       return;
@@ -77,10 +84,25 @@ class _PermissionsCenterPageState extends State<PermissionsCenterPage> {
   }
 
   Future<void> _fix(String what) async {
+    var opened = false;
     try {
-      await _channel.invokeMethod('fix', {'target': what});
+      opened = await _channel.invokeMethod<bool>('fix', {'target': what}) ??
+          false;
     } catch (_) {
-      // Windows/no-handler: nothing to fix there.
+      opened = false;
+    }
+    if (!opened && supported) {
+      // A failed open used to fail silently: the button did nothing
+      // and the page gave no hint. Say so, so the owner can open the
+      // app-info screen from the phone settings instead. Windows has
+      // no such screen, so it stays silent there.
+      if (mounted) {
+        showLocketSnackBar(
+          context,
+          AppStrings.t('permFixFailed', widget.locale),
+        );
+      }
+      return;
     }
     // Give the system settings a moment, then re-read the states.
     await Future<void>.delayed(const Duration(milliseconds: 600));
@@ -120,8 +142,15 @@ class _PermissionsCenterPageState extends State<PermissionsCenterPage> {
                       : AppStrings.t('permDenied', locale),
                   granted: _notificationsGranted,
                   onFix: () async {
-                    await requestPermission();
-                    await _refresh();
+                    if (_notificationsGranted) {
+                      // Already granted: Open goes to the app-info
+                      // screen, where the notification settings live.
+                      // Requesting again would do nothing visible.
+                      await _fix('notifications');
+                    } else {
+                      await requestPermission();
+                      await _refresh();
+                    }
                   },
                 ),
                 _row(

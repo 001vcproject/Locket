@@ -26,6 +26,26 @@ FlutterLocalNotificationsPlugin? _plugin;
 
 bool get supported => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
+/// Whether the notification permission is currently granted (R-129).
+/// Read-only: unlike [requestPermission] it never shows the system
+/// dialog. The Permissions Center uses this to display the status;
+/// the permission itself is requested only from the Fix button.
+Future<bool> notificationsEnabled() async {
+  final plugin = _plugin;
+  if (plugin == null || !supported) {
+    return false;
+  }
+  try {
+    return await plugin
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
+        ?.areNotificationsEnabled() ??
+        false;
+  } catch (_) {
+    return false;
+  }
+}
+
 /// Whether the Android exact-alarm permission is granted (R-129).
 /// When denied, zoned schedules degrade to inexact ones and the
 /// background sweep covers the reminder — the accepted fallback
