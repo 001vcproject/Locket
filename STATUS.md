@@ -37,8 +37,11 @@ are merged to main; their device checks are section 8.
 - Owner review of the design-tokens alignment (R-139): the mapping is
   recorded in D-155 and the before/after renders live in
   docs/r139-design-tokens/; only the owner can set Verified.
-- v0.13.1 release: version bumped and tagged; the release run builds
-  the signed APK and the Windows zip and publishes the GitHub release.
+- v0.13.1 release PUBLISHED (2026-12-07T18:01:06Z):
+  https://github.com/001vcproject/Locket/releases/tag/v0.13.1 with
+  app-release.apk (76,890,979 bytes) and locket-windows.zip
+  (13,983,082 bytes); release run 47883454954 success, CI green on
+  main (run 47883426630).
 - UI/UX audit fixes (done 2026-12-07, D-153, PR #4 merged 2026-12-07
   dd9e0916, CI green on main run 47863797909; v0.13.1 release pending): per-number
   Rial/Toman parsing (R-133, the 10x Total Balance bug); Permissions
@@ -157,7 +160,12 @@ docs/archive/STATUS-history-2026-12-07.md.
   token constants; bank monogram initial pairs with its white circle.
   Verified locally: flutter analyze clean, 1340 tests green, 101
   harness renders regenerated and inspected, before/after renders in
-  docs/r139-design-tokens/. v0.13.1 tagged for the release run.
+  docs/r139-design-tokens/. Merged as PR #5 (merge commit 82fe5c3);
+  CI green on main (run 47883426630); the tag v0.13.1 pointed at the
+  merge commit and the release run 47883454954 succeeded — v0.13.1
+  published with the signed APK and the Windows zip (the APK keeps
+  the permanent release key, so it installs over v0.13.0 with no
+  uninstall).
 
 - 2026-12-07: Docs updated for the ZCode handoff (R-139, D-154):
   the owner's design-tokens.css is stored at docs/design-tokens.css
