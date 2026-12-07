@@ -9,15 +9,20 @@ Updated by: overnight agent (Phase 4 done)
 
 ## In one line
 
-Phase 4 of the redesign is DONE on main (2026-12-07): the Dashboard rebuild
-(R-131 donut + sparkline + rates chips + balance-after-obligations + quick
-actions), the security polish (R-130 30 s clipboard, TOTP tap-to-reveal,
-FLAG_SECURE as an opt-in Lock setting), the restorable backup (R-119 standard
-import merge-by-id + the password-encrypted full backup with the vault
-secrets), and the R-113 notification tap routing + Paid/Snooze actions that
-Phase 3 deferred — one commit, D-151/D-152 recorded, ships as v0.13.0.
-Verified locally: `flutter analyze` clean, 1315 tests green on Flutter
-3.50.1. Nothing in this phase has been seen on a real phone or Windows.
+Phase 4 of the redesign is DONE and RELEASED as v0.13.0 (2026-12-07): the
+Dashboard rebuild (R-131 donut + sparkline + rates chips +
+balance-after-obligations + quick actions), the security polish (R-130 30 s
+clipboard, TOTP tap-to-reveal, FLAG_SECURE as an opt-in Lock setting), the
+restorable backup (R-119 standard import merge-by-id + the password-encrypted
+full backup with the vault secrets), and the R-113 notification tap routing +
+Paid/Snooze actions. Commit 92b609e (phase) + be9c4d5 (0.13.0+1 bump), one
+batched push, CI run 47801138973 green, release run 47802600841 success,
+release https://github.com/001vcproject/Locket/releases/tag/v0.13.0 with
+app-release.apk (77,038,379 bytes) and locket-windows.zip (13,986,609 bytes);
+the APK fingerprint matches the permanent release key, so it installs over
+v0.12.0 with no uninstall. Verified locally: `flutter analyze` clean, 1315
+tests green on Flutter 3.50.1. Nothing in this phase has been seen on a real
+phone or Windows. The full run record is OVERNIGHT_REPORT.md.
 
 ## Current phase
 
@@ -55,9 +60,7 @@ MANUAL_DEVICE_TESTING.md sections 4–7.
 
 ## Next step (one clear action)
 
-Push the Phase 4 commit + the v0.13.0 version bump in one batched push,
-wait for CI green, then tag v0.13.0 to trigger the release run; afterwards
-the owner installs v0.13.0 and works through MANUAL_DEVICE_TESTING.md
+The owner installs v0.13.0 and works through MANUAL_DEVICE_TESTING.md
 sections 4–7 (notifications + actions, FLAG_SECURE, backup restore,
 dashboard), re-runs the T3/T4 sync tests, and sends UI screenshots where
 something looks off. Then Phase 5 (v0.14.0) is the only redesign work left.
@@ -116,9 +119,10 @@ something looks off. Then Phase 5 (v0.14.0) is the only redesign work left.
 ## Session log
 
 Newest first, one short entry per session. Older entries live in
-docs/archive/STATUS-history-2026-12-05.md.
+docs/archive/STATUS-history-2026-12-05.md and
+docs/archive/STATUS-history-2026-12-07.md.
 
-- 2026-12-07: Phase 4 done (overnight agent): the Dashboard rebuild, the
+- 2026-12-07: Phase 4 done and v0.13.0 released (overnight agent): the Dashboard rebuild, the
   security polish, the restorable backup and the notification actions in
   one commit (R-113/R-119/R-130/R-131, D-151/D-152). Start-of-run found an
   abandoned, broken flutter_local_notifications 18→23 upgrade in the
@@ -138,7 +142,14 @@ docs/archive/STATUS-history-2026-12-05.md.
   Dashboard/Settings/Reminders/Vault renders inspected. MANUAL_DEVICE_TESTING.md
   gained sections 4–7 (notifications + actions, FLAG_SECURE, backup
   restore, dashboard). Requirements R-113/R-119/R-130/R-131 marked Done;
-  ROADMAP v0.11.0/v0.12.0/v0.13.0 rows closed. Device-only checks remain
+  ROADMAP v0.11.0/v0.12.0/v0.13.0 rows closed. Release: phase commit
+  92b609e + bump be9c4d5 in one batched push, CI run 47801138973 green,
+  tag v0.13.0 → release run 47802600841 success, release
+  https://github.com/001vcproject/Locket/releases/tag/v0.13.0
+  (app-release.apk 77,038,379 bytes, locket-windows.zip 13,986,609
+  bytes, APK fingerprint verified). OVERNIGHT_REPORT.md written at the
+  repo root; session history archived to
+  docs/archive/STATUS-history-2026-12-07.md. Device-only checks remain
   with the owner; only the owner can set Verified.
 
 - 2026-12-06: Phase 3 done (overnight agent): the Dues tab is real (R-115/R-126/R-127/
