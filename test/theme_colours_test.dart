@@ -140,6 +140,56 @@ void main() {
     });
   });
 
+  group('selected states use the accent; primary stays the action fill (D-156)',
+      () {
+    test('the selected segment is the accent container, not the primary fill',
+        () {
+      for (final theme in [LocketTheme.lightTheme, LocketTheme.darkTheme]) {
+        final style = theme.segmentedButtonTheme.style;
+        expect(
+          style?.backgroundColor?.resolve({WidgetState.selected}),
+          theme.colorScheme.primaryContainer,
+        );
+        expect(
+          style?.foregroundColor?.resolve({WidgetState.selected}),
+          theme.colorScheme.onPrimaryContainer,
+        );
+        expect(
+          style?.backgroundColor?.resolve({WidgetState.selected}),
+          isNot(theme.colorScheme.primary),
+        );
+      }
+    });
+
+    test('the tab indicator and progress are the accent', () {
+      for (final theme in [LocketTheme.lightTheme, LocketTheme.darkTheme]) {
+        final accentToken =
+            LocketColors.scheme(theme.brightness).primaryText;
+        expect(theme.tabBarTheme.indicatorColor, accentToken);
+        expect(theme.progressIndicatorTheme.color, accentToken);
+      }
+    });
+
+    test('the FAB is a primary action: the literal primary fill', () {
+      expect(LocketTheme.lightTheme.floatingActionButtonTheme.backgroundColor,
+          const Color(0xFF141414));
+      expect(LocketTheme.darkTheme.floatingActionButtonTheme.backgroundColor,
+          const Color(0xFFF3F3F0));
+    });
+
+    test('switch, checkbox and radio fills are the accent when on', () {
+      for (final theme in [LocketTheme.lightTheme, LocketTheme.darkTheme]) {
+        final selected = {WidgetState.selected};
+        final accentToken =
+            LocketColors.scheme(theme.brightness).primaryText;
+        expect(theme.switchTheme.trackColor?.resolve(selected), accentToken);
+        expect(
+            theme.checkboxTheme.fillColor?.resolve(selected), accentToken);
+        expect(theme.radioTheme.fillColor?.resolve(selected), accentToken);
+      }
+    });
+  });
+
   group('contrast (WCAG, normal text needs 4.5:1)', () {
     for (final entry in {
       'light': LocketTheme.lightTheme.colorScheme,

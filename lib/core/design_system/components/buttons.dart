@@ -1,17 +1,19 @@
-/// Buttons of the Design System (R-093, D-091).
+/// Buttons of the Design System (R-093, D-091, R-139, D-154, D-156).
 ///
-/// Three variants, one visual language: primary is a filled cobalt
-/// button (white text in both themes — 6.06:1 light, 4.69:1 dark,
-/// no exception), secondary is an outlined button with neutral text,
-/// text is a quiet neutral button. All three use the Design System
-/// tokens, work in light/dark and RTL/LTR from the same code, and
-/// keep the 48 px minimum touch target. Labels are passed in already
+/// Three variants, one visual language: primary is a filled button
+/// in the literal `--primary` token (near-black with white text in
+/// light mode, off-white with near-black text in dark mode — both
+/// far above 4.5:1, no exception), secondary is an outlined button
+/// with neutral text and the strong `--border-strong` edge, text is
+/// a quiet neutral button. All three use the Design System tokens,
+/// work in light/dark and RTL/LTR from the same code, and keep the
+/// 48 px minimum touch target. Labels are passed in already
 /// localized by the caller.
 ///
 /// The text button is deliberately neutral (surface text, not
-/// cobalt): the single accent is reserved for the primary action,
-/// so a screen has one vivid focal point instead of accent text
-/// everywhere.
+/// accent): the single accent is reserved for icons and active /
+/// selected states, so a screen has one vivid focal point — the
+/// primary action — instead of accent text everywhere.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -19,10 +21,19 @@ import 'package:material_ui/material_ui.dart';
 import '../spacing.dart';
 import '../theme.dart';
 
-/// The filled primary action: cobalt background, contrasting
-/// label. Used once per screen for the main action. With [rounded]
-/// the button is fully rounded (pill-shaped); false keeps the
-/// standard 12 px corners.
+/// The filled primary action: the literal `--primary` fill with its
+/// on-colour label (D-156). Used once per screen for the main action.
+/// With [rounded] the button is fully rounded (pill-shaped); false
+/// keeps the standard 12 px corners.
+///
+/// [backgroundColor]/[foregroundColor] override the theme tokens, for
+/// a primary action on a surface darker than the theme surface
+/// (UI/UX audit 2026-12-07 M-4, D-157: the QR camera-error screen is
+/// always black, so its "Try again" uses the dark-theme primary —
+/// the off-white fill with near-black text — instead of the light
+/// theme's near-black fill that vanished into the camera surface).
+/// The same override precedent as [LocketSecondaryButton] (R-086
+/// F-23).
 class LocketPrimaryButton extends StatelessWidget {
   const LocketPrimaryButton({
     super.key,
@@ -31,6 +42,8 @@ class LocketPrimaryButton extends StatelessWidget {
     this.icon,
     this.expanded = false,
     this.rounded = false,
+    this.backgroundColor,
+    this.foregroundColor,
   });
 
   final String label;
@@ -42,6 +55,13 @@ class LocketPrimaryButton extends StatelessWidget {
   /// corners.
   final bool rounded;
 
+  /// Fill override, paired with [foregroundColor], for a primary on a
+  /// surface the theme primary would disappear against.
+  final Color? backgroundColor;
+
+  /// Label colour override, paired with [backgroundColor].
+  final Color? foregroundColor;
+
   @override
   Widget build(BuildContext context) {
     final colors = LocketTheme.colorsOf(context);
@@ -50,12 +70,14 @@ class LocketPrimaryButton extends StatelessWidget {
         rounded ? LocketRadii.full : LocketRadii.medium,
       ),
     );
+    final fill = backgroundColor ?? colors.primary;
+    final ink = foregroundColor ?? colors.onPrimary;
     final button = icon == null
         ? FilledButton(
             onPressed: onPressed,
             style: FilledButton.styleFrom(
-              backgroundColor: colors.primary,
-              foregroundColor: colors.onPrimary,
+              backgroundColor: fill,
+              foregroundColor: ink,
               shape: shape,
             ),
             child: Text(label),
@@ -63,8 +85,8 @@ class LocketPrimaryButton extends StatelessWidget {
         : FilledButton.icon(
             onPressed: onPressed,
             style: FilledButton.styleFrom(
-              backgroundColor: colors.primary,
-              foregroundColor: colors.onPrimary,
+              backgroundColor: fill,
+              foregroundColor: ink,
               shape: shape,
             ),
             icon: Icon(icon, size: 20),
@@ -124,7 +146,10 @@ class LocketSecondaryButton extends StatelessWidget {
     );
     final style = OutlinedButton.styleFrom(
       foregroundColor: foregroundColor ?? colors.onSurface,
-      side: BorderSide(color: borderColor ?? colors.outlineVariant),
+      // D-156: the secondary button carries the strong control
+      // border (`--border-strong`, 3:1), not the near-invisible
+      // card border — the theme's outlined buttons do the same.
+      side: BorderSide(color: borderColor ?? colors.outline),
       shape: shape,
     );
     final contentIcon = loading

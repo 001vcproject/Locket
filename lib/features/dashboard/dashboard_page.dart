@@ -21,6 +21,7 @@ import '../reminders/dues.dart';
 import '../reminders/reminders_page.dart';
 import '../accounting/asset_valuation.dart' as valuation;
 import '../accounting/manual_transaction_sheet.dart';
+import '../sms/bank_detector.dart' show bankDisplayName;
 import 'balance_check_banner.dart';
 import 'dashboard_charts.dart';
 import 'daily_rates_card.dart';
@@ -346,6 +347,66 @@ class _DashboardPageState extends State<DashboardPage> {
   Future<void> _handleAcceptBalanceCheck(
     PendingBalanceCheck check,
   ) async {
+    // H-1 (D-157): when the stated balance is about ten times the
+    // previous one (or a tenth of it), accepting asks once more. The
+    // R-104 campaign-SMS failure wrote a 2 Toman balance, so a 10x
+    // jump is exactly the wrong-write this second look must catch.
+    // "Accept" itself is already demoted to an outlined button in the
+    // banner, so the confirm dialog repeats the amounts in plain
+    // words and the confirm Accept stays an outlined button too —
+    // never the filled primary.
+    if (check.previousBalanceToman > 0) {
+      final ratio = check.statedBalanceToman / check.previousBalanceToman;
+      if (ratio >= 10 || ratio <= 0.1) {
+        final locale = widget.locale;
+        final name = bankDisplayName(
+          _accountNameFor(check.accountId),
+          locale,
+        );
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            icon: Icon(
+              Icons.warning_amber_outlined,
+              size: 28,
+              color: LocketTheme.colorsOf(context).warning.color,
+            ),
+            title: Text(
+              AppStrings.t('acceptBalanceConfirmTitle', locale),
+            ),
+            content: Text(
+              AppStrings.t('acceptBalanceConfirmBody', locale)
+                  .replaceAll('{account}', name)
+                  .replaceAll(
+                    '{stated}',
+                    formatToman(check.statedBalanceToman, locale),
+                  )
+                  .replaceAll(
+                    '{previous}',
+                    formatToman(check.previousBalanceToman, locale),
+                  )
+                  .replaceAll(
+                    '{times}',
+                    _orderOfMagnitudeLabel(ratio, locale),
+                  ),
+            ),
+            actions: [
+              LocketTextButton(
+                label: AppStrings.t('cancel', locale),
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+              ),
+              LocketSecondaryButton(
+                label: AppStrings.t('accept', locale),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true) {
+          return;
+        }
+      }
+    }
     final accepted = await _ledger.acceptPendingBalanceCheck(check.id);
     if (!mounted) {
       return;
@@ -374,6 +435,22 @@ class _DashboardPageState extends State<DashboardPage> {
   ) async {
     await _ledger.ignorePendingBalanceCheck(check.id);
     await _loadPending();
+  }
+
+  /// The rough size of the jump between the stated and the previous
+  /// balance, in locale digits (H-1, D-157): 12.3 -> "12", 10 -> "10",
+  /// 0.07 -> the locale's "less than 0.1" wording (the
+  /// `timesLessThanOne` string). One decimal below ten, whole numbers
+  /// above, and a words-not-number floor for a collapse of more than
+  /// a decade — the dialog body already shows both amounts in full.
+  String _orderOfMagnitudeLabel(double ratio, String locale) {
+    if (ratio < 0.1) {
+      return AppStrings.t('timesLessThanOne', locale);
+    }
+    if (ratio >= 10) {
+      return formatNumber(ratio.round(), locale);
+    }
+    return formatDecimal(ratio, locale, maxDecimals: 1);
   }
 
   /// Bank balances plus every valued asset, in Toman (R-112/R-132).
@@ -426,7 +503,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   /// Summary card for one group: label, main value, supporting line.
   /// Bold (R-093): the value is a large heavy numeral and the icon
-  /// sits in a cobalt tile, so the card reads as a number first.
+  /// sits in an accent tile, so the card reads as a number first.
   /// When [maskedValue] is given, the value slot listens to the
   /// balance-hide setting (R-122) and shows the mask instead of the
   /// amount while balances are hidden. While [loading] is true the
@@ -436,7 +513,11 @@ class _DashboardPageState extends State<DashboardPage> {
     required IconData icon,
     required String label,
     required String value,
-    required String support,
+    // L-11 (UI/UX audit 2026-12-07, D-157): optional — the Assets
+    // Count card passes null, because its old subtitle was a wrapping
+    // unit list ("Toman · USD · gram · unit") that read as metadata,
+    // not information; the per-asset rows already carry the units.
+    String? support,
     String? maskedValue,
     bool loading = false,
     Duration delay = Duration.zero,
@@ -471,9 +552,12 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
             ],
           ),
-          const SizedBox(height: LocketSpacing.md),
-          // FittedBox: a long value scales down instead of
-          // overflowing the narrow card.
+          // L-1 (D-157): the gap above the value is one step larger
+          // than before, so a label that wraps to two lines at 1.3x
+          // text scale does not crowd the numeral — the card grows
+          // taller instead of squeezing it. FittedBox: a long value
+          // scales down instead of overflowing the narrow card.
+          const SizedBox(height: LocketSpacing.lg),
           if (loading)
             const LocketSkeleton(width: 120, height: 28)
           else
@@ -498,12 +582,13 @@ class _DashboardPageState extends State<DashboardPage> {
                     ),
             ),
           const SizedBox(height: LocketSpacing.xs),
-          Text(
-            support,
-            style: LocketTypography.caption.copyWith(
-              color: colors.onSurfaceVariant,
+          if (support != null)
+            Text(
+              support,
+              style: LocketTypography.caption.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
             ),
-          ),
         ],
       ),
       ),
@@ -512,7 +597,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   /// Shortcut tile: icon, label, chevron. Shortcuts stay secondary to
   /// the financial information above (R-052 section B). The icon
-  /// tile is cobalt (R-093), the same tile as the summary cards, so
+  /// tile is accent (R-093), the same tile as the summary cards, so
   /// the action row reads as part of the page instead of a neutral
   /// list; the destination is recognisable by its icon and label.
   Widget _shortcutTile(
@@ -562,10 +647,27 @@ class _DashboardPageState extends State<DashboardPage> {
           constraints: const BoxConstraints(
             maxWidth: LocketLayout.maxContentWidth,
           ),
-          child: ListView(
+          child: // R-140 (UI/UX audit 2026-12-07 phase 3): a
+              // SingleChildScrollView + Column, not a ListView. The
+              // dashboard's children are a FIXED, short set (header,
+              // banners, hero, rates, dues, overview, quick actions,
+              // tiles, donut) — never data rows — so lazy slivers buy
+              // nothing, and their extent ESTIMATION is a real
+              // hazard: with the resting scroll position just past
+              // the build boundary, the summary-cards row was built
+              // one frame and estimated the next, maxScrollExtent
+              // flipped between two values (a 41 px gap between the
+              // row's real height and the estimate), and the
+              // ballistic chase never settled. A non-lazy column has
+              // an exact extent on every frame; the physics,
+              // padding, pull-to-refresh and layout below are
+              // unchanged.
+              SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.all(pagePadding),
-            children: [
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
               PageHeader(
                 title: AppStrings.t('dashboard', locale),
                 subtitle: AppStrings.t('dashboardSubtitle', locale),
@@ -615,8 +717,21 @@ class _DashboardPageState extends State<DashboardPage> {
               // settles in one calm wave — hero first, then rates,
               // overview, shortcuts, chart.
               LocketEntrance(
-                child: LocketGradientHero(
-                child: Column(
+                child: // M-8 (UI/UX audit 2026-12-07, D-157): the light
+                    // hero stays the deep neutral flood — D-156 mandates
+                    // it — but its vertical padding is tightened so the
+                    // balance does not dominate the whole first screen.
+                    // The audit's alternative (a light surface card)
+                    // would undo the owner-approved look, so the hero
+                    // keeps its signature fill and just sheds height.
+                    LocketGradientHero(
+                  padding: const EdgeInsets.fromLTRB(
+                    LocketSpacing.xl,
+                    LocketSpacing.lg,
+                    LocketSpacing.xl,
+                    LocketSpacing.lg,
+                  ),
+                  child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
@@ -747,6 +862,15 @@ class _DashboardPageState extends State<DashboardPage> {
                         // Expanded: the Persian label ("بررسی پیامک‌ها")
                         // plus the refresh button overflowed this row
                         // by 50 px at 320 px.
+                        // M-3 (D-157): this is the documented ON-HERO
+                        // variant of "Check SMS", not a second primary —
+                        // the flood is dark in light mode and deep in
+                        // dark mode, so the on-surface filled primary
+                        // would be invisible or loud here. Outlined
+                        // on-hero ink is the one consistent treatment
+                        // for this action on the hero; the on-surface
+                        // treatment is the Bank page's outlined button
+                        // and the quick action tile below.
                         Expanded(
                           child: LocketSecondaryButton(
                             label: AppStrings.t('checkSms', locale),
@@ -836,7 +960,6 @@ class _DashboardPageState extends State<DashboardPage> {
                   icon: Icons.pie_chart,
                   label: AppStrings.t('assetsCount', locale),
                   value: formatNumber(_assets.length, locale),
-                  support: AppStrings.t('multipleUnits', locale),
                   loading: _loading,
                 ),
               ] else
@@ -864,7 +987,6 @@ class _DashboardPageState extends State<DashboardPage> {
                           icon: Icons.pie_chart,
                           label: AppStrings.t('assetsCount', locale),
                           value: formatNumber(_assets.length, locale),
-                          support: AppStrings.t('multipleUnits', locale),
                           loading: _loading,
                         ),
                       ),
@@ -964,6 +1086,7 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
               const SizedBox(height: LocketSpacing.sm),
             ],
+            ),
           ),
         ),
       ),

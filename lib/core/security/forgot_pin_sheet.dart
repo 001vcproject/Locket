@@ -220,7 +220,9 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
       width: 8,
       height: 8,
       decoration: BoxDecoration(
-        color: filled ? scheme.primary : scheme.surfaceContainerHighest,
+        // D-156: the step dot is a progress mark, so a reached step
+        // is the accent, not the primary action fill.
+        color: filled ? scheme.primaryText : scheme.surfaceContainerHighest,
         shape: BoxShape.circle,
       ),
     );
@@ -269,7 +271,7 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
                   width: 32,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: scheme.primary,
+                    color: scheme.primaryText,
                     borderRadius: BorderRadius.circular(LocketRadii.full),
                   ),
                 ),
@@ -277,7 +279,7 @@ class _ForgotPinSheetState extends State<ForgotPinSheet> {
               const SizedBox(height: LocketSpacing.md),
               Row(
                 children: [
-                  // BOLD (R-093): the sheet's job as a cobalt tile, so
+                  // BOLD (R-093): the sheet's job as an accent tile, so
                   // the reset flow reads as part of the bold lock
                   // screens instead of a plain form.
                   Container(

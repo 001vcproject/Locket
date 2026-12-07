@@ -216,7 +216,10 @@ class _JalaliPickerSheetState extends State<_JalaliPickerSheet> {
                   toPersianDigits(day.toString()),
                   style: LocketTypography.bodyMedium.copyWith(
                     color: isSelected
-                        ? colors.onPrimary
+                        // D-156: the selected day is the accent fill
+                        // with its on-colour — a selected state, not
+                        // a primary action.
+                        ? colors.onAccent
                         : enabled
                             ? colors.onSurface
                             : colors.onSurfaceVariant,
@@ -236,9 +239,9 @@ class _JalaliPickerSheetState extends State<_JalaliPickerSheet> {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: isSelected ? colors.primary : null,
+                        color: isSelected ? colors.primaryText : null,
                         border: !isSelected && isToday
-                            ? Border.all(color: colors.primary)
+                            ? Border.all(color: colors.primaryText)
                             : null,
                       ),
                       child: dayText,

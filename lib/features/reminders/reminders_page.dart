@@ -393,6 +393,9 @@ class _RemindersPageState extends State<RemindersPage> {
               totals.pay,
               scheme.error.color,
               locale,
+              // L-4 (§5): an explicit sign on every value, so the
+              // direction never leans on colour alone.
+              sign: '−',
             ),
           ),
           Expanded(
@@ -401,6 +404,7 @@ class _RemindersPageState extends State<RemindersPage> {
               totals.receive,
               scheme.success.color,
               locale,
+              sign: '+',
             ),
           ),
           Expanded(
@@ -409,7 +413,7 @@ class _RemindersPageState extends State<RemindersPage> {
               totals.net,
               scheme.primaryText,
               locale,
-              signed: true,
+              sign: totals.net < 0 ? '−' : '+',
             ),
           ),
         ],
@@ -417,12 +421,17 @@ class _RemindersPageState extends State<RemindersPage> {
     );
   }
 
+  /// One summary cell. L-4 (UI/UX audit 2026-12-07, D-157): the value
+  /// carries the Toman UNIT (`formatToman`), so a bare Persian zero
+  /// ("۰" — a lone dot) is never shown as if it were decoration, and
+  /// an explicit [sign] prefixes every value so meaning never leans
+  /// on colour alone.
   Widget _totalCell(
     String label,
     int amount,
     Color color,
     String locale, {
-    bool signed = false,
+    required String sign,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -438,8 +447,7 @@ class _RemindersPageState extends State<RemindersPage> {
           fit: BoxFit.scaleDown,
           alignment: AlignmentDirectional.centerStart,
           child: Text(
-            '${signed && amount >= 0 ? '+' : ''}'
-            '${formatNumber(amount, locale)}',
+            '$sign${formatToman(amount.abs(), locale)}',
             style: LocketTypography.balanceSmall.copyWith(color: color),
           ),
         ),
@@ -767,7 +775,10 @@ class _RemindersPageState extends State<RemindersPage> {
                                         height: 5,
                                         margin: const EdgeInsets.only(top: 2),
                                         decoration: BoxDecoration(
-                                          color: scheme.primary,
+                                          // D-156: the due dot is an
+                                          // accent mark, not a primary
+                                          // action fill.
+                                          color: scheme.primaryText,
                                           shape: BoxShape.circle,
                                         ),
                                       ),

@@ -88,7 +88,7 @@ class _AccountingPageState extends State<AccountingPage> {
                   // not a third sub-section — the report reads the
                   // ledger across all accounts. Bold (R-093): the
                   // report is the page's one primary action, so it
-                  // takes the filled cobalt button; the segmented
+                  // takes the filled accent button; the segmented
                   // switcher above already carries the accent in its
                   // selected segment.
                   LocketPrimaryButton(

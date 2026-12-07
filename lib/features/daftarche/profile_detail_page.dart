@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
 import '../../core/design_system/design_system.dart';
+import '../../core/utils/bidi.dart';
 import '../../core/utils/format.dart';
 import 'daftarche_page.dart';
 import 'notebook_models.dart';
@@ -466,21 +467,22 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
               LocketCard(
                 child: Row(
                   children: [
-                    // Bold identifier tile (R-093): same solid-cobalt
-                    // treatment as the profile cards on the list, so
-                    // the identity reads by colour before text.
+                    // Identifier tile (R-093, D-156): same accent
+                    // container treatment as the profile cards on the
+                    // list, so the identity reads by colour before
+                    // text.
                     Container(
                       width: 52,
                       height: 52,
                       decoration: BoxDecoration(
-                        color: scheme.primary,
+                        color: scheme.primaryContainer,
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
                       child: Text(
                         initial,
                         style: LocketTypography.avatarInitialLarge.copyWith(
-                          color: scheme.onPrimary,
+                          color: scheme.onPrimaryContainer,
                         ),
                       ),
                     ),
@@ -502,8 +504,15 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
                           ),
                           if (profile.description.isNotEmpty) ...[
                             const SizedBox(height: LocketSpacing.xs),
+                            // L-5 (UI/UX audit 2026-12-07, D-157):
+                            // first-strong direction, as on the profile
+                            // cards — a Latin sentence keeps its
+                            // trailing punctuation on the right side in
+                            // Persian mode.
                             Text(
                               profile.description,
+                              textDirection:
+                                  bidiTextDirection(profile.description),
                               style: LocketTypography.bodyMedium.copyWith(
                                 color: scheme.onSurfaceVariant,
                               ),
@@ -680,9 +689,9 @@ class _SecretRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Bold section label (R-093): the secret's label in the
-          // cobalt accent so the row reads as a vault entry, not a
-          // settings row. Cobalt text on the card is 5.49:1 (light)
-          // / 8.02:1 (dark).
+          // accent so the row reads as a vault entry, not a
+          // settings row. Accent text on the card is 6.24:1 (light)
+          // / 7.66:1 (dark).
           Text(
             label,
             style: LocketTypography.overlineLabel.copyWith(
@@ -778,20 +787,19 @@ class _CredentialCard extends StatelessWidget {
             children: [
               // Bold colour tile (R-093, Paperpillar reference): each
               // credential reads as a product card, identified by its
-              // cobalt tile before its title. White on cobalt is
-              // 6.06:1 (light) / 4.69:1 (dark).
+              // accent tile before its title (D-156).
               Container(
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: scheme.primary,
+                  color: scheme.primaryContainer,
                   borderRadius: BorderRadius.circular(LocketRadii.medium),
                 ),
                 alignment: Alignment.center,
                 child: Icon(
                   Icons.vpn_key_outlined,
                   size: 20,
-                  color: scheme.onPrimary,
+                  color: scheme.primaryText,
                 ),
               ),
               const SizedBox(width: LocketSpacing.sm),

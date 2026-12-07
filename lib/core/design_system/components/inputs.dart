@@ -1,7 +1,7 @@
 /// Text inputs of the Design System (R-075, D-052).
 ///
 /// One input style for every form in the app: a plain surface with
-/// a hairline border at rest, 12 px corners, a 1.5 px cobalt border
+/// a hairline border at rest, 12 px corners, a 1.5 px accent border
 /// when focused, a 2 px error border on error. The label, hint,
 /// helper and error text all come from the Design System typography.
 /// Direction and digit handling stay with the caller and the central
@@ -119,7 +119,14 @@ class LocketTextField extends StatelessWidget {
 /// The search field used at the top of list pages: a filled input
 /// with a search prefix icon and a clear suffix button while text is
 /// present. The caller owns the controller and the filtering.
-class LocketSearchField extends StatelessWidget {
+///
+/// L-7 (UI/UX audit 2026-12-07, D-157): the clear button shows ONLY
+/// when the field actually has text — a clear button with nothing to
+/// clear was noise and invited a tap that did nothing. The field
+/// listens to the controller, so the button appears and disappears
+/// with the text no matter who changes it (typing, onClear, or a
+/// programmatic reset).
+class LocketSearchField extends StatefulWidget {
   const LocketSearchField({
     super.key,
     required this.controller,
@@ -138,22 +145,55 @@ class LocketSearchField extends StatelessWidget {
   final String locale;
 
   @override
+  State<LocketSearchField> createState() => _LocketSearchFieldState();
+}
+
+class _LocketSearchFieldState extends State<LocketSearchField> {
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_onControllerChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant LocketSearchField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_onControllerChanged);
+      widget.controller.addListener(_onControllerChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_onControllerChanged);
+    super.dispose();
+  }
+
+  void _onControllerChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colors = LocketTheme.colorsOf(context);
+    final hasText = widget.controller.text.isNotEmpty;
     return LocketTextField(
-      controller: controller,
-      hint: hint,
-      onChanged: onChanged,
+      controller: widget.controller,
+      hint: widget.hint,
+      onChanged: widget.onChanged,
       prefixIcon: Icon(
         Icons.search,
         color: colors.onSurfaceVariant,
       ),
-      suffixIcon: onClear == null
+      suffixIcon: (widget.onClear == null || !hasText)
           ? null
           : IconButton(
               icon: const Icon(Icons.clear),
-              tooltip: AppStrings.t('clearSearch', locale),
-              onPressed: onClear,
+              tooltip: AppStrings.t('clearSearch', widget.locale),
+              onPressed: widget.onClear,
             ),
     );
   }

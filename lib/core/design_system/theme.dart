@@ -1,4 +1,4 @@
-/// Theme wiring for the Locket Design System (R-139, D-154).
+/// Theme wiring for the Locket Design System (R-139, D-154, D-156).
 ///
 /// [LocketTheme] builds a Material 3 [ThemeData] from the Design
 /// System tokens ([LocketColorScheme], [LocketTypography],
@@ -9,12 +9,15 @@
 /// into `main.dart` and every screen is built on it. The tokens are
 /// the Dart translation of the owner's `design-tokens.css` (R-139,
 /// D-154): a neutral, theme-aware base with a near-black primary
-/// action fill and ONE accent (cobalt blue) for links, focus and
-/// selection. The navigation indicator is a neutral surface tone,
-/// never a colour tint (D-051); the accent is used boldly — hero
-/// surfaces, focus, selection, links — with the token file's
-/// `--on-accent` text. Control borders (inputs, outlined buttons)
-/// carry `--border-strong`, the 3:1 token; the modal scrim, the text
+/// action fill and ONE accent (blue) for links, focus and selection.
+/// The navigation indicator is a neutral surface tone, never a
+/// colour tint (D-051). Per D-156 the literal `--primary` is the
+/// main-action fill ONLY; active and selected states use the accent
+/// — the accent container for selected segments, the accent itself
+/// for tab indicators, progress, switches, checkboxes and radios —
+/// and the hero is deep and neutral, never the bright accent flood.
+/// Control borders (inputs, outlined buttons) carry
+/// `--border-strong`, the 3:1 token; the modal scrim, the text
 /// selection highlight and the shadow tint all come from the token
 /// file as well.
 library;
@@ -171,20 +174,23 @@ class LocketTheme {
       tabBarTheme: TabBarThemeData(
         // The label is accent text on the surface, so it uses
         // `primaryText`; the indicator is a graphic (3:1 bar) and
-        // keeps the fill.
+        // uses the accent too (D-156: the active tab is a selected
+        // state, not a primary action).
         labelColor: colors.primaryText,
         unselectedLabelColor: colors.onSurfaceVariant,
         labelStyle: LocketTypography.titleSmall,
         unselectedLabelStyle: LocketTypography.titleSmall,
-        indicatorColor: colors.primary,
+        indicatorColor: colors.primaryText,
         indicatorSize: TabBarIndicatorSize.tab,
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
           // U-S1: the selected segment used to fall back to the
           // Material default secondaryContainer (1.09:1 against the
-          // page surface in light mode — invisible). The selected
-          // segment is now the primary fill with contrasting text.
+          // page surface in light mode — invisible). D-156: the
+          // selected segment is the ACCENT container with accent
+          // text — a selected state, not a primary action — so the
+          // primary fill stays reserved for the main action.
           // R-109: the label colour MUST be set through
           // foregroundColor, not only through textStyle. Flutter's
           // ButtonStyleButton builds the label as
@@ -195,13 +201,13 @@ class LocketTheme {
           // same fix covers the segment icons.
           foregroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
-              return colors.onPrimary;
+              return colors.onPrimaryContainer;
             }
             return colors.onSurfaceVariant;
           }),
           backgroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
-              return colors.primary;
+              return colors.primaryContainer;
             }
             return null;
           }),
@@ -218,7 +224,7 @@ class LocketTheme {
             if (states.contains(WidgetState.selected)) {
               return LocketTypography.labelLarge.copyWith(
                 fontWeight: FontWeight.w600,
-                color: colors.onPrimary,
+                color: colors.onPrimaryContainer,
               );
             }
             return LocketTypography.labelLarge.copyWith(
@@ -320,8 +326,11 @@ class LocketTheme {
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: colors.primaryContainer,
-        foregroundColor: colors.onPrimaryContainer,
+        // D-156: the FAB is a primary action, so it takes the literal
+        // `--primary` fill with its on-colour — black in light mode,
+        // off-white in dark mode — not the accent container.
+        backgroundColor: colors.primary,
+        foregroundColor: colors.onPrimary,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(LocketRadii.large),
         ),
@@ -401,9 +410,54 @@ class LocketTheme {
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: colors.primary,
+        // D-156: progress is an active state, so the indicator is
+        // the accent, not the primary action fill.
+        color: colors.primaryText,
         linearTrackColor: colors.surfaceContainerHighest,
         circularTrackColor: colors.surfaceContainerHighest,
+      ),
+      // D-156: switches, checkboxes and radios are selected states,
+      // so their "on" fill is the accent with the on-accent mark —
+      // never the near-black / off-white primary action fill. The
+      // unselected states stay neutral (container track, strong
+      // outline), so an off switch reads as off at a glance.
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return colors.onAccent;
+          }
+          return colors.outline;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return colors.primaryText;
+          }
+          return colors.surfaceContainerHighest;
+        }),
+        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return colors.primaryText;
+          }
+          return colors.outline;
+        }),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return colors.primaryText;
+          }
+          return null;
+        }),
+        checkColor: WidgetStatePropertyAll(colors.onAccent),
+        side: BorderSide(color: colors.outline, width: 1.5),
+      ),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return colors.primaryText;
+          }
+          return colors.outline;
+        }),
       ),
       dividerTheme: DividerThemeData(
         color: hairline,

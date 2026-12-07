@@ -4,7 +4,7 @@
 /// tonal circle, one short title, one short explanation, and the next
 /// actions as buttons. The [tone] picks the icon container colour;
 /// the meaning is always carried by the title and message text too,
-/// never by colour alone. The accent tone is the quiet cobalt soft
+/// never by colour alone. The accent tone is the quiet soft accent
 /// container, never a saturated fill.
 library;
 

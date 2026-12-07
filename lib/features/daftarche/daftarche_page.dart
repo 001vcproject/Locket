@@ -6,6 +6,7 @@ import '../../core/l10n/app_strings.dart';
 import '../../core/design_system/design_system.dart';
 import '../../core/sync/sync_controller.dart';
 import '../../core/sync/sync_reload_watcher.dart';
+import '../../core/utils/bidi.dart';
 import '../../core/utils/clipboard.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/edit_sheet.dart';
@@ -471,22 +472,23 @@ class _ProfileCard extends StatelessWidget {
         message: AppStrings.t('openProfile', locale),
         child: Row(
           children: [
-            // Bold identifier tile (R-093, Paperpillar reference): the
-            // vault list scans by colour before text, so the initial
-            // sits on the solid cobalt fill, not a neutral tone.
-            // White on cobalt is 6.06:1 (light) / 4.69:1 (dark).
+            // Identifier tile (R-093, D-156): the vault list scans
+            // by colour before text, so the initial sits on the
+            // accent container with accent text — the tile language
+            // the rest of the app uses — not on a solid fill. Accent
+            // text on the container clears 4.5:1 in both themes.
             Container(
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: scheme.primary,
+                color: scheme.primaryContainer,
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
               child: Text(
                 initial,
                 style: LocketTypography.avatarInitial.copyWith(
-                  color: scheme.onPrimary,
+                  color: scheme.onPrimaryContainer,
                 ),
               ),
             ),
@@ -508,8 +510,17 @@ class _ProfileCard extends StatelessWidget {
                   ),
                   if (profile.description.isNotEmpty) ...[
                     const SizedBox(height: LocketSpacing.xs),
+                    // L-5 (UI/UX audit 2026-12-07, D-157): the
+                    // description follows the direction of its own
+                    // first strong character, so a Latin sentence in
+                    // a Persian row keeps its trailing punctuation on
+                    // the right side ("Personal email with 2FA.")
+                    // instead of rendering as ".Personal email with
+                    // 2FA". A Persian (or neutral) string inherits the
+                    // ambient direction as before.
                     Text(
                       profile.description,
+                      textDirection: bidiTextDirection(profile.description),
                       style: LocketTypography.bodyMedium.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),

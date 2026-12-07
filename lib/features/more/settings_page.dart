@@ -5,7 +5,7 @@
 // Synchronization and Notifications & background, then the Data
 // export card, then the installed version. No Support, Profile,
 // Addresses or Payment rows — Locket has none of those. The old
-// cobalt hero header card is gone (R-105): it duplicated the page
+// accent hero header card is gone (R-105): it duplicated the page
 // title, which now lives in the PageHeader exactly once (R-052).
 //
 // Appearance is a radio sheet (System / Light / Dark) instead of
@@ -237,7 +237,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     },
                     title: _themeModeName(mode),
                     trailing: mode == _themeMode
-                        ? Icon(Icons.check, color: colors.primary)
+                        ? Icon(Icons.check, color: colors.primaryText)
                         : null,
                     onTap: () {
                       _setThemeMode(mode);
@@ -768,7 +768,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               Icon(
                                 Icons.check,
                                 size: 18,
-                                color: colors.primary,
+                                color: colors.primaryText,
                               ),
                             ],
                           ),
@@ -861,6 +861,11 @@ class _SettingsPageState extends State<SettingsPage> {
                         'notificationsBackground',
                         _locale,
                       ),
+                      // L-1 (UI/UX audit 2026-12-07, D-157): the long
+                      // label wraps to two lines at 1.3x text scale
+                      // instead of truncating to "Notifications &
+                      // backgro…".
+                      titleMaxLines: 2,
                       trailing: Icon(
                         Icons.chevron_right,
                         color: colors.onSurfaceVariant,
@@ -923,7 +928,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                       height: 20,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: colors.primary,
+                                        color: colors.primaryText,
                                       ),
                                     ),
                                     const SizedBox(
@@ -985,7 +990,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                       height: 20,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: colors.primary,
+                                        color: colors.primaryText,
                                       ),
                                     ),
                                     const SizedBox(

@@ -136,21 +136,30 @@ void main() {
       expect(find.textContaining('Toman'), findsWidgets);
       // The Phase 2 hero is taller (Active pill, teal progress and
       // the large primary button), so at 320px the second summary
-      // card starts below the fold; scroll it into view first —
-      // ListView only builds visible children.
+      // card starts below the fold; scroll it into view first. The
+      // dashboard is a non-lazy SingleChildScrollView (R-140), so
+      // every child is built and the scroll can never lose one —
+      // find only the page's vertical scroll view (the rates card
+      // owns a horizontal one).
+      final pageScroll = find.descendant(
+        of: find.byWidgetPredicate(
+          (w) =>
+              w is SingleChildScrollView &&
+              w.scrollDirection == Axis.vertical,
+        ),
+        matching: find.byType(Scrollable),
+      );
       await tester.scrollUntilVisible(
         find.text('Assets Count'),
         200,
+        scrollable: pageScroll,
       );
       await tester.pumpAndSettle();
-      // The scroll can carry the first card past the ListView cache
-      // extent, so it is disposed and find.text('Bank total') finds
-      // nothing (the empty rates card above it shrank by 40 px when
-      // its duplicate icon was removed, U-N06, which moved the
-      // scroll landing point). Scroll back a little: the stacking
-      // assertion only needs both cards built, not a particular
-      // scroll offset, and both stay in view after this.
-      await tester.drag(find.byType(ListView), const Offset(0, 100));
+      // Nothing is lazily disposed on a non-lazy column, but the
+      // ensureVisible above can still rest where only one of the two
+      // stacked cards is fully on screen; scroll back a little so the
+      // stacking assertion measures both cards.
+      await tester.drag(pageScroll, const Offset(0, 100));
       await tester.pumpAndSettle();
       // Below ~360px the summary cards stack: the second card's
       // label sits below the first card, not beside it.
@@ -276,7 +285,13 @@ void main() {
       // the fold at this size: scroll it into view first. R-131: the
       // donut shows a legend row per LIVE slice only — with no rates
       // (the offline service) the priced categories have no slice, so
-      // the assertion uses the cash slice, which needs no rate.
+      // the assertion uses the cash slice, which needs no rate. The
+      // dashboard is a non-lazy SingleChildScrollView (R-140), so the
+      // scroll extent is exact on every frame and this settle is
+      // stable (with the old lazy ListView the resting position after
+      // ensureVisible could sit on the lazy-build boundary, where the
+      // estimated and real extents kept flipping and this settle hung
+      // forever).
       await tester.scrollUntilVisible(
         find.text('نقد'),
         200,

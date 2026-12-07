@@ -129,14 +129,16 @@ void main() {
   });
 
   group('U-S1 segmented selected colour', () {
-    test('the selected segment is the primary colour, not invisible',
+    test('the selected segment is the accent container, not invisible',
         () {
       final theme = LocketTheme.lightTheme;
       final style = theme.segmentedButtonTheme.style;
       final selected = style?.backgroundColor?.resolve(
         {WidgetState.selected},
       );
-      expect(selected, const Color(0xFF141414));
+      // D-156: a selected segment is a selected state, so it takes
+      // the accent container — never the primary action fill.
+      expect(selected, LocketColorScheme.light.primaryContainer);
     });
   });
 
@@ -252,10 +254,25 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Total Balance'), findsOneWidget);
-      // Scroll the hero off the top.
-      await tester.drag(find.byType(ListView).first, const Offset(0, -600));
+      // Scroll the hero off the top. R-140: the dashboard is a
+      // non-lazy SingleChildScrollView now, so name IT (the shell
+      // keeps the other tabs' ListViews mounted; a bare
+      // find.byType(ListView) drags one of those instead).
+      final dashboardScroll = find.descendant(
+        of: find.byType(DashboardPage),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is SingleChildScrollView &&
+              w.scrollDirection == Axis.vertical,
+        ),
+      );
+      await tester.drag(dashboardScroll, const Offset(0, -600));
       await tester.pumpAndSettle();
-      expect(find.text('Total Balance'), findsNothing);
+      // R-140: the non-lazy dashboard builds every child, so the
+      // scrolled-out hero still EXISTS in the tree — the assertion is
+      // about being on screen, so check hit-testability instead of
+      // existence.
+      expect(find.text('Total Balance').hitTestable(), findsNothing);
 
       // Re-tapping the active destination rebuilds the page: the
       // hero is back at the top.
@@ -266,7 +283,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Total Balance'), findsOneWidget);
+      expect(find.text('Total Balance').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

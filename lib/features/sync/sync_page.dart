@@ -250,6 +250,19 @@ class _SyncPageState extends State<SyncPage> {
                           AppStrings.t('syncNotConfigured', locale),
                       severity: LocketSeverity.info,
                     ),
+                    // L-8 (UI/UX audit 2026-12-07, D-157): one line
+                    // that says what this state IS — a build-time
+                    // setting, not something the user can fix from
+                    // inside the app — so the near-empty page explains
+                    // itself instead of reading as a dead end.
+                    const SizedBox(height: LocketSpacing.sm),
+                    Text(
+                      AppStrings.t('syncNotConfiguredHint', locale),
+                      style: LocketTypography.bodySmall.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
                   ] else ...[
                     if (controller.error != null) ...[
                       LocketBanner(
@@ -312,7 +325,7 @@ class _SyncPageState extends State<SyncPage> {
           children: [
             Row(
               children: [
-                // BOLD (R-093): the account identity sits on a cobalt
+                // BOLD (R-093): the account identity sits on an accent
                 // tile instead of a bare grey icon.
                 Container(
                   width: 40,
@@ -556,13 +569,17 @@ class _SyncPageState extends State<SyncPage> {
               const SizedBox(height: LocketSpacing.sm),
               // R-097: the mode toggle. The link text names the
               // other mode, so the button above it always says what
-              // the tap will do.
+              // the tap will do. L-6 (D-157): the tappable part now
+              // LOOKS tappable — the line is rendered in the link
+              // token (the accent is reserved for exactly this: links,
+              // D-156), instead of a uniform neutral sentence.
               Center(
                 child: LocketTextButton(
                   label: AppStrings.t(
                     _signUpMode ? 'syncHaveAccount' : 'syncNoAccount',
                     locale,
                   ),
+                  foregroundColor: scheme.link,
                   onPressed: _submitting ? null : _toggleMode,
                 ),
               ),

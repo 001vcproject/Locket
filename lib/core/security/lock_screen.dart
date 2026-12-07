@@ -310,7 +310,7 @@ class _LockScreenState extends State<LockScreen> {
             // R-095: the panel fills the screen to the bottom. The
             // scroll view sizes to at least the viewport height and
             // the panel takes the remaining space, so a tall phone
-            // never shows an empty cobalt band under the keypad.
+            // never shows an empty accent band under the keypad.
             // When the content is taller than the viewport the
             // intrinsic height wins instead and the screen scrolls,
             // so the 600 px fit the R-064 lockout test needs is kept.
@@ -383,7 +383,7 @@ class _LockScreenState extends State<LockScreen> {
                           // DecoratedBox between them hides those effects.
                           // Expanded (R-095): the panel stretches to the
                           // bottom of the viewport instead of ending above
-                          // an empty cobalt band.
+                          // an empty accent band.
                           Expanded(
                             child: Material(
                               color: scheme.surface,

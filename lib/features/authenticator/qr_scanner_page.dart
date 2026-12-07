@@ -162,7 +162,7 @@ class _QrScannerPageState extends State<QrScannerPage> {
             children: [
               // Bold treatment (R-093 §5, §11): the camera states
               // stay dark in both themes, but the failure icon sits
-              // in a vivid cobalt tile so the state reads at a
+              // in a vivid accent tile so the state reads at a
               // glance on the dark surface.
               Container(
                 width: 72,
@@ -186,8 +186,16 @@ class _QrScannerPageState extends State<QrScannerPage> {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: LocketSpacing.xxl),
+              // M-4 (D-157): the camera surface is always black in
+              // both themes, so the light-theme primary (#141414 fill)
+              // was a black-on-black shape — only the white label
+              // read. The dark-theme primary (the off-white fill with
+              // near-black text) is the primary action ON the dark
+              // camera surface; "Enter manually" below stays outlined.
               LocketPrimaryButton(
                 label: AppStrings.t('tryAgain', widget.locale),
+                backgroundColor: LocketColors.nightInk,
+                foregroundColor: LocketColors.night,
                 onPressed: () {
                   setState(() {
                     // U-M01: the retry starts a fresh camera, so the
@@ -297,7 +305,7 @@ class _QrScannerPageState extends State<QrScannerPage> {
                     // The frame is pointer-transparent: a decorated
                     // box swallows taps, and the error screen's
                     // buttons sit in its middle. The frame is a
-                    // vivid cobalt ring on the dark camera surface
+                    // vivid accent ring on the dark camera surface
                     // (R-093 §5), so the scan target is unmistakable.
                     // U-M01: hidden while the camera-error screen
                     // is shown — the frame would paint over it.
@@ -338,7 +346,7 @@ class _QrScannerPageState extends State<QrScannerPage> {
                                 on
                                     ? Icons.flashlight_on
                                     : Icons.flashlight_off,
-                                // The torch state is a cobalt accent
+                                // The torch state is an accent
                                 // on the dark surface when it is on.
                                 color: on
                                     ? LocketColors.accentDark
@@ -369,7 +377,7 @@ class _QrScannerPageState extends State<QrScannerPage> {
                           ),
                           decoration: BoxDecoration(
                             // A dark pill on the camera surface in
-                            // both themes, with a cobalt hairline:
+                            // both themes, with an accent hairline:
                             // white text on night, never the light
                             // theme surface over the camera.
                             color: LocketColors.night.withValues(

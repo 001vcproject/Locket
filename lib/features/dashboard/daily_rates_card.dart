@@ -15,7 +15,7 @@ import '../rates/price_provider.dart';
 /// it has no own inverted colour. It used to be a charcoal/cream
 /// primary-colour card (R-067); the owner asked for it to match its
 /// siblings instead. The bold restyle (R-093) keeps that surface and
-/// adds the bold treatment inside it: a cobalt icon tile and heavy
+/// adds the bold treatment inside it: an accent icon tile and heavy
 /// 20 px rate numerals.
 ///
 /// Behaviour: the card fetches once when it first appears (once per

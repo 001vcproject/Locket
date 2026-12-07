@@ -1,16 +1,18 @@
-/// Solid accent hero and card of the Design System (R-139, D-154).
+/// Deep neutral hero and card of the Design System (R-139, D-154, D-156).
 ///
-/// A solid accent flood, reserved for hero surfaces — the
+/// A deep neutral hero surface, reserved for hero surfaces — the
 /// colour-flooded moments of the design. It is the only place a solid
-/// accent flood may appear: every other surface stays flat (see
-/// [LocketCard]). Under the owner's token file (R-139, D-154) the
-/// Electric Cobalt hero becomes the ACCENT flood (`--accent`, light
-/// `#2056D6`, dark `#7AA7FF`): where the cobalt look and the tokens
-/// conflicted, the tokens won.
+/// flood may appear: every other surface stays flat (see
+/// [LocketCard]). Under D-156 the hero is NEVER the bright accent
+/// flood: light floods the near-black `--primary` (`#141414`, the
+/// same fill as the big primary button) with white content, dark
+/// floods the deep `--surface-variant` step (`#1F1F1D`, one step
+/// above the card surface) with off-white content — a quiet surface
+/// consistent with the dark surfaces, not a glowing block.
 ///
-/// Content on the flood uses `--on-accent` ([LocketColorScheme.onHero]):
-/// white on the light flood `#2056D6` (6.24:1) and near-black on the
-/// dark flood `#7AA7FF` (7.91:1) — both clear WCAG AA.
+/// Content on the hero uses [LocketColorScheme.onHero]: white on the
+/// light fill (about 18:1) and off-white on the dark fill (about
+/// 14:1) — both clear WCAG AA by a wide margin.
 ///
 /// [LocketGradientHero] is the large hero (Dashboard balance, lock
 /// screen); [LocketGradientCard] is the card-sized flood. The widget
@@ -25,7 +27,7 @@ import '../motion.dart';
 import '../spacing.dart';
 import '../theme.dart';
 
-/// The shared solid-cobalt flood behind the hero and the card.
+/// The shared deep-neutral fill behind the hero and the card.
 class _LocketGradientSurface extends StatelessWidget {
   const _LocketGradientSurface({
     required this.child,
@@ -42,8 +44,8 @@ class _LocketGradientSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = LocketTheme.colorsOf(context);
-    // D-154: solid accent fill (the token file's `--accent`), not a
-    // gradient.
+    // D-156: deep neutral hero fill (light `--primary`, dark deep
+    // `--surface-variant`), never the bright accent flood.
     final decoration = BoxDecoration(
       color: colors.heroFill,
       borderRadius: BorderRadius.circular(borderRadius),
@@ -66,7 +68,7 @@ class _LocketGradientSurface extends StatelessWidget {
   }
 }
 
-/// A large solid-cobalt hero surface (Dashboard balance, lock screen).
+/// A large deep-neutral hero surface (Dashboard balance, lock screen).
 class LocketGradientHero extends StatelessWidget {
   const LocketGradientHero({
     super.key,
@@ -90,7 +92,7 @@ class LocketGradientHero extends StatelessWidget {
   }
 }
 
-/// A card-sized solid-cobalt surface (bank card face).
+/// A card-sized deep-neutral surface (bank card face).
 class LocketGradientCard extends StatelessWidget {
   const LocketGradientCard({
     super.key,

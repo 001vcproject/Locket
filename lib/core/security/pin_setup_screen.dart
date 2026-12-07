@@ -265,7 +265,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                         // framework asserts on it in debug builds).
                         // Expanded (R-095): the panel stretches to the
                         // bottom of the viewport instead of ending above
-                        // an empty cobalt band.
+                        // an empty accent band.
                         Expanded(
                           child: Material(
                             color: scheme.surface,
@@ -278,24 +278,29 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                             child: Padding(
                               padding: const EdgeInsets.fromLTRB(
                                 LocketSpacing.xxl,
-                                LocketSpacing.xxxl,
+                                LocketSpacing.lg,
                                 LocketSpacing.xxl,
                                 LocketSpacing.xxl,
                               ),
-                              child: Center(
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxWidth: LocketLayout.maxFormWidth,
-                                  ),
-                                  child: Column(
-                                    // R-096 U-N01: the form takes only
-                                    // the height its content needs, so
-                                    // the Center above it can centre it
-                                    // in the stretched panel instead of
-                                    // leaving the empty space below
-                                    // Save. A max-size Column would
-                                    // fill the panel and pin the form
-                                    // to the top.
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: LocketLayout.maxFormWidth,
+                                ),
+                                child: Column(
+                                    // M-6 (UI/UX audit 2026-12-07, D-157):
+                                    // the form starts at the TOP of the
+                                    // panel, directly under the header —
+                                    // the old vertical centring left a
+                                    // dead zone of roughly 40% of the
+                                    // screen between the header and the
+                                    // first field, and the form looked
+                                    // lost at the bottom of the page. The
+                                    // panel still stretches to the bottom
+                                    // (R-095), so the spare space reads as
+                                    // intentional whitespace below Save
+                                    // instead of a hole in the middle.
+                                    // The form takes only the height its
+                                    // content needs.
                                     mainAxisSize: MainAxisSize.min,
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,
@@ -536,7 +541,6 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                               ),
                             ),
                           ),
-                        ),
                       ],
                     ),
                   ),

@@ -313,7 +313,12 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                 ],
               ),
             ],
-            if (!hidden && !valuation.hasRate && asset.unit == 'crypto') ...[
+            // M-5 (D-157): the hint is for EVERY unvalued asset, not
+            // only crypto — a bare "–" read as zero or as missing
+            // data on USD and gold rows too. The copy button below is
+            // disabled on the same condition: with no value there is
+            // nothing meaningful to copy.
+            if (!hidden && !valuation.hasRate) ...[
               const SizedBox(height: LocketSpacing.xs),
               Text(
                 '${AppStrings.t('noRate', locale)} '
@@ -511,8 +516,8 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    // Bold (R-093): the kind tile is the cobalt
-                    // container with a cobalt icon, so the list
+                    // Bold (R-093): the kind tile is the accent
+                    // container with an accent icon, so the list
                     // reads by colour as well as by name.
                     color: scheme.primaryContainer,
                     borderRadius: BorderRadius.circular(LocketRadii.medium),
@@ -607,10 +612,20 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                 // U-S01: no repeated unit label here — the amount
                 // already carries its unit, and the extra label stole
                 // the width the value needed at 320 px.
-                IconButton(
-                  icon: const Icon(Icons.copy_outlined),
-                  tooltip: AppStrings.t('copyAmount', locale),
-                  onPressed: () => _copyAmount(asset),
+                // M-5 (D-157): the copy action is disabled while the
+                // asset has no value — the button copied the quantity
+                // even on unvalued rows, which read as a working
+                // action with nothing meaningful behind it.
+                Builder(
+                  builder: (context) {
+                    final valued =
+                        assetValuation(asset, _rates).valueToman != null;
+                    return IconButton(
+                      icon: const Icon(Icons.copy_outlined),
+                      tooltip: AppStrings.t('copyAmount', locale),
+                      onPressed: valued ? () => _copyAmount(asset) : null,
+                    );
+                  },
                 ),
               ],
             ),
@@ -661,7 +676,7 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                         ),
                         size: 20,
                         // Bold (R-093): the totals rows carry the
-                        // cobalt icon, matching the asset rows.
+                        // accent icon, matching the asset rows.
                         color: scheme.primaryText,
                       ),
                       const SizedBox(width: LocketSpacing.sm),

@@ -18,7 +18,7 @@ import 'memory_backend.dart';
 /// reworked Design System. These tests pin the outcomes of the
 /// rebuild itself — the Dashboard hero and section titles (bold
 /// since R-093: the quiet hero and tracked section labels of D-052
-/// were superseded by the Electric Cobalt direction), the neutral
+/// were superseded by the former bold direction), the neutral
 /// history rows, the Settings list rows, and the neutral lock
 /// screen — on top of the behaviour tests that already cover each
 /// screen's flows.

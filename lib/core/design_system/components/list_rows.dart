@@ -21,6 +21,7 @@ class LocketListRow extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
+    this.titleMaxLines = 1,
     this.subtitle,
     this.subtitleDetail,
     this.subtitleMaxLines = 2,
@@ -35,6 +36,13 @@ class LocketListRow extends StatelessWidget {
 
   /// Main row text.
   final String title;
+
+  /// How many lines [title] may take before it ellipsizes. One line
+  /// is the default for every row; a row whose title is a long label
+  /// that must read in full passes 2 (UI/UX audit 2026-12-07 L-1:
+  /// "Notifications & background" truncated to "Notifications &
+  /// backgro…" at 1.3x text scale, hiding the row's meaning).
+  final int titleMaxLines;
 
   /// Supporting text under the title, if any.
   final String? subtitle;
@@ -124,7 +132,7 @@ class LocketListRow extends StatelessWidget {
                   style: LocketTypography.cardTitle.copyWith(
                     color: colors.onSurface,
                   ),
-                  maxLines: 1,
+                  maxLines: titleMaxLines,
                   overflow: TextOverflow.ellipsis,
                 ),
                 if (subtitle != null) ...[

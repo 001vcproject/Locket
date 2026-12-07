@@ -116,8 +116,8 @@ class _ManualTransactionSheetState extends State<ManualTransactionSheet> {
   @override
   Widget build(BuildContext context) {
     final locale = widget.locale;
-    // Bold (R-093): the account field carries the cobalt icon; the
-    // direction switcher above already takes the cobalt fill from
+    // Bold (R-093): the account field carries the accent icon; the
+    // direction switcher above already takes the accent fill from
     // the theme when selected.
     final scheme = LocketTheme.colorsOf(context);
     return EditBottomSheet(

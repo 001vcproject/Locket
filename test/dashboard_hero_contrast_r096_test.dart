@@ -7,7 +7,7 @@ import 'package:locket/features/dashboard/dashboard_charts.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// R-096 (U-M02) checks, re-pinned to the owner's tokens (R-139,
-/// D-154): the Dashboard hero text pairs and the donut slice
+/// D-154, D-156): the Dashboard hero text pairs and the donut slice
 /// colours, pinned against the WCAG formula in both themes.
 ///
 /// The luminance/contrast helpers below are computed independently
@@ -40,9 +40,10 @@ void main() {
     test('the on-hero ink on the pill fill clears 4.5:1 in both themes',
         () {
       for (final scheme in schemes) {
-        // The pill paints its token fill over the solid accent hero,
+        // The pill paints its token fill over the deep neutral hero,
         // so the pair is the on-hero ink on the alpha-blended
-        // composite (black 20% in light, white 25% in dark).
+        // composite (translucent white over the near-black light
+        // fill and over the deep dark fill).
         final fill = Color.alphaBlend(scheme.heroChipFill, scheme.heroFill);
         expect(
           contrast(scheme.onHero, fill),
@@ -53,7 +54,7 @@ void main() {
       }
     });
 
-    test('the on-hero ink on the accent flood clears 4.5:1 in both themes',
+    test('the on-hero ink on the deep hero fill clears 4.5:1 in both themes',
         () {
       for (final scheme in schemes) {
         expect(
@@ -65,6 +66,22 @@ void main() {
       }
     });
 
+    test('the hero is deep and neutral, never the bright accent flood (D-156)',
+        () {
+      // Light floods the literal `--primary`; dark floods the deep
+      // `--surface-variant` step. Neither theme floods `--accent`.
+      expect(LocketColorScheme.light.heroFill, const Color(0xFF141414));
+      expect(LocketColorScheme.light.heroFill,
+          LocketColorScheme.light.primary);
+      expect(LocketColorScheme.dark.heroFill, const Color(0xFF1F1F1D));
+      expect(LocketColorScheme.dark.heroFill,
+          LocketColorScheme.dark.surfaceContainer);
+      expect(LocketColorScheme.light.heroFill,
+          isNot(LocketColors.accent));
+      expect(LocketColorScheme.dark.heroFill,
+          isNot(LocketColors.accentDark));
+    });
+
     test('the pinned ratios', () {
       final lightPill = Color.alphaBlend(
         LocketColorScheme.light.heroChipFill,
@@ -74,31 +91,32 @@ void main() {
         LocketColorScheme.dark.heroChipFill,
         LocketColorScheme.dark.heroFill,
       );
-      // The token composites: white at 8.46:1 over the darkened light
-      // flood, dark ink at 10.00:1 over the lightened dark flood.
+      // The token composites: white at 12.27:1 over the lightened
+      // light hero, off-white at 9.49:1 over the lightened dark hero.
       expect(contrast(const Color(0xFFFFFFFF), lightPill),
-          closeTo(8.46, 0.05));
-      expect(contrast(const Color(0xFF111111), darkPill),
-          closeTo(10.00, 0.05));
-      // The hero pair itself: `--on-accent` on `--accent`.
+          closeTo(12.27, 0.05));
+      expect(contrast(const Color(0xFFF3F3F0), darkPill),
+          closeTo(9.49, 0.05));
+      // The hero pair itself (D-156): white on the near-black light
+      // fill, off-white on the deep dark fill.
       expect(
         contrast(
           const Color(0xFFFFFFFF),
           LocketColorScheme.light.heroFill,
         ),
-        closeTo(6.24, 0.05),
+        closeTo(18.42, 0.05),
       );
       expect(
         contrast(
-          const Color(0xFF111111),
+          const Color(0xFFF3F3F0),
           LocketColorScheme.dark.heroFill,
         ),
-        closeTo(7.91, 0.05),
+        closeTo(14.85, 0.05),
       );
     });
   });
 
-  group('donut slices (R-139, D-154)', () {
+  group('donut slices (R-139, D-154, D-156)', () {
     test('every slice clears 3:1 on its card surface', () {
       for (final scheme in schemes) {
         final slices = donutSliceColors(scheme);

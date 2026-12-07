@@ -632,7 +632,7 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
         children: [
           Row(
             children: [
-              // Bold treatment (R-093 §5): a cobalt identity tile so
+              // Bold treatment (R-093 §5): an accent identity tile so
               // each account scans by colour before text, like the
               // vault tiles of the password-manager references.
               Container(
@@ -682,12 +682,19 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
               _countdownRing(account, size: 56),
             ],
           ),
-          const SizedBox(height: LocketSpacing.lg),
+          const SizedBox(height: LocketSpacing.sm),
           // The code is the billboard of the card (R-093 §5): the
-          // biggest type on the row, heavy and cobalt. R-130: the row
+          // biggest type on the row, heavy and accent. R-130: the row
           // is masked until tapped — the tap reveals the code for
           // about ten seconds and it hides itself again. The copy
           // button copies the real code without revealing it.
+          // M-7 (D-157): compacted — the code row and the actions
+          // share one row now, so the card has no tall empty band
+          // between the code and edit/delete, and the actions sit next
+          // to the account they act on. Copy / edit / delete are 40 px
+          // compact buttons (U-M2: the 48 px trio overflowed the
+          // 320 px card); each keeps its tooltip, and delete keeps its
+          // confirm step, which names the account.
           Row(
             children: [
               Expanded(
@@ -714,15 +721,7 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                 tooltip: AppStrings.t('copyCode', widget.locale),
                 onPressed: () => _copyCode(account),
               ),
-            ],
-          ),
-          const SizedBox(height: LocketSpacing.sm),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
               IconButton(
-                // U-M2: 40 px compact buttons fit the 320 px card
-                // (the default 48 px trio overflowed it).
                 style: IconButton.styleFrom(
                   minimumSize: const Size(40, 40),
                   padding: const EdgeInsets.all(LocketSpacing.xs),
@@ -881,7 +880,7 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                 // below the privacy note so it is reachable with no
                 // accounts at all — restore is how a fresh device
                 // gets its accounts back. Backup is the one vivid
-                // action (filled cobalt); restore is its outlined
+                // action (filled accent); restore is its outlined
                 // alternative.
                 //
                 // U-S05: below ~360 px the two buttons stack

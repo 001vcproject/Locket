@@ -31,7 +31,7 @@ import 'notebook_fakes.dart';
 /// Text-colour guard (R-109).
 ///
 /// The R-109 bug was a selected SegmentedButton label rendering
-/// near-black ink on the cobalt fill: the theme set the label colour
+/// near-black ink on the accent fill: the theme set the label colour
 /// through textStyle, but Flutter's ButtonStyleButton builds the
 /// label as textStyle.copyWith(color: foregroundColor), so
 /// foregroundColor wins and the theme set none. A "pure black only"
@@ -39,7 +39,7 @@ import 'notebook_fakes.dart';
 /// black — so this guard checks the real invariant instead: no text
 /// with a contrast ratio below 3:1 may sit on a saturated
 /// (coloured) background, in either theme and either language. The
-/// R-109 label measured 2.83:1 without the fix (ink on cobalt) and
+/// R-109 label measured 2.83:1 without the fix (ink on the accent) and
 /// 6.06:1 with it. The bar is deliberately not
 /// the full WCAG AA 4.5:1: the design's standard pairings on pale
 /// tints sit just under it (an outgoing amount in error red on
@@ -71,7 +71,7 @@ double _contrastRatio(Color a, Color b) {
 
 /// A background counts as coloured when it is saturated: pale tints
 /// and neutral surfaces never trigger the guard, so quiet text on a
-/// page surface is untouched. Cobalt, teal and semantic fills are.
+/// page surface is untouched. Accent, teal and semantic fills are.
 bool _isColoured(Color color) {
   return HSLColor.fromColor(color).saturation > 0.25;
 }
@@ -130,7 +130,8 @@ Color? _decorationColor(Decoration? decoration) {
 
 void main() {
   group('segmented button theme (R-109)', () {
-    test('selected label resolves to onPrimary in both themes', () {
+    test('selected label resolves to onPrimaryContainer in both themes',
+        () {
       for (final theme in [
         LocketTheme.lightTheme,
         LocketTheme.darkTheme,
@@ -143,15 +144,18 @@ void main() {
           reason: 'foregroundColor must be set, not only textStyle',
         );
       }
+      // D-156: the selected segment is the accent container, so its
+      // label is the on-container accent text — not onPrimary, which
+      // belongs to the primary action fill.
       expect(
         LocketTheme.lightTheme.segmentedButtonTheme.style?.foregroundColor
             ?.resolve({WidgetState.selected}),
-        LocketColorScheme.light.onPrimary,
+        LocketColorScheme.light.onPrimaryContainer,
       );
       expect(
         LocketTheme.darkTheme.segmentedButtonTheme.style?.foregroundColor
             ?.resolve({WidgetState.selected}),
-        LocketColorScheme.dark.onPrimary,
+        LocketColorScheme.dark.onPrimaryContainer,
       );
     });
 

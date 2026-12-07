@@ -487,7 +487,9 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
                 margin: const EdgeInsets.symmetric(horizontal: LocketSpacing.xs),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(LocketRadii.full),
-                  color: active ? scheme.primary : scheme.outline,
+                  // D-156: the active page dot is the accent — the
+                  // active page is a selected state.
+                  color: active ? scheme.primaryText : scheme.outline,
                 ),
               ),
             );
@@ -631,8 +633,15 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
               // Expanded: the Persian label ("بررسی پیامک‌ها") is
               // wider than "Check SMS"; at 320 px the button plus
               // the refresh icon overflowed the row by 18 px.
+              // M-3 (D-157): outlined, not the filled primary — the
+              // Accounting page's "Monthly report" is that screen's
+              // ONE primary action, and two stacked filled buttons
+              // competed. The filled primary lives on the Bank page's
+              // own empty state action and the Dashboard quick action;
+              // on the Dashboard hero this same action is the
+              // documented on-hero variant (on-hero outlined ink).
               Expanded(
-                child: LocketPrimaryButton(
+                child: LocketSecondaryButton(
                   label: AppStrings.t('checkSms', locale),
                   icon: Icons.sms,
                   onPressed: _openDetectedSenders,
@@ -752,6 +761,19 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
             AppStrings.t('smsRescanNote', locale),
             style: LocketTypography.caption.copyWith(
               color: LocketTheme.colorsOf(context).onSurfaceVariant,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: LocketSpacing.xs),
+          // L-9 (UI/UX audit 2026-12-07, D-157): the audit could not
+          // find any add-account entry point — correctly, because
+          // accounts arrive ONLY through SMS sender confirmation
+          // (R-033). The populated page now says so, so the space
+          // under the card is not read as a missing button.
+          Text(
+            AppStrings.t('bankNoManualAdd', locale),
+            style: LocketTypography.caption.copyWith(
+              color: LocketTheme.colorsOf(context).textMuted,
             ),
             textAlign: TextAlign.center,
           ),
