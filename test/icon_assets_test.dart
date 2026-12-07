@@ -96,6 +96,34 @@ void main() {
     expect(widths, [16, 32, 48, 0]);
   });
 
+  test('notification small icon is a white-on-transparent drawable', () {
+    // Owner request 2026-12-07: the notification icon must be the
+    // app icon. Android renders the small icon from the alpha
+    // channel only, so the full-colour launcher PNG would show as a
+    // solid white box; the L mark + dot from the logo are therefore
+    // kept as a white vector drawable with no cream square.
+    final file = File(
+      'android/app/src/main/res/drawable/ic_notification.xml',
+    );
+    expect(file.existsSync(), isTrue, reason: file.path);
+    final xml = file.readAsStringSync();
+    expect(xml.contains('android:width="24dp"'), isTrue);
+    expect(xml.contains('android:viewportWidth="2000"'), isTrue);
+    // Only white fills; no cream square, no dark mark.
+    expect(xml.contains('#FFFFFF'), isTrue);
+    expect(xml.toUpperCase().contains('#FEFBED'), isFalse);
+    expect(xml.toUpperCase().contains('#343A40'), isFalse);
+    // The L path from the logo SVG and the dot (as two arcs).
+    expect(xml.contains('M1205.48,1319.45'), isTrue);
+    expect(xml.contains('M1320.87,1292.07'), isTrue);
+    // The service must use the drawable, not the launcher icon.
+    final service = File(
+      'lib/features/notifications/notification_service.dart',
+    ).readAsStringSync();
+    expect(service.contains('@drawable/ic_notification'), isTrue);
+    expect(service.contains('@mipmap/ic_launcher'), isFalse);
+  });
+
   test('icon generator script exists', () {
     expect(File('tools/generate_icons.py').existsSync(), isTrue);
   });

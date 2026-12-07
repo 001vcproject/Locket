@@ -69,3 +69,49 @@ two newest live here. Everything below was cut verbatim from STATUS.md.
 - 2026-12-05: v0.10.5 build done, PR open (Beny): R-106 (app name "Locket": Android label + Windows title/ProductName/FileDescription), R-107 (sender off the bank card face, still on Detected senders), R-108 (logo SVG rewritten with inline fills; pixel test renders it and checks tile/L/dot colours), R-109 (foregroundColor in the segmented-button theme, selected onPrimary / unselected onSurfaceVariant; 14-test guard over 12 pages x light+dark x en+fa at a 3:1 bar, negative control verified at 2.83:1), R-110 (blue rule under the page title deleted), R-116 ("Balance looks wrong" banner: suspicious balances held for Accept/Ignore, 19 tests; thresholds are a starting point, D-138). Harness gained the AccountingPage render and the balance-banner render — 93 goldens, 48 changed exactly as the fixes require, all inspected visually. One pre-existing test broke on R-107 (it expected the sender on the card face) and was updated to assert the sender is absent. Decisions D-137 to D-139 recorded; R-106 to R-110 and R-116 Done (R-104 stays In progress until the owner merges PR #2 and confirms on his phone). `flutter analyze` clean, full `flutter test` green (1174 tests). Branch `redesign-more-accounting-2026-12-05` from 6b1f751c, PR against `sms-balance-fix-2026-12-05`, not merged. R-120 doc trim follows as a separate docs-only commit on the same branch. Verified only in widget tests and harness renders, not on a real phone or Windows.
 
 - 2026-12-05: Owner approved Claude's reviewed plan (Beny): the review was read and summarised in Persian; the owner approved it and said to continue. Recorded R-105 to R-115 as revised and new R-116 to R-120; release trains v0.10.5 to v0.13.0 in ROADMAP.md; decisions D-131 to D-136. The repository was made private again (P0-5, D-135). PR #2 CI is green on the follow-up commit 6b1f751c (match.end() fix) — the owner merges PR #2, then PR #1. The v0.10.5 build resumes now (R-106 to R-110 + R-116). Seven owner decisions stay open (see Waiting on the owner).
+
+
+- 2026-12-07: Phase 4 done and v0.13.0 released (overnight agent): the Dashboard rebuild, the
+  security polish, the restorable backup and the notification actions in
+  one commit (R-113/R-119/R-130/R-131, D-151/D-152). Start-of-run found an
+  abandoned, broken flutter_local_notifications 18→23 upgrade in the
+  working tree — discarded (D-151); the committed v0.12.0 base verified
+  green first (analyze clean, 1287 tests on Flutter 3.50.1). Donut + trend
+  sparkline as CustomPainters (no fl_chart); rates chips with % arrows
+  from the previous fetch; obligations card with the 7-day totals and the
+  balance-after line (Jalali month in fa, Gregorian in en); Quick actions
+  with the due sheet shared through saveDueFromSheet; clipboard 30 s; TOTP
+  tap-to-reveal 10 s; FLAG_SECURE opt-in setting; export v2 + Import
+  (merge by id, preview counts) + encrypted full backup incl. secrets
+  (restore all-or-nothing at the secret layer); notification payloads +
+  tap routing + Paid/Snooze actions with the dead-app paid-intent queue.
+  The 320 px legend overflow the audit test caught was fixed with a
+  Flexible+FittedBox legend and the centre total. Verified locally:
+  analyze clean, 1315 tests green; 101 harness renders regenerated and the
+  Dashboard/Settings/Reminders/Vault renders inspected. MANUAL_DEVICE_TESTING.md
+  gained sections 4–7 (notifications + actions, FLAG_SECURE, backup
+  restore, dashboard). Requirements R-113/R-119/R-130/R-131 marked Done;
+  ROADMAP v0.11.0/v0.12.0/v0.13.0 rows closed. Release: phase commit
+  92b609e + bump be9c4d5 in one batched push, CI run 47801138973 green,
+  tag v0.13.0 → release run 47802600841 success, release
+  https://github.com/001vcproject/Locket/releases/tag/v0.13.0
+  (app-release.apk 77,038,379 bytes, locket-windows.zip 13,986,609
+  bytes, APK fingerprint verified). OVERNIGHT_REPORT.md written at the
+  repo root; session history archived to
+  docs/archive/STATUS-history-2026-12-07.md. Device-only checks remain
+  with the owner; only the owner can set Verified.
+
+- 2026-12-06: Phase 3 done (overnight agent): the Dues tab is real (R-115/R-126/R-127/
+  R-128/R-129, D-148/D-149). New module lib/features/reminders (model + store +
+  series + schedules + mark-paid with the ledger's double-count dedupe, 21 new
+  unit tests incl. SMS-before/after mark-paid, amount mismatch, undo, partials);
+  sync entity `due` (collect + apply with tombstones); the Reminders tab UI with
+  list + Jalali calendar + filters + Pay/Receive/Net header; Dashboard 7-day
+  obligations card; notifications (flutter_local_notifications 18 + timezone
+  Asia/Tehran + workmanager 12 h sweep + app-start reschedule, four channels,
+  generic lock-screen text, low-balance fire-once re-arm, per-category toggles +
+  quiet hours); Permissions Center with the locket/android/permissions channel
+  (statuses + Fix + OEM deep links), manifest permissions added. Verified
+  locally: analyze clean, 1287 tests green on Flutter 3.50.1. Device-only
+  checks (notification delivery, exact alarms, autostart, reboot, SMS) go to
+  MANUAL_DEVICE_TESTING.md.

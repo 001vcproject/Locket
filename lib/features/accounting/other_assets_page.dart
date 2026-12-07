@@ -193,8 +193,8 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
       final needsHeal = assets.any((a) => a.id.isEmpty);
       final healed = needsHeal
           ? assets
-              .map((a) => a.id.isEmpty ? a.copyWith(id: newLocalId()) : a)
-              .toList()
+                .map((a) => a.id.isEmpty ? a.copyWith(id: newLocalId()) : a)
+                .toList()
           : assets;
       if (mounted) {
         setState(() {
@@ -241,14 +241,8 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
       return null;
     }
     return AppStrings.t('assetQuantityLine', widget.locale)
-        .replaceFirst(
-          '{qty}',
-          formatDecimal(asset.amount, widget.locale),
-        )
-        .replaceFirst(
-          '{unit}',
-          assetUnitLabel(asset.kind, widget.locale),
-        );
+        .replaceFirst('{qty}', formatDecimal(asset.amount, widget.locale))
+        .replaceFirst('{unit}', assetUnitLabel(asset.kind, widget.locale));
   }
 
   /// The Toman value of one asset, masked with the balance-hide eye
@@ -269,8 +263,8 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
         final valueText = hidden
             ? BalanceVisibility.maskedText
             : (valuation.valueToman == null
-                ? '–'
-                : formatToman(valuation.valueToman!, locale));
+                  ? '–'
+                  : formatToman(valuation.valueToman!, locale));
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -336,9 +330,7 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                 '${pl >= 0 ? '+' : ''}${formatNumber(pl, locale)} '
                 '${plPct != null ? '(${plPct >= 0 ? '+' : ''}${formatDecimal(plPct, locale)}%)' : ''}',
                 style: LocketTypography.caption.copyWith(
-                  color: pl >= 0
-                      ? scheme.success.color
-                      : scheme.error.color,
+                  color: pl >= 0 ? scheme.success.color : scheme.error.color,
                 ),
               ),
             ],
@@ -408,10 +400,7 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
         merged[index] = asset;
       }
     }
-    await _store.saveList(
-      _storeKey,
-      merged.map((a) => a.toJson()).toList(),
-    );
+    await _store.saveList(_storeKey, merged.map((a) => a.toJson()).toList());
     if (mounted) {
       setState(() {
         _assets = merged;
@@ -441,10 +430,7 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
     } else {
       merged[index] = asset;
     }
-    await _store.saveList(
-      _storeKey,
-      merged.map((a) => a.toJson()).toList(),
-    );
+    await _store.saveList(_storeKey, merged.map((a) => a.toJson()).toList());
     if (mounted) {
       setState(() {
         _assets = merged;
@@ -459,10 +445,7 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
     final stored = await _store.loadList(_storeKey);
     final merged = stored.map(OtherAsset.fromJson).toList();
     merged.removeWhere((a) => a.id == id);
-    await _store.saveList(
-      _storeKey,
-      merged.map((a) => a.toJson()).toList(),
-    );
+    await _store.saveList(_storeKey, merged.map((a) => a.toJson()).toList());
     if (mounted) {
       setState(() {
         _assets = merged;
@@ -700,10 +683,7 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                               return Text(
                                 hidden
                                     ? BalanceVisibility.maskedText
-                                    : formatToman(
-                                        totals[entry.key]!,
-                                        locale,
-                                      ),
+                                    : formatToman(totals[entry.key]!, locale),
                                 style: LocketTypography.balanceSmall,
                               );
                             },
@@ -797,45 +777,82 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
               LocketSpacing.pagePadding,
               LocketSpacing.sm,
             ),
-            child: LocketSearchField(
-              controller: _searchController,
-              hint: AppStrings.t('searchAssets', locale),
-              onChanged: (value) {
-                setState(() {
-                  _query = value;
-                });
-              },
-              onClear: searching
-                  ? () {
-                      _searchController.clear();
+            // One add action only (owner request 2026-12-07): the
+            // "Add asset" button beside the search field. The empty
+            // state no longer offers it a second time, and the
+            // floating button is gone.
+            child: Row(
+              children: [
+                Expanded(
+                  child: LocketSearchField(
+                    controller: _searchController,
+                    hint: AppStrings.t('searchAssets', locale),
+                    onChanged: (value) {
                       setState(() {
-                        _query = '';
+                        _query = value;
                       });
-                    }
-                  : null,
+                    },
+                    onClear: searching
+                        ? () {
+                            _searchController.clear();
+                            setState(() {
+                              _query = '';
+                            });
+                          }
+                        : null,
+                  ),
+                ),
+                const SizedBox(width: LocketSpacing.sm),
+                LocketPrimaryButton(
+                  label: AppStrings.t('addAsset', locale),
+                  icon: Icons.add,
+                  onPressed: () => _openEditSheet(),
+                ),
+              ],
             ),
           ),
           Expanded(
+            // The empty state scrolls instead of overflowing when
+            // the keyboard is open: the header button makes the top
+            // taller, so the remaining space can be shorter than
+            // the empty state. The min-height box keeps it centred
+            // when it fits and scrollable when it does not.
             child: filtered.isEmpty
-                ? Center(
-                    child: searching
-                        ? LocketEmptyState(
-                            icon: Icons.search_off,
-                            title: AppStrings.t('noResults', locale),
-                            actionLabel: AppStrings.t('clearSearch', locale),
-                            onAction: () {
-                              _searchController.clear();
-                              setState(() {
-                                _query = '';
-                              });
-                            },
-                          )
-                        : LocketEmptyState(
-                            icon: Icons.pie_chart,
-                            title: AppStrings.t('noAssets', locale),
-                            actionLabel: AppStrings.t('addAsset', locale),
-                            onAction: () => _openEditSheet(),
+                ? LayoutBuilder(
+                    builder: (context, constraints) {
+                      return SingleChildScrollView(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: constraints.maxHeight,
                           ),
+                          child: Center(
+                            child: searching
+                                ? LocketEmptyState(
+                                    icon: Icons.search_off,
+                                    title: AppStrings.t('noResults', locale),
+                                    actionLabel: AppStrings.t(
+                                      'clearSearch',
+                                      locale,
+                                    ),
+                                    onAction: () {
+                                      _searchController.clear();
+                                      setState(() {
+                                        _query = '';
+                                      });
+                                    },
+                                  )
+                                : LocketEmptyState(
+                                    icon: Icons.pie_chart,
+                                    title: AppStrings.t('noAssets', locale),
+                                    message: AppStrings.t(
+                                      'assetsEmptyHint',
+                                      locale,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      );
+                    },
                   )
                 : Center(
                     child: ConstrainedBox(
@@ -847,7 +864,7 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                           LocketSpacing.pagePadding,
                           LocketSpacing.sm,
                           LocketSpacing.pagePadding,
-                          LocketSpacing.fabClearance,
+                          LocketSpacing.pagePadding,
                         ),
                         itemCount: filtered.length + (showTotals ? 1 : 0),
                         itemBuilder: (context, listIndex) {
@@ -864,13 +881,6 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                   ),
           ),
         ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'otherAssetsAdd',
-        onPressed: () => _openEditSheet(),
-        tooltip: AppStrings.t('addAsset', locale),
-        icon: const Icon(Icons.add),
-        label: Text(AppStrings.t('add', locale)),
       ),
     );
   }
@@ -983,8 +993,7 @@ class _OtherAssetEditSheetState extends State<_OtherAssetEditSheet> {
       locale: locale,
       onSave: () {
         final amount = parseLocalizedNumber(_amountController.text.trim()) ?? 0;
-        final purchase =
-            parseLocalizedNumber(_purchaseController.text.trim());
+        final purchase = parseLocalizedNumber(_purchaseController.text.trim());
         Navigator.of(context).pop(
           OtherAsset(
             kind: _kind,
@@ -992,9 +1001,7 @@ class _OtherAssetEditSheetState extends State<_OtherAssetEditSheet> {
             amount: amount,
             unit: unitForKind(_kind),
             rateKey: rateKeyFor(_kind, _symbol),
-            symbol: _kind == 'dollar'
-                ? 'USD'
-                : (needsSymbol ? _symbol : ''),
+            symbol: _kind == 'dollar' ? 'USD' : (needsSymbol ? _symbol : ''),
             purchasePriceToman: purchase == null
                 ? existing?.purchasePriceToman
                 : purchase.round(),
@@ -1042,15 +1049,17 @@ class _OtherAssetEditSheetState extends State<_OtherAssetEditSheet> {
                 color: scheme.primaryText,
               ),
             ),
-            items: (_kind == 'coin'
-                    ? const ['emami', 'bahar', 'half', 'quarter']
-                    : const ['BTC', 'SOL'])
-                .map((key) {
-              return DropdownMenuItem(
-                value: key,
-                child: Text(_symbolLabel(key, locale)),
-              );
-            }).toList(),
+            items:
+                (_kind == 'coin'
+                        ? const ['emami', 'bahar', 'half', 'quarter']
+                        : const ['BTC', 'SOL'])
+                    .map((key) {
+                      return DropdownMenuItem(
+                        value: key,
+                        child: Text(_symbolLabel(key, locale)),
+                      );
+                    })
+                    .toList(),
             onChanged: (value) {
               if (value != null) {
                 setState(() {
@@ -1059,7 +1068,8 @@ class _OtherAssetEditSheetState extends State<_OtherAssetEditSheet> {
               }
             },
             validator: (value) {
-              if (_kind == 'cryptocurrency' && (value == null || value.isEmpty)) {
+              if (_kind == 'cryptocurrency' &&
+                  (value == null || value.isEmpty)) {
                 return AppStrings.t('chooseSymbol', locale);
               }
               return null;
@@ -1109,9 +1119,7 @@ class _OtherAssetEditSheetState extends State<_OtherAssetEditSheet> {
           builder: (context, hidden, child) {
             final text = hidden
                 ? BalanceVisibility.maskedText
-                : (preview == null
-                    ? '–'
-                    : formatToman(preview, locale));
+                : (preview == null ? '–' : formatToman(preview, locale));
             return Row(
               children: [
                 Icon(
@@ -1130,10 +1138,7 @@ class _OtherAssetEditSheetState extends State<_OtherAssetEditSheet> {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: AlignmentDirectional.centerEnd,
-                    child: Text(
-                      text,
-                      style: LocketTypography.balanceSmall,
-                    ),
+                    child: Text(text, style: LocketTypography.balanceSmall),
                   ),
                 ),
               ],

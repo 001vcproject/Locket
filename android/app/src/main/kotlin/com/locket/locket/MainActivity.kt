@@ -130,6 +130,17 @@ class MainActivity : FlutterFragmentActivity() {
     /** Opens the right settings surface for a Fix tap (R-129). */
     private fun openPermissionSettings(target: String) {
         when (target) {
+            "notifications" -> {
+                // No dedicated notification-settings intent is
+                // needed: the app-info screen holds them.
+                try {
+                    startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.parse("package:$packageName"))
+                    )
+                    return
+                } catch (_: Exception) { /* fall through */ }
+            }
             "exactAlarms" -> {
                 if (Build.VERSION.SDK_INT >= 31) {
                     try {

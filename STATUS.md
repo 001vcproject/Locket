@@ -9,20 +9,10 @@ Updated by: overnight agent (Phase 4 done)
 
 ## In one line
 
-Phase 4 of the redesign is DONE and RELEASED as v0.13.0 (2026-12-07): the
-Dashboard rebuild (R-131 donut + sparkline + rates chips +
-balance-after-obligations + quick actions), the security polish (R-130 30 s
-clipboard, TOTP tap-to-reveal, FLAG_SECURE as an opt-in Lock setting), the
-restorable backup (R-119 standard import merge-by-id + the password-encrypted
-full backup with the vault secrets), and the R-113 notification tap routing +
-Paid/Snooze actions. Commit 92b609e (phase) + be9c4d5 (0.13.0+1 bump), one
-batched push, CI run 47801138973 green, release run 47802600841 success,
-release https://github.com/001vcproject/Locket/releases/tag/v0.13.0 with
-app-release.apk (77,038,379 bytes) and locket-windows.zip (13,986,609 bytes);
-the APK fingerprint matches the permanent release key, so it installs over
-v0.12.0 with no uninstall. Verified locally: `flutter analyze` clean, 1315
-tests green on Flutter 3.50.1. Nothing in this phase has been seen on a real
-phone or Windows. The full run record is OVERNIGHT_REPORT.md.
+Phase 4 of the redesign is DONE and RELEASED as v0.13.0 (2026-12-07).
+The owner then tested v0.13.0 on his phone and reported six UI/UX
+issues; the fixes (R-133–R-138, D-153) are DONE on branch
+`fix-uiux-audit-2026-12-07` and waiting for his PR review — no merge, no release yet. Verified locally: `flutter analyze` clean, 1335 tests green, 101 harness renders regenerated and inspected.
 
 ## Current phase
 
@@ -32,10 +22,24 @@ extras (price alerts with dedupe, net-worth history chart, Jalali monthly
 report), owner-approved in D-143 — that is the only redesign work left.
 Everything shipped in this train is verified only in widget tests, CI and
 harness renders; the device-level checks are queued in
-MANUAL_DEVICE_TESTING.md sections 4–7.
+MANUAL_DEVICE_TESTING.md sections 4–7. Separately, the UI/UX audit fixes (R-133–R-138) are built on branch `fix-uiux-audit-2026-12-07` and waiting for the owner's PR review; their device checks are section 8.
 
 ## In progress
 
+- UI/UX audit fixes (done 2026-12-07, D-153, branch
+  `fix-uiux-audit-2026-12-07`, PR pending the owner's merge): per-number
+  Rial/Toman parsing (R-133, the 10x Total Balance bug); Permissions
+  Center buttons work — the channel name was 'locket.android/permissions'
+  (dots) vs MainActivity's 'locket/android/permissions' (slashes) — plus
+  a read-only status check and a visible message on a failed open
+  (R-134); Reminders layout rebuilt with a toolbar row, one scrolling
+  filter row and one "New due" action (R-135); bank-card sparkline
+  removed (R-136); notification icon is the white vector L mark
+  (R-137); one add action per page on Other Assets, Notebook,
+  Authenticator and Profile detail, with a keyboard-open overflow fix
+  on the Notebook/Other Assets empty states (R-138). Verified locally:
+  analyze clean, 1335 tests green; 101 harness renders regenerated and
+  inspected. Device-only checks in MANUAL_DEVICE_TESTING.md section 8.
 - Phase 4 (done 2026-12-07, D-151/D-152): Dashboard rebuilt — hand-painted
   donut (bank + five valued categories, no fl_chart), net-worth trend
   sparkline on the hero, rates as horizontal chips with % arrows (no
@@ -60,15 +64,19 @@ MANUAL_DEVICE_TESTING.md sections 4–7.
 
 ## Next step (one clear action)
 
-The owner installs v0.13.0 and works through MANUAL_DEVICE_TESTING.md
-sections 4–7 (notifications + actions, FLAG_SECURE, backup restore,
-dashboard), re-runs the T3/T4 sync tests, and sends UI screenshots where
-something looks off. Then Phase 5 (v0.14.0) is the only redesign work left.
+The owner reviews the UI/UX audit PR (`fix-uiux-audit-2026-12-07`) and
+merges it himself, then installs the next build and works through
+MANUAL_DEVICE_TESTING.md section 8 (Total Balance after the next real
+balance SMS, Permissions Center buttons, Reminders + single-add pages,
+bank card without the chart, notification icon). Then Phase 5 (v0.14.0)
+is the only redesign work left — still waiting for his go-ahead.
 
 ## Known problems and risks
 
 | Problem | Impact | Related requirement |
 |---|---|---|
+| UI/UX audit fixes verified only in widget tests, harness renders and CI | `flutter analyze` clean and 1335 tests pass, 101 harness renders inspected, but nothing in this round has been seen on a real phone — including the Permissions Center buttons opening the right screens, the notification icon in the status bar, the Total Balance after the next real balance SMS, and the Reminders layout at real data sizes | R-133, R-134, R-135, R-136, R-137, R-138 |
+| Stored balances may already hold 10x adjustments from mixed-unit SMS | A Rial balance stored undivided before the R-133 fix stays wrong until the next correctly parsed real balance SMS self-corrects it through the bank-wins adjustment (as with R-104); no data migration is applied without the owner's say-so | R-133, R-032 |
 | Phase 4 verified only in widget tests, harness renders and CI | `flutter analyze` clean and 1315 tests pass (28 new), the donut/sparkline/chips render in the harness, but nothing in this phase has been seen on a real phone or Windows — including the FLAG_SECURE screenshot behaviour, the notification Paid/Snooze buttons, the full-backup restore round-trip, and the donut at real data sizes | R-113, R-119, R-130, R-131 |
 | The PBKDF2 key-derivation is duplicated | full_backup.dart copies the R-091 derivation verbatim instead of sharing one helper — a deliberate D-152 choice to not touch shipped crypto mid-phase; consolidation is maintenance work for a later release | R-091, R-119 |
 | v0.3.0 awaits the owner's review | The implementation is tested, but only the owner can confirm the result feels right and mark requirements Verified | R-053, R-054 |
@@ -122,47 +130,21 @@ Newest first, one short entry per session. Older entries live in
 docs/archive/STATUS-history-2026-12-05.md and
 docs/archive/STATUS-history-2026-12-07.md.
 
-- 2026-12-07: Phase 4 done and v0.13.0 released (overnight agent): the Dashboard rebuild, the
-  security polish, the restorable backup and the notification actions in
-  one commit (R-113/R-119/R-130/R-131, D-151/D-152). Start-of-run found an
-  abandoned, broken flutter_local_notifications 18→23 upgrade in the
-  working tree — discarded (D-151); the committed v0.12.0 base verified
-  green first (analyze clean, 1287 tests on Flutter 3.50.1). Donut + trend
-  sparkline as CustomPainters (no fl_chart); rates chips with % arrows
-  from the previous fetch; obligations card with the 7-day totals and the
-  balance-after line (Jalali month in fa, Gregorian in en); Quick actions
-  with the due sheet shared through saveDueFromSheet; clipboard 30 s; TOTP
-  tap-to-reveal 10 s; FLAG_SECURE opt-in setting; export v2 + Import
-  (merge by id, preview counts) + encrypted full backup incl. secrets
-  (restore all-or-nothing at the secret layer); notification payloads +
-  tap routing + Paid/Snooze actions with the dead-app paid-intent queue.
-  The 320 px legend overflow the audit test caught was fixed with a
-  Flexible+FittedBox legend and the centre total. Verified locally:
-  analyze clean, 1315 tests green; 101 harness renders regenerated and the
-  Dashboard/Settings/Reminders/Vault renders inspected. MANUAL_DEVICE_TESTING.md
-  gained sections 4–7 (notifications + actions, FLAG_SECURE, backup
-  restore, dashboard). Requirements R-113/R-119/R-130/R-131 marked Done;
-  ROADMAP v0.11.0/v0.12.0/v0.13.0 rows closed. Release: phase commit
-  92b609e + bump be9c4d5 in one batched push, CI run 47801138973 green,
-  tag v0.13.0 → release run 47802600841 success, release
-  https://github.com/001vcproject/Locket/releases/tag/v0.13.0
-  (app-release.apk 77,038,379 bytes, locket-windows.zip 13,986,609
-  bytes, APK fingerprint verified). OVERNIGHT_REPORT.md written at the
-  repo root; session history archived to
-  docs/archive/STATUS-history-2026-12-07.md. Device-only checks remain
-  with the owner; only the owner can set Verified.
+- 2026-12-07: UI/UX audit fixes from the owner's phone reports (R-133–
+  R-138, D-153, branch fix-uiux-audit-2026-12-07, PR pending the owner's
+  merge): per-number Rial/Toman parsing (the 10x Total Balance bug);
+  Permissions Center buttons work (channel-name dots vs slashes);
+  Reminders layout rebuilt (toolbar + scrolling filters + one add
+  action; 320 px overflow test); bank-card sparkline removed;
+  notification icon is the white vector L mark; one add action per page
+  on Other Assets, Notebook, Authenticator and Profile detail.
+  Verified locally: analyze clean, 1335 tests green; 101 harness renders
+  regenerated and inspected. Follow-up the same day: the full suite
+  caught 8 overflows at 320 px (Notebook header, Profile Detail AppBar)
+  — fixed by stacking PageHeader actions below 480 px and an icon-only
+  add action below 420 px; suite green again. No merge, no release —
+  the owner merges the PR himself; Phase 5 (v0.14.0) still waits for his
+  go-ahead.
 
-- 2026-12-06: Phase 3 done (overnight agent): the Dues tab is real (R-115/R-126/R-127/
-  R-128/R-129, D-148/D-149). New module lib/features/reminders (model + store +
-  series + schedules + mark-paid with the ledger's double-count dedupe, 21 new
-  unit tests incl. SMS-before/after mark-paid, amount mismatch, undo, partials);
-  sync entity `due` (collect + apply with tombstones); the Reminders tab UI with
-  list + Jalali calendar + filters + Pay/Receive/Net header; Dashboard 7-day
-  obligations card; notifications (flutter_local_notifications 18 + timezone
-  Asia/Tehran + workmanager 12 h sweep + app-start reschedule, four channels,
-  generic lock-screen text, low-balance fire-once re-arm, per-category toggles +
-  quiet hours); Permissions Center with the locket/android/permissions channel
-  (statuses + Fix + OEM deep links), manifest permissions added. Verified
-  locally: analyze clean, 1287 tests green on Flutter 3.50.1. Device-only
-  checks (notification delivery, exact alarms, autostart, reboot, SMS) go to
-  MANUAL_DEVICE_TESTING.md.
+- 2026-12-07: Phase 4 done and v0.13.0 released — full entry in
+  docs/archive/STATUS-history-2026-12-07.md.

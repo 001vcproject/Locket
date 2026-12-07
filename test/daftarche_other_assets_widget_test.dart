@@ -1,4 +1,3 @@
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/storage/local_store.dart';
 import 'package:locket/core/design_system/design_system.dart';
@@ -33,8 +32,9 @@ void main() {
   }
 
   group('DaftarchePage (Notebook)', () {
-    testWidgets('empty state offers adding the first profile',
-        (WidgetTester tester) async {
+    testWidgets('empty state offers adding the first profile', (
+      WidgetTester tester,
+    ) async {
       await pumpPage(
         tester,
         DaftarchePage(
@@ -48,10 +48,15 @@ void main() {
 
       expect(find.text('No email profiles yet.'), findsOneWidget);
       expect(find.text('Add profile'), findsOneWidget);
+      // One add action only (owner request 2026-12-07): the header
+      // button. The empty state must not offer it a second time, and
+      // there is no floating button anymore.
+      expect(find.byType(FloatingActionButton), findsNothing);
     });
 
-    testWidgets('the profile sheet validates the email, then saves',
-        (WidgetTester tester) async {
+    testWidgets('the profile sheet validates the email, then saves', (
+      WidgetTester tester,
+    ) async {
       await pumpPage(
         tester,
         DaftarchePage(
@@ -63,7 +68,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('Add'));
+      await tester.tap(find.text('Add profile'));
       await tester.pumpAndSettle();
       expect(find.text('New profile'), findsOneWidget);
 
@@ -88,8 +93,9 @@ void main() {
       expect(find.text('email-secret'), findsNothing);
     });
 
-    testWidgets('search filters by email, description or credential title',
-        (WidgetTester tester) async {
+    testWidgets('search filters by email, description or credential title', (
+      WidgetTester tester,
+    ) async {
       final backend = MemoryBackend();
       final vault = InMemorySecretVault();
       final store = NotebookStore(backend: backend, vault: vault);
@@ -118,16 +124,22 @@ void main() {
   });
 
   group('OtherAssetsPage', () {
-    testWidgets('empty state offers adding the first asset',
-        (WidgetTester tester) async {
+    testWidgets('empty state offers adding the first asset', (
+      WidgetTester tester,
+    ) async {
       await pumpPage(tester, const OtherAssetsPage(locale: 'en'));
 
       expect(find.text('No assets yet.'), findsOneWidget);
       expect(find.text('Add asset'), findsOneWidget);
+      // One add action only (owner request 2026-12-07): the header
+      // button. The empty state must not offer it a second time, and
+      // there is no floating button anymore.
+      expect(find.byType(FloatingActionButton), findsNothing);
     });
 
-    testWidgets('add sheet validates the amount, then saves',
-        (WidgetTester tester) async {
+    testWidgets('add sheet validates the amount, then saves', (
+      WidgetTester tester,
+    ) async {
       await pumpPage(tester, const OtherAssetsPage(locale: 'en'));
 
       await tester.tap(find.text('Add asset'));

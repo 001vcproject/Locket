@@ -53,8 +53,73 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('profile list shows the email but no secret values',
-      (WidgetTester tester) async {
+  testWidgets('profile detail has one add-credential action, no FAB', (
+    WidgetTester tester,
+  ) async {
+    // A profile with no credentials yet: the only "Add credential"
+    // is the AppBar action; the empty state explains itself and the
+    // floating button is gone (owner request 2026-12-07).
+    final profile = await store.addProfile(
+      email: 'empty@example.com',
+      password: 'pw',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: LocketTheme.lightTheme,
+        home: Scaffold(
+          body: ProfileDetailPage(
+            locale: 'en',
+            store: store,
+            profileId: profile.id,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('No credentials yet for this profile.'), findsOneWidget);
+    expect(find.text('Add credential'), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsNothing);
+  });
+
+  testWidgets('profile detail at 320 px uses an icon-only add action', (
+    WidgetTester tester,
+  ) async {
+    // Narrow screens (R-138): the labelled button plus the edit and
+    // delete buttons overflowed the AppBar by 34 px at 320 px, so the
+    // add action becomes an icon with the same label as its tooltip.
+    // It is still the only add action on the page.
+    final profile = await store.addProfile(
+      email: 'empty@example.com',
+      password: 'pw',
+    );
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: LocketTheme.lightTheme,
+        home: Scaffold(
+          body: ProfileDetailPage(
+            locale: 'en',
+            store: store,
+            profileId: profile.id,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add credential'), findsNothing);
+    expect(find.byTooltip('Add credential'), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('profile list shows the email but no secret values', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: LocketTheme.lightTheme,
@@ -70,8 +135,9 @@ void main() {
     expect(find.text('tok_1234567890'), findsNothing);
   });
 
-  testWidgets('email password and credential value are masked by default',
-      (WidgetTester tester) async {
+  testWidgets('email password and credential value are masked by default', (
+    WidgetTester tester,
+  ) async {
     await pumpDetail(tester);
 
     // The identity and the credential title are visible...
@@ -86,8 +152,9 @@ void main() {
     expect(find.byIcon(Icons.visibility_outlined), findsNWidgets(2));
   });
 
-  testWidgets('the eye action reveals only the chosen secret',
-      (WidgetTester tester) async {
+  testWidgets('the eye action reveals only the chosen secret', (
+    WidgetTester tester,
+  ) async {
     await pumpDetail(tester);
 
     // Reveal the email password (the first eye action).

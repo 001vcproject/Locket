@@ -43,7 +43,6 @@ void main() {
     String locale, {
     BankAccount? accountOverride,
     CvvStore? cvvStore,
-    List<int> balanceHistory = const [],
     ValueChanged<BankAccount>? onChanged,
     // False skips pumpAndSettle: a spinning loading indicator never
     // settles, so the loading-state test pumps manually instead.
@@ -59,7 +58,6 @@ void main() {
               locale: locale,
               cvvStore: cvvStore ?? CvvStore(vault: InMemorySecretVault()),
               onChanged: onChanged ?? (_) {},
-              balanceHistory: balanceHistory,
             ),
           ),
         ),

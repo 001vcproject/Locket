@@ -468,10 +468,7 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
       return;
     }
     if (accounts.isEmpty) {
-      showLocketSnackBar(
-        context,
-        AppStrings.t('backupEmpty', widget.locale),
-      );
+      showLocketSnackBar(context, AppStrings.t('backupEmpty', widget.locale));
       return;
     }
     final password = await showBackupPasswordSheet(
@@ -643,8 +640,7 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                 height: 48,
                 decoration: BoxDecoration(
                   color: scheme.primaryContainer,
-                  borderRadius:
-                      BorderRadius.circular(LocketRadii.medium),
+                  borderRadius: BorderRadius.circular(LocketRadii.medium),
                 ),
                 child: Icon(
                   Icons.verified_user,
@@ -714,10 +710,7 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                   padding: const EdgeInsets.all(LocketSpacing.xs),
                   iconSize: 22,
                 ),
-                icon: Icon(
-                  Icons.copy,
-                  color: scheme.primaryText,
-                ),
+                icon: Icon(Icons.copy, color: scheme.primaryText),
                 tooltip: AppStrings.t('copyCode', widget.locale),
                 onPressed: () => _copyCode(account),
               ),
@@ -735,10 +728,7 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                   padding: const EdgeInsets.all(LocketSpacing.xs),
                   iconSize: 20,
                 ),
-                icon: Icon(
-                  Icons.edit_outlined,
-                  color: scheme.primaryText,
-                ),
+                icon: Icon(Icons.edit_outlined, color: scheme.primaryText),
                 tooltip: AppStrings.t('edit', widget.locale),
                 onPressed: () => _openAccountSheet(existing: account),
               ),
@@ -748,10 +738,7 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                   padding: const EdgeInsets.all(LocketSpacing.xs),
                   iconSize: 20,
                 ),
-                icon: Icon(
-                  Icons.delete_outline,
-                  color: scheme.error.color,
-                ),
+                icon: Icon(Icons.delete_outline, color: scheme.error.color),
                 tooltip: AppStrings.t('delete', widget.locale),
                 onPressed: () => _deleteAccount(account),
               ),
@@ -766,12 +753,6 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
   Widget build(BuildContext context) {
     final scheme = LocketTheme.colorsOf(context);
     return Scaffold(
-      floatingActionButton: FloatingActionButton(
-        heroTag: 'authenticatorAdd',
-        onPressed: () => _openAccountSheet(),
-        tooltip: AppStrings.t('addAccount', widget.locale),
-        child: const Icon(Icons.add),
-      ),
       body: SingleChildScrollView(
         // U-S18: the body gutter is the 16 px page padding every
         // other page uses, not xxl (24 px).
@@ -779,7 +760,7 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
           LocketSpacing.pagePadding,
           LocketSpacing.pagePadding,
           LocketSpacing.pagePadding,
-          LocketSpacing.fabClearance,
+          LocketSpacing.pagePadding,
         ),
         child: Center(
           child: ConstrainedBox(
@@ -795,6 +776,18 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                     'authenticatorSubtitle',
                     widget.locale,
                   ),
+                  // One add action only (owner request 2026-12-07):
+                  // the header button. The empty state no longer
+                  // offers it a second time, and the floating button
+                  // is gone. Scan QR stays as the empty state's
+                  // secondary action: it is a different action.
+                  actions: [
+                    LocketPrimaryButton(
+                      label: AppStrings.t('addAccount', widget.locale),
+                      icon: Icons.add,
+                      onPressed: () => _openAccountSheet(),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: LocketSpacing.xl),
                 if (_loading)
@@ -808,8 +801,6 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                       'authenticatorEmptyHint',
                       widget.locale,
                     ),
-                    actionLabel: AppStrings.t('addAccount', widget.locale),
-                    onAction: () => _openAccountSheet(),
                     secondaryActionLabel: Platform.isAndroid
                         ? AppStrings.t('scanQrCode', widget.locale)
                         : null,
@@ -899,20 +890,14 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                 // single-letter orphan. No string changes.
                 if (MediaQuery.of(context).size.width < 360) ...[
                   LocketPrimaryButton(
-                    label: AppStrings.t(
-                      'backupAuthenticator',
-                      widget.locale,
-                    ),
+                    label: AppStrings.t('backupAuthenticator', widget.locale),
                     icon: Icons.backup_outlined,
                     expanded: true,
                     onPressed: _backup,
                   ),
                   const SizedBox(height: LocketSpacing.md),
                   LocketSecondaryButton(
-                    label: AppStrings.t(
-                      'restoreAuthenticator',
-                      widget.locale,
-                    ),
+                    label: AppStrings.t('restoreAuthenticator', widget.locale),
                     icon: Icons.restore_outlined,
                     expanded: true,
                     onPressed: _restore,

@@ -35,10 +35,8 @@ import 'cvv_store.dart';
 /// it forward again.
 ///
 /// The balance keeps the eye icon (R-122, one hide setting everywhere)
-/// and the last-update time, with a small balance sparkline from the
-/// account's recent stated balances when there are at least two
-/// points. The refresh pill is gone from the face (R-124 Phase 2
-/// decision, D-146): the page keeps the one refresh per screen, and
+/// and the last-update time. The refresh pill is gone from the face
+/// (R-124 Phase 2 decision, D-146): the page keeps the one refresh per screen, and
 /// the last transaction, History and New transaction actions sit
 /// below the card in the page. The gear still opens the details view
 /// (which also edits the per-card low-balance threshold, D-143); the
@@ -51,7 +49,6 @@ class BankAccountCard extends StatefulWidget {
     required this.locale,
     required this.onChanged,
     this.cvvStore,
-    this.balanceHistory = const [],
   });
 
   final BankAccount account;
@@ -61,11 +58,6 @@ class BankAccountCard extends StatefulWidget {
   /// Secure storage for the CVV2. Injectable so tests use an
   /// in-memory vault; production uses flutter_secure_storage.
   final CvvStore? cvvStore;
-
-  /// The account's recent stated balances, oldest first, for the
-  /// balance sparkline on the face. Empty (or a single point) hides
-  /// the sparkline entirely — never a made-up trend.
-  final List<int> balanceHistory;
 
   @override
   State<BankAccountCard> createState() => _BankAccountCardState();
@@ -272,7 +264,7 @@ class _BankAccountCardState extends State<BankAccountCard>
   }
 
   /// The card front (R-111): bank identity, the masked number as the
-  /// hero line, the balance with its eye, update time and sparkline.
+  /// hero line, the balance with its eye and update time.
   /// Tapping the face (outside the controls) flips the card.
   Widget _buildFront(
     BankCardGradient gradient,
@@ -380,9 +372,7 @@ class _BankAccountCardState extends State<BankAccountCard>
           ),
           const SizedBox(height: LocketSpacing.sm),
           // Balance (display only) with the eye and the update time
-          // inline on the label row, so the 1.586 ratio always fits:
-          // the value hero (scaled down by FittedBox) shares its row
-          // with the sparkline.
+          // inline on the label row, so the 1.586 ratio always fits.
           Row(
             children: [
               Text(
@@ -443,11 +433,6 @@ class _BankAccountCardState extends State<BankAccountCard>
                     },
                   ),
                 ),
-              ),
-              const SizedBox(width: LocketSpacing.md),
-              BalanceSparkline(
-                points: widget.balanceHistory,
-                color: onGradient,
               ),
             ],
           ),
@@ -664,88 +649,6 @@ class _CardFace extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-/// The balance sparkline on the card face (R-111): a small
-/// CustomPainter polyline over the account's recent stated balances.
-/// Fewer than two points means no trend yet — nothing is painted,
-/// never a made-up line.
-class BalanceSparkline extends StatelessWidget {
-  const BalanceSparkline({
-    super.key,
-    required this.points,
-    required this.color,
-    this.width = 84,
-    this.height = 40,
-  });
-
-  final List<int> points;
-  final Color color;
-  final double width;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    if (points.length < 2) {
-      return const SizedBox.shrink();
-    }
-    return SizedBox(
-      width: width,
-      height: height,
-      child: CustomPaint(
-        painter: _SparklinePainter(points: points, color: color),
-      ),
-    );
-  }
-}
-
-class _SparklinePainter extends CustomPainter {
-  _SparklinePainter({required this.points, required this.color});
-
-  final List<int> points;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (points.length < 2) {
-      return;
-    }
-    var min = points.first.toDouble();
-    var max = min;
-    for (final p in points) {
-      if (p < min) {
-        min = p.toDouble();
-      }
-      if (p > max) {
-        max = p.toDouble();
-      }
-    }
-    final span = max - min;
-    final path = Path();
-    for (var i = 0; i < points.length; i++) {
-      final x = size.width * i / (points.length - 1);
-      final y = span <= 0
-          ? size.height / 2
-          : size.height - 2 - (points[i] - min) / span * (size.height - 4);
-      if (i == 0) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
-      }
-    }
-    final paint = Paint()
-      ..color = color.withValues(alpha: 0.85)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round
-      ..isAntiAlias = true;
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _SparklinePainter oldDelegate) {
-    return oldDelegate.points != points || oldDelegate.color != color;
   }
 }
 

@@ -190,6 +190,8 @@ class AppStrings {
       'showPassword': 'Show password',
       'hidePassword': 'Hide password',
       'noAssets': 'No assets yet.',
+      'assetsEmptyHint':
+          'Add cash, gold, coins, currency or crypto and Locket will value them in Toman.',
       'unit': 'Unit',
       'toman': 'Toman',
       'checkSms': 'Check SMS',
@@ -456,6 +458,8 @@ class AppStrings {
       'permCannotCheck': "Can't be checked",
       'permFix': 'Fix',
       'permOpen': 'Open',
+      'permFixFailed':
+          'Could not open settings. Open the app info screen from your phone settings and allow it there.',
       'permNote': 'Grant each permission when the app asks for it, not all at once.',
       'oemGuideTitle': 'Xiaomi / MIUI and other OEMs',
       'oemGuideBody': 'Some phones kill background apps. Autostart and Battery saver have their own screens on those phones; open them and allow Locket.',
@@ -714,6 +718,8 @@ class AppStrings {
       'showPassword': 'نمایش رمز عبور',
       'hidePassword': 'پنهان کردن رمز عبور',
       'noAssets': 'هنوز دارایی ثبت نشده است.',
+      'assetsEmptyHint':
+          'پول نقد، طلا، سکه، ارز یا رمزارز اضافه کنید تا لاست ارزش آن‌ها را به تومان نشان دهد.',
       'unit': 'واحد',
       'toman': 'تومان',
       'checkSms': 'بررسی پیامک‌ها',
@@ -976,6 +982,8 @@ class AppStrings {
       'permCannotCheck': 'قابل بررسی نیست',
       'permFix': 'اصلاح',
       'permOpen': 'باز کردن',
+      'permFixFailed':
+          'تنظیمات باز نشد. از تنظیمات گوشی، صفحه‌ی اطلاعات برنامه را باز کنید و مجوز را همان‌جا بدهید.',
       'permNote': 'هر مجوز را وقتی برنامه درخواست می‌کند بدهید، نه همه با هم.',
       'oemGuideTitle': 'شیائومی / MIUI و دیگر برندها',
       'oemGuideBody': 'بعضی گوشی‌ها برنامه‌های پس‌زمینه را می‌بندند. در این گوشی‌ها Autostart و صرفه‌جویی باتری صفحه‌ی خودشان را دارند؛ بازشان کنید و به لاست اجازه بدهید.',

@@ -417,6 +417,25 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
       appBar: AppBar(
         title: Text(AppStrings.t('profile', locale)),
         actions: [
+          // One add action only (owner request 2026-12-07): the
+          // AppBar button. The empty state no longer offers it a
+          // second time, and the floating button is gone.
+          // Narrow screens (R-138): the labelled button plus the
+          // edit and delete buttons overflowed the AppBar by 34 px
+          // at 320 px, so below 420 px it is an icon-only button
+          // with the same label as its tooltip.
+          if (MediaQuery.sizeOf(context).width < 420)
+            IconButton(
+              icon: const Icon(Icons.add),
+              tooltip: AppStrings.t('addCredential', locale),
+              onPressed: () => _openCredentialSheet(),
+            )
+          else
+            TextButton.icon(
+              onPressed: () => _openCredentialSheet(),
+              icon: const Icon(Icons.add),
+              label: Text(AppStrings.t('addCredential', locale)),
+            ),
           IconButton(
             icon: const Icon(Icons.edit_outlined),
             tooltip: AppStrings.t('editProfile', locale),
@@ -440,7 +459,7 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
               LocketSpacing.pagePadding,
               LocketSpacing.pagePadding,
               LocketSpacing.pagePadding,
-              LocketSpacing.fabClearance,
+              LocketSpacing.pagePadding,
             ),
             children: [
               // Identity header.
@@ -557,8 +576,6 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
                 LocketEmptyState(
                   icon: Icons.vpn_key_outlined,
                   title: AppStrings.t('noProfileCredentials', locale),
-                  actionLabel: AppStrings.t('addCredential', locale),
-                  onAction: () => _openCredentialSheet(),
                 )
               else
                 for (final credential in _credentials)
@@ -587,15 +604,6 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
             ],
           ),
         ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'profileAddCredential',
-        backgroundColor: scheme.primary,
-        foregroundColor: scheme.onPrimary,
-        onPressed: () => _openCredentialSheet(),
-        tooltip: AppStrings.t('addCredential', locale),
-        icon: const Icon(Icons.add),
-        label: Text(AppStrings.t('add', locale)),
       ),
     );
   }

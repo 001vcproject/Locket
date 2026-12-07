@@ -36,16 +36,13 @@ void main() {
   /// without platform plugins.
   void mockClipboard(WidgetTester tester) {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'Clipboard.setData') {
-          final args = call.arguments as Map;
-          clipboard = args['text'] as String?;
-        }
-        return null;
-      },
-    );
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'Clipboard.setData') {
+            final args = call.arguments as Map;
+            clipboard = args['text'] as String?;
+          }
+          return null;
+        });
   }
 
   String expectedCode({int digits = 6}) {
@@ -91,17 +88,22 @@ void main() {
     );
   }
 
-  testWidgets('empty state offers adding the first account',
-      (WidgetTester tester) async {
+  testWidgets('empty state offers adding the first account', (
+    WidgetTester tester,
+  ) async {
     await pumpPage(tester);
 
     expect(find.text('No authenticator accounts yet.'), findsOneWidget);
     expect(find.text('Add account'), findsOneWidget);
     expect(find.text('Scan QR code'), findsNothing);
+    // One add action only (owner request 2026-12-07): the header
+    // button. There is no floating button anymore.
+    expect(find.byType(FloatingActionButton), findsNothing);
   });
 
-  testWidgets('shows the current code grouped, Latin digits, LTR',
-      (WidgetTester tester) async {
+  testWidgets('shows the current code grouped, Latin digits, LTR', (
+    WidgetTester tester,
+  ) async {
     await addAccount();
     await pumpPage(tester);
 
@@ -119,10 +121,12 @@ void main() {
     // card, and the code is laid out left-to-right.
     expect(find.textContaining(RegExp(r'[۰-۹]')), findsNothing);
     final directionality = tester.widget<Directionality>(
-      find.ancestor(
-        of: find.text(grouped),
-        matching: find.byType(Directionality),
-      ).first,
+      find
+          .ancestor(
+            of: find.text(grouped),
+            matching: find.byType(Directionality),
+          )
+          .first,
     );
     expect(directionality.textDirection, TextDirection.ltr);
 
@@ -132,8 +136,9 @@ void main() {
     expect(find.text(grouped), findsNothing);
   });
 
-  testWidgets('shows the countdown seconds for the current period',
-      (WidgetTester tester) async {
+  testWidgets('shows the countdown seconds for the current period', (
+    WidgetTester tester,
+  ) async {
     await addAccount();
     await pumpPage(tester);
 
@@ -142,8 +147,9 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsWidgets);
   });
 
-  testWidgets('8-digit accounts show eight digits',
-      (WidgetTester tester) async {
+  testWidgets('8-digit accounts show eight digits', (
+    WidgetTester tester,
+  ) async {
     await addAccount(digits: 8);
     await pumpPage(tester);
 
@@ -160,8 +166,9 @@ void main() {
     expect(find.text('••••••'), findsOneWidget);
   });
 
-  testWidgets('tap-to-copy copies the ungrouped code',
-      (WidgetTester tester) async {
+  testWidgets('tap-to-copy copies the ungrouped code', (
+    WidgetTester tester,
+  ) async {
     await addAccount();
     await pumpPage(tester);
 
@@ -173,8 +180,9 @@ void main() {
     await tester.pump(const Duration(seconds: 61));
   });
 
-  testWidgets('manual add flow saves an account and shows its code',
-      (WidgetTester tester) async {
+  testWidgets('manual add flow saves an account and shows its code', (
+    WidgetTester tester,
+  ) async {
     await pumpPage(tester);
 
     await tester.tap(find.byIcon(Icons.add));
@@ -202,8 +210,9 @@ void main() {
     await tester.pump(const Duration(seconds: 11));
   });
 
-  testWidgets('manual add rejects an invalid secret',
-      (WidgetTester tester) async {
+  testWidgets('manual add rejects an invalid secret', (
+    WidgetTester tester,
+  ) async {
     await pumpPage(tester);
 
     await tester.tap(find.byIcon(Icons.add));
@@ -223,8 +232,9 @@ void main() {
     expect(await store.loadAccounts(), isEmpty);
   });
 
-  testWidgets('edit changes the issuer and keeps the secret',
-      (WidgetTester tester) async {
+  testWidgets('edit changes the issuer and keeps the secret', (
+    WidgetTester tester,
+  ) async {
     await addAccount();
     await pumpPage(tester);
 
@@ -237,13 +247,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('GitHub Inc.'), findsOneWidget);
-    expect(await store.readSecret(
-      (await store.loadAccounts()).first.id,
-    ), secret);
+    expect(
+      await store.readSecret((await store.loadAccounts()).first.id),
+      secret,
+    );
   });
 
-  testWidgets('delete asks for confirmation and removes the account',
-      (WidgetTester tester) async {
+  testWidgets('delete asks for confirmation and removes the account', (
+    WidgetTester tester,
+  ) async {
     await addAccount();
     await pumpPage(tester);
 
@@ -257,8 +269,9 @@ void main() {
     expect(await store.loadAccounts(), isEmpty);
   });
 
-  testWidgets('deleting an account offers undo and puts it back (U-N1)',
-      (WidgetTester tester) async {
+  testWidgets('deleting an account offers undo and puts it back (U-N1)', (
+    WidgetTester tester,
+  ) async {
     await addAccount();
     await pumpPage(tester);
 
@@ -280,8 +293,9 @@ void main() {
     await tester.pump(const Duration(seconds: 6));
   });
 
-  testWidgets('code refreshes when the period changes',
-      (WidgetTester tester) async {
+  testWidgets('code refreshes when the period changes', (
+    WidgetTester tester,
+  ) async {
     await addAccount();
     // Start one second before the period boundary (23:31:59), so a
     // two-second move crosses it.
@@ -305,9 +319,7 @@ void main() {
     await tester.pump();
     final firstCode = expectedCode();
     expect(
-      find.text(
-        '${firstCode.substring(0, 3)} ${firstCode.substring(3)}',
-      ),
+      find.text('${firstCode.substring(0, 3)} ${firstCode.substring(3)}'),
       findsOneWidget,
     );
 
@@ -317,9 +329,7 @@ void main() {
     final secondCode = expectedCode();
     expect(secondCode, isNot(firstCode));
     expect(
-      find.text(
-        '${secondCode.substring(0, 3)} ${secondCode.substring(3)}',
-      ),
+      find.text('${secondCode.substring(0, 3)} ${secondCode.substring(3)}'),
       findsOneWidget,
     );
     // Drain the reveal timer (10 s from the reveal, already past
@@ -327,8 +337,9 @@ void main() {
     await tester.pump(const Duration(seconds: 12));
   });
 
-  testWidgets('Persian mode keeps codes Latin, countdown localized',
-      (WidgetTester tester) async {
+  testWidgets('Persian mode keeps codes Latin, countdown localized', (
+    WidgetTester tester,
+  ) async {
     await addAccount();
     await pumpPage(tester, locale: 'fa');
 

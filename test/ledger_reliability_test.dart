@@ -225,9 +225,14 @@ void main() {
       expect(tx?.isDeposit, isTrue);
     });
 
-    test('an ambiguous unit word set is not converted', () {
-      // Both ریال and تومان appear: treated as Toman, value unchanged.
-      expect(parseBalance('مانده: ۹۵۰٬۰۰۰ ریال معادل ۹۵ تومان'), 950000);
+    test('a Rial balance is converted even when Toman appears elsewhere',
+        () {
+      // Corrected 2026-12-07 (Rial/Toman mix-up): the balance number
+      // is followed by ریال, so it is divided by 10 even though the
+      // message also mentions تومان. The old expectation (950000)
+      // stored the Rial value undivided — 10x too large.
+      expect(parseBalance('مانده: ۹۵۰٬۰۰۰ ریال معادل ۹۵٬۰۰۰ تومان'),
+          95000);
     });
   });
 }
