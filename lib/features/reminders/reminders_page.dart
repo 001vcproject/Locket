@@ -43,8 +43,7 @@ class RemindersPage extends StatefulWidget {
 }
 
 class _RemindersPageState extends State<RemindersPage> {
-  late final DuesStore _store =
-      widget.duesStore ?? DuesStore();
+  late final DuesStore _store = widget.duesStore ?? DuesStore();
   List<Due> _dues = [];
   bool _loading = true;
   bool _calendarView = false;
@@ -81,23 +80,28 @@ class _RemindersPageState extends State<RemindersPage> {
 
   List<Due> get _filtered {
     final now = DateTime.now();
-    final todayStart =
-        DateTime(now.year, now.month, now.day).millisecondsSinceEpoch;
+    final todayStart = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).millisecondsSinceEpoch;
     final todayEnd = todayStart + 24 * 60 * 60 * 1000 - 1;
     final weekEnd = todayStart + 7 * 24 * 60 * 60 * 1000;
     final dues = _dues.where((d) => d.isPending).toList();
     switch (_filter) {
       case 'today':
         return dues
-            .where((d) =>
-                d.dueDateMillis >= todayStart &&
-                d.dueDateMillis <= todayEnd)
+            .where(
+              (d) =>
+                  d.dueDateMillis >= todayStart && d.dueDateMillis <= todayEnd,
+            )
             .toList();
       case 'week':
         return dues
-            .where((d) =>
-                d.dueDateMillis >= todayStart &&
-                d.dueDateMillis <= weekEnd)
+            .where(
+              (d) =>
+                  d.dueDateMillis >= todayStart && d.dueDateMillis <= weekEnd,
+            )
             .toList();
       case 'overdue':
         return dues.where((d) => d.isOverdue).toList();
@@ -136,18 +140,13 @@ class _RemindersPageState extends State<RemindersPage> {
       showLocketSnackBar(
         context,
         AppStrings.t(
-          updated.postedDocumentId == null
-              ? 'duePaidPosted'
-              : 'duePaidLinked',
+          updated.postedDocumentId == null ? 'duePaidPosted' : 'duePaidLinked',
           widget.locale,
         ),
       );
     } catch (_) {
       if (mounted) {
-        showLocketSnackBar(
-          context,
-          AppStrings.t('saveFailed', widget.locale),
-        );
+        showLocketSnackBar(context, AppStrings.t('saveFailed', widget.locale));
       }
     }
   }
@@ -178,17 +177,13 @@ class _RemindersPageState extends State<RemindersPage> {
     if (saved != true || !mounted) {
       return;
     }
-    final amount =
-        parseLocalizedNumber(controller.text.trim())?.round() ?? 0;
+    final amount = parseLocalizedNumber(controller.text.trim())?.round() ?? 0;
     try {
       await _store.payPartial(due.id, amount.clamp(1, due.remainingToman));
       await _load();
     } catch (_) {
       if (mounted) {
-        showLocketSnackBar(
-          context,
-          AppStrings.t('saveFailed', widget.locale),
-        );
+        showLocketSnackBar(context, AppStrings.t('saveFailed', widget.locale));
       }
     }
   }
@@ -225,10 +220,7 @@ class _RemindersPageState extends State<RemindersPage> {
       );
     } catch (_) {
       if (mounted) {
-        showLocketSnackBar(
-          context,
-          AppStrings.t('saveFailed', widget.locale),
-        );
+        showLocketSnackBar(context, AppStrings.t('saveFailed', widget.locale));
       }
     }
   }
@@ -246,17 +238,11 @@ class _RemindersPageState extends State<RemindersPage> {
       }
       await _load();
       if (mounted) {
-        showLocketSnackBar(
-          context,
-          AppStrings.t('dueSaved', widget.locale),
-        );
+        showLocketSnackBar(context, AppStrings.t('dueSaved', widget.locale));
       }
     } catch (_) {
       if (mounted) {
-        showLocketSnackBar(
-          context,
-          AppStrings.t('saveFailed', widget.locale),
-        );
+        showLocketSnackBar(context, AppStrings.t('saveFailed', widget.locale));
       }
     }
   }
@@ -285,66 +271,90 @@ class _RemindersPageState extends State<RemindersPage> {
               // Y · Net Z for the pending items in the filter.
               _totalsCard(totals, locale),
               const SizedBox(height: LocketSpacing.sm),
-              // View switch + filter chips.
+              // Toolbar row: the List/Calendar switch on the left,
+              // the one primary "New due" action on the right. The
+              // old layout squeezed the switch beside a wrapping
+              // chip block, so it landed mid-page on a phone.
               Row(
                 children: [
-                  Expanded(
-                    child: Wrap(
-                      spacing: LocketSpacing.sm,
-                      runSpacing: LocketSpacing.xs,
-                      children: [
-                        for (final f in const [
-                          'all',
-                          'today',
-                          'week',
-                          'overdue',
-                        ])
-                          FilterChip(
-                            selected: _filter == f,
-                            label: Text(
-                              AppStrings.t(
-                                f == 'all'
-                                    ? 'dueFilterAll'
-                                    : (f == 'today'
-                                        ? 'dueFilterToday'
-                                        : (f == 'week'
-                                            ? 'dueFilterWeek'
-                                            : 'dueFilterOverdue')),
-                                locale,
-                              ),
-                            ),
-                            onSelected: (_) {
-                              setState(() {
-                                _filter = f;
-                              });
-                            },
+                  // Icon-only segments in a fixed 96 px: the labels
+                  // made the switch 332 px wide, so the toolbar
+                  // overflowed a 320 px phone. The tooltips keep the
+                  // List/Calendar names for screen readers and
+                  // long-press.
+                  SizedBox(
+                    width: 96,
+                    child: SegmentedButton<bool>(
+                      segments: [
+                        ButtonSegment(
+                          value: false,
+                          icon: Tooltip(
+                            message: AppStrings.t('duesList', locale),
+                            child: const Icon(Icons.list, size: 18),
                           ),
+                        ),
+                        ButtonSegment(
+                          value: true,
+                          icon: Tooltip(
+                            message: AppStrings.t('duesCalendar', locale),
+                            child: const Icon(Icons.calendar_month, size: 18),
+                          ),
+                        ),
                       ],
+                      selected: {_calendarView},
+                      showSelectedIcon: false,
+                      onSelectionChanged: (selection) {
+                        setState(() {
+                          _calendarView = selection.first;
+                        });
+                      },
                     ),
                   ),
-                  SegmentedButton<bool>(
-                    segments: [
-                      ButtonSegment(
-                        value: false,
-                        icon: const Icon(Icons.list, size: 18),
-                        label: Text(AppStrings.t('duesList', locale)),
-                      ),
-                      ButtonSegment(
-                        value: true,
-                        icon: const Icon(Icons.calendar_month, size: 18),
-                        label: Text(AppStrings.t('duesCalendar', locale)),
-                      ),
-                    ],
-                    selected: {_calendarView},
-                    showSelectedIcon: false,
-                    onSelectionChanged: (selection) {
-                      setState(() {
-                        _calendarView = selection.first;
-                      });
-                    },
+                  const Spacer(),
+                  LocketPrimaryButton(
+                    label: AppStrings.t('dueNew', locale),
+                    icon: Icons.add,
+                    onPressed: () => _openEditSheet(),
                   ),
                 ],
               ),
+              // Filters: one horizontally scrolling row, list mode
+              // only. The old Row + Wrap broke the four chips onto
+              // uneven rows on a phone; the chips never filtered the
+              // calendar, so they are hidden there instead of
+              // pretending to work.
+              if (!_loading && !_calendarView) ...[
+                const SizedBox(height: LocketSpacing.sm),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    spacing: LocketSpacing.sm,
+                    children: [
+                      for (final f in const ['all', 'today', 'week', 'overdue'])
+                        FilterChip(
+                          selected: _filter == f,
+                          label: Text(
+                            AppStrings.t(
+                              f == 'all'
+                                  ? 'dueFilterAll'
+                                  : (f == 'today'
+                                        ? 'dueFilterToday'
+                                        : (f == 'week'
+                                              ? 'dueFilterWeek'
+                                              : 'dueFilterOverdue')),
+                              locale,
+                            ),
+                          ),
+                          onSelected: (_) {
+                            setState(() {
+                              _filter = f;
+                            });
+                          },
+                        ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: LocketSpacing.md),
               if (_loading)
                 const LocketSkeletonList()
@@ -354,29 +364,20 @@ class _RemindersPageState extends State<RemindersPage> {
                 LocketEmptyState(
                   icon: Icons.notifications_outlined,
                   title: AppStrings.t('reminders', locale),
-                  message: AppStrings.t('duesEmpty', locale),
-                  actionLabel: AppStrings.t('dueNew', locale),
-                  onAction: () => _openEditSheet(),
+                  message: AppStrings.t('duesEmptyHint', locale),
                 )
               else
                 ..._filtered.map(
                   (due) => Padding(
-                    padding:
-                        const EdgeInsets.only(bottom: LocketSpacing.cardGap),
+                    padding: const EdgeInsets.only(
+                      bottom: LocketSpacing.cardGap,
+                    ),
                     child: _dueCard(due, locale),
                   ),
                 ),
-              const SizedBox(height: LocketSpacing.fabClearance),
             ],
           ),
         ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'duesAdd',
-        onPressed: () => _openEditSheet(),
-        tooltip: AppStrings.t('dueNew', locale),
-        icon: const Icon(Icons.add),
-        label: Text(AppStrings.t('add', locale)),
       ),
     );
   }
@@ -468,10 +469,10 @@ class _RemindersPageState extends State<RemindersPage> {
                   due.kind == 'cheque'
                       ? Icons.receipt_long
                       : due.kind == 'installment'
-                          ? Icons.event_repeat
-                          : due.kind == 'loan'
-                              ? Icons.account_balance
-                              : Icons.task_alt,
+                      ? Icons.event_repeat
+                      : due.kind == 'loan'
+                      ? Icons.account_balance
+                      : Icons.task_alt,
                   size: 22,
                   color: scheme.primaryText,
                 ),
@@ -543,8 +544,9 @@ class _RemindersPageState extends State<RemindersPage> {
                         '${incoming ? '+' : '-'}'
                         '${formatNumber(due.remainingToman, locale)}',
                         style: LocketTypography.balanceMedium.copyWith(
-                          color:
-                              incoming ? scheme.success.color : scheme.error.color,
+                          color: incoming
+                              ? scheme.success.color
+                              : scheme.error.color,
                         ),
                       ),
                     ),
@@ -606,11 +608,7 @@ class _RemindersPageState extends State<RemindersPage> {
   /// dot; tapping a day filters the list below it to that day.
   Widget _calendar(String locale) {
     final scheme = LocketTheme.colorsOf(context);
-    final monthStart = DateTime(
-      _calendarMonth.year,
-      _calendarMonth.month,
-      1,
-    );
+    final monthStart = DateTime(_calendarMonth.year, _calendarMonth.month, 1);
     final daysInMonth = DateTime(
       monthStart.year,
       monthStart.month + 1,
@@ -619,20 +617,26 @@ class _RemindersPageState extends State<RemindersPage> {
     // Saturday-first weeks (R-117): DateTime.weekday 7 = Saturday.
     final leadingBlanks = (monthStart.weekday % 7);
     final monthDues = _dues
-        .where((d) =>
-            d.isPending &&
-            DateTime.fromMillisecondsSinceEpoch(d.dueDateMillis)
-                    .toLocal()
-                    .year ==
-                monthStart.year &&
-            DateTime.fromMillisecondsSinceEpoch(d.dueDateMillis)
-                    .toLocal()
-                    .month ==
-                monthStart.month)
+        .where(
+          (d) =>
+              d.isPending &&
+              DateTime.fromMillisecondsSinceEpoch(d.dueDateMillis)
+                      .toLocal()
+                      .year ==
+                  monthStart.year &&
+              DateTime.fromMillisecondsSinceEpoch(d.dueDateMillis)
+                      .toLocal()
+                      .month ==
+                  monthStart.month,
+        )
         .toList();
     final dayNumbersWithDues = monthDues
-        .map((d) =>
-            DateTime.fromMillisecondsSinceEpoch(d.dueDateMillis).toLocal().day)
+        .map(
+          (d) =>
+              DateTime.fromMillisecondsSinceEpoch(d.dueDateMillis)
+                  .toLocal()
+                  .day,
+        )
         .toSet();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -679,7 +683,15 @@ class _RemindersPageState extends State<RemindersPage> {
             children: [
               Row(
                 children: [
-                  for (final label in const ['Sa', 'Su', 'Mo', 'Tu', 'We', 'Th', 'Fr'])
+                  for (final label in const [
+                    'Sa',
+                    'Su',
+                    'Mo',
+                    'Tu',
+                    'We',
+                    'Th',
+                    'Fr',
+                  ])
                     Expanded(
                       child: Center(
                         child: Text(
@@ -692,7 +704,15 @@ class _RemindersPageState extends State<RemindersPage> {
                                   'چ',
                                   'پ',
                                   'ج',
-                                ][const ['Sa', 'Su', 'Mo', 'Tu', 'We', 'Th', 'Fr'].indexOf(label)]
+                                ][const [
+                                  'Sa',
+                                  'Su',
+                                  'Mo',
+                                  'Tu',
+                                  'We',
+                                  'Th',
+                                  'Fr',
+                                ].indexOf(label)]
                               : label,
                           style: LocketTypography.labelSmall.copyWith(
                             color: scheme.onSurfaceVariant,
@@ -718,8 +738,9 @@ class _RemindersPageState extends State<RemindersPage> {
                             return SizedBox(
                               height: 40,
                               child: InkWell(
-                                borderRadius:
-                                    BorderRadius.circular(LocketRadii.small),
+                                borderRadius: BorderRadius.circular(
+                                  LocketRadii.small,
+                                ),
                                 onTap: () {
                                   final selected = DateTime(
                                     monthStart.year,
@@ -729,18 +750,15 @@ class _RemindersPageState extends State<RemindersPage> {
                                   setState(() {
                                     _filter = 'all';
                                     _calendarView = false;
-                                    _dayFilterMillis = selected
-                                        .millisecondsSinceEpoch;
+                                    _dayFilterMillis =
+                                        selected.millisecondsSinceEpoch;
                                   });
                                 },
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Text(
-                                      toLocalizedDigits(
-                                        '$day',
-                                        locale,
-                                      ),
+                                      toLocalizedDigits('$day', locale),
                                       style: LocketTypography.bodySmall,
                                     ),
                                     if (hasDue)
@@ -772,25 +790,30 @@ class _RemindersPageState extends State<RemindersPage> {
           ),
           const SizedBox(height: LocketSpacing.sm),
           ...monthDues
-              .where((d) =>
-                  DateTime.fromMillisecondsSinceEpoch(d.dueDateMillis)
-                          .toLocal()
-                          .day ==
-                      DateTime.fromMillisecondsSinceEpoch(_dayFilterMillis!)
-                          .toLocal()
-                          .day)
-              .map((due) => Padding(
-                    padding:
-                        const EdgeInsets.only(bottom: LocketSpacing.cardGap),
-                    child: _dueCard(due, locale),
-                  )),
-          if (!monthDues.any((d) =>
-              DateTime.fromMillisecondsSinceEpoch(d.dueDateMillis)
-                      .toLocal()
-                      .day ==
-                  DateTime.fromMillisecondsSinceEpoch(_dayFilterMillis!)
-                      .toLocal()
-                      .day))
+              .where(
+                (d) =>
+                    DateTime.fromMillisecondsSinceEpoch(d.dueDateMillis)
+                        .toLocal()
+                        .day ==
+                    DateTime.fromMillisecondsSinceEpoch(_dayFilterMillis!)
+                        .toLocal()
+                        .day,
+              )
+              .map(
+                (due) => Padding(
+                  padding: const EdgeInsets.only(bottom: LocketSpacing.cardGap),
+                  child: _dueCard(due, locale),
+                ),
+              ),
+          if (!monthDues.any(
+            (d) =>
+                DateTime.fromMillisecondsSinceEpoch(d.dueDateMillis)
+                    .toLocal()
+                    .day ==
+                DateTime.fromMillisecondsSinceEpoch(_dayFilterMillis!)
+                    .toLocal()
+                    .day,
+          ))
             Text(
               AppStrings.t('dueNoDuesOnDay', locale),
               style: LocketTypography.bodyMedium.copyWith(
@@ -863,11 +886,7 @@ Future<bool> saveDueFromSheet({
 /// recurrence for tasks. Public since Phase 4: the Dashboard's
 /// "New reminder" quick action opens the same sheet (R-131).
 class DueEditSheet extends StatefulWidget {
-  const DueEditSheet({
-    super.key,
-    required this.existing,
-    required this.locale,
-  });
+  const DueEditSheet({super.key, required this.existing, required this.locale});
 
   final Due? existing;
   final String locale;
@@ -884,8 +903,9 @@ class _DueEditSheetState extends State<DueEditSheet> {
   late DateTime _dueDate = widget.existing == null
       ? DateTime.now().add(const Duration(days: 1))
       : DateTime.fromMillisecondsSinceEpoch(widget.existing!.dueDateMillis);
-  late final TextEditingController _titleController =
-      TextEditingController(text: widget.existing?.title ?? '');
+  late final TextEditingController _titleController = TextEditingController(
+    text: widget.existing?.title ?? '',
+  );
   late final TextEditingController _amountController = TextEditingController(
     text: widget.existing == null
         ? ''
@@ -896,10 +916,12 @@ class _DueEditSheetState extends State<DueEditSheet> {
   );
   late final TextEditingController _counterpartyController =
       TextEditingController(text: widget.existing?.counterparty ?? '');
-  late final TextEditingController _referenceController =
-      TextEditingController(text: widget.existing?.reference ?? '');
-  late final TextEditingController _noteController =
-      TextEditingController(text: widget.existing?.note ?? '');
+  late final TextEditingController _referenceController = TextEditingController(
+    text: widget.existing?.reference ?? '',
+  );
+  late final TextEditingController _noteController = TextEditingController(
+    text: widget.existing?.note ?? '',
+  );
   List<BankAccount> _accounts = [];
   String _linkedAccountId = '';
 
@@ -1061,11 +1083,16 @@ class _DueEditSheetState extends State<DueEditSheet> {
                 color: scheme.primaryText,
               ),
             ),
-            child: Text(formatDateTimeMillis(
-              DateTime(_dueDate.year, _dueDate.month, _dueDate.day)
-                  .millisecondsSinceEpoch,
-              locale,
-            )),
+            child: Text(
+              formatDateTimeMillis(
+                DateTime(
+                  _dueDate.year,
+                  _dueDate.month,
+                  _dueDate.day,
+                ).millisecondsSinceEpoch,
+                locale,
+              ),
+            ),
           ),
         ),
         if (_kind == 'task')
