@@ -50,12 +50,52 @@ String toLatinDigits(String input) {
 /// is treated as Toman and no conversion is applied — a wrong 10x
 /// balance is worse than an unchanged value, and real statements do not
 /// mix units.
+///
+/// NOTE (2026-12-07, Rial/Toman mix-up): that whole-message rule is
+/// only the FALLBACK now. Real bank messages DO mix the words: a
+/// balance stated in Rial can sit next to a Toman fee line or an
+/// "equivalent in Toman" line, and the old rule then stored the Rial
+/// value undivided — 10x too large. [parseBalance] and
+/// [parseTransaction] decide the unit per number from the unit word
+/// that follows that number ([_unitAfterNumber]); this function is
+/// used only when no unit follows the number.
 bool isRialDenominated(String body) {
   final lower = body.toLowerCase();
   final hasRial = body.contains('ریال') || lower.contains('rial');
   final hasToman =
       body.contains('تومان') || body.contains('تومن') || lower.contains('toman');
   return hasRial && !hasToman;
+}
+
+/// The unit of one parsed number, from the unit word that follows it
+/// within a few characters: 'rial' when ریال/Rial comes first,
+/// 'toman' when تومان/تومن/Toman comes first, null when neither
+/// follows the number. The unit word normally sits right after the
+/// amount ("۹٬۵۰۰٬۰۰۰ ریال"), so a short window keeps a unit word
+/// belonging to a different number out.
+String? _unitAfterNumber(String text, int numberEnd) {
+  final end = numberEnd + 12 < text.length ? numberEnd + 12 : text.length;
+  final after = text.substring(numberEnd, end).toLowerCase();
+  final rialAt = _indexOfAny(after, const ['ریال', 'rial']);
+  final tomanAt = _indexOfAny(after, const ['تومان', 'تومن', 'toman']);
+  if (rialAt < 0) {
+    return tomanAt < 0 ? null : 'toman';
+  }
+  if (tomanAt < 0) {
+    return 'rial';
+  }
+  return rialAt < tomanAt ? 'rial' : 'toman';
+}
+
+int _indexOfAny(String text, List<String> words) {
+  var found = -1;
+  for (final word in words) {
+    final at = text.indexOf(word);
+    if (at >= 0 && (found < 0 || at < found)) {
+      found = at;
+    }
+  }
+  return found;
 }
 
 /// Converts a raw parsed value to the Toman ledger unit. Rial values
@@ -113,8 +153,10 @@ bool _isPlausibleAmount(String text, int tokenEnd, String token) {
 }
 
 /// Amount and its distance in characters from [keyword], searching
-/// after the keyword.
-({int amount, int distance})? _amountAfterKeyword(
+/// after the keyword. [tokenEnd] is the absolute offset (in [latin])
+/// just past the number token, so the caller can read the unit word
+/// that follows this number.
+({int amount, int distance, int tokenEnd})? _amountAfterKeyword(
   String latin,
   String keyword,
 ) {
@@ -140,7 +182,11 @@ bool _isPlausibleAmount(String text, int tokenEnd, String token) {
     }
     final value = _parseNumberToken(token);
     if (value != null) {
-      return (amount: value, distance: match.start);
+      return (
+        amount: value,
+        distance: match.start,
+        tokenEnd: start + match.end,
+      );
     }
   }
   return null;
@@ -151,8 +197,10 @@ bool _isPlausibleAmount(String text, int tokenEnd, String token) {
 /// looks; the default 60 characters keeps nearby numbers (the amount)
 /// in and distant numbers (an account number, a date) out. Callers
 /// with a longer fixed phrase between the amount and the keyword pass
-/// a wider window.
-({int amount, int distance})? _amountBeforeKeyword(
+/// a wider window. [tokenEnd] is the absolute offset (in [latin])
+/// just past the number token, so the caller can read the unit word
+/// that follows this number.
+({int amount, int distance, int tokenEnd})? _amountBeforeKeyword(
   String latin,
   String keyword, {
   int window = 60,
@@ -174,7 +222,11 @@ bool _isPlausibleAmount(String text, int tokenEnd, String token) {
     }
     final value = _parseNumberToken(token);
     if (value != null) {
-      return (amount: value, distance: head.length - match.end);
+      return (
+        amount: value,
+        distance: head.length - match.end,
+        tokenEnd: start + match.end,
+      );
     }
   }
   return null;
@@ -182,16 +234,33 @@ bool _isPlausibleAmount(String text, int tokenEnd, String token) {
 
 /// The amount closest to [keyword], whether it follows the keyword
 /// ("برداشت ۱۰۰٬۰۰۰ تومان") or precedes it ("۱۰۰٬۰۰۰ تومان برداشت شد").
-int? _amountNearKeyword(String latin, String keyword) {
+({int amount, int distance, int tokenEnd})? _amountNearKeyword(
+  String latin,
+  String keyword,
+) {
   final after = _amountAfterKeyword(latin, keyword);
   final before = _amountBeforeKeyword(latin, keyword);
   if (after == null) {
-    return before?.amount;
+    return before;
   }
   if (before == null) {
-    return after.amount;
+    return after;
   }
-  return after.distance <= before.distance ? after.amount : before.amount;
+  return after.distance <= before.distance ? after : before;
+}
+
+/// Converts one parsed amount to the Toman ledger unit using the unit
+/// word that follows that number when there is one; otherwise falls
+/// back to the whole-message unit ([rial]).
+int _amountToToman(int amount, String latin, int tokenEnd, bool rial) {
+  final unit = _unitAfterNumber(latin, tokenEnd);
+  if (unit == 'rial') {
+    return amount ~/ 10;
+  }
+  if (unit == 'toman') {
+    return amount;
+  }
+  return toToman(amount, rial: rial);
 }
 
 /// Finds the stated balance after مانده or موجودی. Handles thousand
@@ -226,7 +295,12 @@ int? parseBalance(String body) {
     }
     final value = _parseNumberToken(token);
     if (value != null) {
-      result = toToman(value, rial: rial);
+      // Per-number unit (Rial/Toman mix-up fix): the unit word
+      // right after this balance decides; only when there is none
+      // does the whole-message unit apply. The number group is the
+      // last part of the match, so match.end is just past the number.
+      final tokenEnd = match.end;
+      result = _amountToToman(value, latin, tokenEnd, rial);
     }
   }
   return result;
@@ -267,30 +341,33 @@ ParsedTransaction? parseTransaction(String body) {
 
   // The amount usually follows the keyword; in messages such as
   // "حساب شما ۱۰۰٬۰۰۰ تومان برداشت شد" it precedes it.
-  int? amount;
+  ({int amount, int distance, int tokenEnd})? found;
   bool isDeposit;
   if (hasWithdrawal) {
-    amount = _amountNearKeyword(latin, 'برداشت');
+    found = _amountNearKeyword(latin, 'برداشت');
     isDeposit = false;
   } else if (hasPurchase) {
-    amount = _amountAfterKeyword(latin, 'خرید')?.amount;
+    found = _amountAfterKeyword(latin, 'خرید');
     isDeposit = false;
   } else if (hasDeposit) {
-    amount = _amountNearKeyword(latin, 'واریز');
+    found = _amountNearKeyword(latin, 'واریز');
     isDeposit = true;
   } else if (latin.contains('نشست')) {
-    amount = _amountBeforeKeyword(latin, 'نشست', window: 100)?.amount;
+    found = _amountBeforeKeyword(latin, 'نشست', window: 100);
     isDeposit = true;
   } else if (latin.contains('مبلغ')) {
-    amount = _amountNearKeyword(latin, 'مبلغ');
+    found = _amountNearKeyword(latin, 'مبلغ');
     isDeposit = !hasWithdrawal && !hasPurchase;
   } else {
     return null;
   }
-  if (amount == null) {
+  if (found == null) {
     return null;
   }
-  final tomanAmount = toToman(amount, rial: rial);
+  // Per-number unit (Rial/Toman mix-up fix): the unit word right
+  // after this amount decides; only when there is none does the
+  // whole-message unit apply.
+  final tomanAmount = _amountToToman(found.amount, latin, found.tokenEnd, rial);
   return ParsedTransaction(
     amount: isDeposit ? tomanAmount : -tomanAmount,
     isDeposit: isDeposit,
