@@ -48,6 +48,11 @@ class AppShell extends StatefulWidget {
     this.syncController,
   });
 
+  /// Static hook for notification tap routing (R-113): the shell
+  /// registers its tab switcher here on mount so a notification tap
+  /// can land on the right tab. Null until the shell mounts.
+  static void Function(int index)? tabSwitchHook;
+
   final String locale;
   final ValueChanged<String> onLocaleChanged;
 
@@ -78,12 +83,17 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _locale = widget.locale;
     _themeMode = widget.themeMode;
+    // R-113: register the tab switcher for notification taps.
+    AppShell.tabSwitchHook = _select;
     _checkPin();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    if (AppShell.tabSwitchHook == _select) {
+      AppShell.tabSwitchHook = null;
+    }
     super.dispose();
   }
 

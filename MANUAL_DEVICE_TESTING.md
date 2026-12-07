@@ -67,3 +67,82 @@ machine. The project is `swflxswhczakkqryxsoe` (eu-central-1).
       the value locally on Windows works and stays local.
 - [ ] Sign out on one device leaves the other device's data intact and
       the local data readable offline.
+
+## 4. Notifications and background (R-113, R-128, R-129; Phase 3 + Phase 4)
+
+Real notification behaviour cannot be proven in a test host.
+
+- [ ] A parsed bank SMS raises a "New transaction" notification with no
+      amount in the text; tapping it opens the Dashboard, where the
+      reason banner offers "Add reason".
+- [ ] A due date approaching raises the 3-day/1-day/morning reminders
+      at roughly the right times (Asia/Tehran); each notification
+      carries the "Paid" and "Snooze 1 hour" action buttons.
+- [ ] Tapping "Paid" on a reminder marks the due paid with the app in
+      the foreground: the Reminders tab shows it paid and the balance
+      moved once (never twice when the bank SMS arrives later).
+- [ ] Tapping "Paid" with the app killed: the payment applies at the
+      next app open (the queued-intent path); the due is paid and the
+      reminders stop.
+- [ ] Tapping "Snooze 1 hour" with the app alive: one reminder comes
+      back an hour later. With the app killed it does not re-fire in
+      one hour (documented limitation) — the daily sweep still
+      re-reminds.
+- [ ] An overdue due re-reminds daily until marked paid (sweep; leave
+      the app closed overnight with workman running).
+- [ ] The low-balance alert fires once per card under the threshold
+      and does not repeat until the balance goes back above it.
+- [ ] Quiet hours (default 22–07) silence the transaction category but
+      not the due-morning reminder.
+- [ ] Rebooting the phone: reminders still fire after boot (app-start
+      reschedule + boot receiver).
+- [ ] Android 13+ asks for POST_NOTIFICATIONS contextually; denying it
+      shows the Permissions Center state with a Fix button.
+- [ ] Exact alarms: revoking "Alarms & reminders" degrades to inexact
+      schedules; the Permissions Center row reflects the state.
+- [ ] Xiaomi/MIUI: the autostart deep link opens MIUI's Autostart
+      screen (or the app-info fallback); the autostart row never
+      shows a green tick.
+
+## 5. FLAG_SECURE setting (R-130; Phase 4)
+
+- [ ] Lock settings shows "Hide from screenshots & recents", default
+      OFF; screenshots of the app work while it is off.
+- [ ] Turning it on: the recent-apps preview shows a blank app card
+      and screen capture refuses (the system blocks screenshots of
+      Locket).
+- [ ] Killing and reopening with the setting on: the app is still
+      protected from the first frame.
+- [ ] Turning it off again: screenshots work again without a restart.
+
+## 6. Full backup and restore (R-119; Phase 4)
+
+- [ ] Settings → Data & backup → Full backup: a password is asked
+      (twice), the file is handed to the share sheet, and its name is
+      `locket-full-backup-YYYYMMDD.json`.
+- [ ] The file cannot be opened as plain JSON (it is an encrypted
+      envelope; no secret value is readable in it).
+- [ ] Restore full backup with a wrong password: an error is shown and
+      NOTHING changes.
+- [ ] Restore with the right password: the preview shows the counts
+      (accounts, transactions, assets, dues, secrets); after confirm,
+      the data matches the original device — including Notebook
+      passwords, Authenticator codes and card CVV2s.
+- [ ] Import (the standard export file): the preview shows the counts;
+      after confirm, items merge by id and nothing is deleted; a file
+      that is not a Locket export changes nothing.
+
+## 7. Dashboard rebuild (R-131; Phase 4)
+
+- [ ] The donut shows one slice per non-zero category (bank included);
+      the legend rows never overflow at 320 px.
+- [ ] The hero sparkline appears after at least two days with
+      snapshots and stays hidden before that.
+- [ ] The rates chips show a green/red arrow with the % change when a
+      previous fetch exists, and no change line before that.
+- [ ] "Quick actions": New transaction opens the manual-entry sheet
+      (with the honest note when no accounts exist), New reminder opens
+      the same add sheet as the Reminders tab, Check SMS opens the scan.
+- [ ] The obligations card shows the 7-day pay/receive totals and the
+      "after this month's obligations" line; in Persian mode the month
+      is the Jalali month.

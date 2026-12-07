@@ -10,6 +10,7 @@ import 'package:locket/features/authenticator/totp.dart';
 import 'package:locket/features/daftarche/notebook_models.dart';
 import 'package:locket/features/daftarche/notebook_store.dart';
 import 'package:locket/features/more/data_export.dart';
+import 'package:locket/features/reminders/dues.dart';
 
 import 'memory_backend.dart';
 
@@ -127,6 +128,16 @@ void main() {
           secretUpdatedAtMillis: 1700000000000,
         ),
       ],
+      dues: [
+        Due(
+          id: 'due-1',
+          kind: 'cheque',
+          title: 'Rent cheque',
+          amountToman: 3000000,
+          dueDateMillis: 1700000200000,
+          direction: 'pay',
+        ),
+      ],
       exportedAt: DateTime.utc(2026, 12, 4, 10, 30),
     );
   }
@@ -150,7 +161,7 @@ void main() {
     final doc = decode(buildBytes());
 
     expect(doc['format'], 'locket-export');
-    expect(doc['formatVersion'], 1);
+    expect(doc['formatVersion'], 2);
     expect(doc['app'], 'Locket');
     expect(doc['exportedAt'], '2026-12-04T10:30:00.000Z');
 
@@ -174,6 +185,14 @@ void main() {
     expect(assets, hasLength(1));
     expect(assets.first['name'], 'Wallet cash');
     expect(assets.first['amount'], 250000);
+
+    // R-119 (v2): dues ride the export, so wipe-and-import equals
+    // the original.
+    final dues = doc['dues'] as List;
+    expect(dues, hasLength(1));
+    expect(dues.first['title'], 'Rent cheque');
+    expect(dues.first['amountToman'], 3000000);
+    expect(dues.first['direction'], 'pay');
 
     final notebook = doc['notebook'] as Map<String, dynamic>;
     final profiles = notebook['profiles'] as List;

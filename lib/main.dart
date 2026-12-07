@@ -7,12 +7,14 @@ import 'app_shell.dart';
 import 'core/l10n/app_strings.dart';
 import 'core/storage/local_store.dart';
 import 'core/utils/balance_visibility.dart';
+import 'core/security/flag_secure.dart';
 import 'core/sync/supabase_transport.dart';
 import 'core/sync/sync_controller.dart';
 import 'core/design_system/design_system.dart';
 import 'features/daftarche/secret_vault.dart';
 import 'features/notifications/background.dart';
 import 'features/notifications/notification_service.dart' as notifications;
+import 'features/reminders/dues.dart';
 
 /// SharedPreferences key for the saved locale choice (R-055). The
 /// language toggle writes here so a cold start restores the last
@@ -60,13 +62,30 @@ Future<void> main() async {
   // locale and the theme, so the first paint never flashes amounts
   // the owner chose to hide.
   await BalanceVisibility.load();
+  // FLAG_SECURE (R-130): applied before the first frame when the
+  // owner turned it on, so a cold open is never unprotected.
+  await FlagSecure.load();
   // Notifications (R-113/R-128, Phase 3): plugin + channels + the
   // app-start reschedule. The reschedule on every start is the
   // reliable post-reboot and post-update fallback (R-128); the
   // workmanager sweep covers the days the app never opens. Windows
   // has no notifications and every call inside is a no-op there.
   await notifications.initialize();
+  // R-113 tap routing (Phase 4): taps land on the tab that owns the
+  // content, and the Paid / Snooze action buttons reuse the app's
+  // own mark-as-paid path (R-126). The queued intents collected
+  // while the app was dead are drained after the reschedule, so a
+  // Paid tap from a terminated state applies on the next open.
+  notifications.setForegroundRouter(
+    onNavigateToTab: (index) => AppShell.tabSwitchHook?.call(index),
+    markPaid: (dueId) async {
+      final due = await DuesStore().markPaid(dueId);
+      await notifications.cancelDueReminders(due);
+    },
+    snooze: (dueId) => notifications.snoozeDue(dueId),
+  );
   await notifications.rescheduleAll();
+  await notifications.drainPaidActions();
   await registerBackgroundSweep();
   runApp(MyApp(
     initialLocale: savedLocale,

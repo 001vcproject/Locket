@@ -23,8 +23,11 @@ library;
 
 import 'dart:convert';
 
+import 'package:jalali_date/jalali_date.dart' as jalali;
+
 import '../../core/storage/local_store.dart';
 import '../../core/utils/ids.dart';
+import '../../core/utils/jalali.dart';
 import '../accounting/accounting_models.dart';
 import '../accounting/ledger_store.dart';
 
@@ -742,4 +745,59 @@ List<Due> duesWithinDays(List<Due> dues, int days, {int? nowMillis}) {
           d.dueDateMillis <= end)
       .toList()
     ..sort((a, b) => a.dueDateMillis.compareTo(b.dueDateMillis));
+}
+
+/// The calendar month containing [nowMillis], as a pair of epoch
+/// millis: the local midnight that starts the month and the local
+/// midnight that starts the NEXT month (an exclusive end). The
+/// calendar follows the locale convention (D-143(2): Persian mode
+/// counts Jalali months, English mode Gregorian ones), so "this
+/// month" is 1 Azar to 30 Azar in Persian and 1–31 December in
+/// English. Pure date math, no clock reads beyond [nowMillis].
+({int startMillis, int endMillisExclusive}) monthWindowFor(
+  int nowMillis,
+  String locale,
+) {
+  final now = DateTime.fromMillisecondsSinceEpoch(nowMillis).toLocal();
+  if (locale == 'fa') {
+    final j = toJalali(now);
+    final start = fromJalali(jalali.PersianDate(j.year, j.month, 1));
+    final monthLen = jalaliMonthLength(j.year, j.month);
+    final end = fromJalali(jalali.PersianDate(j.year, j.month, monthLen))
+        .add(const Duration(days: 1));
+    return (
+      startMillis: DateTime(start.year, start.month, start.day)
+          .millisecondsSinceEpoch,
+      endMillisExclusive:
+          DateTime(end.year, end.month, end.day).millisecondsSinceEpoch,
+    );
+  }
+  final start = DateTime(now.year, now.month, 1);
+  final end = DateTime(now.year, now.month + 1, 1);
+  return (
+    startMillis: start.millisecondsSinceEpoch,
+    endMillisExclusive: end.millisecondsSinceEpoch,
+  );
+}
+
+/// The money still owed this month (R-131 "balance after this
+/// month's obligations"): the sum of [Due.remainingToman] over
+/// pending PAY dues whose due date falls inside the current month's
+/// remaining window (from now, not from the month start — an
+/// obligation already past is overdue, not upcoming money out).
+/// [locale] picks the calendar (Jalali in Persian, Gregorian in
+/// English). Pure: takes [nowMillis], reads no clock.
+int monthRemainingPayablesToman(
+  List<Due> dues,
+  int nowMillis,
+  String locale,
+) {
+  final window = monthWindowFor(nowMillis, locale);
+  return dues
+      .where((d) =>
+          d.isPending &&
+          d.direction == 'pay' &&
+          d.dueDateMillis >= nowMillis &&
+          d.dueDateMillis < window.endMillisExclusive)
+      .fold<int>(0, (sum, d) => sum + d.remainingToman);
 }

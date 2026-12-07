@@ -105,6 +105,13 @@ void main() {
     await addAccount();
     await pumpPage(tester);
 
+    // R-130: the code is masked until tapped; the tap reveals it for
+    // about ten seconds, and the auto-hide timer must be drained at
+    // the end so no timer outlives the test.
+    expect(find.text('••••••'), findsOneWidget);
+    await tester.tap(find.text('••••••'));
+    await tester.pump();
+
     final code = expectedCode();
     final grouped = '${code.substring(0, 3)} ${code.substring(3)}';
     expect(find.text(grouped), findsOneWidget);
@@ -118,6 +125,11 @@ void main() {
       ).first,
     );
     expect(directionality.textDirection, TextDirection.ltr);
+
+    // The reveal hides itself again after about ten seconds.
+    await tester.pump(const Duration(seconds: 11));
+    expect(find.text('••••••'), findsOneWidget);
+    expect(find.text(grouped), findsNothing);
   });
 
   testWidgets('shows the countdown seconds for the current period',
@@ -135,12 +147,17 @@ void main() {
     await addAccount(digits: 8);
     await pumpPage(tester);
 
+    // R-130: tap to reveal, then drain the auto-hide timer.
+    await tester.tap(find.text('••••••'));
+    await tester.pump();
     final code = expectedCode(digits: 8);
     expect(code.length, 8);
     expect(
       find.text('${code.substring(0, 4)} ${code.substring(4)}'),
       findsOneWidget,
     );
+    await tester.pump(const Duration(seconds: 11));
+    expect(find.text('••••••'), findsOneWidget);
   });
 
   testWidgets('tap-to-copy copies the ungrouped code',
@@ -173,11 +190,16 @@ void main() {
     await tester.pumpAndSettle();
 
     final code = expectedCode();
+    // R-130: the saved account's code is masked on first paint; tap
+    // to reveal, assert, then drain the auto-hide timer.
+    await tester.tap(find.text('••••••'));
+    await tester.pump();
     expect(
       find.text('${code.substring(0, 3)} ${code.substring(3)}'),
       findsOneWidget,
     );
     expect(find.text('GitHub'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 11));
   });
 
   testWidgets('manual add rejects an invalid secret',
@@ -278,6 +300,9 @@ void main() {
       ),
     );
     await tester.pump();
+    // R-130: reveal the code first, so the refresh can be seen.
+    await tester.tap(find.text('••••••'));
+    await tester.pump();
     final firstCode = expectedCode();
     expect(
       find.text(
@@ -297,6 +322,9 @@ void main() {
       ),
       findsOneWidget,
     );
+    // Drain the reveal timer (10 s from the reveal, already past
+    // here) so nothing stays pending.
+    await tester.pump(const Duration(seconds: 12));
   });
 
   testWidgets('Persian mode keeps codes Latin, countdown localized',
@@ -304,6 +332,9 @@ void main() {
     await addAccount();
     await pumpPage(tester, locale: 'fa');
 
+    // R-130: tap to reveal — the revealed code stays Latin.
+    await tester.tap(find.text('••••••'));
+    await tester.pump();
     final code = expectedCode();
     final grouped = '${code.substring(0, 3)} ${code.substring(3)}';
     expect(find.text(grouped), findsOneWidget);
@@ -312,5 +343,6 @@ void main() {
     expect(find.text('30'), findsNothing);
     // The section title is Persian.
     expect(find.text('احراز هویت'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 11));
   });
 }

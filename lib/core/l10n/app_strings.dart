@@ -76,6 +76,10 @@ class AppStrings {
       'fingerprintDialogSubtitle': 'Confirm your fingerprint to unlock Locket.',
       'fingerprintUsePin': 'Use PIN',
       'fingerprintUnlockSetting': 'Fingerprint unlock',
+      // R-130 FLAG_SECURE (Phase 4): opt-in privacy flag, default off.
+      'flagSecureSetting': 'Hide from screenshots & recents',
+      'flagSecureHint':
+          'While on, Android refuses screenshots and the recent-apps preview shows nothing from Locket. Turn it off to take screenshots again.',
       'pinSet': 'PIN saved.',
       'pinsDoNotMatch': 'PINs do not match.',
       'pinMustBeDigits': 'PIN must be 4 to 6 digits.',
@@ -155,6 +159,33 @@ class AppStrings {
       'exportFailed': 'The export could not be shared. Please try again.',
       'exportLoadFailed':
           'Your data could not be read. Please try again.',
+      // R-119 import (the standard export file) + the encrypted full
+      // backup, and the renamed Data & backup section.
+      'dataBackupSection': 'Data & backup',
+      'importData': 'Import',
+      'importSubtitle':
+          'Read a Locket export file back in. Items with the same id are replaced, new items are added, nothing is deleted — and nothing is written until you confirm.',
+      'importConfirmTitle': 'Import this file?',
+      'importConfirmAction': 'Import',
+      'importCountAccounts': 'Bank accounts: {count}',
+      'importCountDocuments': 'Transactions: {count}',
+      'importCountAssets': 'Other assets: {count}',
+      'importCountProfiles': 'Email profiles: {count}',
+      'importCountCredentials': 'Credentials: {count}',
+      'importCountPresets': 'Presets: {count}',
+      'importCountDues': 'Dues: {count}',
+      'importDone': 'Import finished.',
+      'importFailed': 'The file could not be read as a Locket export. Nothing was changed.',
+      'importPickFailed': 'The file could not be read. Nothing was changed.',
+      'fullBackup': 'Full backup',
+      'fullBackupSubtitle':
+          'Everything the export has, plus Notebook passwords, Authenticator codes and card CVV2s — all encrypted with a password you choose. Keep that password safe: without it the file is unreadable.',
+      'fullBackupReady': 'Full backup created. Choose where to save it.',
+      'fullBackupEmpty': 'There is nothing to back up yet.',
+      'restoreFullBackup': 'Restore full backup',
+      'restoreFullBackupConfirmTitle': 'Restore this backup?',
+      'restoreCountSecrets': 'Secret values: {count}',
+      'restoreDoneFull': 'Backup restored.',
       'totalAssets': 'Total Assets',
       'showPassword': 'Show password',
       'hidePassword': 'Hide password',
@@ -162,6 +193,11 @@ class AppStrings {
       'unit': 'Unit',
       'toman': 'Toman',
       'checkSms': 'Check SMS',
+      // R-131 quick actions row (Phase 4): the three actions the
+      // overnight spec names, one tap each.
+      'quickActions': 'Quick actions',
+      'newTransaction': 'New transaction',
+      'newReminder': 'New reminder',
       'detectedSenders': 'Detected senders',
       'smsPermissionExplanation': 'Locket reads your SMS messages to find bank senders. Only senders you confirm are monitored, and only their bank messages change your balances.',
       'smsNotAvailable': 'SMS reading is available on Android only. It is not available on Windows.',
@@ -428,7 +464,9 @@ class AppStrings {
       // Dashboard upcoming dues (R-115 step B / R-131).
       'upcomingDues': 'Upcoming obligations (7 days)',
       'upcomingDuesEmpty': 'Nothing due in the next 7 days.',
-      'balanceAfterObligations': 'After upcoming bills',
+      // R-131 (Phase 4): the value is the total minus this month's
+      // remaining payables; the {value} placeholder carries it.
+      'balanceAfterObligations': 'After this month\'s obligations: {value}',
       'duesTab': 'Dues',
       'duesSubtitle': 'Cheques, installments, debts and bills',
       'duesPay': 'I pay',
@@ -446,6 +484,10 @@ class AppStrings {
       'dueUndoPaid': 'Undo paid',
       'duePartialPayment': 'Record partial payment',
       'dueSeries': 'Occurrence {index} of {count}',
+      // R-128 notification action buttons (wired in Phase 4): both
+      // run the same store path the Pay/Receive sheet uses.
+      'actionPaid': 'Paid',
+      'actionSnooze': 'Snooze 1 hour',
       'dueNew': 'New due',
       'dueEdit': 'Edit due',
       'dueTitle': 'Title',
@@ -569,6 +611,9 @@ class AppStrings {
           'برای باز کردن لاکت اثر انگشت خود را تأیید کنید.',
       'fingerprintUsePin': 'استفاده از رمز',
       'fingerprintUnlockSetting': 'باز کردن با اثر انگشت',
+      'flagSecureSetting': 'مخفی از اسکرین‌شات و پیش‌نمایش برنامه‌ها',
+      'flagSecureHint':
+          'روشن باشد، اندروید اجازه اسکرین‌شات نمی‌دهد و پیش‌نمایش برنامه‌های اخیر چیزی از لاست نشان نمی‌دهد. برای گرفتن اسکرین‌شات خاموشش کنید.',
       'pinSet': 'رمز ذخیره شد.',
       'pinsDoNotMatch': 'رمزها با هم مطابقت ندارند.',
       'pinMustBeDigits': 'رمز باید ۴ تا ۶ رقم باشد.',
@@ -639,6 +684,32 @@ class AppStrings {
       'exportShared': 'خروجی به اشتراک گذاشته شد.',
       'exportFailed': 'خروجی به اشتراک گذاشته نشد. لطفاً دوباره تلاش کنید.',
       'exportLoadFailed': 'داده‌ها خوانده نشدند. لطفاً دوباره تلاش کنید.',
+      // R-119 import + full backup (Phase 4) and the renamed section.
+      'dataBackupSection': 'داده و پشتیبان‌گیری',
+      'importData': 'بازیابی',
+      'importSubtitle':
+          'فایل خروجی لاست را برمی‌گرداند. موارد با همان شناسه جایگزین می‌شوند، موارد تازه اضافه می‌شوند و چیزی حذف نمی‌شود — و تا وقتی تأیید نکنید چیزی نوشته نمی‌شود.',
+      'importConfirmTitle': 'این فایل بازیابی شود؟',
+      'importConfirmAction': 'بازیابی',
+      'importCountAccounts': 'حساب‌های بانکی: {count}',
+      'importCountDocuments': 'تراکنش‌ها: {count}',
+      'importCountAssets': 'دارایی‌های دیگر: {count}',
+      'importCountProfiles': 'ایمیل‌ها: {count}',
+      'importCountCredentials': 'اعتبارنامه‌ها: {count}',
+      'importCountPresets': 'پیش‌فرض‌ها: {count}',
+      'importCountDues': 'سررسیدها: {count}',
+      'importDone': 'بازیابی انجام شد.',
+      'importFailed': 'این فایل به‌عنوان خروجی لاست خوانده نشد. چیزی تغییر نکرد.',
+      'importPickFailed': 'فایل خوانده نشد. چیزی تغییر نکرد.',
+      'fullBackup': 'پشتیبان کامل',
+      'fullBackupSubtitle':
+          'هرچه در خروجی هست، به‌علاوه رمزهای دفترچه، کدهای تأییدگر و CVV2 کارت‌ها — همه با رمزی که خودتان انتخاب می‌کنید رمزنگاری می‌شود. آن رمز را امن نگه دارید: بدون آن فایل خوانده نمی‌شود.',
+      'fullBackupReady': 'پشتیبان کامل ساخته شد. محل ذخیره را انتخاب کنید.',
+      'fullBackupEmpty': 'هنوز چیزی برای پشتیبان‌گیری نیست.',
+      'restoreFullBackup': 'بازیابی پشتیبان کامل',
+      'restoreFullBackupConfirmTitle': 'این پشتیبان بازیابی شود؟',
+      'restoreCountSecrets': 'مقادیر محرمانه: {count}',
+      'restoreDoneFull': 'پشتیبان بازیابی شد.',
       'totalAssets': 'مجموع دارایی‌ها',
       'showPassword': 'نمایش رمز عبور',
       'hidePassword': 'پنهان کردن رمز عبور',
@@ -646,6 +717,10 @@ class AppStrings {
       'unit': 'واحد',
       'toman': 'تومان',
       'checkSms': 'بررسی پیامک‌ها',
+      // R-131 quick actions (Phase 4).
+      'quickActions': 'اقدامات سریع',
+      'newTransaction': 'تراکنش جدید',
+      'newReminder': 'یادآور جدید',
       'detectedSenders': 'فرستنده‌های شناسایی‌شده',
       'smsPermissionExplanation': 'لاکت پیامک‌های شما را می‌خواند تا فرستنده‌های بانکی را پیدا کند. فقط فرستنده‌هایی که تأیید کنید پیگیری می‌شوند و فقط پیامک‌های بانکی آن‌ها موجودی شما را تغییر می‌دهد.',
       'smsNotAvailable':
@@ -909,7 +984,7 @@ class AppStrings {
       // Dashboard upcoming dues (R-115 step B / R-131).
       'upcomingDues': 'سررسیـدهای ۷ روز آینده',
       'upcomingDuesEmpty': 'در ۷ روز آینده سررسیـدی نیست.',
-      'balanceAfterObligations': 'بعد از قبض‌های پیش‌رو',
+      'balanceAfterObligations': 'پس از تعهدات این ماه: {value}',
       'duesTab': 'سررسیدها',
       'duesSubtitle': 'چک، اقساط، بدهی و قبض‌ها',
       'duesPay': 'پرداخت می‌کنم',
@@ -927,6 +1002,8 @@ class AppStrings {
       'dueUndoPaid': 'لغو پرداخت',
       'duePartialPayment': 'ثبت پرداخت جزئی',
       'dueSeries': 'قسط {index} از {count}',
+      'actionPaid': 'پرداخت شد',
+      'actionSnooze': 'یادآوری یک ساعت بعد',
       'dueNew': 'سررسید جدید',
       'dueEdit': 'ویرایش سررسید',
       'dueTitle': 'عنوان',

@@ -53,7 +53,9 @@ void main() {
     expect(find.text('Lock Settings'), findsOneWidget);
     expect(find.text('Synchronization'), findsOneWidget);
     expect(find.text('Notifications & background'), findsOneWidget);
-    expect(find.text('Data'), findsOneWidget);
+    // R-119: the data section is "Data & backup" now.
+    expect(find.text('Data & backup'), findsOneWidget);
+    expect(find.text('Data'), findsNothing);
     // The export title and its action button share the label.
     expect(find.text('Export data'), findsWidgets);
     // No Support, Profile, Addresses or Payment rows: Locket has

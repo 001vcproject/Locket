@@ -234,41 +234,15 @@ class _RemindersPageState extends State<RemindersPage> {
   }
 
   Future<void> _openEditSheet({Due? existing}) async {
-    final saved = await showEditSheet<Due>(
-      context: context,
-      builder: (_) => _DueEditSheet(existing: existing, locale: widget.locale),
-    );
-    if (saved == null || !mounted) {
-      return;
-    }
     try {
-      if (existing == null) {
-        // A recurring task (rent, bills) generates its occurrences
-        // (R-127, capped at 24); a plain due is one row.
-        if (saved.recurrence == 'monthly') {
-          final occurrences = generateMonthlyTaskOccurrences(
-            title: saved.title,
-            amountToman: saved.amountToman,
-            first:
-                DateTime.fromMillisecondsSinceEpoch(saved.dueDateMillis),
-            direction: saved.direction,
-            counterparty: saved.counterparty,
-            linkedAccountId: saved.linkedAccountId,
-          );
-          for (final due in occurrences) {
-            await _store.add(due);
-          }
-        } else {
-          await _store.add(saved);
-        }
-      } else {
-        await _store.update(saved);
-      }
-      // R-128: (re)schedule the reminders for the saved due.
-      final stored = await _store.load();
-      final match = stored.where((d) => d.title == saved.title).toList();
-      for (final d in match) {
-        await notifications.scheduleDueReminders(d, locale: widget.locale);
+      final saved = await saveDueFromSheet(
+        context: context,
+        locale: widget.locale,
+        store: _store,
+        existing: existing,
+      );
+      if (!saved || !mounted) {
+        return;
       }
       await _load();
       if (mounted) {
@@ -832,21 +806,77 @@ class _RemindersPageState extends State<RemindersPage> {
   int? _dayFilterMillis;
 }
 
+/// Opens the due add/edit sheet and saves the result (R-131 quick
+/// action "New reminder"; the page's own add/edit flow shares this
+/// path so there is exactly one save logic). A monthly task
+/// generates its occurrences (R-127, capped at 24) and every saved
+/// due gets its reminders (re)scheduled (R-128). Returns true when
+/// a due was saved; returns false when the sheet was dismissed.
+/// Store failures throw — the caller decides how to report them.
+Future<bool> saveDueFromSheet({
+  required BuildContext context,
+  required String locale,
+  DuesStore? store,
+  Due? existing,
+}) async {
+  final duesStore = store ?? DuesStore();
+  final saved = await showEditSheet<Due>(
+    context: context,
+    builder: (_) => DueEditSheet(existing: existing, locale: locale),
+  );
+  if (saved == null) {
+    return false;
+  }
+  if (existing == null) {
+    // A recurring task (rent, bills) generates its occurrences
+    // (R-127, capped at 24); a plain due is one row.
+    if (saved.recurrence == 'monthly') {
+      final occurrences = generateMonthlyTaskOccurrences(
+        title: saved.title,
+        amountToman: saved.amountToman,
+        first: DateTime.fromMillisecondsSinceEpoch(saved.dueDateMillis),
+        direction: saved.direction,
+        counterparty: saved.counterparty,
+        linkedAccountId: saved.linkedAccountId,
+      );
+      for (final due in occurrences) {
+        await duesStore.add(due);
+      }
+    } else {
+      await duesStore.add(saved);
+    }
+  } else {
+    await duesStore.update(saved);
+  }
+  // R-128: (re)schedule the reminders for the saved due.
+  final stored = await duesStore.load();
+  final match = stored.where((d) => d.title == saved.title).toList();
+  for (final d in match) {
+    await notifications.scheduleDueReminders(d, locale: locale);
+  }
+  return true;
+}
+
 /// The add/edit sheet for one due (R-115): kind + direction, title,
 /// whole-Toman amount, Jalali date picker in Persian mode, optional
 /// counterparty/reference/note, optional linked account, monthly
-/// recurrence for tasks.
-class _DueEditSheet extends StatefulWidget {
-  const _DueEditSheet({required this.existing, required this.locale});
+/// recurrence for tasks. Public since Phase 4: the Dashboard's
+/// "New reminder" quick action opens the same sheet (R-131).
+class DueEditSheet extends StatefulWidget {
+  const DueEditSheet({
+    super.key,
+    required this.existing,
+    required this.locale,
+  });
 
   final Due? existing;
   final String locale;
 
   @override
-  State<_DueEditSheet> createState() => _DueEditSheetState();
+  State<DueEditSheet> createState() => _DueEditSheetState();
 }
 
-class _DueEditSheetState extends State<_DueEditSheet> {
+class _DueEditSheetState extends State<DueEditSheet> {
   final _formKey = GlobalKey<FormState>();
   late String _kind = widget.existing?.kind ?? 'other';
   late String _direction = widget.existing?.direction ?? 'pay';

@@ -10,14 +10,19 @@ import 'package:flutter/services.dart';
 /// any foreground app can read the clipboard (Windows clipboard
 /// history even persists it to disk and across reboots). Every copy
 /// in the app goes through [copyAndClear]: the value is written, and
-/// a timer clears the clipboard after [clearAfter] — 35 seconds for
-/// live TOTP codes, 60 seconds for everything else. The clear only
-/// happens when the clipboard still holds the value this copy wrote:
-/// the timer reads the clipboard first (R4-S2), so a value the user
-/// copied in another app meanwhile is never wiped by this timer.
-/// A newer copy through this helper is never wiped either — the
-/// generation guard below skips the clear in that case.
+/// a timer clears the clipboard after [clearAfter] — 30 seconds for
+/// everything, passwords and codes alike (R-130 dropped the old
+/// 60-second default and the old 35-second code delay to one
+/// tighter value). The clear only happens when the clipboard still
+/// holds the value this copy wrote: the timer reads the clipboard
+/// first (R4-S2), so a value the user copied in another app
+/// meanwhile is never wiped by this timer. A newer copy through this
+/// helper is never wiped either — the generation guard below skips
+/// the clear in that case.
 class ClipboardHelper {
+  /// The one clear delay (R-130): 30 seconds for every copy.
+  static const Duration defaultClearAfter = Duration(seconds: 30);
+
   static int _generation = 0;
 
   /// Copies [text] and schedules a clipboard clear after [clearAfter].
@@ -25,7 +30,7 @@ class ClipboardHelper {
   /// feedback only once the value is really on the clipboard (C-N02).
   static Future<void> copyAndClear(
     String text, {
-    Duration clearAfter = const Duration(seconds: 60),
+    Duration clearAfter = defaultClearAfter,
   }) async {
     final generation = ++_generation;
     await Clipboard.setData(ClipboardData(text: text));
@@ -53,7 +58,9 @@ class ClipboardHelper {
   }
 
   /// A TOTP code is only valid for one period; clear it soon after.
+  /// R-130: the same 30-second delay as every other copy — the code
+  /// it copied is invalid 30 seconds later anyway.
   static Future<void> copyCode(String text) {
-    return copyAndClear(text, clearAfter: const Duration(seconds: 35));
+    return copyAndClear(text, clearAfter: defaultClearAfter);
   }
 }

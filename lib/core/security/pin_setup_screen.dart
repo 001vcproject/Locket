@@ -1,9 +1,12 @@
+import 'dart:io' show Platform;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../design_system/design_system.dart';
 import '../l10n/app_strings.dart';
 import '../utils/format.dart';
 import 'biometric_service.dart';
+import 'flag_secure.dart';
 import 'pin_lock.dart';
 
 /// Screen to set a new PIN or change an existing one. When a PIN already
@@ -36,6 +39,11 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
   bool _loadError = false;
   bool _fingerprintCapable = false;
   bool _biometricEnabled = false;
+
+  /// R-130: the FLAG_SECURE choice (hide from screenshots and the
+  /// recents snapshot). Default OFF; the row appears on Android only,
+  /// because Windows has no equivalent of the flag.
+  bool _flagSecure = false;
   String? _error;
 
   @override
@@ -66,13 +74,26 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
     // without a PIN there is nothing to switch on.
     final capability = await _biometric.capability();
     final biometricEnabled = await _pinLock.isBiometricEnabled();
+    // R-130: the flag setting was applied at app start; the screen
+    // mirrors the live value so the switch reads true right away.
+    final flagSecure = FlagSecure.enabled.value;
     if (mounted) {
       setState(() {
         _hasPin = hasPin;
         _fingerprintCapable = capability == BiometricCapability.available;
         _biometricEnabled = biometricEnabled;
+        _flagSecure = flagSecure;
         _loadError = false;
         _loadingHasPin = false;
+      });
+    }
+  }
+
+  Future<void> _toggleFlagSecure(bool value) async {
+    await FlagSecure.setEnabled(value);
+    if (mounted) {
+      setState(() {
+        _flagSecure = value;
       });
     }
   }
@@ -466,6 +487,36 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                                             ),
                                             secondary: const Icon(
                                               Icons.fingerprint,
+                                            ),
+                                          ),
+                                        ],
+                                        // R-130: hide from screenshots and the recents
+                                        // snapshot. Android only (Windows has no equivalent); the
+                                        // subtitle carries the trade-off in words — screenshots
+                                        // stop working while this is on (the R-084 lesson).
+                                        if (Platform.isAndroid) ...[
+                                          const SizedBox(
+                                            height: LocketSpacing.lg,
+                                          ),
+                                          SwitchListTile(
+                                            value: _flagSecure,
+                                            onChanged: _toggleFlagSecure,
+                                            title: Text(
+                                              AppStrings.t(
+                                                'flagSecureSetting',
+                                                locale,
+                                              ),
+                                              style: LocketTypography.bodyLarge,
+                                            ),
+                                            subtitle: Text(
+                                              AppStrings.t(
+                                                'flagSecureHint',
+                                                locale,
+                                              ),
+                                              style: LocketTypography.bodySmall,
+                                            ),
+                                            secondary: const Icon(
+                                              Icons.security_outlined,
                                             ),
                                           ),
                                         ],

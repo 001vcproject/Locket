@@ -159,88 +159,94 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
     );
   }
 
-  /// One rate row: label on one side, heavy numeral on the other.
-  /// The value scales down instead of overflowing a narrow card
-  /// (a long Toman figure at 20 px is wider than the row allows).
-  Widget _rateRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: LocketSpacing.sm),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: LocketTypography.bodyMedium,
-            ),
-          ),
-          const SizedBox(width: LocketSpacing.md),
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerEnd,
-                child: Text(
-                  value,
-                  style: LocketTypography.balanceSmall,
-                  textAlign: TextAlign.end,
-                ),
-              ),
-            ),
-          ),
-        ],
+  /// One rate chip (R-131): the label above, the heavy Toman value
+  /// and the % change with a green/red arrow below. Everything in
+  /// Toman; the % is the change against the previous fetch through
+  /// [RateQuotes.changePct] — hidden when there is no previous set
+  /// (never a made-up 0%). The value scales down instead of
+  /// overflowing a narrow chip.
+  Widget _rateChip({
+    required String label,
+    required int toman,
+    String? rateKey,
+    double? usdPrice,
+  }) {
+    final scheme = LocketTheme.colorsOf(context);
+    final changePct = rateKey == null
+        ? null
+        : RateQuotes.changePct(
+            _rates,
+            RatesNotifier.previous.value,
+            rateKey,
+          );
+    final up = (changePct ?? 0) >= 0;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: LocketSpacing.md,
+        vertical: LocketSpacing.sm,
       ),
-    );
-  }
-
-  /// A crypto rate row (R-132): the Toman value is the primary
-  /// figure (unit price x dollar rate, the number every valuation
-  /// uses), the raw USD price secondary after it — the source
-  /// reference, never the leading number.
-  Widget _cryptoRateRow(String label, double usdPrice, int dollarToman, String locale) {
-    final toman = dollarToman > 0 ? (usdPrice * dollarToman).round() : null;
-    final valueText = toman == null
-        ? '–'
-        : formatToman(toman, locale);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: LocketSpacing.sm),
-      child: Row(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(LocketRadii.medium),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(
-            child: Text(
-              label,
-              style: LocketTypography.bodyMedium,
+          Text(
+            label,
+            style: LocketTypography.labelMedium.copyWith(
+              color: scheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(width: LocketSpacing.md),
+          const SizedBox(height: LocketSpacing.xs),
           Directionality(
             textDirection: TextDirection.ltr,
-            child: Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerEnd,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      valueText,
-                      style: LocketTypography.balanceSmall,
-                      textAlign: TextAlign.end,
-                    ),
-                    const SizedBox(width: LocketSpacing.xs),
-                    Text(
-                      '\$${formatDecimal(usdPrice, locale)}',
-                      style: LocketTypography.caption.copyWith(
-                        color: LocketTheme.colorsOf(context).onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                formatToman(toman, widget.locale),
+                style: LocketTypography.balanceSmall,
               ),
             ),
           ),
+          // Crypto carries its USD price secondary (R-132): the chip
+          // reads as Toman first, the source reference below.
+          if (usdPrice != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              '\$${formatDecimal(usdPrice, widget.locale)}',
+              style: LocketTypography.labelSmall.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+          // The change line: arrow + one decimal, in the direction's
+          // colour. A missing previous set renders no change line at
+          // all — never a fake 0%.
+          if (changePct != null) ...[
+            const SizedBox(height: LocketSpacing.xs),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  up ? Icons.arrow_drop_up : Icons.arrow_drop_down,
+                  size: 18,
+                  color: up
+                      ? scheme.success.color
+                      : scheme.error.color,
+                ),
+                Text(
+                  '${changePct.abs().toStringAsFixed(1)}%',
+                  style: LocketTypography.labelLarge.copyWith(
+                    color: up
+                        ? scheme.success.color
+                        : scheme.error.color,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -326,49 +332,81 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
             ],
             const SizedBox(height: LocketSpacing.sm),
             if (rates != null) ...[
-              _rateRow(
-                AppStrings.t('goldPerGram', locale),
-                formatToman(rates.goldPerGramToman, locale),
-              ),
-              _rateRow(
-                AppStrings.t('usDollar', locale),
-                formatToman(rates.dollarToman, locale),
-              ),
-              _rateRow(
-                AppStrings.t('emamiCoin', locale),
-                formatToman(rates.emamiCoinToman, locale),
-              ),
-              // The three Azadi coin variants (R-132): rows only
-              // when the source gave them a price — a missing rate
-              // is never shown as a zero.
-              if (rates.baharCoinToman > 0)
-                _rateRow(
-                  AppStrings.t('coinBahar', locale),
-                  formatToman(rates.baharCoinToman, locale),
+              // R-131: the rates as horizontal chips with the %
+              // change and a green/red arrow, everything in Toman
+              // (crypto carries its USD price secondary, R-132). The
+              // strip scrolls; the card never wraps to a second row.
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _rateChip(
+                      label: AppStrings.t('goldPerGram', locale),
+                      toman: rates.goldPerGramToman,
+                      rateKey: 'gold',
+                    ),
+                    const SizedBox(width: LocketSpacing.sm),
+                    _rateChip(
+                      label: AppStrings.t('usDollar', locale),
+                      toman: rates.dollarToman,
+                      rateKey: 'dollar',
+                    ),
+                    const SizedBox(width: LocketSpacing.sm),
+                    _rateChip(
+                      label: AppStrings.t('emamiCoin', locale),
+                      toman: rates.emamiCoinToman,
+                      rateKey: 'emami',
+                    ),
+                    // The three Azadi variants (R-132): chips only
+                    // when the source priced them.
+                    if (rates.baharCoinToman > 0) ...[
+                      const SizedBox(width: LocketSpacing.sm),
+                      _rateChip(
+                        label: AppStrings.t('coinBahar', locale),
+                        toman: rates.baharCoinToman,
+                        rateKey: 'bahar',
+                      ),
+                    ],
+                    if (rates.halfCoinToman > 0) ...[
+                      const SizedBox(width: LocketSpacing.sm),
+                      _rateChip(
+                        label: AppStrings.t('coinHalf', locale),
+                        toman: rates.halfCoinToman,
+                        rateKey: 'half',
+                      ),
+                    ],
+                    if (rates.quarterCoinToman > 0) ...[
+                      const SizedBox(width: LocketSpacing.sm),
+                      _rateChip(
+                        label: AppStrings.t('coinQuarter', locale),
+                        toman: rates.quarterCoinToman,
+                        rateKey: 'quarter',
+                      ),
+                    ],
+                    // Crypto in Toman (R-132), the USD price
+                    // secondary — the chip reads as Toman first.
+                    const SizedBox(width: LocketSpacing.sm),
+                    _rateChip(
+                      label: AppStrings.t('bitcoin', locale),
+                      toman: rates.dollarToman > 0
+                          ? (rates.bitcoinUsd * rates.dollarToman)
+                              .round()
+                          : 0,
+                      rateKey: 'btc',
+                      usdPrice: rates.bitcoinUsd,
+                    ),
+                    const SizedBox(width: LocketSpacing.sm),
+                    _rateChip(
+                      label: AppStrings.t('solana', locale),
+                      toman: rates.dollarToman > 0
+                          ? (rates.solanaUsd * rates.dollarToman)
+                              .round()
+                          : 0,
+                      rateKey: 'sol',
+                      usdPrice: rates.solanaUsd,
+                    ),
+                  ],
                 ),
-              if (rates.halfCoinToman > 0)
-                _rateRow(
-                  AppStrings.t('coinHalf', locale),
-                  formatToman(rates.halfCoinToman, locale),
-                ),
-              if (rates.quarterCoinToman > 0)
-                _rateRow(
-                  AppStrings.t('coinQuarter', locale),
-                  formatToman(rates.quarterCoinToman, locale),
-                ),
-              // Crypto in Toman (R-132), the USD price secondary —
-              // everything on the card reads as Toman first.
-              _cryptoRateRow(
-                AppStrings.t('bitcoin', locale),
-                rates.bitcoinUsd,
-                rates.dollarToman,
-                locale,
-              ),
-              _cryptoRateRow(
-                AppStrings.t('solana', locale),
-                rates.solanaUsd,
-                rates.dollarToman,
-                locale,
               ),
             ] else if (_loading) ...[
               // R-125: skeleton rows while the first load runs, one

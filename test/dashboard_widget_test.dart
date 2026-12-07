@@ -18,7 +18,7 @@ void main() {
 
   Future<void> pumpDashboard(WidgetTester tester) async {
     // A tall viewport so the whole page is visible without scrolling.
-    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.physicalSize = const Size(400, 2000); // R-131: the quick actions stack, so the page grew; everything must build at once.
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -48,7 +48,11 @@ void main() {
     // checks the exact distinct figures.
     expect(find.text('0 Toman'), findsWidgets);
     expect(find.text('Overview'), findsOneWidget);
-    expect(find.text('Shortcuts'), findsOneWidget);
+    // R-131: the shortcut section is "Quick actions" now, and the
+    // three spec actions come first.
+    expect(find.text('Quick actions'), findsOneWidget);
+    expect(find.text('New transaction'), findsOneWidget);
+    expect(find.text('New reminder'), findsOneWidget);
     expect(find.text('Charts'), findsWidgets);
     // Empty chart state explains that assets are needed.
     expect(
@@ -79,13 +83,15 @@ void main() {
 
     // Total: 1,200,000 bank + 50,000 cash (R-132 valued assets; the
     // cash value needs no rate).
-    expect(find.text('1,250,000 Toman'), findsOneWidget);
-    // Chart value labels: the cash category shows its Toman value;
-    // the dollar asset has no rate in this test, so its category
-    // contributes nothing (0) instead of a mixed-unit number.
+    // The hero AND the donut centre both show the total (R-131).
+    expect(find.text('1,250,000 Toman'), findsNWidgets(2));
+    // Donut legend values (R-131): the cash category shows its Toman
+    // value as a live slice; the dollar asset has no rate in this
+    // test, so its category contributes no slice at all instead of a
+    // mixed-unit number.
     expect(find.text('50,000'), findsOneWidget);
     expect(find.text('100'), findsNothing);
-    expect(find.text('Currency'), findsOneWidget);
+    expect(find.text('Currency'), findsNothing);
   });
 
   testWidgets('rates card matches the summary cards (R-071)',
@@ -131,7 +137,7 @@ void main() {
 
   testWidgets('shortcut tiles navigate', (WidgetTester tester) async {
     var navigatedTo = -1;
-    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.physicalSize = const Size(400, 2000); // R-131: the quick actions stack, so the page grew; everything must build at once.
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -149,14 +155,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // The first 'Accounting' text is the shortcut tile; the second is
-    // the empty-chart action button further down the page.
-    await tester.tap(find.text('Accounting').first);
+    // R-131: the quick actions own the first tiles. "Check SMS" has
+    // no scan callback in this harness, so it falls back to tab 1
+    // (Accounting) — the documented fallback. The Notebook tile is
+    // unchanged: it opens tab 3 (Vault, whose first segment is the
+    // Notebook) since the R-121 nav reshuffle.
+    await tester.tap(find.text('Check SMS').first);
     expect(navigatedTo, 1);
-    // The third section is labelled "Notebook" in English (R-051).
-    // The Notebook lives inside the Vault tab since the R-121 nav
-    // reshuffle, so the shortcut opens tab 3 (Vault, whose first
-    // segment is the Notebook) — not tab 2, which is Reminders now.
     await tester.tap(find.text('Notebook'));
     expect(navigatedTo, 3);
   });

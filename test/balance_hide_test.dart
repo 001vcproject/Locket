@@ -75,7 +75,7 @@ void main() {
         {'kind': 'cash', 'name': 'Wallet', 'amount': 50000},
       ]),
     });
-    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.physicalSize = const Size(400, 2000); // R-131: the quick actions stack, so the page grew; everything must build at once.
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -98,17 +98,18 @@ void main() {
       (WidgetTester tester) async {
     await pumpDashboard(tester);
 
-    expect(find.text('1,250,000 Toman'), findsOneWidget);
+    // The hero AND the donut centre both show the total (R-131).
+    expect(find.text('1,250,000 Toman'), findsNWidgets(2));
     expect(find.text('1,200,000 Toman'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Hide balances'));
     await tester.pumpAndSettle();
 
     // Every amount is three dots in the same styles: hero, bank
-    // total, and the five chart value labels (the chart has five
-    // Toman categories since R-132). The eye flips to the "show"
-    // icon.
-    expect(find.text('•••'), findsNWidgets(7));
+    // total, the donut's centre total, and the donut's two legend
+    // values (bank + cash — the donut has one slice per non-zero
+    // category since R-131). The eye flips to the "show" icon.
+    expect(find.text('•••'), findsNWidgets(5));
     expect(find.text('1,250,000 Toman'), findsNothing);
     expect(find.text('1,200,000 Toman'), findsNothing);
     expect(find.text('50,000'), findsNothing);
@@ -117,7 +118,8 @@ void main() {
     await tester.tap(find.byTooltip('Show balances'));
     await tester.pumpAndSettle();
 
-    expect(find.text('1,250,000 Toman'), findsOneWidget);
+    // The hero AND the donut centre both show the total (R-131).
+    expect(find.text('1,250,000 Toman'), findsNWidgets(2));
     expect(find.text('1,200,000 Toman'), findsOneWidget);
     expect(find.text('•••'), findsNothing);
   });
@@ -128,7 +130,7 @@ void main() {
 
     await pumpDashboard(tester);
 
-    expect(find.text('•••'), findsNWidgets(7));
+    expect(find.text('•••'), findsNWidgets(5));
     expect(find.text('1,250,000 Toman'), findsNothing);
   });
 

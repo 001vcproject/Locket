@@ -40,6 +40,13 @@ export 'picked_backup_file.dart';
 /// copied verbatim, in both locales (R-055). The countdown number is
 /// a user-facing number and follows the locale digits.
 ///
+/// R-130: a code is masked as `••••••` until its row is tapped — the
+/// tap reveals it for about ten seconds and then it hides itself
+/// again, so a code is never on screen longer than the owner needs
+/// it. The copy button copies the real code without revealing it:
+/// the clipboard clears itself 30 seconds later (R-130), so the
+/// value does not linger anywhere.
+///
 /// The one-second refresh ticker runs only while [isActive] is true:
 /// the shell keeps every page mounted in an IndexedStack, so a ticker
 /// that ran on a hidden tab would schedule frames forever (and break
@@ -118,6 +125,41 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
 
+  // R-130: tap-to-reveal. One set of revealed ids plus one
+  // auto-hide timer per revealed account; both are cleared on
+  // dispose so no timer outlives the page.
+  static const Duration revealDuration = Duration(seconds: 10);
+  final Set<String> _revealedIds = {};
+  final Map<String, Timer> _revealTimers = {};
+
+  /// Reveals one account's code and schedules its auto-hide. Tapping
+  /// an already-revealed row restarts the window, so the code never
+  /// disappears mid-read.
+  void _reveal(String accountId) {
+    _revealTimers[accountId]?.cancel();
+    setState(() {
+      _revealedIds.add(accountId);
+    });
+    _revealTimers[accountId] = Timer(revealDuration, () {
+      if (mounted) {
+        setState(() {
+          _revealedIds.remove(accountId);
+        });
+      }
+      _revealTimers.remove(accountId);
+    });
+  }
+
+  String _codeDisplayFor(AuthenticatorAccount account, String code) {
+    if (!_revealedIds.contains(account.id)) {
+      return '••••••';
+    }
+    if (code.isEmpty) {
+      return '••••••';
+    }
+    return groupCode(code);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -167,6 +209,11 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
   void dispose() {
     _syncWatcher.stop();
     _ticker?.cancel();
+    for (final timer in _revealTimers.values) {
+      timer.cancel();
+    }
+    _revealTimers.clear();
+    _revealedIds.clear();
     _searchController.dispose();
     _secrets.clear();
     super.dispose();
@@ -641,18 +688,19 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
           ),
           const SizedBox(height: LocketSpacing.lg),
           // The code is the billboard of the card (R-093 §5): the
-          // biggest type on the row, heavy and cobalt, grouped as
-          // today. The whole code row copies on tap, exactly as
-          // before — only the copy icon is a cobalt accent now.
+          // biggest type on the row, heavy and cobalt. R-130: the row
+          // is masked until tapped — the tap reveals the code for
+          // about ten seconds and it hides itself again. The copy
+          // button copies the real code without revealing it.
           Row(
             children: [
               Expanded(
                 child: InkWell(
-                  onTap: () => _copyCode(account),
+                  onTap: () => _reveal(account.id),
                   child: Directionality(
                     textDirection: TextDirection.ltr,
                     child: Text(
-                      code.isEmpty ? '••••••' : groupCode(code),
+                      _codeDisplayFor(account, code),
                       style: LocketTypography.balanceLarge.copyWith(
                         color: scheme.primaryText,
                       ),

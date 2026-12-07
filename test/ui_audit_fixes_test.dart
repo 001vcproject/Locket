@@ -273,16 +273,20 @@ void main() {
       );
 
       // The rates card lengthened the page, so the chart sits below
-      // the fold at this size: scroll it into view first.
+      // the fold at this size: scroll it into view first. R-131: the
+      // donut shows a legend row per LIVE slice only — with no rates
+      // (the offline service) the priced categories have no slice, so
+      // the assertion uses the cash slice, which needs no rate.
       await tester.scrollUntilVisible(
-        find.text('رمزارز'),
+        find.text('نقد'),
         200,
       );
       await tester.pumpAndSettle();
 
-      // The longest Persian category name is present in full (R-132
-      // Toman categories: نقد، طلا، سکه، ارز، رمزارز).
-      expect(find.text('رمزارز'), findsOneWidget);
+      // The Persian category name is present in full (R-131 donut:
+      // one legend row per live slice — cash is priced without any
+      // rate, so it is the one guaranteed slice here).
+      expect(find.text('نقد'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

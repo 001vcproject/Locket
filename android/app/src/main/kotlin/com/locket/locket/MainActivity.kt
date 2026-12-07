@@ -40,10 +40,11 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // R-084: no FLAG_SECURE here on purpose. The owner asked to
-        // remove it on 2026-12-03 so he can take screenshots and screen
-        // recordings of the app again (see D-083 for the accepted
-        // trade-off). Do not re-add it without the owner's say-so.
+        // R-084 removed the hard-coded FLAG_SECURE so screenshots work
+        // again. R-130/D-143 bring it back as an OPT-IN setting (default
+        // OFF): the Dart side persists the choice and calls setFlagSecure
+        // on start and on every toggle. When the setting is off, nothing
+        // is set here and screenshots work exactly as before.
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -55,6 +56,25 @@ class MainActivity : FlutterFragmentActivity() {
             when (call.method) {
                 "canAuthenticate" -> result.success(canAuthenticateBiometric())
                 "authenticate" -> authenticate(call.arguments, result)
+                "setFlagSecure" -> {
+                    // R-130: opt-in privacy flag. Applied on the UI
+                    // thread because it touches the window flags.
+                    val on = (call.arguments as? Map<*, *>)
+                        ?.get("on") as? Boolean ?: false
+                    runOnUiThread {
+                        if (on) {
+                            window.setFlags(
+                                android.view.WindowManager.LayoutParams.FLAG_SECURE,
+                                android.view.WindowManager.LayoutParams.FLAG_SECURE
+                            )
+                        } else {
+                            window.clearFlags(
+                                android.view.WindowManager.LayoutParams.FLAG_SECURE
+                            )
+                        }
+                    }
+                    result.success(true)
+                }
                 else -> result.notImplemented()
             }
         }

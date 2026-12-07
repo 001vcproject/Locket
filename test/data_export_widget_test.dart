@@ -64,9 +64,13 @@ void main() {
   Future<void> openConfirmDialog(WidgetTester tester) async {
     // The export card sits below the first settings card: scroll it
     // into view before tapping, or the tap lands outside the page.
-    await tester.ensureVisible(find.byType(LocketPrimaryButton));
+    // R-119 added the full-backup buttons below, so the export button
+    // is the FIRST primary button on the page (the restore button is
+    // a secondary one).
+    final exportButton = find.byType(LocketPrimaryButton).first;
+    await tester.ensureVisible(exportButton);
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(LocketPrimaryButton));
+    await tester.tap(exportButton);
     await tester.pumpAndSettle();
     expect(find.text('Export your data?'), findsOneWidget);
     expect(
@@ -199,9 +203,12 @@ void main() {
       shareFileFn: ({required fileName, required bytes}) async => true,
     );
 
-    await tester.ensureVisible(find.byType(LocketPrimaryButton));
+    // R-119 added the full-backup buttons below: the export button
+    // is the FIRST primary button on the page.
+    final exportButton = find.byType(LocketPrimaryButton).first;
+    await tester.ensureVisible(exportButton);
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(LocketPrimaryButton));
+    await tester.tap(exportButton);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Export and share'));
     // A few frames: the dialog closes, the export starts, and the

@@ -5,6 +5,7 @@ import 'package:locket/core/security/lock_screen.dart';
 import 'package:locket/features/accounting/account_history_page.dart';
 import 'package:locket/features/accounting/bank_account_card.dart';
 import 'package:locket/features/accounting/ledger_store.dart';
+import 'package:locket/features/dashboard/dashboard_charts.dart';
 import 'package:locket/features/dashboard/dashboard_page.dart';
 import 'package:locket/features/more/settings_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,7 +36,7 @@ void main() {
     WidgetTester tester, {
     required ValueChanged<int> onNavigate,
   }) async {
-    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.physicalSize = const Size(400, 2000); // R-131: the quick actions stack, so the page grew; everything must build at once.
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -62,7 +63,10 @@ void main() {
         tester,
         onNavigate: (index) => navigatedTo = index,
       );
-      await tester.tap(find.text('Check SMS'));
+      // R-131: "Check SMS" appears twice now — the hero button and
+      // the quick-action tile; both navigate to the scan. Tap the
+      // first (the hero one).
+      await tester.tap(find.text('Check SMS').first);
       await tester.pumpAndSettle();
       expect(navigatedTo, 1);
     });
@@ -70,7 +74,9 @@ void main() {
     testWidgets('section headers are bold titles, not quiet labels',
         (tester) async {
       await pumpDashboard(tester, onNavigate: (_) {});
-      for (final label in ['Overview', 'Shortcuts', 'Charts']) {
+      // R-131: the shortcut section became "Quick actions"; the
+      // header set is otherwise unchanged.
+      for (final label in ['Overview', 'Quick actions', 'Charts']) {
         // 'Charts' also names the chart card's empty state, so the
         // first match is the section header above it.
         // Bold (R-093, D-091): the D-052 quiet tracked labels are
@@ -93,19 +99,27 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       await pumpDashboard(tester, onNavigate: (_) {});
       // The chart is empty without assets, so check the style the
-      // chart uses by rendering it directly with data.
+      // chart uses by rendering it directly with data. R-131: the
+      // bar chart became a donut; the legend values keep the heavy
+      // numerals (R-093).
       await tester.pumpWidget(
         MaterialApp(
           theme: LocketTheme.lightTheme,
-          home: const Scaffold(
-            body: AssetBarChart(
-              totals: {
-                'cash': 100,
-                'dollar': 50,
-                'gold': 10,
-                'cryptocurrency': 2,
-              },
-              locale: 'en',
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => CategoryDonutChart(
+                segments: donutSegments(
+                  bankToman: 100,
+                  categoryTotals: const {
+                    'cash': 100,
+                    'gold': 10,
+                    'crypto': 2,
+                  },
+                  colors: donutSliceColors(LocketTheme.colorsOf(context)),
+                ),
+                totalToman: 212,
+                locale: 'en',
+              ),
             ),
           ),
         ),
@@ -194,11 +208,14 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      // Six settings rows: Language, Appearance, Lock Settings,
-      // Synchronization, Notifications & background, Export data.
-      expect(find.byType(LocketListRow), findsNWidgets(6));
+      // Eight settings rows (R-119 added Import and Full backup; the
+      // full backup's Restore is a button beside Backup, not a row):
+      // Language, Appearance, Lock Settings, Synchronization,
+      // Notifications & background, Export data, Import, Full backup.
+      expect(find.byType(LocketListRow), findsNWidgets(8));
       // The export title and its action button share the label.
       expect(find.text('Export data'), findsNWidgets(2));
+      expect(find.text('Import'), findsNWidgets(2));
       expect(find.byType(ListTile), findsNothing);
       // U-S21: the current language by name, not the other one's code.
       final language = tester.widget<Text>(find.text('English'));

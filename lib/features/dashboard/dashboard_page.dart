@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +9,7 @@ import '../../core/sync/sync_controller.dart';
 import '../../core/sync/sync_reload_watcher.dart';
 import '../../core/utils/balance_visibility.dart';
 import '../../core/utils/format.dart';
+import '../../core/widgets/edit_sheet.dart';
 import '../../core/widgets/page_header.dart';
 import '../accounting/ledger_store.dart';
 import '../accounting/net_worth_snapshots.dart';
@@ -18,10 +18,23 @@ import '../accounting/spending_report_page.dart';
 import '../rates/daily_rates.dart';
 import '../rates/price_provider.dart';
 import '../reminders/dues.dart';
+import '../reminders/reminders_page.dart';
 import '../accounting/asset_valuation.dart' as valuation;
+import '../accounting/manual_transaction_sheet.dart';
 import 'balance_check_banner.dart';
+import 'dashboard_charts.dart';
 import 'daily_rates_card.dart';
 import 'pending_reason_banner.dart';
+
+/// Re-exported so existing imports of the old bar-chart helpers
+/// (tests, the harness) keep resolving after the donut moved here
+/// (R-131, D-152).
+export 'dashboard_charts.dart'
+    show
+        dashboardChartCategories,
+        dashboardCategoryLabel,
+        dashboardBarColors,
+        displayKindsLabel;
 
 /// Dashboard overview: a prominent scoped total-balance panel, summary
 /// cards, shortcut tiles, and a bar chart of the asset categories'
@@ -81,6 +94,15 @@ class _DashboardPageState extends State<DashboardPage> {
   List<OtherAsset> _assets = [];
   List<BankAccount> _accounts = [];
   List<Due> _upcomingDues = [];
+
+  /// The net-worth history for the hero's trend sparkline (R-131).
+  /// Local-only, best effort: a read failure just hides the line.
+  List<NetWorthSnapshot> _snapshots = [];
+
+  /// The full dues list (R-131): the 7-day card shows the window,
+  /// and the "balance after obligations" line sums the month's
+  /// remaining payables over the whole list.
+  List<Due> _allDues = [];
   bool _refreshing = false;
 
   /// True only until the first load finishes (R-125): the hero
@@ -180,12 +202,21 @@ class _DashboardPageState extends State<DashboardPage> {
       // read failure never blocks the rest of the page: the card
       // hides instead.
       try {
-        _upcomingDues = duesWithinDays(await DuesStore().load(), 7);
+        _allDues = await DuesStore().load();
+        _upcomingDues = duesWithinDays(_allDues, 7);
       } catch (_) {
+        _allDues = [];
         _upcomingDues = [];
       }
       final pending = await _ledger.pendingReasonDocuments();
       final balanceChecks = await _ledger.pendingBalanceChecks();
+      // The hero trend (R-131): a snapshot read failure hides the
+      // sparkline, never the page.
+      try {
+        _snapshots = await NetWorthSnapshotStore().load();
+      } catch (_) {
+        _snapshots = [];
+      }
       final parsedAccounts =
           accounts.map(BankAccount.fromJson).toList();
       // An account with an empty id is corruption (R3-C01, same
@@ -525,7 +556,6 @@ class _DashboardPageState extends State<DashboardPage> {
     final hasChartData = totals.values.any((value) => value > 0);
     final width = MediaQuery.of(context).size.width;
     final pagePadding = LocketLayout.pagePaddingFor(width);
-    final isWide = width >= LocketLayout.expanded;
     return RefreshIndicator(
       onRefresh: _refresh,
       child: Center(
@@ -681,6 +711,13 @@ class _DashboardPageState extends State<DashboardPage> {
                         color: Colors.white,
                       ),
                     ),
+                    // R-131: the net-worth trend, a small white
+                    // sparkline from the daily snapshots. Invisible
+                    // under two points (one day has no trend).
+                    if (!_loading && _snapshots.length >= 2) ...[
+                      const SizedBox(height: LocketSpacing.sm),
+                      NetWorthSparkline(snapshots: _snapshots),
+                    ],
                     const SizedBox(height: LocketSpacing.lg),
                     // Wrap, not Row: the pills must never overflow on
                     // narrow phones or large text scales.
@@ -836,67 +873,51 @@ class _DashboardPageState extends State<DashboardPage> {
                   ),
                 ),
               const SizedBox(height: LocketSpacing.sectionGap),
+              // R-131: quick actions — the three actions the spec
+              // names, one tap each. The Notebook and the monthly
+              // report keep their tiles below: same section, one
+              // calm list, no lost entry point.
               LocketSectionHeader(
-                title: AppStrings.t('shortcuts', locale),
+                title: AppStrings.t('quickActions', locale),
               ),
               const SizedBox(height: LocketSpacing.md),
-              if (isWide)
-                Row(
-                  children: [
-                    Expanded(
-                      child: _shortcutTile(
-                        AppStrings.t('accounting', locale),
-                        Icons.account_balance,
-                        () => widget.onNavigate(1),
-                        delay: const Duration(milliseconds: 180),
-                      ),
-                    ),
-                    const SizedBox(width: LocketSpacing.cardGap),
-                    Expanded(
-                      child: _shortcutTile(
-                        AppStrings.t('daftarche', locale),
-                        Icons.menu_book,
-                        // The Notebook lives inside the Vault tab now
-                        // (R-121); tab 3 opens it on its first segment.
-                        () => widget.onNavigate(3),
-                        delay: const Duration(milliseconds: 180),
-                      ),
-                    ),
-                    const SizedBox(width: LocketSpacing.cardGap),
-                    Expanded(
-                      child: _shortcutTile(
-                        AppStrings.t('monthlyReport', locale),
-                        Icons.bar_chart_outlined,
-                        () => _openMonthlyReport(context, locale),
-                        delay: const Duration(milliseconds: 180),
-                      ),
-                    ),
-                  ],
-                )
-              else ...[
-                _shortcutTile(
-                  AppStrings.t('accounting', locale),
-                  Icons.account_balance,
-                  () => widget.onNavigate(1),
-                  delay: const Duration(milliseconds: 180),
-                ),
-                const SizedBox(height: LocketSpacing.cardGap),
-                _shortcutTile(
-                  AppStrings.t('daftarche', locale),
-                  Icons.menu_book,
-                  // The Notebook lives inside the Vault tab now
-                  // (R-121); tab 3 opens it on its first segment.
-                  () => widget.onNavigate(3),
-                  delay: const Duration(milliseconds: 180),
-                ),
-                const SizedBox(height: LocketSpacing.cardGap),
-                _shortcutTile(
-                  AppStrings.t('monthlyReport', locale),
-                  Icons.bar_chart_outlined,
-                  () => _openMonthlyReport(context, locale),
-                        delay: const Duration(milliseconds: 180),
-                ),
-              ],
+              _shortcutTile(
+                AppStrings.t('newTransaction', locale),
+                Icons.add_card,
+                _openManualTransactionSheet,
+                delay: const Duration(milliseconds: 180),
+              ),
+              const SizedBox(height: LocketSpacing.cardGap),
+              _shortcutTile(
+                AppStrings.t('newReminder', locale),
+                Icons.alarm_add_outlined,
+                _openNewReminderSheet,
+                delay: const Duration(milliseconds: 180),
+              ),
+              const SizedBox(height: LocketSpacing.cardGap),
+              _shortcutTile(
+                AppStrings.t('checkSms', locale),
+                Icons.sms_outlined,
+                widget.onOpenDetectedSenders ??
+                    () => widget.onNavigate(1),
+                delay: const Duration(milliseconds: 180),
+              ),
+              const SizedBox(height: LocketSpacing.cardGap),
+              _shortcutTile(
+                AppStrings.t('daftarche', locale),
+                Icons.menu_book,
+                // The Notebook lives inside the Vault tab now
+                // (R-121); tab 3 opens it on its first segment.
+                () => widget.onNavigate(3),
+                delay: const Duration(milliseconds: 180),
+              ),
+              const SizedBox(height: LocketSpacing.cardGap),
+              _shortcutTile(
+                AppStrings.t('monthlyReport', locale),
+                Icons.bar_chart_outlined,
+                () => _openMonthlyReport(context, locale),
+                delay: const Duration(milliseconds: 180),
+              ),
               const SizedBox(height: LocketSpacing.sectionGap),
               LocketSectionHeader(
                 title: AppStrings.t('charts', locale),
@@ -908,15 +929,20 @@ class _DashboardPageState extends State<DashboardPage> {
                 child: hasChartData
                     ? Column(
                         children: [
-                          // U-S24: the painted bars are invisible to
-                          // screen readers; the summary reads each
-                          // kind with its value and unit instead.
-                          Semantics(
-                            label: displayKindsLabel(totals, locale),
-                            child: AssetBarChart(
-                              totals: totals,
-                              locale: locale,
+                          // R-131: the breakdown is a donut — bank
+                          // plus the five valued categories, all in
+                          // Toman. U-S24: the painted slices are
+                          // invisible to screen readers; the
+                          // semantics label reads each slice with
+                          // its value instead.
+                          CategoryDonutChart(
+                            segments: donutSegments(
+                              bankToman: _bankTotal,
+                              categoryTotals: totals,
+                              colors: donutSliceColors(scheme),
                             ),
+                            totalToman: _totalBalance,
+                            locale: locale,
                           ),
                           const SizedBox(height: LocketSpacing.md),
                           Text(
@@ -946,9 +972,30 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   /// The upcoming-obligations card (R-115 step B / R-131): the
-  /// pending dues of the next 7 days with direction colouring. The
-  /// full list lives on the Reminders tab.
+  /// pending dues of the next 7 days with direction colouring, the
+  /// pay/receive totals for the window, and the "balance after this
+  /// month's obligations" line — the current total minus what is
+  /// still owed before the month ends (Jalali month in Persian,
+  /// Gregorian in English, D-143(2)). The full list lives on the
+  /// Reminders tab.
   Widget _upcomingDuesCard(String locale, LocketColorScheme scheme) {
+    // The window totals: what must go out and what should come in
+    // over the next 7 days.
+    final pay = _upcomingDues
+        .where((d) => d.direction == 'pay')
+        .fold<int>(0, (sum, d) => sum + d.remainingToman);
+    final receive = _upcomingDues
+        .where((d) => d.direction == 'receive')
+        .fold<int>(0, (sum, d) => sum + d.remainingToman);
+    // R-131: the current total minus this month's remaining
+    // payables. The month follows the locale calendar.
+    final nowMillis = DateTime.now().millisecondsSinceEpoch;
+    final monthPayables = monthRemainingPayablesToman(
+      _allDues,
+      nowMillis,
+      locale,
+    );
+    final after = _totalBalance - monthPayables;
     return LocketEntrance(
       delay: const Duration(milliseconds: 90),
       child: LocketCard(
@@ -978,6 +1025,39 @@ class _DashboardPageState extends State<DashboardPage> {
                   child: Text(
                     AppStrings.t('upcomingDues', locale),
                     style: LocketTypography.cardTitle,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: LocketSpacing.sm),
+            // The window totals (R-131): pay in the error colour,
+            // receive in the success colour — the same pairing the
+            // rows below use, so the card reads in one pass.
+            Row(
+              children: [
+                Text(
+                  '${AppStrings.t('duesPayTotal', locale)}: ',
+                  style: LocketTypography.labelLarge.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                Text(
+                  formatNumber(pay, locale),
+                  style: LocketTypography.numberText.copyWith(
+                    color: scheme.error.color,
+                  ),
+                ),
+                const SizedBox(width: LocketSpacing.lg),
+                Text(
+                  '${AppStrings.t('duesReceiveTotal', locale)}: ',
+                  style: LocketTypography.labelLarge.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                Text(
+                  formatNumber(receive, locale),
+                  style: LocketTypography.numberText.copyWith(
+                    color: scheme.success.color,
                   ),
                 ),
               ],
@@ -1028,6 +1108,24 @@ class _DashboardPageState extends State<DashboardPage> {
                   color: scheme.onSurfaceVariant,
                 ),
               ),
+            const SizedBox(height: LocketSpacing.sm),
+            // R-131: the balance after this month's obligations. The
+            // hidden-balance mask applies here like everywhere else.
+            ValueListenableBuilder<bool>(
+              valueListenable: BalanceVisibility.hidden,
+              builder: (context, hidden, child) {
+                final valueText = hidden
+                    ? BalanceVisibility.maskedText
+                    : formatToman(after, locale);
+                return Text(
+                  AppStrings.t('balanceAfterObligations', locale)
+                      .replaceFirst('{value}', valueText),
+                  style: LocketTypography.bodyMedium.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                );
+              },
+            ),
           ],
         ),
       ),
@@ -1043,6 +1141,59 @@ class _DashboardPageState extends State<DashboardPage> {
         builder: (_) => SpendingReportPage(locale: locale),
       ),
     );
+  }
+
+  /// R-131 quick action "New transaction": the manual-entry sheet
+  /// (R-089) over the loaded accounts. Without accounts there is
+  /// nothing to book on — the same honest note the Accounting page
+  /// shows, since accounts come only from SMS detection (R-033).
+  Future<void> _openManualTransactionSheet() async {
+    if (_accounts.isEmpty) {
+      showLocketSnackBar(
+        context,
+        AppStrings.t('bankAccountsSmsNote', widget.locale),
+      );
+      return;
+    }
+    await showEditSheet<BankAccount>(
+      context: context,
+      builder: (_) => ManualTransactionSheet(
+        accounts: _accounts,
+        initialAccount: _accounts.first,
+        locale: widget.locale,
+      ),
+    );
+    // The sheet may have moved a balance: reload so the hero and
+    // the summary cards show it.
+    await _load();
+  }
+
+  /// R-131 quick action "New reminder": the same add sheet the
+  /// Reminders tab uses (one save logic, R-128 reminders included).
+  Future<void> _openNewReminderSheet() async {
+    try {
+      final saved = await saveDueFromSheet(
+        context: context,
+        locale: widget.locale,
+      );
+      if (!saved || !mounted) {
+        return;
+      }
+      await _load();
+      if (mounted) {
+        showLocketSnackBar(
+          context,
+          AppStrings.t('dueSaved', widget.locale),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        showLocketSnackBar(
+          context,
+          AppStrings.t('saveFailed', widget.locale),
+        );
+      }
+    }
   }
 
   /// White pill on the solid cobalt hero: the count and the label in
@@ -1077,242 +1228,3 @@ class _DashboardPageState extends State<DashboardPage> {
 /// contrast test pins the exact fill the widget paints.
 const Color heroCountChipFill = Color(0x33000000);
 
-/// The Dashboard chart bar colours (C-S04): one step per category,
-/// each clearing the 3:1 graphics bar on its card surface
-/// (`cardSurface`, R-123) in both themes. Stepping down in
-/// opacity failed the bar — in dark mode the faintest bar was
-/// 1.50:1 — because a fainter cobalt on the dark card is still
-/// dark. So the steps move toward a darker cobalt in light mode
-/// (toward black) and toward the lighter accent text colour in
-/// dark mode (toward `primaryText`). The order matches the
-/// category order in [AssetBarChart] (cash, gold, coins, currency,
-/// crypto). The exact ratios are pinned by
-/// `dashboard_hero_contrast_r096_test.dart`.
-List<Color> dashboardBarColors(LocketColorScheme scheme) {
-  final isDark = scheme.brightness == Brightness.dark;
-  final target = isDark ? scheme.primaryText : Colors.black;
-  final steps = isDark
-      ? const [0.0, 0.25, 0.5, 0.75, 0.9]
-      : const [0.0, 0.2, 0.4, 0.6, 0.75];
-  return [
-    for (final step in steps) Color.lerp(scheme.primary, target, step)!,
-  ];
-}
-
-/// The chart categories and their labels (R-132): every asset
-/// category's value in Toman, no per-kind units anywhere.
-const List<String> dashboardChartCategories = [
-  'cash',
-  'gold',
-  'coins',
-  'currency',
-  'crypto',
-];
-
-String dashboardCategoryLabel(String category, String locale) {
-  switch (category) {
-    case 'cash':
-      return AppStrings.t('categoryCash', locale);
-    case 'gold':
-      return AppStrings.t('categoryGold', locale);
-    case 'coins':
-      return AppStrings.t('categoryCoins', locale);
-    case 'currency':
-      return AppStrings.t('categoryCurrency', locale);
-    case 'crypto':
-      return AppStrings.t('categoryCrypto', locale);
-    default:
-      return category;
-  }
-}
-
-/// Plain-text summary of the dashboard chart for screen readers:
-/// one "label: value Toman" entry per category.
-String displayKindsLabel(Map<String, int> totals, String locale) {
-  return dashboardChartCategories
-      .map(
-        (category) =>
-            '${dashboardCategoryLabel(category, locale)}: '
-            '${formatNumber(totals[category] ?? 0, locale)} ${AppStrings.t('toman', locale)}',
-      )
-      .join(', ');
-}
-
-class AssetBarChart extends StatelessWidget {
-  const AssetBarChart({super.key, required this.totals, required this.locale});
-
-  /// Category -> Toman value (R-132).
-  final Map<String, int> totals;
-  final String locale;
-
-  @override
-  Widget build(BuildContext context) {
-    // Reverse in Persian so the chart reads right to left.
-    final displayCategories = isFaLocale(locale)
-        ? dashboardChartCategories.reversed.toList()
-        : dashboardChartCategories;
-    final maxValue = totals.values.fold<int>(0, math.max);
-    final scheme = LocketTheme.colorsOf(context);
-    final colors = LocketTheme.colorsOf(context);
-    // Bold (R-093): every bar is cobalt, stepping toward a darker
-    // cobalt in light mode and toward the lighter accent text colour
-    // in dark mode (C-S04) — see [dashboardBarColors]. The legend
-    // dots use the same colours, so each label still ties to its bar.
-    final barColors = dashboardBarColors(colors);
-    return Column(
-      children: [
-        Row(
-          children: displayCategories.map((category) {
-            return Expanded(
-              child: Column(
-                children: [
-                  // R-122: hidden chart values render as three dots,
-                  // like every other amount. The bars themselves
-                  // stay: they are shapes, not numbers.
-                  ValueListenableBuilder<bool>(
-                    valueListenable: BalanceVisibility.hidden,
-                    builder: (context, hidden, child) {
-                      return Text(
-                        hidden
-                            ? BalanceVisibility.maskedText
-                            : formatNumber(totals[category] ?? 0, locale),
-                        textAlign: TextAlign.center,
-                        // Two lines: on a phone each column is only
-                        // ~80px wide, so a long value wraps instead
-                        // of clipping.
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: LocketTypography.titleMedium.copyWith(
-                          color: scheme.onSurface,
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    AppStrings.t('toman', locale),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: LocketTypography.labelSmall.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }).toList(),
-        ),
-        const SizedBox(height: LocketSpacing.sm),
-        SizedBox(
-          height: 150,
-          child: CustomPaint(
-            painter: _BarChartPainter(
-              values: displayCategories
-                  .map((c) => (totals[c] ?? 0).toDouble())
-                  .toList(),
-              maxValue: maxValue.toDouble(),
-              barColors: displayCategories.map((c) {
-                return barColors[
-                    dashboardChartCategories.indexOf(c)];
-              }).toList(),
-              axisColor: scheme.outlineVariant,
-            ),
-            child: const SizedBox.expand(),
-          ),
-        ),
-        const SizedBox(height: LocketSpacing.sm),
-        Row(
-          children: displayCategories.map((category) {
-            // U-N6: a colour dot ties each label to its bar (the
-            // legend the chart was missing).
-            final color = barColors[
-                dashboardChartCategories.indexOf(category)];
-            return Expanded(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: color,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: LocketSpacing.xs),
-                  Flexible(
-                    child: Text(
-                      dashboardCategoryLabel(category, locale),
-                      textAlign: TextAlign.center,
-                      // Two lines: Persian names such as
-                      // "ارز دیجیتال" need the room on a
-                      // phone-width chart.
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: LocketTypography.labelMedium.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }).toList(),
-        ),
-      ],
-    );
-  }
-}
-
-class _BarChartPainter extends CustomPainter {
-  _BarChartPainter({
-    required this.values,
-    required this.maxValue,
-    required this.barColors,
-    required this.axisColor,
-  });
-
-  final List<double> values;
-  final double maxValue;
-  final List<Color> barColors;
-  final Color axisColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final baselineY = size.height - 8;
-    final axisPaint = Paint()
-      ..color = axisColor
-      ..strokeWidth = 1;
-    canvas.drawLine(
-      Offset(0, baselineY),
-      Offset(size.width, baselineY),
-      axisPaint,
-    );
-    if (values.isEmpty) {
-      return;
-    }
-    final slotWidth = size.width / values.length;
-    final barWidth = slotWidth * 0.52;
-    for (var i = 0; i < values.length; i++) {
-      final fraction = maxValue <= 0 ? 0 : (values[i] / maxValue).clamp(0, 1);
-      final barHeight = (baselineY - 8) * fraction;
-      final left = slotWidth * i + (slotWidth - barWidth) / 2;
-      final barPaint = Paint()..color = barColors[i % barColors.length];
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(left, baselineY - barHeight, barWidth, barHeight),
-          const Radius.circular(LocketRadii.small),
-        ),
-        barPaint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _BarChartPainter oldDelegate) {
-    return oldDelegate.values != values ||
-        oldDelegate.maxValue != maxValue ||
-        oldDelegate.barColors != barColors;
-  }
-}
