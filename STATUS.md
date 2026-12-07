@@ -12,9 +12,7 @@ Updated by: overnight agent (Phase 4 done)
 Phase 4 of the redesign is DONE and RELEASED as v0.13.0 (2026-12-07).
 The owner then tested v0.13.0 on his phone and reported six UI/UX
 issues; the fixes (R-133–R-138, D-153) are DONE on branch
-`fix-uiux-audit-2026-12-07` and waiting for his PR review — no merge,
-no release yet. Verified locally: `flutter analyze` clean, 1333 tests
-green, 101 harness renders regenerated and inspected.
+`fix-uiux-audit-2026-12-07` and waiting for his PR review — no merge, no release yet. Verified locally: `flutter analyze` clean, 1335 tests green, 101 harness renders regenerated and inspected.
 
 ## Current phase
 
@@ -40,7 +38,7 @@ MANUAL_DEVICE_TESTING.md sections 4–7. Separately, the UI/UX audit fixes (R-13
   (R-137); one add action per page on Other Assets, Notebook,
   Authenticator and Profile detail, with a keyboard-open overflow fix
   on the Notebook/Other Assets empty states (R-138). Verified locally:
-  analyze clean, 1333 tests green; 101 harness renders regenerated and
+  analyze clean, 1335 tests green; 101 harness renders regenerated and
   inspected. Device-only checks in MANUAL_DEVICE_TESTING.md section 8.
 - Phase 4 (done 2026-12-07, D-151/D-152): Dashboard rebuilt — hand-painted
   donut (bank + five valued categories, no fl_chart), net-worth trend
@@ -77,7 +75,7 @@ is the only redesign work left — still waiting for his go-ahead.
 
 | Problem | Impact | Related requirement |
 |---|---|---|
-| UI/UX audit fixes verified only in widget tests, harness renders and CI | `flutter analyze` clean and 1333 tests pass, 101 harness renders inspected, but nothing in this round has been seen on a real phone — including the Permissions Center buttons opening the right screens, the notification icon in the status bar, the Total Balance after the next real balance SMS, and the Reminders layout at real data sizes | R-133, R-134, R-135, R-136, R-137, R-138 |
+| UI/UX audit fixes verified only in widget tests, harness renders and CI | `flutter analyze` clean and 1335 tests pass, 101 harness renders inspected, but nothing in this round has been seen on a real phone — including the Permissions Center buttons opening the right screens, the notification icon in the status bar, the Total Balance after the next real balance SMS, and the Reminders layout at real data sizes | R-133, R-134, R-135, R-136, R-137, R-138 |
 | Stored balances may already hold 10x adjustments from mixed-unit SMS | A Rial balance stored undivided before the R-133 fix stays wrong until the next correctly parsed real balance SMS self-corrects it through the bank-wins adjustment (as with R-104); no data migration is applied without the owner's say-so | R-133, R-032 |
 | Phase 4 verified only in widget tests, harness renders and CI | `flutter analyze` clean and 1315 tests pass (28 new), the donut/sparkline/chips render in the harness, but nothing in this phase has been seen on a real phone or Windows — including the FLAG_SECURE screenshot behaviour, the notification Paid/Snooze buttons, the full-backup restore round-trip, and the donut at real data sizes | R-113, R-119, R-130, R-131 |
 | The PBKDF2 key-derivation is duplicated | full_backup.dart copies the R-091 derivation verbatim instead of sharing one helper — a deliberate D-152 choice to not touch shipped crypto mid-phase; consolidation is maintenance work for a later release | R-091, R-119 |
@@ -139,11 +137,14 @@ docs/archive/STATUS-history-2026-12-07.md.
   Reminders layout rebuilt (toolbar + scrolling filters + one add
   action; 320 px overflow test); bank-card sparkline removed;
   notification icon is the white vector L mark; one add action per page
-  on Other Assets, Notebook, Authenticator and Profile detail, plus a
-  keyboard-open overflow fix on the Notebook/Other Assets empty states.
-  Verified locally: analyze clean, 1333 tests green; 101 harness renders
-  regenerated and inspected. No merge, no release — the owner merges the
-  PR himself; Phase 5 (v0.14.0) still waits for his go-ahead.
+  on Other Assets, Notebook, Authenticator and Profile detail.
+  Verified locally: analyze clean, 1335 tests green; 101 harness renders
+  regenerated and inspected. Follow-up the same day: the full suite
+  caught 8 overflows at 320 px (Notebook header, Profile Detail AppBar)
+  — fixed by stacking PageHeader actions below 480 px and an icon-only
+  add action below 420 px; suite green again. No merge, no release —
+  the owner merges the PR himself; Phase 5 (v0.14.0) still waits for his
+  go-ahead.
 
 - 2026-12-07: Phase 4 done and v0.13.0 released — full entry in
   docs/archive/STATUS-history-2026-12-07.md.

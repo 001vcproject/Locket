@@ -420,11 +420,22 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
           // One add action only (owner request 2026-12-07): the
           // AppBar button. The empty state no longer offers it a
           // second time, and the floating button is gone.
-          TextButton.icon(
-            onPressed: () => _openCredentialSheet(),
-            icon: const Icon(Icons.add),
-            label: Text(AppStrings.t('addCredential', locale)),
-          ),
+          // Narrow screens (R-138): the labelled button plus the
+          // edit and delete buttons overflowed the AppBar by 34 px
+          // at 320 px, so below 420 px it is an icon-only button
+          // with the same label as its tooltip.
+          if (MediaQuery.sizeOf(context).width < 420)
+            IconButton(
+              icon: const Icon(Icons.add),
+              tooltip: AppStrings.t('addCredential', locale),
+              onPressed: () => _openCredentialSheet(),
+            )
+          else
+            TextButton.icon(
+              onPressed: () => _openCredentialSheet(),
+              icon: const Icon(Icons.add),
+              label: Text(AppStrings.t('addCredential', locale)),
+            ),
           IconButton(
             icon: const Icon(Icons.edit_outlined),
             tooltip: AppStrings.t('editProfile', locale),

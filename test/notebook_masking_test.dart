@@ -82,6 +82,41 @@ void main() {
     expect(find.byType(FloatingActionButton), findsNothing);
   });
 
+  testWidgets('profile detail at 320 px uses an icon-only add action', (
+    WidgetTester tester,
+  ) async {
+    // Narrow screens (R-138): the labelled button plus the edit and
+    // delete buttons overflowed the AppBar by 34 px at 320 px, so the
+    // add action becomes an icon with the same label as its tooltip.
+    // It is still the only add action on the page.
+    final profile = await store.addProfile(
+      email: 'empty@example.com',
+      password: 'pw',
+    );
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: LocketTheme.lightTheme,
+        home: Scaffold(
+          body: ProfileDetailPage(
+            locale: 'en',
+            store: store,
+            profileId: profile.id,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add credential'), findsNothing);
+    expect(find.byTooltip('Add credential'), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('profile list shows the email but no secret values', (
     WidgetTester tester,
   ) async {

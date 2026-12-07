@@ -27,36 +27,54 @@ class PageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = LocketTheme.colorsOf(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+    // Narrow screens (R-138): a wide action button beside the title
+    // starves the title column — at 320 px a 264 px Persian "Add
+    // profile" button left 12 px for the title, so the title and
+    // subtitle wrapped into a 952 px header and the page overflowed
+    // by 396 px. Below 480 px of width the actions sit on their own
+    // row under the subtitle instead, where they have the full width.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final titleColumn = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: LocketTypography.pageTitle.copyWith(
+                color: colors.onSurface,
+              ),
+            ),
+            if (subtitle != null) ...[
+              const SizedBox(height: LocketSpacing.xs),
               Text(
-                title,
-                style: LocketTypography.pageTitle.copyWith(
-                  color: colors.onSurface,
+                subtitle!,
+                style: LocketTypography.bodyMedium.copyWith(
+                  color: colors.onSurfaceVariant,
                 ),
               ),
-              if (subtitle != null) ...[
-                const SizedBox(height: LocketSpacing.xs),
-                Text(
-                  subtitle!,
-                  style: LocketTypography.bodyMedium.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
             ],
-          ),
-        ),
-        if (actions != null && actions!.isNotEmpty) ...[
-          const SizedBox(width: LocketSpacing.md),
-          ...actions!,
-        ],
-      ],
+          ],
+        );
+        if (actions == null || actions!.isEmpty) return titleColumn;
+        if (constraints.maxWidth < 480) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              titleColumn,
+              const SizedBox(height: LocketSpacing.sm),
+              Row(children: actions!),
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(child: titleColumn),
+            const SizedBox(width: LocketSpacing.md),
+            ...actions!,
+          ],
+        );
+      },
     );
   }
 }
