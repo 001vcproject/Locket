@@ -62,6 +62,26 @@ void main() {
     expect(find.text('Refresh'), findsNothing);
   });
 
+  testWidgets('card face has no chart graphic (owner request 2026-12-07)',
+      (tester) async {
+    await pumpCard(tester);
+
+    // The balance sparkline (a CustomPaint polyline) was removed at
+    // the owner's request and must not come back. The card face still
+    // contains framework-internal CustomPaints, so the test targets
+    // the sparkline painter by name rather than counting CustomPaints.
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is CustomPaint &&
+            widget.painter != null &&
+            widget.painter.runtimeType.toString().contains('Sparkline'),
+      ),
+      findsNothing,
+    );
+    expect(find.text('1,200,000 Toman'), findsOneWidget);
+  });
+
   testWidgets('tapping the number reveals it, then it hides itself',
       (tester) async {
     await pumpCard(tester);

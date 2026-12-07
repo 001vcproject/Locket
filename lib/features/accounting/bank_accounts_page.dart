@@ -82,12 +82,10 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
   double? _measuredPagerHeight;
   final Map<String, GlobalKey> _cardKeys = {};
 
-  /// The last transaction of the currently visible account and its
-  /// recent stated balances (the card-face sparkline, R-111). Both
-  /// reload with the page and whenever the pager lands on another
+  /// The last transaction of the currently visible account. It
+  /// reloads with the page and whenever the pager lands on another
   /// card; empty means "nothing to show", never a made-up value.
   LedgerDocument? _lastTransaction;
-  List<int> _balanceHistory = [];
 
   void _onPageChanged(int index) {
     setState(() {
@@ -97,10 +95,9 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
   }
 
   /// Loads the visible card's context data: the newest ledger
-  /// document (the "last transaction" line under the card) and the
-  /// recent stated balances for the sparkline. Failures are silent:
-  /// these are decorations on top of the balance, not data the
-  /// page depends on.
+  /// document (the "last transaction" line under the card). Failures
+  /// are silent: this is a decoration on top of the balance, not
+  /// data the page depends on.
   Future<void> _loadCardContext() async {
     if (_accounts.isEmpty) {
       return;
@@ -108,24 +105,11 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
     final account = _accounts[_pageIndex.clamp(0, _accounts.length - 1)];
     try {
       final docs = await _ledger.documentsForAccount(account.id);
-      final stated = <int>[];
-      for (final doc in docs) {
-        if (doc.statedBalanceToman != null) {
-          stated.add(doc.statedBalanceToman!);
-        }
-        if (stated.length >= 12) {
-          break;
-        }
-      }
-      // documentsForAccount returns newest first; the sparkline reads
-      // oldest first.
-      final history = stated.reversed.toList();
       if (!mounted) {
         return;
       }
       setState(() {
         _lastTransaction = docs.isEmpty ? null : docs.first;
-        _balanceHistory = history;
       });
     } catch (_) {
       // Decorations only; the next reload retries.
@@ -725,11 +709,6 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
                           cvvStore: widget.cvvStore,
                           onChanged: (updated) =>
                               _updateAccount(index, updated),
-                          // The card-face sparkline (R-111): the
-                          // visible card gets the real history; the
-                          // offscreen ones get none (no trend).
-                          balanceHistory:
-                              index == _pageIndex ? _balanceHistory : const [],
                         ),
                       ),
                     );
