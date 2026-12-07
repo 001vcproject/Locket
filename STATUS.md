@@ -3,16 +3,18 @@
 This is a live snapshot of the project. Anyone who reads it, human or AI, should quickly understand what's been done, what's happening now and what comes next. It's the most useful file when I switch from one assistant to another, so it gets updated at the end of every work session. It's written in English only.
 
 Last updated: 2026-12-07
-Updated by: overnight agent (Phase 4 done)
+Updated by: Beny (docs for the ZCode handoff)
 
 ---
 
 ## In one line
 
 Phase 4 of the redesign is DONE and RELEASED as v0.13.0 (2026-12-07).
-The owner then tested v0.13.0 on his phone and reported six UI/UX
-issues; the fixes (R-133–R-138, D-153) are DONE on branch
-`fix-uiux-audit-2026-12-07` and waiting for his PR review — no merge, no release yet. Verified locally: `flutter analyze` clean, 1335 tests green, 101 harness renders regenerated and inspected.
+The owner's phone-reported UI/UX fixes (R-133–R-138, D-153) are MERGED
+to main (PR #4, dd9e0916) and CI is green on main; the v0.13.1 release
+is still pending (version still 0.13.0+1). A new task is recorded for
+ZCode: apply the owner's design-tokens.css as the design-system source
+of truth (R-139, D-154, file docs/design-tokens.css).
 
 ## Current phase
 
@@ -22,12 +24,12 @@ extras (price alerts with dedupe, net-worth history chart, Jalali monthly
 report), owner-approved in D-143 — that is the only redesign work left.
 Everything shipped in this train is verified only in widget tests, CI and
 harness renders; the device-level checks are queued in
-MANUAL_DEVICE_TESTING.md sections 4–7. Separately, the UI/UX audit fixes (R-133–R-138) are built on branch `fix-uiux-audit-2026-12-07` and waiting for the owner's PR review; their device checks are section 8.
+MANUAL_DEVICE_TESTING.md sections 4–7. The UI/UX audit fixes (R-133–R-138) are merged to main and CI is green; their device checks are section 8. The next work queued is the design-tokens alignment (R-139), which the owner will hand to ZCode.
 
 ## In progress
 
-- UI/UX audit fixes (done 2026-12-07, D-153, branch
-  `fix-uiux-audit-2026-12-07`, PR pending the owner's merge): per-number
+- UI/UX audit fixes (done 2026-12-07, D-153, PR #4 merged 2026-12-07
+  dd9e0916, CI green on main run 47863797909; v0.13.1 release pending): per-number
   Rial/Toman parsing (R-133, the 10x Total Balance bug); Permissions
   Center buttons work — the channel name was 'locket.android/permissions'
   (dots) vs MainActivity's 'locket/android/permissions' (slashes) — plus
@@ -40,6 +42,11 @@ MANUAL_DEVICE_TESTING.md sections 4–7. Separately, the UI/UX audit fixes (R-13
   on the Notebook/Other Assets empty states (R-138). Verified locally:
   analyze clean, 1335 tests green; 101 harness renders regenerated and
   inspected. Device-only checks in MANUAL_DEVICE_TESTING.md section 8.
+- Design-tokens alignment (R-139, D-154, Planned, 2026-12-07): the
+  owner supplied design-tokens.css (docs/design-tokens.css) and asked
+  ZCode to apply it as the design-system source of truth, then build.
+  Tokens are translated to Dart (no CSS at runtime); per-bank card
+  gradients stay with token contrast rules.
 - Phase 4 (done 2026-12-07, D-151/D-152): Dashboard rebuilt — hand-painted
   donut (bank + five valued categories, no fl_chart), net-worth trend
   sparkline on the hero, rates as horizontal chips with % arrows (no
@@ -64,12 +71,12 @@ MANUAL_DEVICE_TESTING.md sections 4–7. Separately, the UI/UX audit fixes (R-13
 
 ## Next step (one clear action)
 
-The owner reviews the UI/UX audit PR (`fix-uiux-audit-2026-12-07`) and
-merges it himself, then installs the next build and works through
-MANUAL_DEVICE_TESTING.md section 8 (Total Balance after the next real
-balance SMS, Permissions Center buttons, Reminders + single-add pages,
-bank card without the chart, notification icon). Then Phase 5 (v0.14.0)
-is the only redesign work left — still waiting for his go-ahead.
+The owner hands the design-tokens task (R-139, D-154) to ZCode; the
+token file is docs/design-tokens.css and the rules are in
+REQUIREMENTS.md (R-139) and DECISIONS.md (D-154). The v0.13.1 release
+(audit fixes on main, CI green) is still pending his decision. Then
+Phase 5 (v0.14.0) is the only redesign work left — still waiting for
+his go-ahead. Device checks stay in MANUAL_DEVICE_TESTING.md section 8.
 
 ## Known problems and risks
 
@@ -129,6 +136,13 @@ is the only redesign work left — still waiting for his go-ahead.
 Newest first, one short entry per session. Older entries live in
 docs/archive/STATUS-history-2026-12-05.md and
 docs/archive/STATUS-history-2026-12-07.md.
+
+- 2026-12-07: Docs updated for the ZCode handoff (R-139, D-154):
+  the owner's design-tokens.css is stored at docs/design-tokens.css
+  and recorded as the design-system source of truth; STATUS, ROADMAP
+  and the audit-fixes entries now record that PR #4 is merged
+  (dd9e0916) and CI is green on main (run 47863797909). No code
+  changed; v0.13.1 release still pending.
 
 - 2026-12-07: UI/UX audit fixes from the owner's phone reports (R-133–
   R-138, D-153, branch fix-uiux-audit-2026-12-07, PR pending the owner's

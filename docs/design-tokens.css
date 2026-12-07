@@ -1,0 +1,271 @@
+/* ==========================================================================
+   DESIGN TOKENS — neutral, theme-aware, chart-ready
+   --------------------------------------------------------------------------
+   Usage rules:
+   1. Never write raw hex values in components; use these tokens only.
+   2. Two themes: light (default) and dark via  <html data-theme="dark">
+   3. All primary text/background pairs meet WCAG AA (4.5:1);
+      graphical elements (control borders, chart series) meet at least 3:1.
+   4. Never rely on color alone to carry meaning (add an icon, label or pattern).
+
+   Pick the initial theme from the system setting (once, at app start):
+     const t = localStorage.theme ??
+       (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+     document.documentElement.dataset.theme = t;
+
+   Read a token in JS (Chart.js, ECharts, D3, Recharts ...):
+     getComputedStyle(document.documentElement).getPropertyValue('--chart-1').trim()
+   ========================================================================== */
+
+
+/* ========================= LIGHT ========================= */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* ---- Surfaces ---- */
+  --bg:                    #F6F6F4;  /* page background */
+  --surface:               #FFFFFF;  /* cards, panels, tables */
+  --surface-variant:       #F1F1EF;  /* subtle fill: row hover, chips, tabs */
+  --surface-raised:        #FFFFFF;  /* modal, popover, dropdown (above surface) */
+  --surface-inverse:       #141414;  /* tooltip, toast */
+  --on-surface-inverse:    #F3F3F0;
+
+  /* ---- Text ---- */
+  --text:                  #111111;
+  --text-secondary:        #52524E;
+  --text-muted:            #6B6B67;  /* placeholder, caption (AA on bg and surface-variant) */
+  --text-disabled:         #A9A9A4;  /* disabled state only */
+  --text-inverse:          #FFFFFF;
+
+  /* ---- Borders ---- */
+  --border-subtle:         #F0F0ED;  /* row dividers */
+  --border:                #E9E9E6;  /* cards, panels */
+  --border-strong:         #8B8B86;  /* input, checkbox, select (>= 3:1) */
+
+  /* ---- Primary (main action) ---- */
+  --primary:               #141414;
+  --primary-hover:         #2E2E2C;
+  --primary-active:        #444441;
+  --on-primary:            #FFFFFF;
+
+  /* ---- Accent (links, focus, selected state) ---- */
+  --accent:                #2056D6;
+  --accent-hover:          #1A47B3;
+  --accent-container:      #E8EFFD;
+  --accent-border:         #B7CBF7;
+  --on-accent:             #FFFFFF;
+  --link:                  var(--accent);
+  --focus-ring:            var(--accent);
+  --selection:             rgba(32, 86, 214, 0.18);
+
+  /* ---- Interaction overlays (work on any surface) ---- */
+  --state-hover:           rgba(17, 17, 17, 0.05);
+  --state-pressed:         rgba(17, 17, 17, 0.09);
+  --overlay:               rgba(12, 12, 11, 0.45);   /* scrim behind modals */
+
+  /* ---- Status: text/icon/solid = base | soft background = container ---- */
+  --success:               #17794F;
+  --success-container:     #DDF1E7;
+  --success-border:        #A8D8C0;
+  --on-success:            #FFFFFF;  /* text on solid fill */
+
+  --warning:               #8F5A00;
+  --warning-container:     #F6EBCB;
+  --warning-border:        #E4CF8E;
+  --on-warning:            #FFFFFF;
+
+  --danger:                #B93A31;
+  --danger-container:      #FBE3E0;
+  --danger-border:         #F0B4AE;
+  --on-danger:             #FFFFFF;
+
+  --info:                  #0E6F8E;
+  --info-container:        #DCF1F8;
+  --info-border:           #A5D5E5;
+  --on-info:               #FFFFFF;
+
+  /* ---- Elevation ---- */
+  --shadow-sm:             0 1px 2px rgba(17, 17, 17, 0.06);
+  --shadow-md:             0 4px 12px rgba(17, 17, 17, 0.08), 0 1px 3px rgba(17, 17, 17, 0.05);
+  --shadow-lg:             0 12px 32px rgba(17, 17, 17, 0.12), 0 2px 6px rgba(17, 17, 17, 0.06);
+
+  /* ================= CHARTS ================= */
+
+  /* Categorical — order matters: the first 2-4 series are the most distinct.
+     Tuned against color-vision-deficiency simulation (protan/deutan/tritan).
+     For more than 6 series, use direct labels or patterns. */
+  --chart-1:               #2563EB;  /* blue */
+  --chart-2:               #DE6A05;  /* orange */
+  --chart-3:               #0F9D6B;  /* green */
+  --chart-4:               #C2379B;  /* magenta */
+  --chart-5:               #4B2E9F;  /* indigo */
+  --chart-6:               #7A5A00;  /* gold */
+  --chart-7:               #0E8FB0;  /* cyan */
+  --chart-8:               #5B6B7F;  /* slate */
+  --chart-neutral:         #8E8E89;  /* "Other", null, baseline */
+
+  /* Semantic data */
+  --chart-positive:        var(--success);
+  --chart-negative:        var(--danger);
+
+  /* Sequential (low -> high): heatmaps, choropleths */
+  --chart-seq-1:           #EAF1FE;
+  --chart-seq-2:           #C9DBFB;
+  --chart-seq-3:           #9FBFF7;
+  --chart-seq-4:           #709BF0;
+  --chart-seq-5:           #4577E6;
+  --chart-seq-6:           #2A58C9;
+  --chart-seq-7:           #1E3F96;
+
+  /* Diverging (negative <- center -> positive): blue <-> orange, no red/green */
+  --chart-div-1:           #1E4FBF;
+  --chart-div-2:           #5A86E6;
+  --chart-div-3:           #A9C4F5;
+  --chart-div-4:           #EEEEEA;  /* center */
+  --chart-div-5:           #F6C79A;
+  --chart-div-6:           #EE9244;
+  --chart-div-7:           #B9560C;
+
+  /* Chart chrome */
+  --chart-grid:            #ECECE8;
+  --chart-axis:            #CFCFCA;
+  --chart-label:           var(--text-secondary);
+  --chart-crosshair:       var(--text-muted);
+  --chart-track:           var(--border);       /* progress / gauge background */
+  --chart-area-opacity:    0.16;                /* fill opacity for area charts */
+  --chart-tooltip-bg:      var(--surface-raised);
+  --chart-tooltip-text:    var(--text);
+  --chart-tooltip-border:  var(--border);
+}
+
+
+/* ========================= DARK ========================= */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* ---- Surfaces (in dark, higher = lighter) ---- */
+  --bg:                    #0C0C0B;
+  --surface:               #151514;
+  --surface-variant:       #1F1F1D;
+  --surface-raised:        #1B1B19;
+  --surface-inverse:       #F3F3F0;
+  --on-surface-inverse:    #111111;
+
+  /* ---- Text ---- */
+  --text:                  #F3F3F0;
+  --text-secondary:        #A8A8A3;
+  --text-muted:            #8A8A85;
+  --text-disabled:         #5C5C58;
+  --text-inverse:          #111111;
+
+  /* ---- Borders ---- */
+  --border-subtle:         #1F1F1D;
+  --border:                #2A2A28;
+  --border-strong:         #6B6B66;
+
+  /* ---- Primary ---- */
+  --primary:               #F3F3F0;
+  --primary-hover:         #FFFFFF;
+  --primary-active:        #DCDCD8;
+  --on-primary:            #111111;
+
+  /* ---- Accent ---- */
+  --accent:                #7AA7FF;
+  --accent-hover:          #9DBDFF;
+  --accent-container:      #172A52;
+  --accent-border:         #2B4A8C;
+  --on-accent:             #111111;
+  --link:                  var(--accent);
+  --focus-ring:            var(--accent);
+  --selection:             rgba(122, 167, 255, 0.30);
+
+  /* ---- Interaction overlays ---- */
+  --state-hover:           rgba(243, 243, 240, 0.06);
+  --state-pressed:         rgba(243, 243, 240, 0.10);
+  --overlay:               rgba(0, 0, 0, 0.65);
+
+  /* ---- Status ---- */
+  --success:               #4CC38A;
+  --success-container:     #14332A;
+  --success-border:        #1F5A44;
+  --on-success:            #111111;
+
+  --warning:               #E3B04B;
+  --warning-container:     #3A2E12;
+  --warning-border:        #5E4A1C;
+  --on-warning:            #111111;
+
+  --danger:                #FF7A6E;
+  --danger-container:      #3D1B18;
+  --danger-border:         #6B2E29;
+  --on-danger:             #111111;
+
+  --info:                  #5BC0E8;
+  --info-container:        #10303D;
+  --info-border:           #1D5468;
+  --on-info:               #111111;
+
+  /* ---- Elevation ---- */
+  --shadow-sm:             0 1px 2px rgba(0, 0, 0, 0.40);
+  --shadow-md:             0 4px 12px rgba(0, 0, 0, 0.50), 0 1px 3px rgba(0, 0, 0, 0.40);
+  --shadow-lg:             0 12px 32px rgba(0, 0, 0, 0.60), 0 2px 6px rgba(0, 0, 0, 0.40);
+
+  /* ================= CHARTS ================= */
+  --chart-1:               #5B8DFF;
+  --chart-2:               #FF9B4A;
+  --chart-3:               #3DD598;
+  --chart-4:               #F276C8;
+  --chart-5:               #C7B6FF;
+  --chart-6:               #F2D04F;
+  --chart-7:               #4CC9E8;
+  --chart-8:               #8B97A6;
+  --chart-neutral:         #75756F;
+
+  --chart-positive:        var(--success);
+  --chart-negative:        var(--danger);
+
+  /* Sequential: in dark, "low" is dark and "high" is bright */
+  --chart-seq-1:           #13213F;
+  --chart-seq-2:           #1B3468;
+  --chart-seq-3:           #264F99;
+  --chart-seq-4:           #3A71D0;
+  --chart-seq-5:           #5C93EE;
+  --chart-seq-6:           #8AB4FA;
+  --chart-seq-7:           #C4D9FD;
+
+  /* Diverging: bright extremes, dark center */
+  --chart-div-1:           #8AB4FA;
+  --chart-div-2:           #5C8FE6;
+  --chart-div-3:           #2F5FAA;
+  --chart-div-4:           #2A2A27;
+  --chart-div-5:           #9A5520;
+  --chart-div-6:           #E07B2D;
+  --chart-div-7:           #FFB070;
+
+  --chart-grid:            #232321;
+  --chart-axis:            #3A3A37;
+  --chart-label:           var(--text-secondary);
+  --chart-crosshair:       var(--text-muted);
+  --chart-track:           var(--border);
+  --chart-area-opacity:    0.22;
+  --chart-tooltip-bg:      var(--surface-raised);
+  --chart-tooltip-text:    var(--text);
+  --chart-tooltip-border:  var(--border);
+}
+
+
+/* ========================= BASE HOOKS ========================= */
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+::selection {
+  background: var(--selection);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
