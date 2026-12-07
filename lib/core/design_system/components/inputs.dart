@@ -1,7 +1,7 @@
 /// Text inputs of the Design System (R-075, D-052).
 ///
 /// One input style for every form in the app: a plain surface with
-/// a hairline border at rest, 12 px corners, a 1.5 px cobalt border
+/// a hairline border at rest, 12 px corners, a 1.5 px accent border
 /// when focused, a 2 px error border on error. The label, hint,
 /// helper and error text all come from the Design System typography.
 /// Direction and digit handling stay with the caller and the central

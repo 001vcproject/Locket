@@ -8,8 +8,8 @@ import '../design_system/design_system.dart';
 /// here exactly once and is never duplicated (R-052, section A).
 ///
 /// The title uses the Design System's page title (32 px, w800).
-/// There is no accent rule under the title (R-110): the short cobalt
-/// rule from the Electric Cobalt direction (R-093) was a leftover of
+/// There is no accent rule under the title (R-110): the short accent
+/// rule from the former bold direction (R-093) was a leftover of
 /// the "module accent bar" from the rejected v0.7.0 design, and the
 /// switcher below the header already gives the page its hierarchy.
 class PageHeader extends StatelessWidget {

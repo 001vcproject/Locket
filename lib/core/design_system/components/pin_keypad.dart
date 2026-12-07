@@ -127,11 +127,11 @@ class _LocketPinKeypadState extends State<LocketPinKeypad>
                 height: 16,
                 decoration: BoxDecoration(
                   color: filled
-                      ? colors.primary
+                      ? colors.primaryText
                       : colors.surfaceContainerHighest,
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: filled ? colors.primary : colors.outline,
+                    color: filled ? colors.primaryText : colors.outline,
                     width: 1.5,
                   ),
                 ),

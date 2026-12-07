@@ -426,7 +426,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   /// Summary card for one group: label, main value, supporting line.
   /// Bold (R-093): the value is a large heavy numeral and the icon
-  /// sits in a cobalt tile, so the card reads as a number first.
+  /// sits in an accent tile, so the card reads as a number first.
   /// When [maskedValue] is given, the value slot listens to the
   /// balance-hide setting (R-122) and shows the mask instead of the
   /// amount while balances are hidden. While [loading] is true the
@@ -512,7 +512,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   /// Shortcut tile: icon, label, chevron. Shortcuts stay secondary to
   /// the financial information above (R-052 section B). The icon
-  /// tile is cobalt (R-093), the same tile as the summary cards, so
+  /// tile is accent (R-093), the same tile as the summary cards, so
   /// the action row reads as part of the page instead of a neutral
   /// list; the destination is recognisable by its icon and label.
   Widget _shortcutTile(

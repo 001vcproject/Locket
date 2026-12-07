@@ -129,7 +129,7 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                     if (index == 0) {
                       // Account identity header: which account this
                       // history belongs to, and its current balance.
-                      // A flat Design System card with a cobalt icon
+                      // A flat Design System card with an accent icon
                       // tile (R-093), like every other card in the
                       // app, and a heavy 24 px balance.
                       return Padding(

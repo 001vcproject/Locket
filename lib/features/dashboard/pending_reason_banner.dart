@@ -33,10 +33,10 @@ String smsTransactionBannerMessage(
 /// never reappears. The banner itself never edits the ledger — the
 /// callbacks do that — so it stays usable in tests without storage.
 ///
-/// Bold restyle (R-093): the cobalt icon tile and the filled
+/// Bold restyle (R-093): the accent icon tile and the filled
 /// "Add reason" action make the banner a visible moment instead of
 /// a quiet note, while the surface stays the pale primary
-/// container so it never competes with the cobalt hero below it.
+/// container so it never competes with the deep hero below it.
 class TransactionReasonBanner extends StatelessWidget {
   const TransactionReasonBanner({
     super.key,
@@ -75,7 +75,10 @@ class TransactionReasonBanner extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: colors.primary,
+                  // D-156: the banner icon sits on the accent
+                  // container with an accent icon — the tile
+                  // language the rest of the app uses.
+                  color: colors.primaryContainer,
                   borderRadius:
                       BorderRadius.circular(LocketRadii.medium),
                 ),
@@ -83,7 +86,7 @@ class TransactionReasonBanner extends StatelessWidget {
                 child: Icon(
                   Icons.sms_outlined,
                   size: 22,
-                  color: colors.onPrimary,
+                  color: colors.primaryText,
                 ),
               ),
               const SizedBox(width: LocketSpacing.md),
@@ -106,7 +109,7 @@ class TransactionReasonBanner extends StatelessWidget {
           // Wrap, not Row: the two Persian labels together are
           // wider than a 320 px banner, so they stack instead of
           // overflowing. "Add reason" is the primary action — the
-          // filled cobalt button — and "No reason" stays quiet.
+          // filled primary button — and "No reason" stays quiet.
           Wrap(
             alignment: WrapAlignment.end,
             spacing: LocketSpacing.sm,

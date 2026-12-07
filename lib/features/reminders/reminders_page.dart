@@ -767,7 +767,10 @@ class _RemindersPageState extends State<RemindersPage> {
                                         height: 5,
                                         margin: const EdgeInsets.only(top: 2),
                                         decoration: BoxDecoration(
-                                          color: scheme.primary,
+                                          // D-156: the due dot is an
+                                          // accent mark, not a primary
+                                          // action fill.
+                                          color: scheme.primaryText,
                                           shape: BoxShape.circle,
                                         ),
                                       ),

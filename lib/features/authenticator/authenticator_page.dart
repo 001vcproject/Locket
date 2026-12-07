@@ -632,7 +632,7 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
         children: [
           Row(
             children: [
-              // Bold treatment (R-093 §5): a cobalt identity tile so
+              // Bold treatment (R-093 §5): an accent identity tile so
               // each account scans by colour before text, like the
               // vault tiles of the password-manager references.
               Container(
@@ -684,7 +684,7 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
           ),
           const SizedBox(height: LocketSpacing.lg),
           // The code is the billboard of the card (R-093 §5): the
-          // biggest type on the row, heavy and cobalt. R-130: the row
+          // biggest type on the row, heavy and accent. R-130: the row
           // is masked until tapped — the tap reveals the code for
           // about ten seconds and it hides itself again. The copy
           // button copies the real code without revealing it.
@@ -881,7 +881,7 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                 // below the privacy note so it is reachable with no
                 // accounts at all — restore is how a fresh device
                 // gets its accounts back. Backup is the one vivid
-                // action (filled cobalt); restore is its outlined
+                // action (filled accent); restore is its outlined
                 // alternative.
                 //
                 // U-S05: below ~360 px the two buttons stack

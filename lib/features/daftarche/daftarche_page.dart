@@ -471,22 +471,23 @@ class _ProfileCard extends StatelessWidget {
         message: AppStrings.t('openProfile', locale),
         child: Row(
           children: [
-            // Bold identifier tile (R-093, Paperpillar reference): the
-            // vault list scans by colour before text, so the initial
-            // sits on the solid cobalt fill, not a neutral tone.
-            // White on cobalt is 6.06:1 (light) / 4.69:1 (dark).
+            // Identifier tile (R-093, D-156): the vault list scans
+            // by colour before text, so the initial sits on the
+            // accent container with accent text — the tile language
+            // the rest of the app uses — not on a solid fill. Accent
+            // text on the container clears 4.5:1 in both themes.
             Container(
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: scheme.primary,
+                color: scheme.primaryContainer,
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
               child: Text(
                 initial,
                 style: LocketTypography.avatarInitial.copyWith(
-                  color: scheme.onPrimary,
+                  color: scheme.onPrimaryContainer,
                 ),
               ),
             ),

@@ -129,14 +129,16 @@ void main() {
   });
 
   group('U-S1 segmented selected colour', () {
-    test('the selected segment is the primary colour, not invisible',
+    test('the selected segment is the accent container, not invisible',
         () {
       final theme = LocketTheme.lightTheme;
       final style = theme.segmentedButtonTheme.style;
       final selected = style?.backgroundColor?.resolve(
         {WidgetState.selected},
       );
-      expect(selected, const Color(0xFF141414));
+      // D-156: a selected segment is a selected state, so it takes
+      // the accent container — never the primary action fill.
+      expect(selected, LocketColorScheme.light.primaryContainer);
     });
   });
 

@@ -1,6 +1,6 @@
 /// Per-bank card gradients (R-111, D-143, D-146).
 ///
-/// The owner's 2026-12-06 decision replaces the solid cobalt card
+/// The owner's 2026-12-06 decision replaces the solid accent card
 /// face (D-093/R-111) with a subtle per-bank gradient plus the bank
 /// identity. Each gradient runs from the bank's brand colour to the
 /// same colour lerped 45% toward black, so:
@@ -11,7 +11,7 @@
 ///   two-colour sweep.
 ///
 /// Unknown banks fall back to the accent gradient (the token file's
-/// `--accent`, R-139/D-154 — where the old cobalt fallback and the
+/// `--accent`, R-139/D-154 — where the old accent fallback and the
 /// tokens conflicted, the tokens won), so a bank outside the map
 /// still gets a readable, branded-looking card. The gradient is
 /// brand data, not theme data (D-154): the same face renders in both

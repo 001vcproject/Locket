@@ -265,7 +265,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                         // framework asserts on it in debug builds).
                         // Expanded (R-095): the panel stretches to the
                         // bottom of the viewport instead of ending above
-                        // an empty cobalt band.
+                        // an empty accent band.
                         Expanded(
                           child: Material(
                             color: scheme.surface,

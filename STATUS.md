@@ -2,41 +2,65 @@
 
 This is a live snapshot of the project. Anyone who reads it, human or AI, should quickly understand what's been done, what's happening now and what comes next. It's the most useful file when I switch from one assistant to another, so it gets updated at the end of every work session. It's written in English only.
 
-Last updated: 2026-12-08
-Updated by: ZCode (design-tokens alignment session, R-139/D-154)
+Last updated: 2026-12-07
+Updated by: Beny (R-139 redo, D-156, branch redo-design-tokens-r139)
 
 ---
 
 ## In one line
 
-The owner's design-tokens.css is now the DESIGN SYSTEM SOURCE OF
-TRUTH: R-139 (D-154) is implemented, verified locally and MERGED to
-main — the CSS tokens are translated 1:1 into Dart in
-lib/core/design_system/colors.dart, the hero flood is the token
-accent, the donut uses the token chart ramp, and every ad-hoc hex in
-the components is gone (D-155 records the mapping). Verified before
-the push: flutter analyze clean, 1340 tests green, 101 harness
-renders regenerated and inspected, before/after renders in
-docs/r139-design-tokens/. v0.13.1 (audit fixes + token alignment) is
-tagged; Phase 5 (v0.14.0) is the only redesign work left.
+The owner's design-tokens.css is the DESIGN SYSTEM SOURCE OF
+TRUTH, and R-139 is being REDONE (D-156) because the owner did not
+like the first alignment (ZCode, PR #5, v0.13.1): the redo keeps the
+1:1 token translation but applies it the way his sample mockups
+show — the literal `--primary` as the main-action fill only, the
+accent blue reserved for icons and active/selected states, and a
+deep neutral hero (near-black in light, deep surface-variant in
+dark) instead of the bright accent flood. The redo is on branch
+`redo-design-tokens-r139` as a PR for the owner to merge himself;
+verified locally with flutter analyze clean, 1348 tests green, 101
+harness renders regenerated (99 changed) and inspected, before/after
+renders in docs/r139-redo/. v0.13.1 (first alignment) is tagged;
+Phase 5 (v0.14.0) is the only redesign work left after this.
 
 ## Current phase
 
 The v0.11.0 redesign train is on its last car: Phases 1–4 are DONE and
 shipped as v0.11.0, v0.12.0 and v0.13.0 (Phase 4), and the design-tokens
-alignment (R-139) is now implemented and merged on top. v0.14.0 = Phase 5
-extras (price alerts with dedupe, net-worth history chart, Jalali monthly
-report), owner-approved in D-143 — that is the only redesign work left.
-Everything shipped in this train is verified only in widget tests, CI and
-harness renders; the device-level checks are queued in
-MANUAL_DEVICE_TESTING.md sections 4–7. The UI/UX audit fixes (R-133–R-138)
-are merged to main; their device checks are section 8.
+alignment (R-139) is implemented and shipped in v0.13.1 — but the owner
+did not like that first alignment, so it is being redone on branch
+`redo-design-tokens-r139` (D-156, PR for the owner to merge himself).
+v0.14.0 = Phase 5 extras (price alerts with dedupe, net-worth history
+chart, Jalali monthly report), owner-approved in D-143 — that is the only
+redesign work left after the redo. Everything shipped in this train is
+verified only in widget tests, CI and harness renders; the device-level
+checks are queued in MANUAL_DEVICE_TESTING.md sections 4–7. The UI/UX
+audit fixes (R-133–R-138) are merged to main; their device checks are
+section 8.
 
 ## In progress
 
-- Owner review of the design-tokens alignment (R-139): the mapping is
-  recorded in D-155 and the before/after renders live in
-  docs/r139-design-tokens/; only the owner can set Verified.
+- R-139 REDO in progress (D-156, branch `redo-design-tokens-r139`,
+  PR for the owner to merge himself): the owner did not like the
+  first alignment (PR #5, v0.13.1) and sent two sample dashboard
+  mockups showing the look he wants. The redo keeps the 1:1 token
+  translation (D-154/D-155) and corrects its application — the
+  literal `--primary` is the main-action fill only (black button in
+  light, off-white in dark); the accent blue is reserved for icons
+  and active/selected states (segments, tabs, switches, checkboxes,
+  progress, icon tiles, PIN dots, countdown ring); the hero is deep
+  and neutral (light `#141414`, dark `#1F1F1D`), never the bright
+  `#7AA7FF` flood; the five container tones are five distinct steps
+  of the token ramp; the secondary button carries the strong
+  `--border-strong` edge; all stale "cobalt" mentions are renamed
+  to "accent". No version bump. Verified locally: flutter analyze
+  clean, 1348 tests green, 101 harness renders regenerated (99
+  changed) and inspected (12 renders read in light/dark x fa/en),
+  before/after renders in docs/r139-redo/. Only the owner can set
+  Verified.
+- Owner review of the first design-tokens alignment (R-139): the
+  mapping is recorded in D-155 and the before/after renders live in
+  docs/r139-design-tokens/; superseded by the D-156 redo above.
 - v0.13.1 release PUBLISHED (2026-12-07T18:01:06Z):
   https://github.com/001vcproject/Locket/releases/tag/v0.13.1 with
   app-release.apk (76,890,979 bytes) and locket-windows.zip
@@ -80,18 +104,19 @@ are merged to main; their device checks are section 8.
 
 ## Next step (one clear action)
 
-The owner installs v0.13.1 when the release publishes, works through
-MANUAL_DEVICE_TESTING.md (sections 1–8) and reviews the token
-alignment renders in docs/r139-design-tokens/ (dark mode especially:
-the hero flood is now the light accent with dark ink). Then Phase 5
-(v0.14.0) is the only redesign work left — still waiting for his
-go-ahead.
+The owner reviews the R-139 redo PR (renders in docs/r139-redo/ —
+dark mode especially: the hero is now deep and neutral, and the
+selected segment is the accent container) and merges it himself
+when he likes it. Then he installs the next build when it publishes,
+works through MANUAL_DEVICE_TESTING.md (sections 1–8) and reviews
+the token alignment on his phone. Then Phase 5 (v0.14.0) is the only
+redesign work left — still waiting for his go-ahead.
 
 ## Known problems and risks
 
 | Problem | Impact | Related requirement |
 |---|---|---|
-| Design-tokens alignment (R-139) verified only in widget tests, harness renders and CI | `flutter analyze` clean and 1340 tests pass (contrast pins re-pinned to the token values), 101 harness renders inspected, before/after renders recorded — but nothing in this round has been seen on a real phone or Windows, including the dark accent hero with dark ink, the new donut palette with real data, and the strong 3:1 input borders | R-139, D-154 |
+| Design-tokens alignment (R-139) verified only in widget tests, harness renders and CI | `flutter analyze` clean and 1348 tests pass (contrast pins re-pinned to the token values), 99 harness renders regenerated and inspected, before/after renders recorded — but nothing in this round has been seen on a real phone or Windows, including the deep dark hero, the new donut palette with real data, and the strong 3:1 input borders. The first alignment shipped in v0.13.1; the D-156 redo is unmerged (branch redo-design-tokens-r139) | R-139, D-154, D-156 |
 | UI/UX audit fixes verified only in widget tests, harness renders and CI | `flutter analyze` clean and 1335 tests pass, 101 harness renders inspected, but nothing in this round has been seen on a real phone — including the Permissions Center buttons opening the right screens, the notification icon in the status bar, the Total Balance after the next real balance SMS, and the Reminders layout at real data sizes | R-133, R-134, R-135, R-136, R-137, R-138 |
 | Stored balances may already hold 10x adjustments from mixed-unit SMS | A Rial balance stored undivided before the R-133 fix stays wrong until the next correctly parsed real balance SMS self-corrects it through the bank-wins adjustment (as with R-104); no data migration is applied without the owner's say-so | R-133, R-032 |
 | Phase 4 verified only in widget tests, harness renders and CI | `flutter analyze` clean and 1315 tests pass (28 new), the donut/sparkline/chips render in the harness, but nothing in this phase has been seen on a real phone or Windows — including the FLAG_SECURE screenshot behaviour, the notification Paid/Snooze buttons, the full-backup restore round-trip, and the donut at real data sizes | R-113, R-119, R-130, R-131 |
@@ -146,6 +171,28 @@ go-ahead.
 Newest first, one short entry per session. Older entries live in
 docs/archive/STATUS-history-2026-12-05.md and
 docs/archive/STATUS-history-2026-12-07.md.
+
+- 2026-12-07: R-139 REDO (D-156, branch redo-design-tokens-r139):
+  the owner did not like the first alignment and sent two sample
+  dashboard mockups (dark + light) showing the look he wants. The
+  first alignment's lib/test changes were reverted to the 93c276b3
+  content and re-implemented per R-139 + D-154 + D-156: the literal
+  `--primary` is the main-action fill only; the accent blue is
+  reserved for icons/active/selected states (segments, tabs,
+  switches, checkboxes, radios, progress, icon tiles, PIN dots,
+  countdown ring, selected date day, active page dots, check marks);
+  the hero is deep and neutral (light `#141414` with white content
+  18.42:1, dark `#1F1F1D` with off-white content 14.85:1, pills
+  12.27:1 / 9.49:1); the five container tones are five distinct
+  steps of the token ramp; the secondary button carries the strong
+  `--border-strong` edge; identity tiles use the accent container;
+  the spending bars use `--chart-1`; all stale "cobalt" mentions
+  renamed to "accent". No version bump. Verified locally: flutter
+  analyze clean, 1348 tests green (one guard test re-pinned to the
+  accent-container selection, then the full suite re-run green), 101
+  harness renders regenerated (99 changed) and inspected in
+  light/dark x fa/en, before/after renders in docs/r139-redo/. PR
+  for the owner to merge himself; no merge, no release.
 
 - 2026-12-08: Design-tokens alignment (R-139, D-154, branch
   design-tokens-r139): docs/design-tokens.css translated 1:1 into

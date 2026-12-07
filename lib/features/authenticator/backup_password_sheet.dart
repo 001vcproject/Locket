@@ -88,7 +88,7 @@ Future<String?> showBackupPasswordSheet({
           if (isRestore && fileName != null)
             // The file name is an identifier: Latin characters,
             // laid out left-to-right, in both locales. Shown as a
-            // cobalt chip so the file being opened is unmistakable.
+            // accent chip so the file being opened is unmistakable.
             Container(
               padding: const EdgeInsets.all(LocketSpacing.lg),
               decoration: BoxDecoration(

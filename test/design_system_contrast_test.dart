@@ -6,9 +6,9 @@ import 'package:locket/core/design_system/contrast.dart';
 import 'package:locket/core/design_system/typography.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Design System colour tokens (R-139, D-154): the owner's
+/// Design System colour tokens (R-139, D-154, D-156): the owner's
 /// design-tokens.css translated to Dart — neutral paper/night base,
-/// the near-black / off-white primary action fill, cobalt blue as the
+/// the near-black / off-white primary action fill, blue as the
 /// ONE accent, the token status colours — with every text pair
 /// checked to WCAG 4.5:1 in code, in both themes. There is no
 /// contrast exception anywhere: the primary button clears 4.5:1 in
@@ -71,9 +71,9 @@ void main() {
       expect(LocketColorScheme.dark.onPrimary, const Color(0xFF111111));
     });
 
-    test('no Electric Cobalt tokens remain', () {
+    test('no former accent tokens remain', () {
       // The old bases are gone: the palette is the owner's token
-      // file, not the Electric Cobalt palette (D-091) and not the
+      // file, not the former bold palette (D-091) and not the
       // older Ledgerly warm palette.
       expect(LocketColorScheme.light.primary,
           isNot(const Color(0xFF494FDF)));
@@ -303,6 +303,71 @@ void main() {
               greaterThanOrEqualTo(4.5));
         }
       }
+    });
+  });
+
+  group('tonal steps are five distinct steps (D-156)', () {
+    test('no two container tones share a value in either theme', () {
+      for (final scheme in [
+        LocketColorScheme.light,
+        LocketColorScheme.dark,
+      ]) {
+        final tones = [
+          scheme.surfaceContainerLowest,
+          scheme.surfaceContainerLow,
+          scheme.surfaceContainer,
+          scheme.surfaceContainerHigh,
+          scheme.surfaceContainerHighest,
+        ];
+        expect(tones.toSet().length, tones.length);
+      }
+    });
+
+    test('light tones darken step by step, dark tones lighten', () {
+      // Light: card surface -> page -> variant -> grid -> border.
+      // Dark: card surface -> raised -> variant -> grid -> border.
+      // Either way the ramp is monotonic, so each step reads.
+      final light = [
+        LocketColorScheme.light.surfaceContainerLowest,
+        LocketColorScheme.light.surfaceContainerLow,
+        LocketColorScheme.light.surfaceContainer,
+        LocketColorScheme.light.surfaceContainerHigh,
+        LocketColorScheme.light.surfaceContainerHighest,
+      ];
+      final dark = [
+        LocketColorScheme.dark.surfaceContainerLowest,
+        LocketColorScheme.dark.surfaceContainerLow,
+        LocketColorScheme.dark.surfaceContainer,
+        LocketColorScheme.dark.surfaceContainerHigh,
+        LocketColorScheme.dark.surfaceContainerHighest,
+      ];
+      for (var i = 0; i < light.length - 1; i++) {
+        expect(luminance(light[i]), greaterThan(luminance(light[i + 1])));
+        expect(luminance(dark[i]), lessThan(luminance(dark[i + 1])));
+      }
+    });
+
+    test('the tones are token values, not invented hex', () {
+      expect(LocketColorScheme.light.surfaceContainerLowest,
+          const Color(0xFFFFFFFF));
+      expect(LocketColorScheme.light.surfaceContainerLow,
+          const Color(0xFFF6F6F4));
+      expect(LocketColorScheme.light.surfaceContainer,
+          const Color(0xFFF1F1EF));
+      expect(LocketColorScheme.light.surfaceContainerHigh,
+          const Color(0xFFECECE8));
+      expect(LocketColorScheme.light.surfaceContainerHighest,
+          const Color(0xFFE9E9E6));
+      expect(LocketColorScheme.dark.surfaceContainerLowest,
+          const Color(0xFF151514));
+      expect(LocketColorScheme.dark.surfaceContainerLow,
+          const Color(0xFF1B1B19));
+      expect(LocketColorScheme.dark.surfaceContainer,
+          const Color(0xFF1F1F1D));
+      expect(LocketColorScheme.dark.surfaceContainerHigh,
+          const Color(0xFF232321));
+      expect(LocketColorScheme.dark.surfaceContainerHighest,
+          const Color(0xFF2A2A28));
     });
   });
 

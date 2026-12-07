@@ -107,7 +107,7 @@ Future<AuthenticatorSheetResult?> showAuthenticatorSheet({
               if (onScan != null)
                 // Bold treatment (R-093 §5): the QR-scan sheet is a
                 // loud moment — the scan action is the one filled
-                // cobalt button in the form.
+                // accent button in the form.
                 LocketPrimaryButton(
                   label: AppStrings.t('scanQrCode', locale),
                   icon: Icons.qr_code_scanner,

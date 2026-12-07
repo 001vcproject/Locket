@@ -511,8 +511,8 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    // Bold (R-093): the kind tile is the cobalt
-                    // container with a cobalt icon, so the list
+                    // Bold (R-093): the kind tile is the accent
+                    // container with an accent icon, so the list
                     // reads by colour as well as by name.
                     color: scheme.primaryContainer,
                     borderRadius: BorderRadius.circular(LocketRadii.medium),
@@ -661,7 +661,7 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                         ),
                         size: 20,
                         // Bold (R-093): the totals rows carry the
-                        // cobalt icon, matching the asset rows.
+                        // accent icon, matching the asset rows.
                         color: scheme.primaryText,
                       ),
                       const SizedBox(width: LocketSpacing.sm),

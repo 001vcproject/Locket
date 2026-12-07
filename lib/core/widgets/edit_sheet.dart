@@ -5,7 +5,7 @@ import '../l10n/app_strings.dart';
 
 /// A Material 3 bottom sheet for add/edit forms, shared by Daftarche and
 /// Other Assets. Its actions are the Design System buttons, so every
-/// form saves with the same cobalt primary action. It has a drag handle, a title with a close button,
+/// form saves with the same accent primary action. It has a drag handle, a title with a close button,
 /// labelled fields and Cancel/Save actions. The Save button validates
 /// the form first and only then calls [onSave]; [onSave] pops the sheet
 /// with the new value. On wide screens the sheet is capped at a readable
@@ -58,7 +58,7 @@ class EditBottomSheet extends StatelessWidget {
                   width: 32,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: scheme.primary,
+                    color: scheme.primaryText,
                     borderRadius: BorderRadius.circular(LocketRadii.full),
                   ),
                 ),
@@ -66,7 +66,7 @@ class EditBottomSheet extends StatelessWidget {
               const SizedBox(height: LocketSpacing.md),
               Row(
                 children: [
-                  // BOLD (R-093): the sheet's job as a cobalt tile, so
+                  // BOLD (R-093): the sheet's job as an accent tile, so
                   // every add/edit form opens with the same bold mark.
                   Container(
                     width: 44,

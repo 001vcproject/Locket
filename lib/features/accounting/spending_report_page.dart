@@ -439,10 +439,10 @@ class _SpendingReportPageState extends State<SpendingReportPage> {
 /// CustomPainter (no chart dependency) — the same pattern as the
 /// Dashboard asset chart: value labels above the bars, a baseline,
 /// rounded bars scaled to the largest value. One bar per day; every
-/// bar is the single cobalt accent (R-093) — the peak day reads from
-/// the bar heights, not from a second colour. Day numbers are shown
-/// under every seventh day plus the last day, so the labels never
-/// crowd each other.
+/// bar is the token chart colour (`--chart-1`, R-139) — the peak day
+/// reads from the bar heights, not from a second colour. Day numbers
+/// are shown under every seventh day plus the last day, so the labels
+/// never crowd each other.
 class MonthlySpendingChart extends StatelessWidget {
   const MonthlySpendingChart({
     super.key,
@@ -472,11 +472,12 @@ class MonthlySpendingChart extends StatelessWidget {
               values: dailyOut.map((v) => v.toDouble()).toList(),
               maxValue: maxValue.toDouble(),
               peakIndex: peakIndex,
-              // Bold (R-093): cobalt bars — the neutral grey bars
-              // are gone; the peak day keeps the accent too, so
-              // every bar is the one brand colour.
-              barColor: colors.primary,
-              peakColor: colors.primary,
+              // Chart colours (R-139, D-156): the bars use the first
+              // token chart colour (`--chart-1`), and the peak day
+              // keeps the same colour, so every bar is the one chart
+              // colour — never the primary action fill.
+              barColor: colors.charts.categorical[0],
+              peakColor: colors.charts.categorical[0],
               axisColor: colors.outlineVariant,
             ),
             child: const SizedBox.expand(),

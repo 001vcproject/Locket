@@ -487,7 +487,9 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
                 margin: const EdgeInsets.symmetric(horizontal: LocketSpacing.xs),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(LocketRadii.full),
-                  color: active ? scheme.primary : scheme.outline,
+                  // D-156: the active page dot is the accent — the
+                  // active page is a selected state.
+                  color: active ? scheme.primaryText : scheme.outline,
                 ),
               ),
             );

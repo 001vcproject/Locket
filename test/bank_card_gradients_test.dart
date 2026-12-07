@@ -88,7 +88,7 @@ void main() {
       bankCardGradientFor('tejarat').base,
       bankCardGradients['Tejarat']!.base,
     );
-    // Unknown banks (and an empty name) get the cobalt fallback.
+    // Unknown banks (and an empty name) get the accent fallback.
     expect(
       bankCardGradientFor('Some New Bank').base,
       fallbackBankCardGradient.base,

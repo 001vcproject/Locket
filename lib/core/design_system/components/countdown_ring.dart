@@ -1,12 +1,13 @@
-/// Countdown ring of the Design System (R-093, D-091).
+/// Countdown ring of the Design System (R-093, D-091, R-139, D-156).
 ///
 /// The ring around an Authenticator code: a circular progress track
 /// with the remaining time in the centre. The ring uses the single
-/// cobalt accent; the track is the neutral container tone. The caller
-/// passes the progress (0.0-1.0) and the already-formatted centre
-/// label, so the ring never formats numbers itself — the countdown
-/// number follows the locale digits through the caller's central
-/// formatter (R-055), while the code it guards stays Latin (R-059).
+/// accent ([LocketColorScheme.primaryText]); the track is the neutral
+/// container tone. The caller passes the progress (0.0-1.0) and the
+/// already-formatted centre label, so the ring never formats numbers
+/// itself — the countdown number follows the locale digits through
+/// the caller's central formatter (R-055), while the code it guards
+/// stays Latin (R-059).
 ///
 /// The bold direction makes the ring thicker (6 px) and shifts it to
 /// the error colour in the last sixth of the period, so an expiring
@@ -68,8 +69,11 @@ class _LocketCountdownRingState extends State<LocketCountdownRing> {
     final progress = widget.progress.clamp(0.0, 1.0);
     // The last sixth of the period (5 s of a 30 s code): the ring
     // turns the error colour so an expiring code is unmissable.
+    // Otherwise the ring is the accent (D-156: a progress graphic,
+    // not a primary action — the old near-black / off-white primary
+    // fill read as a dead track, not a live countdown).
     final ringColor =
-        progress < 1 / 6 ? colors.error.color : colors.primary;
+        progress < 1 / 6 ? colors.error.color : colors.primaryText;
     final indicator = LocketMotion.reducedMotion(context)
         ? CircularProgressIndicator(
             value: progress,
@@ -93,7 +97,7 @@ class _LocketCountdownRingState extends State<LocketCountdownRing> {
                 strokeWidth: 6,
                 color: animatedProgress < 1 / 6
                     ? colors.error.color
-                    : colors.primary,
+                    : colors.primaryText,
                 backgroundColor: colors.surfaceContainerHighest,
               );
             },

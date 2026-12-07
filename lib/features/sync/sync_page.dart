@@ -312,7 +312,7 @@ class _SyncPageState extends State<SyncPage> {
           children: [
             Row(
               children: [
-                // BOLD (R-093): the account identity sits on a cobalt
+                // BOLD (R-093): the account identity sits on an accent
                 // tile instead of a bare grey icon.
                 Container(
                   width: 40,

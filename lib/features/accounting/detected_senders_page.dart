@@ -379,7 +379,7 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
                   height: 88,
                   decoration: BoxDecoration(
                     // Bold (R-093): the permission moment is a
-                    // cobalt tile, not a neutral grey circle.
+                    // accent tile, not a neutral grey circle.
                     color: scheme.primaryContainer,
                     shape: BoxShape.circle,
                   ),
@@ -560,7 +560,7 @@ class _DetectedSenderCardState extends State<DetectedSenderCard> {
                   height: 44,
                   decoration: BoxDecoration(
                     // Bold (R-093): the bank avatar tile is the
-                    // cobalt container with a cobalt initial.
+                    // accent container with an accent initial.
                     color: scheme.primaryContainer,
                     shape: BoxShape.circle,
                   ),

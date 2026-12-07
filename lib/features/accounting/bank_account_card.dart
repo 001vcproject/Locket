@@ -795,7 +795,7 @@ class _BankAccountDetailsDialogState
             Icon(
               icon,
               size: 18,
-              // Bold (R-093): the hidden-value rows carry the cobalt
+              // Bold (R-093): the hidden-value rows carry the accent
               // accent icon; the label stays neutral variant text.
               // primaryText clears 4.5:1 on the sheet surface in
               // both themes.

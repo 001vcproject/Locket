@@ -1,4 +1,4 @@
-/// Colour tokens for the Locket Design System (R-139, D-154).
+/// Colour tokens for the Locket Design System (R-139, D-154, D-156).
 ///
 /// One place owns every colour the app may use. Screens and components
 /// read these tokens (through [LocketTheme]) and never hard-code a hex
@@ -17,13 +17,26 @@
 /// The token file is neutral and theme-aware: near-monochrome surfaces
 /// (warm paper `#F6F6F4` page, white cards) with a near-black primary
 /// action fill and ONE accent (`#2056D6` light / `#7AA7FF` dark) for
-/// links, focus and selection. It replaces the Electric Cobalt palette
-/// (D-091); where the cobalt look and the tokens conflicted, the
-/// tokens won (D-154). All primary text/background pairs meet WCAG AA
+/// links, focus and selection. It replaces the former bold palette
+/// (D-091); where that look and the tokens conflicted, the tokens
+/// won (D-154). All primary text/background pairs meet WCAG AA
 /// (4.5:1) and graphical elements (control borders, chart series) meet
 /// at least 3:1 — both pinned by the design-system tests, never by
 /// eye. Meaning is never carried by colour alone (icons, labels and
 /// weights accompany every status).
+///
+/// D-156 (the redo direction, from the owner's sample mockups):
+/// the literal `--primary` is the main-action fill ONLY — the big
+/// primary button is black in light mode and off-white in dark mode.
+/// The accent blue is reserved for icons and active/selected states
+/// (links, focus, text selection, selected segments and tabs, switch
+/// and checkbox fills, icon tiles); it never floods a surface. The
+/// hero is deep and neutral, never the bright accent flood: light
+/// floods the near-black `--primary`, dark floods the deep
+/// `--surface-variant` step, both with their on-colour content.
+/// The five surface-container tones are five distinct steps of the
+/// token ramp (card surface -> page/raised -> variant -> chart grid
+/// -> border), never one flat value, so tonal steps stay visible.
 ///
 /// Token name mapping (CSS -> Dart field):
 /// - `--bg`            -> [LocketColorScheme.surface] (the page/scaffold)
@@ -58,9 +71,10 @@
 ///   rgba(17,17,17,…) in light and pure black in dark)
 /// - the `CHARTS` block -> [LocketChartPalette] ([LocketColorScheme.charts])
 ///
-/// The old Electric Cobalt constants were renamed: `cobalt` -> [LocketColors.accent],
-/// `cobaltLight` -> [LocketColors.accentDark]; `paper`, `ink`, `night` and
-/// `nightInk` keep their names and now carry the token values above.
+/// The former accent constants were renamed: the light accent is now
+/// [LocketColors.accent], the dark accent [LocketColors.accentDark];
+/// `paper`, `ink`, `night` and `nightInk` keep their names and now
+/// carry the token values above.
 ///
 /// Every text-bearing pair in both schemes was verified against the
 /// WCAG 2.1 formula (see `lib/core/design_system/contrast.dart` and the
@@ -170,8 +184,8 @@ class LocketChartPalette {
 
 /// The full colour set for one theme (light or dark). Surfaces, text
 /// and borders follow the owner's token file (R-139, D-154); the
-/// primary action is the near-black fill, the ONE accent is cobalt
-/// blue, and the status colours come from the file's status block.
+/// primary action is the near-black fill, the ONE accent is blue,
+/// and the status colours come from the file's status block.
 class LocketColorScheme {
   const LocketColorScheme({
     required this.brightness,
@@ -236,11 +250,16 @@ class LocketColorScheme {
   // Surfaces and text (the neutral token base).
   //
   // [surface] is the PAGE background (`--bg`); [cardSurface] is
-  // `--surface`, the colour of cards, panels and tables. The surface
-  // container tones carry `--surface-variant` (the subtle fill for
-  // inputs, chips, tabs, row hover and the nav bar); the deepest tone
-  // steps to `--border` so the nav indicator and the selected chip
-  // stay visible on both the page and the variant fill.
+  // `--surface`, the colour of cards, panels and tables. The five
+  // surface container tones are five DISTINCT steps of the token
+  // ramp (D-156), so tonal steps stay visible: lowest is the card
+  // surface (`--surface`), low is the page / raised surface
+  // (`--bg` / `--surface-raised`), container is the subtle fill
+  // (`--surface-variant`: inputs, chips, tabs, row hover, nav bar),
+  // high is the chart-grid tone, and highest is `--border` — so the
+  // nav indicator and the selected chip stay visible on both the
+  // page and the variant fill. Copying `--surface-variant` into
+  // four tones collapsed the steps; the ramp below never does.
   final Color surface;
   final Color onSurface;
   final Color onSurfaceVariant;
@@ -278,13 +297,19 @@ class LocketColorScheme {
   /// `--on-surface-inverse`.
   final Color onInverseSurface;
 
-  // Interactive: `--primary` is the main-action FILL (buttons, selected
-  // fills, progress) and `--accent` is the ONE accent for links, focus
-  // and selection. In the token file the accent works as text in BOTH
-  // themes (`--accent` on the page clears 4.5:1 light and dark), so
-  // [primaryText] — the accent used as text or icon — is the same
-  // token as the accent fill's text counterpart [onAccent] implies:
-  // accent *text* reads [primaryText], accent *fills* carry [onAccent].
+  // Interactive: `--primary` is the main-action FILL and nothing
+  // else (D-156): the big primary button, filled black in light
+  // mode and off-white in dark mode. Active and selected states
+  // are NOT the primary fill — they use the accent container
+  // ([primaryContainer] with [onPrimaryContainer] text) or the
+  // accent itself ([primaryText] for icons, tab indicators, switch
+  // and checkbox fills, progress). `--accent` is the ONE accent for
+  // links, focus and selection. In the token file the accent works
+  // as text in BOTH themes (`--accent` on the page clears 4.5:1
+  // light and dark), so [primaryText] — the accent used as text or
+  // icon — is the same token as the accent fill's text counterpart
+  // [onAccent] implies: accent *text* reads [primaryText], accent
+  // *fills* carry [onAccent].
   final Color primary;
   final Color primaryHover;
   final Color primaryActive;
@@ -295,7 +320,7 @@ class LocketColorScheme {
   /// The accent (`--accent`) used as text or icon on a background.
   /// Light `#2056D6` on the page is 5.77:1; dark `#7AA7FF` on the
   /// near-black page is 8.20:1 — both clear AA, so ONE token serves
-  /// both themes (unlike the old cobalt split, D-091).
+  /// both themes (unlike the old two-step accent, D-091).
   final Color primaryText;
 
   /// `--accent-hover`.
@@ -305,7 +330,8 @@ class LocketColorScheme {
   /// 3:1 control border — that is [outline]).
   final Color accentBorder;
 
-  /// `--on-accent`: text on solid accent fills (the hero flood).
+  /// `--on-accent`: text on solid accent fills (switch thumbs,
+  /// checkbox checks, the selected date day).
   final Color onAccent;
 
   /// `--link` (aliases the accent).
@@ -330,20 +356,25 @@ class LocketColorScheme {
   /// dark): the tint Material elevations use.
   final Color shadowTint;
 
-  // Hero flood (D-154): the Electric Cobalt hero becomes the accent
-  // flood. The tokens win over the cobalt look: light floods `#2056D6`
-  // with white content, dark floods `#7AA7FF` with near-black content
-  // (`--on-accent`). The flood is reserved for the hero surfaces
-  // (Dashboard balance, lock screen) and the bank-card fallback face;
-  // every other surface stays flat.
+  // Hero fill (D-156): the hero is DEEP and neutral, never the
+  // bright accent flood. Light floods the near-black `--primary`
+  // (`#141414`, the same fill as the big primary button) with white
+  // content; dark floods the deep `--surface-variant` step
+  // (`#1F1F1D`, one step above the card surface) with off-white
+  // content — a quiet surface, not a glowing block. The hero is
+  // reserved for the hero surfaces (Dashboard balance, lock screen)
+  // and the bank-card fallback face; every other surface stays flat.
   final Color heroFill;
 
-  /// Content colour on [heroFill] (`--on-accent`).
+  /// Content colour on [heroFill]: `--on-primary` in light (white
+  /// on the near-black fill), `--text` in dark (off-white on the
+  /// deep variant step). Both clear 4.5:1 by a wide margin.
   final Color onHero;
 
-  /// The hero count-pill fill: translucent black over the light flood
-  /// and translucent white over the dark flood, so [onHero] clears
-  /// 4.5:1 on the painted composite in both themes (U-M02 rule).
+  /// The hero count-pill fill: translucent white over the deep hero
+  /// in BOTH themes, so [onHero] clears 4.5:1 on the painted
+  /// composite in both themes (U-M02 rule). The fill lightens the
+  /// dark hero just enough for the pill to read as a pill.
   final Color heroChipFill;
 
   /// The content colour on the per-bank brand gradient faces
@@ -386,10 +417,10 @@ class LocketColorScheme {
     onSurfaceVariant: Color(0xFF52524E),
     textMuted: Color(0xFF6B6B67),
     textDisabled: Color(0xFFA9A9A4),
-    surfaceContainerLowest: Color(0xFFF1F1EF),
-    surfaceContainerLow: Color(0xFFF1F1EF),
+    surfaceContainerLowest: Color(0xFFFFFFFF),
+    surfaceContainerLow: Color(0xFFF6F6F4),
     surfaceContainer: Color(0xFFF1F1EF),
-    surfaceContainerHigh: Color(0xFFF1F1EF),
+    surfaceContainerHigh: Color(0xFFECECE8),
     surfaceContainerHighest: Color(0xFFE9E9E6),
     surfaceRaised: Color(0xFFFFFFFF),
     cardSurface: Color(0xFFFFFFFF),
@@ -415,9 +446,9 @@ class LocketColorScheme {
     statePressed: Color(0x17111111),
     overlay: Color(0x730C0C0B),
     shadowTint: Color(0xFF111111),
-    heroFill: Color(0xFF2056D6),
+    heroFill: Color(0xFF141414),
     onHero: Color(0xFFFFFFFF),
-    heroChipFill: Color(0x33000000),
+    heroChipFill: Color(0x24FFFFFF),
     onBrandGradient: Color(0xFFFFFFFF),
     secondary: Color(0xFF52524E),
     onSecondary: Color(0xFFFFFFFF),
@@ -504,10 +535,10 @@ class LocketColorScheme {
     onSurfaceVariant: Color(0xFFA8A8A3),
     textMuted: Color(0xFF8A8A85),
     textDisabled: Color(0xFF5C5C58),
-    surfaceContainerLowest: Color(0xFF1F1F1D),
-    surfaceContainerLow: Color(0xFF1F1F1D),
+    surfaceContainerLowest: Color(0xFF151514),
+    surfaceContainerLow: Color(0xFF1B1B19),
     surfaceContainer: Color(0xFF1F1F1D),
-    surfaceContainerHigh: Color(0xFF1F1F1D),
+    surfaceContainerHigh: Color(0xFF232321),
     surfaceContainerHighest: Color(0xFF2A2A28),
     surfaceRaised: Color(0xFF1B1B19),
     cardSurface: Color(0xFF151514),
@@ -533,9 +564,9 @@ class LocketColorScheme {
     statePressed: Color(0x1AF3F3F0),
     overlay: Color(0xA6000000),
     shadowTint: Color(0xFF000000),
-    heroFill: Color(0xFF7AA7FF),
-    onHero: Color(0xFF111111),
-    heroChipFill: Color(0x40FFFFFF),
+    heroFill: Color(0xFF1F1F1D),
+    onHero: Color(0xFFF3F3F0),
+    heroChipFill: Color(0x24FFFFFF),
     onBrandGradient: Color(0xFFFFFFFF),
     secondary: Color(0xFFA8A8A3),
     onSecondary: Color(0xFF111111),

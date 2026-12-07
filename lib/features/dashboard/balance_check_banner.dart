@@ -118,7 +118,7 @@ class BalanceCheckBanner extends StatelessWidget {
           // Wrap, not Row: the two Persian labels together are
           // wider than a 320 px banner, so they stack instead of
           // overflowing. "Accept" is the primary action — the
-          // filled cobalt button — and "Ignore" stays quiet.
+          // filled primary button — and "Ignore" stays quiet.
           Wrap(
             alignment: WrapAlignment.end,
             spacing: LocketSpacing.sm,
