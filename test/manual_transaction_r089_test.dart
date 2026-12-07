@@ -242,7 +242,13 @@ void main() {
       expect(find.text('Manual'), findsOneWidget);
       expect(find.textContaining('Reason: groceries'), findsOneWidget);
       expect(find.textContaining('Stated balance'), findsOneWidget);
-      expect(find.text('Transaction'), findsNWidgets(2));
+      // M-2 (UI/UX audit 2026-12-07, D-157): the DESCRIPTION is the
+      // row title when one exists — two same-day transactions are no
+      // longer indistinguishable. Neither row is titled by the
+      // generic kind any more; the date keeps its own subtitle line.
+      expect(find.text('Manual transaction'), findsOneWidget);
+      expect(find.text('Bank SMS'), findsOneWidget);
+      expect(find.text('Transaction'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -503,9 +509,15 @@ void main() {
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       // The card balance moved and the save is confirmed; still
-      // exactly the one pre-existing banner, no SMS banner.
+      // exactly the one pre-existing banner, no SMS banner. The list
+      // is scrolled to the bottom after "Add transaction" was made
+      // visible, and the banner is a lazy ListView child at the very
+      // top — scroll back up first, so the assertion checks the page
+      // state instead of the viewport's lazy-build boundary.
       expect(find.textContaining('1,150,000'), findsOneWidget);
       expect(find.text('Transaction saved.'), findsOneWidget);
+      await tester.drag(find.byType(ListView).first, const Offset(0, 2000));
+      await tester.pumpAndSettle();
       expect(find.byType(LocketBanner), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

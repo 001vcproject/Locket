@@ -443,6 +443,16 @@ class _SpendingReportPageState extends State<SpendingReportPage> {
 /// reads from the bar heights, not from a second colour. Day numbers
 /// are shown under every seventh day plus the last day, so the labels
 /// never crowd each other.
+///
+/// M-1 (UI/UX audit 2026-12-07, D-157): the chart now carries a VALUE
+/// SCALE, not just shapes — a light y-axis with gridlines at the max
+/// and half of the month's biggest day (the top gridline labelled in
+/// full Toman), the value printed above every non-zero bar that has
+/// room (the peak day always), and wider bars. A lone bar is no
+/// longer unreadable: its height is anchored by the labelled
+/// gridlines and its own value label. All labels use the locale
+/// digits (R-064) and the chart label token; the gridlines use the
+/// chart grid token, so the axis stays a quiet background layer.
 class MonthlySpendingChart extends StatelessWidget {
   const MonthlySpendingChart({
     super.key,
@@ -463,15 +473,27 @@ class MonthlySpendingChart extends StatelessWidget {
         : dailyOut.indexOf(maxValue);
     final days = dailyOut.length;
     final labelDays = <int>{1, 8, 15, 22, 29, days};
+    // The start-side inset the y-axis labels need (M-1), shared by the
+    // painter and the day-label row so both anchor to the same plot
+    // area.
+    final axisInset = maxValue > 0
+        ? _measureAxisLabel(
+              formatToman(maxValue, locale),
+              colors.charts.label,
+            ) +
+            4
+        : 0.0;
     return Column(
       children: [
         SizedBox(
-          height: 150,
+          height: 168,
           child: CustomPaint(
             painter: _DailySpendingPainter(
               values: dailyOut.map((v) => v.toDouble()).toList(),
               maxValue: maxValue.toDouble(),
               peakIndex: peakIndex,
+              locale: locale,
+              axisInset: axisInset,
               // Chart colours (R-139, D-156): the bars use the first
               // token chart colour (`--chart-1`), and the peak day
               // keeps the same colour, so every bar is the one chart
@@ -479,6 +501,8 @@ class MonthlySpendingChart extends StatelessWidget {
               barColor: colors.charts.categorical[0],
               peakColor: colors.charts.categorical[0],
               axisColor: colors.outlineVariant,
+              gridColor: colors.charts.grid,
+              labelColor: colors.charts.label,
             ),
             child: const SizedBox.expand(),
           ),
@@ -496,9 +520,22 @@ class MonthlySpendingChart extends StatelessWidget {
           days: days,
           labelDays: labelDays,
           locale: locale,
+          startInset: axisInset,
         ),
       ],
     );
+  }
+
+  /// The width of the widest y-axis label, in the chart label style.
+  static double _measureAxisLabel(String text, Color color) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: _DailySpendingPainter.labelStyle.copyWith(color: color),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    return painter.width;
   }
 }
 
@@ -511,11 +548,17 @@ class _DayLabels extends StatelessWidget {
     required this.days,
     required this.labelDays,
     required this.locale,
+    required this.startInset,
   });
 
   final int days;
   final Set<int> labelDays;
   final String locale;
+
+  /// The plot's start-side inset (the y-axis label band, M-1). The
+  /// day labels anchor to the SAME plot area the bars paint in, so
+  /// they stay under their bars.
+  final double startInset;
 
   @override
   Widget build(BuildContext context) {
@@ -529,7 +572,7 @@ class _DayLabels extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final slot = width / days;
+        final slot = (width - startInset) / days;
         // Each label's box, centred under its bar and clamped to
         // stay on screen. Boxes that would collide are dropped
         // from the left: the last day (the month end) always
@@ -538,7 +581,7 @@ class _DayLabels extends StatelessWidget {
         // print on top of each other.
         final boxes = <({double left, int day})>[];
         for (final day in labels) {
-          final left = (slot * (day - 1) + slot / 2 - labelWidth / 2)
+          final left = (startInset + slot * (day - 1) + slot / 2 - labelWidth / 2)
               .clamp(0.0, width - labelWidth);
           boxes.add((left: left, day: day));
         }
@@ -580,47 +623,155 @@ class _DailySpendingPainter extends CustomPainter {
     required this.values,
     required this.maxValue,
     required this.peakIndex,
+    required this.locale,
+    required this.axisInset,
     required this.barColor,
     required this.peakColor,
     required this.axisColor,
+    required this.gridColor,
+    required this.labelColor,
   });
 
   final List<double> values;
   final double maxValue;
   final int peakIndex;
+  final String locale;
+
+  /// The start-side band the y-axis labels occupy; the bars and the
+  /// baseline start after it (measured in the widget so the day-label
+  /// row shares the exact same plot area).
+  final double axisInset;
   final Color barColor;
   final Color peakColor;
   final Color axisColor;
+  final Color gridColor;
+  final Color labelColor;
+
+  /// The label style for the y-axis and the bar value labels, in the
+  /// app's bundled font — a TextStyle without an explicit family
+  /// falls back to the TEST placeholder font in the screenshot
+  /// harness, which paints every glyph as a solid box. Text painted
+  /// inside a CustomPainter does not scale with the OS text scale;
+  /// 10 px w600 stays legible and never overflows the band it was
+  /// measured for.
+  static const labelStyle = TextStyle(
+    fontFamily: LocketTypography.fontFamily,
+    fontSize: 10,
+    fontWeight: FontWeight.w600,
+  );
+
+  /// Paints [text] with a TextPainter and returns the rect it filled.
+  Rect _paintLabel(Canvas canvas, String text, Offset anchor) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: labelStyle.copyWith(color: labelColor),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    painter.paint(canvas, anchor);
+    return anchor & painter.size;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
+    // Top band for the bar value labels and the y-axis top label.
+    const topInset = 26.0;
+    final plotLeft = axisInset;
     final baselineY = size.height - 8;
+    final plotBottom = baselineY;
+    final plotTop = topInset.toDouble();
+
+    // The light y-axis (M-1): a gridline at the max and at half of
+    // it, the max line labelled in full Toman. Painted as a quiet
+    // background layer in the chart grid token, under the bars.
+    if (maxValue > 0) {
+      final maxLabel = formatToman(maxValue.round(), locale);
+      final halfLabel = formatNumber((maxValue / 2).round(), locale);
+      final maxLineY = plotTop + 2;
+      final halfLineY =
+          plotBottom - (plotBottom - maxLineY) / 2;
+      final gridPaint = Paint()
+        ..color = gridColor
+        ..strokeWidth = 1;
+      canvas.drawLine(
+        Offset(plotLeft, maxLineY),
+        Offset(size.width, maxLineY),
+        gridPaint,
+      );
+      canvas.drawLine(
+        Offset(plotLeft, halfLineY),
+        Offset(size.width, halfLineY),
+        gridPaint,
+      );
+      // Axis labels sit just above their gridlines, anchored to the
+      // plot's start edge.
+      _paintLabel(canvas, maxLabel, Offset(0, maxLineY - 12));
+      _paintLabel(canvas, halfLabel, Offset(0, halfLineY - 12));
+    }
+
+    // The baseline axis, as before.
     final axisPaint = Paint()
       ..color = axisColor
       ..strokeWidth = 1;
     canvas.drawLine(
-      Offset(0, baselineY),
+      Offset(plotLeft, baselineY),
       Offset(size.width, baselineY),
       axisPaint,
     );
     if (values.isEmpty) {
       return;
     }
-    final slotWidth = size.width / values.length;
-    final barWidth = slotWidth * 0.52;
+    final plotWidth = size.width - plotLeft;
+    final slotWidth = plotWidth / values.length;
+    final barWidth = slotWidth * 0.62;
+    // Paint the bars, then the value labels above the non-zero bars:
+    // tallest first, and a label is skipped when it would overlap one
+    // already painted, so a dense month stays readable and the peak
+    // day (painted first) always carries its value.
+    final barRects = <Rect>[];
     for (var i = 0; i < values.length; i++) {
       final fraction = maxValue <= 0 ? 0 : (values[i] / maxValue).clamp(0, 1);
-      final barHeight = (baselineY - 8) * fraction;
-      final left = slotWidth * i + (slotWidth - barWidth) / 2;
+      final barHeight = (plotBottom - plotTop - 6) * fraction;
+      final left = plotLeft + slotWidth * i + (slotWidth - barWidth) / 2;
       final barPaint = Paint()
         ..color = i == peakIndex ? peakColor : barColor;
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(left, baselineY - barHeight, barWidth, barHeight),
-          const Radius.circular(LocketRadii.small),
-        ),
-        barPaint,
+      final rect = RRect.fromRectAndRadius(
+        Rect.fromLTWH(left, baselineY - barHeight, barWidth, barHeight),
+        const Radius.circular(LocketRadii.small),
       );
+      canvas.drawRRect(rect, barPaint);
+      barRects.add(rect.outerRect);
+    }
+    final paintedLabelRects = <Rect>[];
+    final order = List<int>.generate(values.length, (i) => i)
+      ..sort((a, b) => values[b].compareTo(values[a]));
+    for (final i in order) {
+      final value = values[i];
+      if (value <= 0) {
+        continue;
+      }
+      final text = formatNumber(value.round(), locale);
+      final painter = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: labelStyle.copyWith(color: labelColor),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final bar = barRects[i];
+      var left = bar.center.dx - painter.width / 2;
+      left = left.clamp(plotLeft, size.width - painter.width);
+      final top = bar.top - painter.height - 3;
+      final rect = Offset(left, top) & painter.size;
+      final overlaps = paintedLabelRects.any(
+        (r) => r.overlaps(rect.inflate(2)),
+      );
+      if (overlaps || top < 0) {
+        continue;
+      }
+      painter.paint(canvas, Offset(left, top));
+      paintedLabelRects.add(rect);
     }
   }
 
@@ -628,6 +779,8 @@ class _DailySpendingPainter extends CustomPainter {
   bool shouldRepaint(covariant _DailySpendingPainter oldDelegate) {
     return oldDelegate.values != values ||
         oldDelegate.maxValue != maxValue ||
-        oldDelegate.peakIndex != peakIndex;
+        oldDelegate.peakIndex != peakIndex ||
+        oldDelegate.locale != locale ||
+        oldDelegate.axisInset != axisInset;
   }
 }

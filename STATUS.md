@@ -2,8 +2,8 @@
 
 This is a live snapshot of the project. Anyone who reads it, human or AI, should quickly understand what's been done, what's happening now and what comes next. It's the most useful file when I switch from one assistant to another, so it gets updated at the end of every work session. It's written in English only.
 
-Last updated: 2026-12-07
-Updated by: Beny (R-139 redo, D-156, branch redo-design-tokens-r139)
+Last updated: 2026-12-08
+Updated by: Beny (R-140 audit fixes, D-157, branch redo-design-tokens-r139)
 
 ---
 
@@ -16,12 +16,17 @@ like the first alignment (ZCode, PR #5, v0.13.1): the redo keeps the
 show — the literal `--primary` as the main-action fill only, the
 accent blue reserved for icons and active/selected states, and a
 deep neutral hero (near-black in light, deep surface-variant in
-dark) instead of the bright accent flood. The redo is on branch
-`redo-design-tokens-r139` as a PR for the owner to merge himself;
-verified locally with flutter analyze clean, 1348 tests green, 101
-harness renders regenerated (99 changed) and inspected, before/after
-renders in docs/r139-redo/. v0.13.1 (first alignment) is tagged;
-Phase 5 (v0.14.0) is the only redesign work left after this.
+dark) instead of the bright accent flood. Phase 2's UI/UX audit
+findings (all 20, H-1 to L-11) are now FIXED on the same branch
+(R-140, D-157): the balance banner is a warning with a demoted
+Accept and an order-of-magnitude confirm, the spending chart has a
+value scale, history rows carry descriptions, Accounting has one
+primary, and the whole Low list is polished. The branch is on
+`redo-design-tokens-r139` as PR #6; verified locally with flutter
+analyze clean, 1361 tests green, 101 harness renders regenerated
+(87 changed) and inspected, before/after renders in docs/r140-fixes/.
+v0.13.1 (first alignment) is tagged; Phase 5 (v0.14.0) is the only
+redesign work left after this.
 
 ## Current phase
 
@@ -40,6 +45,38 @@ section 8.
 
 ## In progress
 
+- R-140 DONE (2026-12-08, D-157, same branch `redo-design-tokens-r139`,
+  PR #6): all 20 findings of the phase-2 UI/UX audit
+  (docs/audits/UI_UX_AUDIT_2026-12-07.md) are fixed in severity
+  order. H-1: the balance-check banner uses the warning tokens,
+  Accept is demoted to an outlined secondary with Ignore at equal
+  weight, and a confirm dialog guards any order-of-magnitude jump
+  (the R-104 collapse); M-1: the spending chart gained a labelled
+  max/half y-axis, per-bar value labels and wider bars; M-2: history
+  rows title themselves with the transaction description (date keeps
+  the subtitle, the kind label fills an empty detail slot); M-3: one
+  primary on Accounting (Bank "Check SMS" outlined, the hero variant
+  documented as the on-hero form); M-4: the QR "Try again" uses the
+  dark-theme primary on the black camera surface; M-5: every
+  unvalued asset shows the "No rate yet" hint with copy disabled; M-6:
+  the PIN setup form starts under the header; M-7: the authenticator
+  card packs code + copy/edit/delete on one row (delete keeps its
+  account-naming confirm); M-8: the hero keeps the D-156 flood with
+  tighter vertical padding; L-1..L-11: title wrap, shorter restore
+  label, keypad fill on the highest container tone, signed Toman
+  totals with the unit, first-strong bidi for user content, the
+  link-coloured sync toggle, the text-gated clear button, the
+  build-time sync hint, the verified no-manual-add Bank note, the
+  wrapped rate chips on wide windows, and the dropped unit-list
+  subtitle. Side fix: the Dashboard scroll container is a non-lazy
+  SingleChildScrollView â the fixed, short child set made the lazy
+  ListView's extent estimation unstable (maxScrollExtent flipped 41 px
+  and ballistics never settled). Verified locally: flutter analyze
+  clean, 1361 tests green (new pin file test/ui_audit_r140_test.dart;
+  affected expectations re-pinned), 101 harness renders regenerated
+  (87 changed) and inspected, before/after pairs in docs/r140-fixes/.
+  No version bump; no new dependencies. Only the owner can set
+  Verified.
 - R-139 REDO in progress (D-156, branch `redo-design-tokens-r139`,
   PR for the owner to merge himself): the owner did not like the
   first alignment (PR #5, v0.13.1) and sent two sample dashboard
@@ -104,13 +141,16 @@ section 8.
 
 ## Next step (one clear action)
 
-The owner reviews the R-139 redo PR (renders in docs/r139-redo/ —
-dark mode especially: the hero is now deep and neutral, and the
-selected segment is the accent container) and merges it himself
-when he likes it. Then he installs the next build when it publishes,
-works through MANUAL_DEVICE_TESTING.md (sections 1–8) and reviews
-the token alignment on his phone. Then Phase 5 (v0.14.0) is the only
-redesign work left — still waiting for his go-ahead.
+CI runs on the R-140 push; when it is green, PR #6 (the R-139 redo
+plus the R-140 audit fixes, renders in docs/r139-redo/ and
+docs/r140-fixes/) is merged. After the merge the Android APK and the
+Windows app are built from main and their artifacts verified (the
+APK against the permanent release key) — no version bump and no tag,
+the owner decides the release version. Then the owner installs the
+next build when it publishes, works through MANUAL_DEVICE_TESTING.md
+(sections 1–8) and reviews the token alignment plus the audit fixes
+on his phone. Phase 5 (v0.14.0) is the only redesign work left after
+that — still waiting for his go-ahead.
 
 ## Known problems and risks
 
@@ -171,6 +211,33 @@ redesign work left — still waiting for his go-ahead.
 Newest first, one short entry per session. Older entries live in
 docs/archive/STATUS-history-2026-12-05.md and
 docs/archive/STATUS-history-2026-12-07.md.
+
+- 2026-12-08: R-140 — the 20 phase-2 audit findings fixed (D-157,
+  branch redo-design-tokens-r139, PR #6): the balance banner is a
+  warning with a demoted Accept and an order-of-magnitude confirm
+  (H-1, D-137's styling superseded); the spending chart has a value
+  scale with per-bar labels (M-1); history rows carry the
+  description as the title (M-2); Accounting has one primary and the
+  Bank "Check SMS" is outlined (M-3); the QR "Try again" uses the
+  dark-theme primary on the black camera surface (M-4); the
+  "No rate yet" hint covers every unvalued asset with copy disabled
+  (M-5); the PIN setup form starts under the header (M-6); the
+  authenticator card packs code and copy/edit/delete on one row
+  (M-7); the hero keeps the D-156 flood with tighter vertical
+  padding (M-8); and the eleven Low items (L-1..L-11) — title wrap,
+  shorter restore label, keypad fill token, signed Toman totals with
+  the unit, first-strong bidi, link-coloured sync toggle, text-gated
+  clear, build-time sync hint, the verified no-manual-add Bank note,
+  wrapped rate chips on wide windows, dropped unit-list subtitle.
+  Side fix: the Dashboard scroll container is a non-lazy
+  SingleChildScrollView (the lazy ListView's extent estimation
+  flipped maxScrollExtent by 41 px and ballistics never settled when
+  the resting position crossed the build boundary). Verified
+  locally: flutter analyze clean, 1361 tests green (12 new pins in
+  test/ui_audit_r140_test.dart plus re-pinned expectations), 101
+  harness renders regenerated (87 changed) and inspected in
+  light/dark x fa/en, before/after pairs in docs/r140-fixes/. No
+  version bump, no new dependencies; docs recorded as R-140/D-157.
 
 - 2026-12-07: R-139 REDO (D-156, branch redo-design-tokens-r139):
   the owner did not like the first alignment and sent two sample

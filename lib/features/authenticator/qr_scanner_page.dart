@@ -186,8 +186,16 @@ class _QrScannerPageState extends State<QrScannerPage> {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: LocketSpacing.xxl),
+              // M-4 (D-157): the camera surface is always black in
+              // both themes, so the light-theme primary (#141414 fill)
+              // was a black-on-black shape — only the white label
+              // read. The dark-theme primary (the off-white fill with
+              // near-black text) is the primary action ON the dark
+              // camera surface; "Enter manually" below stays outlined.
               LocketPrimaryButton(
                 label: AppStrings.t('tryAgain', widget.locale),
+                backgroundColor: LocketColors.nightInk,
+                foregroundColor: LocketColors.night,
                 onPressed: () {
                   setState(() {
                     // U-M01: the retry starts a fresh camera, so the

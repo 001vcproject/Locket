@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
 import '../../core/design_system/design_system.dart';
+import '../../core/utils/bidi.dart';
 import '../../core/utils/format.dart';
 import 'daftarche_page.dart';
 import 'notebook_models.dart';
@@ -503,8 +504,15 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
                           ),
                           if (profile.description.isNotEmpty) ...[
                             const SizedBox(height: LocketSpacing.xs),
+                            // L-5 (UI/UX audit 2026-12-07, D-157):
+                            // first-strong direction, as on the profile
+                            // cards — a Latin sentence keeps its
+                            // trailing punctuation on the right side in
+                            // Persian mode.
                             Text(
                               profile.description,
+                              textDirection:
+                                  bidiTextDirection(profile.description),
                               style: LocketTypography.bodyMedium.copyWith(
                                 color: scheme.onSurfaceVariant,
                               ),

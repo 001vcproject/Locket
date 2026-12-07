@@ -391,11 +391,52 @@ void main() {
         (tester) async {
       final account = await seed();
       await pumpDashboard(tester);
+      // H-1 (D-157): a 2 Toman statement against 2,177,539 is the
+      // exact R-104 collapse (an order of magnitude apart), so
+      // accepting asks ONCE MORE through the confirm dialog before
+      // writing anything. The banner Accept opens it; the dialog's
+      // Accept confirms.
       await tester.tap(find.text('Accept'));
+      await tester.pumpAndSettle();
+      expect(find.text('Use this balance?'), findsOneWidget);
+      expect(find.textContaining('about < 0.1x'), findsOneWidget);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Accept'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Balance looks wrong?'), findsNothing);
       expect(find.text('Balance updated.'), findsOneWidget);
       expect(await store.accountBalance(account.id), 2);
+      expect(await store.pendingBalanceChecks(), isEmpty);
+    });
+
+    testWidgets('Accept without a 10x jump needs no confirmation',
+        (tester) async {
+      final account = await seed();
+      // A believable balance (same size as the previous one) — the
+      // normal case the R-104 confirm must not burden.
+      await store.enqueuePendingBalanceCheck(
+        PendingBalanceCheck(
+          id: 'doc-adj-normal',
+          accountId: account.id,
+          statedBalanceToman: 2160000,
+          previousBalanceToman: 2177539,
+          smsDateMillis: 3000,
+        ),
+      );
+      await pumpDashboard(tester);
+      // The collapse banner is handled first (one banner at a time);
+      // dismiss it, then the believable check accepts in one tap.
+      await tester.tap(find.text('Ignore'));
+      await tester.pumpAndSettle();
+      expect(find.text('Use this balance?'), findsNothing);
+      await tester.tap(find.text('Accept'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Balance updated.'), findsOneWidget);
       expect(await store.pendingBalanceChecks(), isEmpty);
     });
 

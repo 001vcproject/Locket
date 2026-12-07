@@ -16,7 +16,6 @@ class AppStrings {
       'totalBalanceScopeValued': 'Bank balances and valued assets, in Toman',
       'chartTomanNote': 'Every bar is a category value in Toman at the current rates.',
       'bankTotal': 'Bank total',
-      'multipleUnits': 'Toman · USD · gram · unit',
       'chartUnitsNote':
           'Each bar uses its own unit; the values are not combined.',
       'bankAccounts': 'Bank Accounts',
@@ -113,6 +112,10 @@ class AppStrings {
       'sync': 'Synchronization',
       'syncSubtitle': 'Keep your data the same on all your devices.',
       'syncNotConfigured': 'Synchronization is not configured in this build.',
+      // L-8 (UI/UX audit 2026-12-07, D-157): says WHAT this state is —
+      // a build setting, not a user-fixable problem — under the banner.
+      'syncNotConfiguredHint':
+          'This is decided when the app is built (with the sync settings), not by anything you can change here.',
       'syncSignedInAs': 'Signed in as',
       'syncNow': 'Sync now',
       'syncRunning': 'Syncing…',
@@ -182,7 +185,7 @@ class AppStrings {
           'Everything the export has, plus Notebook passwords, Authenticator codes and card CVV2s — all encrypted with a password you choose. Keep that password safe: without it the file is unreadable.',
       'fullBackupReady': 'Full backup created. Choose where to save it.',
       'fullBackupEmpty': 'There is nothing to back up yet.',
-      'restoreFullBackup': 'Restore full backup',
+      'restoreFullBackup': 'Restore backup',
       'restoreFullBackupConfirmTitle': 'Restore this backup?',
       'restoreCountSecrets': 'Secret values: {count}',
       'restoreDoneFull': 'Backup restored.',
@@ -215,6 +218,15 @@ class AppStrings {
       'balanceLooksWrong': 'Balance looks wrong?',
       'balanceLooksWrongBody':
           'The bank says {account} holds {stated}, but the last balance was {previous}. Accept to use the new balance, or ignore it.',
+      // Order-of-magnitude confirm (UI/UX audit 2026-12-07 H-1, D-157):
+      // when the stated balance is about ten times (or a tenth of)
+      // the previous one, accepting asks once more — the R-104
+      // campaign-SMS failure wrote a 2 Toman balance, so a 10x jump
+      // is exactly the wrong-write this must catch.
+      'acceptBalanceConfirmTitle': 'Use this balance?',
+      'acceptBalanceConfirmBody':
+          '{account}: the bank states {stated}, about {times}x the previous balance of {previous}. Accepting writes this balance into your ledger.',
+      'timesLessThanOne': '< 0.1',
       'balanceUpdated': 'Balance updated.',
       'senderIgnored': 'Sender ignored. It will not be checked again.',
       'noDetectedSenders': 'No bank senders were detected in your inbox.',
@@ -244,6 +256,12 @@ class AppStrings {
       'sender': 'Sender',
       'allowSmsAccess': 'Allow SMS access',
       'smsRescanNote': 'New SMS from confirmed senders are checked automatically, and messages received while the app was closed are picked up when this page opens.',
+      // L-9 (UI/UX audit 2026-12-07, D-157): the Bank page states the
+      // no-manual-add rule on the populated page too — accounts arrive
+      // from confirmed bank SMS only (R-033), so the empty area under
+      // the card is not a missing button.
+      'bankNoManualAdd':
+          'Bank accounts are added automatically from confirmed bank SMS — there is no manual add.',
       'noHistory': 'No history yet.',
       'sampleMessage': 'Sample message',
       'refresh': 'Refresh',
@@ -553,7 +571,6 @@ class AppStrings {
       'totalBalanceScopeValued': 'مانده بانک‌ها و دارایی‌های قیمت‌دار، به تومان',
       'chartTomanNote': 'هر ستون ارزش همان دسته به تومان با نرخ روز است.',
       'bankTotal': 'مجموع بانک‌ها',
-      'multipleUnits': 'تومان · دلار · گرم · واحد',
       'chartUnitsNote':
           'هر ستون با واحد خودش نشان داده می‌شود؛ مقادیر با هم جمع نمی‌شوند.',
       'bankAccounts': 'حساب‌های بانکی',
@@ -643,6 +660,9 @@ class AppStrings {
       'sync': 'همگام‌سازی',
       'syncSubtitle': 'داده‌های شما روی همه دستگاه‌ها یکسان می‌ماند.',
       'syncNotConfigured': 'همگام‌سازی در این نسخه تنظیم نشده است.',
+      // L-8 (UI/UX audit 2026-12-07, D-157).
+      'syncNotConfiguredHint':
+          'این موضوع هنگام ساخت برنامه (با تنظیمات همگام‌سازی) تعیین می‌شود، نه با چیزی که اینجا بتوانید تغییر دهید.',
       'syncSignedInAs': 'ورود با',
       'syncNow': 'همگام‌سازی کن',
       'syncRunning': 'در حال همگام‌سازی…',
@@ -710,7 +730,7 @@ class AppStrings {
           'هرچه در خروجی هست، به‌علاوه رمزهای دفترچه، کدهای تأییدگر و CVV2 کارت‌ها — همه با رمزی که خودتان انتخاب می‌کنید رمزنگاری می‌شود. آن رمز را امن نگه دارید: بدون آن فایل خوانده نمی‌شود.',
       'fullBackupReady': 'پشتیبان کامل ساخته شد. محل ذخیره را انتخاب کنید.',
       'fullBackupEmpty': 'هنوز چیزی برای پشتیبان‌گیری نیست.',
-      'restoreFullBackup': 'بازیابی پشتیبان کامل',
+      'restoreFullBackup': 'بازیابی پشتیبان',
       'restoreFullBackupConfirmTitle': 'این پشتیبان بازیابی شود؟',
       'restoreCountSecrets': 'مقادیر محرمانه: {count}',
       'restoreDoneFull': 'پشتیبان بازیابی شد.',
@@ -743,6 +763,13 @@ class AppStrings {
       'balanceLooksWrong': 'موجودی اشتباه به‌نظر می‌رسد؟',
       'balanceLooksWrongBody':
           'بانک می‌گوید موجودی {account} برابر {stated} است، ولی آخرین موجودی {previous} بود. برای استفاده از موجودی جدید بپذیرید، یا نادیده بگیرید.',
+      // Order-of-magnitude confirm (UI/UX audit 2026-12-07 H-1, D-157):
+      // when the stated balance is about ten times (or a tenth of)
+      // the previous one, accepting asks once more.
+      'acceptBalanceConfirmTitle': 'از این موجودی استفاده شود؟',
+      'acceptBalanceConfirmBody':
+          '{account}: بانک موجودی {stated} را اعلام کرده است، حدود {times} برابر موجودی قبلی {previous}. با پذیرفتن، این موجودی در دفتر شما ثبت می‌شود.',
+      'timesLessThanOne': 'کمتر از ۰٫۱',
       'balanceUpdated': 'موجودی به‌روز شد.',
       'senderIgnored': 'فرستنده نادیده گرفته شد و دوباره بررسی نمی‌شود.',
       'noDetectedSenders': 'در صندوق پیامک شما فرستنده‌ی بانکی شناسایی نشد.',
@@ -769,6 +796,9 @@ class AppStrings {
       'sender': 'فرستنده',
       'allowSmsAccess': 'اجازه دسترسی به پیامک',
       'smsRescanNote': 'پیامک‌های جدید فرستنده‌های تأییدشده به‌صورت خودکار بررسی می‌شوند و پیامک‌هایی که هنگام بسته بودن برنامه رسیده‌اند، با باز شدن این صفحه خوانده می‌شوند.',
+      // L-9 (UI/UX audit 2026-12-07, D-157).
+      'bankNoManualAdd':
+          'حساب‌های بانکی خودکار از پیامک فرستنده‌های تأییدشده اضافه می‌شوند — دکمهٔ افزودن دستی وجود ندارد.',
       'noHistory': 'هنوز سابقه‌ای ثبت نشده است.',
       'sampleMessage': 'پیام نمونه',
       'refresh': 'تازه‌سازی',

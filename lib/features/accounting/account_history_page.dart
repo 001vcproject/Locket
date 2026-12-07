@@ -234,6 +234,22 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                     // adjustment documents are told apart by icon,
                     // label and the signed amount — never by a coloured
                     // avatar, so the kind never depends on colour.
+                    // M-2 (UI/UX audit 2026-12-07, D-157): the row
+                    // title is the transaction's own DESCRIPTION when
+                    // one exists (the merchant or the text the owner
+                    // typed) — two same-day transactions were
+                    // indistinguishable before, both reading
+                    // "Transaction" + date. The date keeps the
+                    // subtitle line it always had (the one-line guard
+                    // at 320 px, U-N02), and the kind label moves to
+                    // the detail lines when they would otherwise be
+                    // empty, so the kind still reads as text and not
+                    // only as the row icon.
+                    final description = doc.description.trim();
+                    final kind = _kindLabel(doc.kind);
+                    final title = description.isEmpty
+                        ? kind
+                        : description;
                     final subtitle = _formatDate(doc.createdAtMillis);
                     // R-088: the stated balance and the reason share
                     // the detail lines (two lines at most): the
@@ -250,6 +266,9 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                       detailLines.add(
                         '${AppStrings.t('reason', locale)}: ${doc.reason}',
                       );
+                    }
+                    if (description.isNotEmpty && detailLines.isEmpty) {
+                      detailLines.add(kind);
                     }
                     final subtitleDetail = detailLines.isEmpty
                         ? null
@@ -277,7 +296,7 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                             padding: EdgeInsets.zero,
                             child: LocketListRow(
                               icon: _kindIcon(doc.kind),
-                              title: _kindLabel(doc.kind),
+                              title: title,
                               subtitle: subtitle,
                               subtitleDetail: subtitleDetail,
                               // U-M3: a 180 px amount slot left 12-40 px

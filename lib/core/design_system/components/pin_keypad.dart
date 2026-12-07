@@ -274,7 +274,15 @@ class _LocketPinKeypadState extends State<LocketPinKeypad>
             onPressed: onPressed,
             style: TextButton.styleFrom(
               shape: const CircleBorder(),
-              backgroundColor: colors.surfaceContainerLow,
+              // L-3 (UI/UX audit 2026-12-07, D-157): the SAME key fill
+              // in both themes. `surfaceContainerLow` equalled the
+              // page surface in light mode (#F6F6F4 on #F6F6F4), so
+              // the light keys were bare digits with no visible
+              // button, while dark mode showed filled circles. The
+              // highest container tone differs from the surface in
+              // BOTH themes (light #E9E9E6 on #F6F6F4, dark #2A2A28 on
+              // #0C0C0B), so the keypad reads as buttons everywhere.
+              backgroundColor: colors.surfaceContainerHighest,
             ),
             child: Semantics(label: label, button: true, child: child),
           ),

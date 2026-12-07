@@ -181,7 +181,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('۱٬۲۵۰٬۰۰۰ تومان'), findsOneWidget);
+      // The same formatted total appears twice — the hero balance and
+      // the donut centre. With the old lazy ListView the donut sat
+      // below the fold and was never built; the dashboard is a
+      // non-lazy SingleChildScrollView now (R-140), so both are in
+      // the tree and findsWidgets is the honest pin.
+      expect(find.text('۱٬۲۵۰٬۰۰۰ تومان'), findsWidgets);
       expect(find.text('1,250,000 Toman'), findsNothing);
 
       await tester.pumpWidget(
@@ -194,7 +199,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('1,250,000 Toman'), findsOneWidget);
+      // Hero balance + donut centre, both built (non-lazy dashboard,
+      // R-140).
+      expect(find.text('1,250,000 Toman'), findsWidgets);
       expect(find.text('۱٬۲۵۰٬۰۰۰ تومان'), findsNothing);
     });
 

@@ -682,12 +682,19 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
               _countdownRing(account, size: 56),
             ],
           ),
-          const SizedBox(height: LocketSpacing.lg),
+          const SizedBox(height: LocketSpacing.sm),
           // The code is the billboard of the card (R-093 §5): the
           // biggest type on the row, heavy and accent. R-130: the row
           // is masked until tapped — the tap reveals the code for
           // about ten seconds and it hides itself again. The copy
           // button copies the real code without revealing it.
+          // M-7 (D-157): compacted — the code row and the actions
+          // share one row now, so the card has no tall empty band
+          // between the code and edit/delete, and the actions sit next
+          // to the account they act on. Copy / edit / delete are 40 px
+          // compact buttons (U-M2: the 48 px trio overflowed the
+          // 320 px card); each keeps its tooltip, and delete keeps its
+          // confirm step, which names the account.
           Row(
             children: [
               Expanded(
@@ -714,15 +721,7 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                 tooltip: AppStrings.t('copyCode', widget.locale),
                 onPressed: () => _copyCode(account),
               ),
-            ],
-          ),
-          const SizedBox(height: LocketSpacing.sm),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
               IconButton(
-                // U-M2: 40 px compact buttons fit the 320 px card
-                // (the default 48 px trio overflowed it).
                 style: IconButton.styleFrom(
                   minimumSize: const Size(40, 40),
                   padding: const EdgeInsets.all(LocketSpacing.xs),

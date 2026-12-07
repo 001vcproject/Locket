@@ -207,15 +207,19 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-
-      // "Transaction" is 85 px in Vazirmatn at cardTitle size; a
-      // truncated "Transacti…" measures about 70 px.
-      final titleSize = tester.getSize(find.text('Transaction'));
-      expect(titleSize.width, greaterThan(80));
+      // M-2 (UI/UX audit 2026-12-07, D-157): the description ("Test")
+      // is the row title now; the date keeps its one-line subtitle,
+      // and the kind label — pushed out of the title — shows as the
+      // detail line (this row has no stated balance or reason, so it
+      // owns the slot). The row is still fully readable at 320 px.
+      final titleSize = tester.getSize(find.text('Test'));
+      expect(titleSize.width, greaterThan(10));
       // The date "2026/10/07 12:00" is one 16.8 px line when it
       // fits; wrapped to two lines it is twice as tall.
       final dateSize = tester.getSize(find.text('2026/10/07 12:00'));
       expect(dateSize.height, lessThan(20));
+      // The kind label reads as text (not only as the row icon).
+      expect(find.text('Transaction'), findsOneWidget);
       // The amount stays fully visible.
       expect(find.textContaining('200,000'), findsOneWidget);
     });

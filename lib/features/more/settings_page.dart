@@ -861,6 +861,11 @@ class _SettingsPageState extends State<SettingsPage> {
                         'notificationsBackground',
                         _locale,
                       ),
+                      // L-1 (UI/UX audit 2026-12-07, D-157): the long
+                      // label wraps to two lines at 1.3x text scale
+                      // instead of truncating to "Notifications &
+                      // backgro…".
+                      titleMaxLines: 2,
                       trailing: Icon(
                         Icons.chevron_right,
                         color: colors.onSurfaceVariant,

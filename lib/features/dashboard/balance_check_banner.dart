@@ -33,10 +33,17 @@ String balanceCheckBannerMessage(
 /// edits the ledger — the callbacks do that — so it stays usable in
 /// tests without storage.
 ///
-/// The banner is a warning, not an error: the amber icon tile says
-/// "look at this" without shouting, while the surface stays the pale
-/// primary container like the reason banner, so the two banners read
-/// as one family.
+/// The banner is styled as a WARNING, not a calm info notice
+/// (UI/UX audit 2026-12-07 H-1, D-157): it sits on the amber warning
+/// container with the brown warning text and the warning border — the
+/// same family the authenticator backup sheet uses — so it cannot be
+/// mistaken for the routine reason banner below it. The risky action
+/// is demoted: "Accept" writes the stated balance into the ledger, so
+/// it is an outlined secondary button (equal weight with "Ignore",
+/// also outlined), never the filled primary. When the stated balance
+/// differs from the previous one by an order of magnitude, the
+/// Dashboard asks for a confirmation before accepting (the R-104
+/// guard).
 class BalanceCheckBanner extends StatelessWidget {
   const BalanceCheckBanner({
     super.key,
@@ -56,12 +63,15 @@ class BalanceCheckBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = LocketTheme.colorsOf(context);
+    // H-1 (D-157): warning tokens — amber container, brown text, the
+    // warning border — instead of the pale info-blue primary
+    // container, so the banner cannot read as a routine notice.
     return Container(
       decoration: BoxDecoration(
-        color: colors.primaryContainer,
+        color: colors.warning.container,
         borderRadius: BorderRadius.circular(LocketRadii.large),
         border: Border.all(
-          color: colors.borderSubtle,
+          color: colors.warningBorder,
         ),
       ),
       padding: const EdgeInsets.all(LocketSpacing.md),
@@ -94,7 +104,7 @@ class BalanceCheckBanner extends StatelessWidget {
                     Text(
                       AppStrings.t('balanceLooksWrong', locale),
                       style: LocketTypography.bodyMedium.copyWith(
-                        color: colors.onPrimaryContainer,
+                        color: colors.warning.onContainer,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -106,7 +116,7 @@ class BalanceCheckBanner extends StatelessWidget {
                         locale,
                       ),
                       style: LocketTypography.bodyMedium.copyWith(
-                        color: colors.onPrimaryContainer,
+                        color: colors.warning.onContainer,
                       ),
                     ),
                   ],
@@ -117,20 +127,27 @@ class BalanceCheckBanner extends StatelessWidget {
           const SizedBox(height: LocketSpacing.sm),
           // Wrap, not Row: the two Persian labels together are
           // wider than a 320 px banner, so they stack instead of
-          // overflowing. "Accept" is the primary action — the
-          // filled primary button — and "Ignore" stays quiet.
+          // overflowing. H-1 (D-157): "Accept" is the RISKY action —
+          // it writes the stated balance into the ledger — so it is
+          // demoted from the filled primary to an outlined secondary,
+          // and "Ignore" carries the same outlined weight. Neither
+          // action outshouts the other; the banner itself is the
+          // attention grabber now.
           Wrap(
             alignment: WrapAlignment.end,
             spacing: LocketSpacing.sm,
             children: [
-              LocketTextButton(
-                label: AppStrings.t('ignore', locale),
-                onPressed: onIgnore,
-                foregroundColor: colors.onPrimaryContainer,
-              ),
-              LocketPrimaryButton(
+              LocketSecondaryButton(
                 label: AppStrings.t('accept', locale),
                 onPressed: onAccept,
+                foregroundColor: colors.warning.onContainer,
+                borderColor: colors.warning.color,
+              ),
+              LocketSecondaryButton(
+                label: AppStrings.t('ignore', locale),
+                onPressed: onIgnore,
+                foregroundColor: colors.warning.onContainer,
+                borderColor: colors.warningBorder,
               ),
             ],
           ),

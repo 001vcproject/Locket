@@ -6,6 +6,7 @@ import '../../core/l10n/app_strings.dart';
 import '../../core/design_system/design_system.dart';
 import '../../core/sync/sync_controller.dart';
 import '../../core/sync/sync_reload_watcher.dart';
+import '../../core/utils/bidi.dart';
 import '../../core/utils/clipboard.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/edit_sheet.dart';
@@ -509,8 +510,17 @@ class _ProfileCard extends StatelessWidget {
                   ),
                   if (profile.description.isNotEmpty) ...[
                     const SizedBox(height: LocketSpacing.xs),
+                    // L-5 (UI/UX audit 2026-12-07, D-157): the
+                    // description follows the direction of its own
+                    // first strong character, so a Latin sentence in
+                    // a Persian row keeps its trailing punctuation on
+                    // the right side ("Personal email with 2FA.")
+                    // instead of rendering as ".Personal email with
+                    // 2FA". A Persian (or neutral) string inherits the
+                    // ambient direction as before.
                     Text(
                       profile.description,
+                      textDirection: bidiTextDirection(profile.description),
                       style: LocketTypography.bodyMedium.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),

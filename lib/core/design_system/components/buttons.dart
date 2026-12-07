@@ -25,6 +25,15 @@ import '../theme.dart';
 /// on-colour label (D-156). Used once per screen for the main action.
 /// With [rounded] the button is fully rounded (pill-shaped); false
 /// keeps the standard 12 px corners.
+///
+/// [backgroundColor]/[foregroundColor] override the theme tokens, for
+/// a primary action on a surface darker than the theme surface
+/// (UI/UX audit 2026-12-07 M-4, D-157: the QR camera-error screen is
+/// always black, so its "Try again" uses the dark-theme primary —
+/// the off-white fill with near-black text — instead of the light
+/// theme's near-black fill that vanished into the camera surface).
+/// The same override precedent as [LocketSecondaryButton] (R-086
+/// F-23).
 class LocketPrimaryButton extends StatelessWidget {
   const LocketPrimaryButton({
     super.key,
@@ -33,6 +42,8 @@ class LocketPrimaryButton extends StatelessWidget {
     this.icon,
     this.expanded = false,
     this.rounded = false,
+    this.backgroundColor,
+    this.foregroundColor,
   });
 
   final String label;
@@ -44,6 +55,13 @@ class LocketPrimaryButton extends StatelessWidget {
   /// corners.
   final bool rounded;
 
+  /// Fill override, paired with [foregroundColor], for a primary on a
+  /// surface the theme primary would disappear against.
+  final Color? backgroundColor;
+
+  /// Label colour override, paired with [backgroundColor].
+  final Color? foregroundColor;
+
   @override
   Widget build(BuildContext context) {
     final colors = LocketTheme.colorsOf(context);
@@ -52,12 +70,14 @@ class LocketPrimaryButton extends StatelessWidget {
         rounded ? LocketRadii.full : LocketRadii.medium,
       ),
     );
+    final fill = backgroundColor ?? colors.primary;
+    final ink = foregroundColor ?? colors.onPrimary;
     final button = icon == null
         ? FilledButton(
             onPressed: onPressed,
             style: FilledButton.styleFrom(
-              backgroundColor: colors.primary,
-              foregroundColor: colors.onPrimary,
+              backgroundColor: fill,
+              foregroundColor: ink,
               shape: shape,
             ),
             child: Text(label),
@@ -65,8 +85,8 @@ class LocketPrimaryButton extends StatelessWidget {
         : FilledButton.icon(
             onPressed: onPressed,
             style: FilledButton.styleFrom(
-              backgroundColor: colors.primary,
-              foregroundColor: colors.onPrimary,
+              backgroundColor: fill,
+              foregroundColor: ink,
               shape: shape,
             ),
             icon: Icon(icon, size: 20),
