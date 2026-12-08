@@ -19,6 +19,8 @@ import 'package:locket/features/accounting/other_assets_page.dart';
 import 'package:locket/features/authenticator/authenticator_page.dart';
 import 'package:locket/features/authenticator/authenticator_store.dart';
 import 'package:locket/features/dashboard/dashboard_page.dart';
+import 'package:locket/features/more/notifications_settings_page.dart';
+import 'package:locket/features/more/permissions_center_page.dart';
 import 'package:locket/features/sms/bank_detector.dart';
 import 'package:locket/features/sync/sync_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -490,6 +492,67 @@ void main() {
       );
       await pumpDashboard(2);
       expect(find.byType(SnackBar), findsOneWidget);
+    });
+  });
+
+  group('R-D2 chrome consistency: back affordance on pushed pages', () {
+    Future<void> pumpPushed(WidgetTester tester, Widget page) async {
+      mockSecureStorageChannel();
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LocketTheme.lightTheme,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => page),
+                    );
+                  },
+                  child: const Text('Open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('notifications settings shows a back button that pops',
+        (tester) async {
+      await pumpPushed(
+        tester,
+        const NotificationsSettingsPage(locale: 'en'),
+      );
+      expect(find.byType(BackButton), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Open'), findsOneWidget);
+      expect(
+        find.text(AppStrings.t('notificationsTitle', 'en')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('permissions center shows a back button that pops',
+        (tester) async {
+      await pumpPushed(
+        tester,
+        const PermissionsCenterPage(locale: 'en'),
+      );
+      expect(find.byType(BackButton), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Open'), findsOneWidget);
+      expect(
+        find.text(AppStrings.t('permissionsCenter', 'en')),
+        findsNothing,
+      );
     });
   });
 }

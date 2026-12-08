@@ -54,6 +54,10 @@ class _NotificationsSettingsPageState extends State<NotificationsSettingsPage> {
     final locale = widget.locale;
     final scheme = LocketTheme.colorsOf(context);
     return Scaffold(
+      // R-142: the bare AppBar restores the system back affordance
+      // on this pushed page (same form as the Settings tab, R-086
+      // F-26); the PageHeader below stays the title.
+      appBar: AppBar(),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(

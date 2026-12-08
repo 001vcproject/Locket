@@ -28,6 +28,8 @@ import 'package:locket/features/accounting/bank_accounts_page.dart';
 import 'package:locket/features/accounting/cvv_store.dart';
 import 'package:locket/features/accounting/other_assets_page.dart';
 import 'package:locket/features/dashboard/dashboard_page.dart';
+import 'package:locket/features/more/notifications_settings_page.dart';
+import 'package:locket/features/more/permissions_center_page.dart';
 import 'package:locket/features/more/settings_page.dart';
 import 'package:locket/features/reminders/reminders_page.dart';
 import 'package:locket/features/sync/sync_page.dart';
@@ -364,6 +366,22 @@ void main() {
           name: 'settings_${locale}_phone_${brightness.name}',
         );
       }
+
+      // R-142: the two pushed settings pages get renders too (both
+      // pages x light/dark x fa/en = 8), so the new back affordance
+      // is visible in the harness.
+      await phoneShots(
+        tester,
+        NotificationsSettingsPage(locale: locale),
+        'notifications_$locale',
+        locale,
+      );
+      await phoneShots(
+        tester,
+        PermissionsCenterPage(locale: locale),
+        'permissions_$locale',
+        locale,
+      );
 
       await phoneShots(
         tester,
