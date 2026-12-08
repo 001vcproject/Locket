@@ -189,7 +189,7 @@ void main() {
       final ink = button.style?.foregroundColor?.resolve(<WidgetState>{});
       expect(fill, LocketColors.nightInk);
       expect(ink, LocketColors.night);
-      // Off-white on the camera's black surface clears AA by a wide
+      // Pale blue on the camera's black surface clears AA by a wide
       // margin; the previous near-black fill was black-on-black.
       expect(fill, isNot(LocketColorScheme.light.primary));
     });

@@ -144,7 +144,7 @@ void main() {
         .toList();
     expect(summarySurfaces, isNotEmpty);
     // Bold (R-093, D-156): the hero is no longer a flat card at all —
-    // it is the deep neutral hero fill, so it does not share the card
+    // it is the deep navy hero fill, so it does not share the card
     // surface.
     expect(find.byType(LocketGradientHero), findsOneWidget);
   });

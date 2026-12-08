@@ -793,14 +793,13 @@ class _DashboardPageState extends State<DashboardPage> {
               // huge w800 balance in the on-hero ink, the counts as
               // pills, and the actions in the on-hero ink. The hero
               // is information, not a banner: no progress bar, no
-              // decorative pill (U-N10). The on-hero pair is the
-              // token file's `--on-accent` on `--accent`: 6.24:1
-              // (light) / 7.91:1 (dark). Round 3 (D-073): the page
-              // settles in one calm wave — hero first, then rates,
-              // overview, shortcuts, chart.
+              // decorative pill (U-N10). The on-hero pair is white
+              // on the deep navy hero fill: 17.31:1 in both themes.
+              // Round 3 (D-073): the page settles in one calm wave —
+              // hero first, then rates, overview, shortcuts, chart.
               LocketEntrance(
                 child: // M-8 (UI/UX audit 2026-12-07, D-157): the light
-                    // hero stays the deep neutral flood — D-156 mandates
+                    // hero stays the deep navy flood — D-159 mandates
                     // it — but its vertical padding is tightened so the
                     // balance does not dominate the whole first screen.
                     // The audit's alternative (a light surface card)
@@ -1335,13 +1334,12 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
-  /// Pill on the accent hero: the count and the label in the on-hero
+  /// Pill on the navy hero: the count and the label in the on-hero
   /// ink on the hero chip fill (U-M02), so the pill reads on the
-  /// flood in either theme. Light floods darken under a translucent
-  /// black chip (white text on the composite is 8.46:1); dark floods
-  /// lighten under a translucent white chip (near-black text on the
-  /// composite is 10.00:1). The fill is a scheme token, so the
-  /// contrast test pins the exact composite each theme paints.
+  /// flood in either theme. Both floods lighten under a translucent
+  /// white chip (white text on the composite is 11.35:1 in both
+  /// themes). The fill is a scheme token, so the contrast test pins
+  /// the exact composite each theme paints.
   Widget _heroChip(String label, String count) {
     final scheme = LocketTheme.colorsOf(context);
     return Container(

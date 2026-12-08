@@ -7,19 +7,18 @@
 ///
 /// This is the only theme the app runs on: `LocketTheme` is wired
 /// into `main.dart` and every screen is built on it. The tokens are
-/// the Dart translation of the owner's `design-tokens.css` (R-139,
-/// D-154): a neutral, theme-aware base with a near-black primary
-/// action fill and ONE accent (blue) for links, focus and selection.
-/// The navigation indicator is a neutral surface tone, never a
-/// colour tint (D-051). Per D-156 the literal `--primary` is the
+/// the Ocean Blue palette (R-142 Phase B, D-159): a blue primary
+/// action fill with ONE accent (blue) for links, focus and selection.
+/// The navigation indicator is a surface tone, never a colour tint
+/// (D-051). Per D-156 (kept by D-159) the literal `--primary` is the
 /// main-action fill ONLY; active and selected states use the accent
 /// — the accent container for selected segments, the accent itself
 /// for tab indicators, progress, switches, checkboxes and radios —
-/// and the hero is deep and neutral, never the bright accent flood.
+/// and the hero is deep navy, never the bright accent flood.
 /// Control borders (inputs, outlined buttons) carry
 /// `--border-strong`, the 3:1 token; the modal scrim, the text
-/// selection highlight and the shadow tint all come from the token
-/// file as well.
+/// selection highlight and the shadow tint all come from the palette
+/// as well.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -133,8 +132,11 @@ class LocketTheme {
         iconTheme: WidgetStateProperty.resolveWith((states) {
           // Round 3 (D-073): the selected destination is unmistakable
           // — its icon takes the single accent — while the indicator
-          // stays the neutral surface tone (D-091). The icon uses
-          // `primaryText`: the dark fill does not meet 4.5:1 as text.
+          // stays the surface tone (D-091). The icon uses
+          // `primaryText`, which clears 4.5:1 on the bar background
+          // in both themes (4.56 light, 5.80 dark); on the indicator
+          // pill itself it clears the 3:1 graphics bar (3.68 light,
+          // 4.25 dark).
           if (states.contains(WidgetState.selected)) {
             return IconThemeData(color: colors.primaryText);
           }
@@ -408,9 +410,9 @@ class LocketTheme {
       ),
       // D-156: switches, checkboxes and radios are selected states,
       // so their "on" fill is the accent with the on-accent mark —
-      // never the near-black / off-white primary action fill. The
-      // unselected states stay neutral (container track, strong
-      // outline), so an off switch reads as off at a glance.
+      // never the blue primary action fill. The unselected states
+      // stay neutral (container track, strong outline), so an off
+      // switch reads as off at a glance.
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {

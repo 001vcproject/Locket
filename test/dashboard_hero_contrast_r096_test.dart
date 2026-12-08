@@ -40,10 +40,10 @@ void main() {
     test('the on-hero ink on the pill fill clears 4.5:1 in both themes',
         () {
       for (final scheme in schemes) {
-        // The pill paints its token fill over the deep neutral hero,
+        // The pill paints its token fill over the deep navy hero,
         // so the pair is the on-hero ink on the alpha-blended
-        // composite (translucent white over the near-black light
-        // fill and over the deep dark fill).
+        // composite (translucent white over the deep navy fill in
+        // both themes).
         final fill = Color.alphaBlend(scheme.heroChipFill, scheme.heroFill);
         expect(
           contrast(scheme.onHero, fill),

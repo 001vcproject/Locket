@@ -191,11 +191,14 @@ class _QrScannerPageState extends State<QrScannerPage> {
               ),
               const SizedBox(height: LocketSpacing.xxl),
               // M-4 (D-157): the camera surface is always black in
-              // both themes, so the light-theme primary (#141414 fill)
-              // was a black-on-black shape — only the white label
-              // read. The dark-theme primary (the off-white fill with
-              // near-black text) is the primary action ON the dark
-              // camera surface; "Enter manually" below stays outlined.
+              // both themes. The override dates from when the
+              // light-theme primary was the near-black fill and
+              // vanished into the camera surface; it is kept (R-D12,
+              // the scanner stays dark): the dark scheme's pale-blue
+              // surface text (`dark.onSurface`, `#EAF2FC`) with navy
+              // text (`dark.surface`, `#0D1B2E`, 15.33:1) is the
+              // primary action ON the dark camera surface;
+              // "Enter manually" below stays outlined.
               LocketPrimaryButton(
                 label: AppStrings.t('tryAgain', widget.locale),
                 backgroundColor: dark.onSurface,

@@ -792,6 +792,36 @@ void main() {
             greaterThanOrEqualTo(4.5));
       }
     });
+
+    test('pinned ratios — verified passing, pinned so a later tweak '
+        'cannot regress them', () {
+      final light = LocketColorScheme.light;
+      final dark = LocketColorScheme.dark;
+      expect(contrast(light.onSurface, light.surface), closeTo(14.34, 0.05));
+      expect(contrast(light.onSurface, light.cardSurface),
+          closeTo(15.28, 0.05));
+      expect(contrast(light.onSurface, light.surfaceContainer),
+          closeTo(13.47, 0.05));
+      expect(contrast(dark.onSurface, dark.surface), closeTo(15.33, 0.05));
+      expect(contrast(dark.onSurface, dark.cardSurface),
+          closeTo(12.86, 0.05));
+      expect(contrast(dark.onSurface, dark.surfaceContainer),
+          closeTo(11.01, 0.05));
+      expect(contrast(dark.textMuted, dark.surface), closeTo(7.18, 0.05));
+      expect(contrast(dark.textMuted, dark.cardSurface),
+          closeTo(6.02, 0.05));
+      expect(contrast(dark.textMuted, dark.surfaceContainer),
+          closeTo(5.15, 0.05));
+      expect(contrast(dark.success.color, dark.surface),
+          closeTo(9.00, 0.05));
+      expect(contrast(dark.warning.color, dark.surface),
+          closeTo(10.37, 0.05));
+      expect(contrast(dark.error.color, dark.surface), closeTo(6.26, 0.05));
+      expect(contrast(light.onPrimary, light.primary), closeTo(5.17, 0.05));
+      expect(contrast(dark.onPrimary, dark.primary), closeTo(4.71, 0.05));
+      expect(contrast(dark.onAccent, dark.primaryText),
+          closeTo(8.08, 0.05));
+    });
   });
 
   group('Ocean Blue floors (D-159) — below the bar, disclosed, not '
@@ -857,11 +887,10 @@ void main() {
       // bar on the card (3.48) and the page (4.15), but not the
       // 4.5:1 text bar — it is a control border, never text.
       final s = LocketColorScheme.dark;
-      expect(contrast(s.outline, s.surface), closeTo(3.48, 0.05));
-      expect(contrast(s.outline, s.surface),
+      expect(contrast(s.outline, s.cardSurface), closeTo(3.48, 0.05));
+      expect(contrast(s.outline, s.cardSurface),
           greaterThanOrEqualTo(3.0));
-      expect(contrast(s.outline, s.surfaceContainerLowest),
-          closeTo(4.15, 0.05));
+      expect(contrast(s.outline, s.surface), closeTo(4.15, 0.05));
     });
 
     test('dark control border on the nav-bar fill is 2.98:1', () {
@@ -899,9 +928,15 @@ void main() {
 
   group('raw palette values are never text (D-159)', () {
     test('light accent #0EA5E9 fails even the 3:1 bar as text', () {
+      // On the page `#F4F8FF` 2.60:1, on the card `#FFFFFF` 2.77:1.
       expect(
         contrast(const Color(0xFF0EA5E9),
             LocketColorScheme.light.surface),
+        closeTo(2.60, 0.05),
+      );
+      expect(
+        contrast(const Color(0xFF0EA5E9),
+            LocketColorScheme.light.cardSurface),
         closeTo(2.77, 0.05),
       );
       expect(LocketColorScheme.light.primaryText,
@@ -915,14 +950,25 @@ void main() {
     });
 
     test('light success #059669 and warning #D97706 fail as text', () {
+      // On the page: 3.54 / 2.99. On the card: 3.77 / 3.19.
       expect(
         contrast(const Color(0xFF059669),
             LocketColorScheme.light.surface),
+        closeTo(3.54, 0.05),
+      );
+      expect(
+        contrast(const Color(0xFF059669),
+            LocketColorScheme.light.cardSurface),
         closeTo(3.77, 0.05),
       );
       expect(
         contrast(const Color(0xFFD97706),
             LocketColorScheme.light.surface),
+        closeTo(2.99, 0.05),
+      );
+      expect(
+        contrast(const Color(0xFFD97706),
+            LocketColorScheme.light.cardSurface),
         closeTo(3.19, 0.05),
       );
       expect(LocketColorScheme.light.success.color,
