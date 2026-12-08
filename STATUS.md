@@ -3,7 +3,7 @@
 This is a live snapshot of the project. Anyone who reads it, human or AI, should quickly understand what's been done, what's happening now and what comes next. It's the most useful file when I switch from one assistant to another, so it gets updated at the end of every work session. It's written in English only.
 
 Last updated: 2026-12-09
-Updated by: ZCode (R-143 black-screen fix — MOYU patch applied and verified: flutter analyze clean, 1449 tests green; branch fix-r143-startup-black-screen, PR opened with the branch push)
+Updated by: NØX (v0.14.1 released — PR #9 merged, R-143 fix, release run 48151967879 success)
 
 ---
 
@@ -63,23 +63,26 @@ section 8.
 
 ## In progress
 
-- R-143 (2026-12-09, D-161, branch `fix-r143-startup-black-screen`,
-  PR opened with the branch push, no merge, no bump, no release): the v0.14.0 black screen
-  on launch. `main()` awaited ten unbounded, unguarded platform
-  steps before `runApp()` (store reads, notification plugin,
-  app-start reschedule + overdue sweep — changed by R-142 R-D9 —
-  Paid-action drain, workmanager); one throw or hang = a native
-  black window forever. Now only the first-frame state is read
-  before `runApp()`, bounded (3 s) and guarded; the notification
-  start-up runs after the first frame in the same order, each step
-  guarded. Regression test `test/startup_resilience_r143_test.dart`.
-  Verified locally 2026-12-09 (ZCode session): flutter analyze clean,
-  full suite green (1449 tests, including the 6 new
-  startup_resilience_r143 ones; one test-harness fix - the shell's
+- R-143 DONE (2026-12-09, D-161, branch `fix-r143-startup-black-screen`,
+  PR #9 merged fe187db, CI green on head 209f9db; version bump
+  0.14.1+1 f0791a7, tag v0.14.1, release run 48151967879 success):
+  the v0.14.0 black screen on launch. `main()` awaited ten
+  unbounded, unguarded platform steps before `runApp()` (store
+  reads, notification plugin, app-start reschedule + overdue sweep
+  — changed by R-142 R-D9 — Paid-action drain, workmanager); one
+  throw or hang = a native black window forever. Now only the
+  first-frame state is read before `runApp()`, bounded (3 s) and
+  guarded; the notification start-up runs after the first frame in
+  the same order, each step guarded. Regression test
+  `test/startup_resilience_r143_test.dart`. Verified: flutter
+  analyze clean, full suite green (1449 tests, including the 6 new
+  startup_resilience_r143 ones; one test-harness fix — the shell's
   entrance motion schedules a delayed animation start on mount, so
-  pumpUntilShell needed one settle pump). CI on the PR is the
-  remaining gate.
-  No screen changed, so no harness renders were regenerated.
+  pumpUntilShell needed one settle pump). v0.14.1 published with
+  app-release.apk (77,038,255 bytes, fingerprint = the permanent
+  release key) and locket-windows.zip (13,985,349 bytes, zip
+  integrity checked). No screen changed, so no harness renders were
+  regenerated. Only the owner can set Verified, on his phone.
 
 - R-142 Phase A + Phase B DONE (2026-12-08, D-159/D-160, branch
   `declutter-r142-ocean`, no merge, no release yet): all 15
@@ -264,31 +267,28 @@ section 8.
 
 ## Next step (one clear action)
 
-R-143: the PR from `fix-r143-startup-black-screen` is open - let CI run
-`flutter analyze` + `flutter test`, and install a build of it over
-v0.14.0 on the phone. If convenient, capture `adb logcat | grep -i
-"locket startup"` on first launch to name the step that failed in
-v0.14.0. Merge, version and release are the owner's call.
-
-Before R-143:
-v0.14.0 is PUBLISHED:
-https://github.com/001vcproject/Locket/releases/tag/v0.14.0 with the
-signed APK and the Windows zip. The owner installs v0.14.0 over
-v0.13.2 (the signature is unchanged, no uninstall needed), works
-through MANUAL_DEVICE_TESTING.md (sections 1–9) and reviews the
-de-clutter round and the Ocean Blue palette: the collapsed Overview
-and 3 shortcut tiles, the Data & backup sub-page, the notification
-diet (2 reminders + once-a-day digest), the hero-only balance-hide
-eye, and the blue palette in light and dark. Phase 5 extras are the
-only redesign work left after that — still waiting for his go-ahead
+v0.14.1 is PUBLISHED:
+https://github.com/001vcproject/Locket/releases/tag/v0.14.1 with the
+signed APK and the Windows zip. The owner installs v0.14.1 over
+v0.14.0 (the signature is unchanged, no uninstall needed) and
+checks the black screen is gone. If convenient, capture
+`adb logcat | grep -i "locket startup"` on first launch to name the
+step that failed in v0.14.0. Then work through
+MANUAL_DEVICE_TESTING.md (sections 1–9): SMS pipeline,
+notifications + Paid/Snooze, exact alarms, autostart/reboot,
+FLAG_SECURE, full-backup restore round-trip, T3/T4 sync + Live pill,
+rebuilt Dashboard, Permissions Center, Reminders layout, bank card,
+notification icon, Total Balance after the next real balance SMS,
+and the R-142/Ocean Blue checks. Phase 5 extras are the only
+redesign work left after that — still waiting for his go-ahead
 (their release version is to be decided).
 
 ## Known problems and risks
 
-- v0.14.0 (published) shows a black screen on launch on the owner's
-  phone (R-143). The fix is on a branch, not released. The exact
-  failing step on the device is unconfirmed without a logcat; the
-  fix removes the whole class (D-161).
+- v0.14.0 black screen fixed in v0.14.1 (R-143, released 2026-12-09).
+  The exact failing step on the device is still unconfirmed without
+  a logcat, and the fix has not been seen on the owner's phone yet
+  (device check is the next step).
 
 | Problem | Impact | Related requirement |
 |---|---|---|
@@ -348,6 +348,18 @@ only redesign work left after that — still waiting for his go-ahead
 Newest first, one short entry per session. Older entries live in
 docs/archive/STATUS-history-2026-12-05.md and
 docs/archive/STATUS-history-2026-12-07.md.
+
+- 2026-12-09: R-143 merged and v0.14.1 released (PR #9, D-161):
+  the owner told the agent to merge and release 0.14.1. CI went
+  green on the PR head 209f9db (run 48146180148); PR #9 merged
+  fe187db. Version bump 0.14.1+1 (f0791a7), tag v0.14.1, release run
+  48151967879 success; v0.14.1 published with app-release.apk
+  (77,038,255 bytes, fingerprint = the permanent release key,
+  verified from the v2 signature block) and locket-windows.zip
+  (13,985,349 bytes, zip integrity checked). The bump commit was
+  created through the GitHub API because the local clone cannot
+  push over HTTPS (no credential helper, gh not logged in). Docs
+  record the merge and release.
 
 - 2026-12-09: R-143 verification (ZCode): the MOYU patch applied to
   main (3b49df1) as commit 324700c, docs state corrected (the PR did
