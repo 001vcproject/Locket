@@ -25,6 +25,7 @@ import 'package:locket/features/accounting/detected_senders_page.dart';
 import 'package:locket/features/accounting/ledger_store.dart';
 import 'package:locket/features/accounting/other_assets_page.dart';
 import 'package:locket/features/authenticator/authenticator_page.dart';
+import 'package:locket/features/authenticator/qr_scanner_page.dart';
 import 'package:locket/features/authenticator/authenticator_store.dart';
 import 'package:locket/features/dashboard/dashboard_page.dart';
 import 'package:locket/features/more/data_backup_page.dart';
@@ -1214,6 +1215,59 @@ void main() {
         LocketTypography.chartLabel.fontFamily,
         LocketTypography.fontFamily,
       );
+    });
+  });
+
+  group('R-D12 scanner reads the dark scheme (F-D5)', () {
+    testWidgets('the scanner keeps the dark scheme in light theme', (
+      tester,
+    ) async {
+      // The camera cannot run here: mock the mobile_scanner channel
+      // the way qr_scanner_r069_test.dart does, so the delayed start
+      // completes instead of leaving its timer pending at teardown.
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      const channelName = 'dev.steenbakker.mobile_scanner/scanner/method';
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel(channelName),
+            (call) async {
+              if (call.method == 'start') {
+                return <String, Object?>{
+                  'textureId': 1,
+                  'cameraDirection': 0,
+                  'numberOfCameras': 1,
+                  'currentTorchState': 0,
+                  'size': <String, double>{'width': 640, 'height': 480},
+                  'handlesCropAndRotation': true,
+                  'naturalDeviceOrientation': 'PORTRAIT_UP',
+                  'sensorOrientation': 90,
+                };
+              }
+              if (call.method == 'state') {
+                return 1;
+              }
+              return null;
+            },
+          );
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(const MethodChannel(channelName), null);
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LocketTheme.lightTheme,
+          home: const QrScannerPage(locale: 'en', startDelay: Duration.zero),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final appBar = tester.widget<AppBar>(find.byType(AppBar));
+      expect(appBar.backgroundColor, LocketColorScheme.dark.surface);
+      expect(appBar.foregroundColor, LocketColorScheme.dark.onSurface);
+      // The values are the dark scheme's, not the light one under
+      // test: the camera surface stays dark in both themes (Q4).
+      expect(appBar.backgroundColor, isNot(LocketColorScheme.light.surface));
     });
   });
 }
