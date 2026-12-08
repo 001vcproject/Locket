@@ -16,8 +16,9 @@ import 'notebook_fakes.dart';
 /// (R-124 Phase 2 decision): the page keeps the one refresh per
 /// screen. CVV2, expiry, IBAN and the account number live on the
 /// flip back and in the details view behind the gear, each with a
-/// copy button. The balance eye is the R-122 hide toggle; the number
-/// has its own reveal eye. No account-type line: no account-type
+/// copy button. The balance eye is gone (R-142 R-D14) — the Dashboard
+/// hero is the only balance toggle; the number keeps its own reveal
+/// eye (D-143). No account-type line: no account-type
 /// field exists (D-084). All values below are synthetic.
 void main() {
   BankAccount account({
@@ -118,9 +119,9 @@ void main() {
     expect(find.text('123'), findsNothing);
     expect(find.text('09/28'), findsNothing);
     expect(find.textContaining('IR'), findsNothing);
-    // Two visibility icons on the face: the balance eye (R-122) and
-    // the number reveal eye (D-143).
-    expect(find.byIcon(Icons.visibility_outlined), findsNWidgets(2));
+    // One visibility icon on the face: the number reveal eye
+    // (D-143). The balance eye is gone (R-142 R-D14).
+    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
     expect(find.byIcon(Icons.visibility_off_outlined), findsNothing);
   });
 
@@ -185,9 +186,16 @@ void main() {
     await tester.tap(find.byIcon(Icons.copy_outlined).at(1));
     await tester.pumpAndSettle();
     expect(copied, '123');
-    await tester.tap(find.byIcon(Icons.copy_outlined).at(3));
+    // R-142: the tapped row's button flips to a check (no snackbar),
+    // so the remaining copy buttons re-index: the IBAN button is now
+    // at(2), and exactly one check shows — the latest copied row.
+    expect(find.byIcon(Icons.check), findsOneWidget);
+    expect(find.byIcon(Icons.copy_outlined), findsNWidgets(3));
+    expect(find.byType(SnackBar), findsNothing);
+    await tester.tap(find.byIcon(Icons.copy_outlined).at(2));
     await tester.pumpAndSettle();
     expect(copied, 'IR 1201 8000 0000 0012 3456 7890');
+    expect(find.byIcon(Icons.check), findsOneWidget);
     await tester.pump(const Duration(seconds: 61));
   });
 

@@ -73,6 +73,7 @@ class Due {
     this.partialPaidToman = 0,
     this.linkedAccountId = '',
     this.postedDocumentId,
+    this.remindThreeDaysBefore = false,
     this.createdAtMillis = 0,
     this.updatedAtMillis = 0,
   });
@@ -121,6 +122,13 @@ class Due {
   /// (R-126). Null when never marked paid through an account.
   final String? postedDocumentId;
 
+  /// R-142 (R-D9, D-160): per-due opt-in for the 3-days-before
+  /// reminder. The default schedule is day-before + morning-of only;
+  /// when true, the −3 d fire time comes back for this due alone.
+  /// Default off (Q3). Syncs with the due row (D-148: the `due`
+  /// entity carries the full row); an old client ignores the key.
+  final bool remindThreeDaysBefore;
+
   final int createdAtMillis;
   final int updatedAtMillis;
 
@@ -156,6 +164,7 @@ class Due {
     String? linkedAccountId,
     String? postedDocumentId,
     bool clearPostedDocumentId = false,
+    bool? remindThreeDaysBefore,
     int? createdAtMillis,
     int? updatedAtMillis,
   }) {
@@ -181,6 +190,8 @@ class Due {
       postedDocumentId: clearPostedDocumentId
           ? null
           : (postedDocumentId ?? this.postedDocumentId),
+      remindThreeDaysBefore:
+          remindThreeDaysBefore ?? this.remindThreeDaysBefore,
       createdAtMillis: createdAtMillis ?? this.createdAtMillis,
       updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
     );
@@ -206,6 +217,7 @@ class Due {
       if (partialPaidToman > 0) 'partialPaidToman': partialPaidToman,
       if (linkedAccountId.isNotEmpty) 'linkedAccountId': linkedAccountId,
       if (postedDocumentId != null) 'postedDocumentId': postedDocumentId,
+      if (remindThreeDaysBefore) 'remindThreeDaysBefore': true,
       'createdAtMillis': createdAtMillis,
       'updatedAtMillis': updatedAtMillis,
     };
@@ -232,6 +244,8 @@ class Due {
           (json['partialPaidToman'] as num?)?.toInt() ?? 0,
       linkedAccountId: json['linkedAccountId'] as String? ?? '',
       postedDocumentId: json['postedDocumentId'] as String?,
+      remindThreeDaysBefore:
+          json['remindThreeDaysBefore'] as bool? ?? false,
       createdAtMillis: (json['createdAtMillis'] as num?)?.toInt() ?? 0,
       updatedAtMillis: (json['updatedAtMillis'] as num?)?.toInt() ?? 0,
     );
@@ -298,6 +312,7 @@ class DuesStore {
       partialPaidToman: due.partialPaidToman,
       linkedAccountId: due.linkedAccountId,
       postedDocumentId: due.postedDocumentId,
+      remindThreeDaysBefore: due.remindThreeDaysBefore,
       createdAtMillis:
           due.createdAtMillis == 0 ? now : due.createdAtMillis,
       updatedAtMillis: now,
@@ -658,6 +673,7 @@ List<Due> generateMonthlyTaskOccurrences({
   required String direction,
   String counterparty = '',
   String linkedAccountId = '',
+  bool remindThreeDaysBefore = false,
   int occurrences = maxRecurrenceOccurrences,
 }) {
   final capped = occurrences.clamp(1, maxRecurrenceOccurrences);
@@ -678,6 +694,7 @@ List<Due> generateMonthlyTaskOccurrences({
       seriesIndex: i + 1,
       seriesCount: capped,
       linkedAccountId: linkedAccountId,
+      remindThreeDaysBefore: remindThreeDaysBefore,
     ));
   }
   return dues;
@@ -701,11 +718,14 @@ DateTime _addMonthsClamped(DateTime from, int months) {
   );
 }
 
-/// The reminder fire times for one due (R-128): three days before,
-/// one day before, and the morning (08:00 Tehran) of the due date —
+/// The reminder fire times for one due (R-128, R-142 R-D9/D-160):
+/// one day before and the morning (08:00 Tehran) of the due date —
 /// as pure data so the scheduler and the tests share one truth. The
-/// "then daily until paid" repetition is the background sweep's job,
-/// not a zoned schedule. Fire times already in the past are dropped.
+/// 3-days-before fire time is a per-due opt-in now
+/// ([Due.remindThreeDaysBefore], default off): when true it comes
+/// back for that due alone. The "then daily until paid" repetition
+/// is the background sweep's job, not a zoned schedule. Fire times
+/// already in the past are dropped.
 List<int> reminderFireTimes(Due due, {required int nowMillis}) {
   const hour8Millis = 8 * 60 * 60 * 1000;
   final fires = <int>[];
@@ -722,7 +742,9 @@ List<int> reminderFireTimes(Due due, {required int nowMillis}) {
   final dueMidnight =
       DateTime(dueDate.year, dueDate.month, dueDate.day)
           .millisecondsSinceEpoch;
-  addIfFuture(dueMidnight - 3 * 24 * 60 * 60 * 1000 + hour8Millis);
+  if (due.remindThreeDaysBefore) {
+    addIfFuture(dueMidnight - 3 * 24 * 60 * 60 * 1000 + hour8Millis);
+  }
   addIfFuture(dueMidnight - 1 * 24 * 60 * 60 * 1000 + hour8Millis);
   addIfFuture(dueMidnight + hour8Millis);
   fires.sort();

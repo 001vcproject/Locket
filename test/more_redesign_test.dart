@@ -56,8 +56,18 @@ void main() {
     // R-119: the data section is "Data & backup" now.
     expect(find.text('Data & backup'), findsOneWidget);
     expect(find.text('Data'), findsNothing);
-    // The export title and its action button share the label.
+    // R-142 (R-D8): the export/import/backup rows live on the
+    // sub-page now — the Settings page keeps only the one row.
+    expect(find.text('Export data'), findsNothing);
+    expect(find.text('Import'), findsNothing);
+    expect(find.text('Full backup'), findsNothing);
+    await tester.ensureVisible(find.text('Data & backup'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Data & backup'));
+    await tester.pumpAndSettle();
     expect(find.text('Export data'), findsWidgets);
+    expect(find.text('Import'), findsWidgets);
+    expect(find.text('Full backup'), findsWidgets);
     // No Support, Profile, Addresses or Payment rows: Locket has
     // none of those.
     expect(find.text('Support'), findsNothing);

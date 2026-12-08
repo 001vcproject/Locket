@@ -99,7 +99,7 @@ void main() {
       expect(pressed, isTrue);
     });
 
-    testWidgets('enabled primary button is the teal fill in both themes',
+    testWidgets('enabled primary button is the blue fill in both themes',
         (tester) async {
       for (final brightness in [Brightness.light, Brightness.dark]) {
         await pump(
@@ -113,7 +113,7 @@ void main() {
         final button = tester.widget<FilledButton>(
           find.byType(FilledButton),
         );
-        // Light: deep teal fill; dark: light teal fill (D-052 — the
+        // Light: blue fill; dark: lighter blue fill (D-159 — the
         // fill is theme-dependent so the label clears 4.5:1).
         expect(
           button.style?.backgroundColor?.resolve({}),
@@ -314,43 +314,6 @@ void main() {
       expect(find.byIcon(Icons.search), findsOneWidget);
       await tester.tap(find.byIcon(Icons.clear));
       expect(cleared, isTrue);
-    });
-  });
-
-  group('chips', () {
-    testWidgets('chip reports selection and shows its label',
-        (tester) async {
-      var selected = false;
-      await pump(
-        tester,
-        StatefulBuilder(
-          builder: (context, setState) => LocketChip(
-            label: 'Cash',
-            selected: selected,
-            onSelected: (value) => setState(() => selected = value),
-          ),
-        ),
-      );
-      expect(find.text('Cash'), findsOneWidget);
-      await tester.tap(find.text('Cash'));
-      await tester.pump();
-      expect(selected, isTrue);
-    });
-
-    testWidgets('selected chip uses the neutral highest container',
-        (tester) async {
-      await pump(
-        tester,
-        const LocketChip(
-          label: 'Notebook',
-          selected: true,
-        ),
-      );
-      final chip = tester.widget<ChoiceChip>(find.byType(ChoiceChip));
-      expect(
-        chip.selectedColor,
-        LocketColorScheme.light.surfaceContainerHighest,
-      );
     });
   });
 

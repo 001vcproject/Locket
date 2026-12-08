@@ -143,15 +143,16 @@ void main() {
           .toList();
       expect(primaries, hasLength(1));
       expect(primaries.single.label, 'Monthly report');
-      // The Bank sub-section's "Check SMS" is outlined now — the
-      // second filled button that used to compete with it is gone.
+      // R-142 (R-D7): the Bank sub-section's "Check SMS" button is
+      // gone — the scan lives on the Dashboard now — so no outlined
+      // secondary competes with the Monthly report primary any more.
       final checkSms = tester
           .widgetList<LocketSecondaryButton>(
             find.byType(LocketSecondaryButton),
           )
           .where((b) => b.label == 'Check SMS')
           .toList();
-      expect(checkSms, hasLength(1));
+      expect(checkSms, isEmpty);
     });
   });
 
@@ -188,7 +189,7 @@ void main() {
       final ink = button.style?.foregroundColor?.resolve(<WidgetState>{});
       expect(fill, LocketColors.nightInk);
       expect(ink, LocketColors.night);
-      // Off-white on the camera's black surface clears AA by a wide
+      // Pale blue on the camera's black surface clears AA by a wide
       // margin; the previous near-black fill was black-on-black.
       expect(fill, isNot(LocketColorScheme.light.primary));
     });
@@ -389,8 +390,9 @@ void main() {
         wrap(const SyncPage(locale: 'en')),
       );
       await tester.pumpAndSettle();
+      // R-D13 shortened the hint; the build-time wording stays.
       expect(
-        find.textContaining('decided when the app is built'),
+        find.text('Decided when the app is built — not something you can change here.'),
         findsOneWidget,
       );
     });

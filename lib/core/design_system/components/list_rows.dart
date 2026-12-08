@@ -136,7 +136,7 @@ class LocketListRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 if (subtitle != null) ...[
-                  const SizedBox(height: 2),
+                  const SizedBox(height: LocketSpacing.hairline),
                   Text(
                     subtitle!,
                     style: LocketTypography.caption.copyWith(
@@ -147,7 +147,7 @@ class LocketListRow extends StatelessWidget {
                   ),
                 ],
                 if (subtitleDetail != null) ...[
-                  const SizedBox(height: 2),
+                  const SizedBox(height: LocketSpacing.hairline),
                   Text(
                     subtitleDetail!,
                     style: LocketTypography.bodySmall.copyWith(

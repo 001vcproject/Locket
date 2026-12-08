@@ -76,9 +76,7 @@ void main() {
       await pumpDashboard(tester, onNavigate: (_) {});
       // R-131: the shortcut section became "Quick actions"; the
       // header set is otherwise unchanged.
-      for (final label in ['Overview', 'Quick actions', 'Charts']) {
-        // 'Charts' also names the chart card's empty state, so the
-        // first match is the section header above it.
+      for (final label in ['Overview', 'Quick actions']) {
         // Bold (R-093, D-091): the D-052 quiet tracked labels are
         // superseded — sections are announced by heavy 20 px titles.
         final text = tester.widget<Text>(find.text(label).first);
@@ -92,6 +90,18 @@ void main() {
           FontWeight.w700,
         );
       }
+      // R-142 (R-D6): the "Charts" section header is gone — the
+      // donut lives inside the Overview fold, and its empty state
+      // only shows once the fold opens.
+      expect(find.text('Charts'), findsNothing);
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
+      final charts = tester.widget<Text>(find.text('Charts').first);
+      expect(
+        charts.style?.fontSize,
+        LocketTypography.sectionTitle.fontSize,
+        reason: 'Charts is a bold title',
+      );
     });
 
     testWidgets('chart value labels are heavy numerals (w700)',
@@ -208,14 +218,14 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      // Eight settings rows (R-119 added Import and Full backup; the
-      // full backup's Restore is a button beside Backup, not a row):
-      // Language, Appearance, Lock Settings, Synchronization,
-      // Notifications & background, Export data, Import, Full backup.
-      expect(find.byType(LocketListRow), findsNWidgets(8));
-      // The export title and its action button share the label.
-      expect(find.text('Export data'), findsNWidgets(2));
-      expect(find.text('Import'), findsNWidgets(2));
+      // Six settings rows (R-D8 moved Export, Import and Full backup
+      // to the Data & backup sub-page): Language, Appearance, Lock
+      // Settings, Synchronization, Notifications & background,
+      // Data & backup.
+      expect(find.byType(LocketListRow), findsNWidgets(6));
+      // The backup rows live on the sub-page now, not here.
+      expect(find.text('Export data'), findsNothing);
+      expect(find.text('Import'), findsNothing);
       expect(find.byType(ListTile), findsNothing);
       // U-S21: the current language by name, not the other one's code.
       final language = tester.widget<Text>(find.text('English'));

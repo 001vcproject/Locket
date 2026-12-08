@@ -54,6 +54,10 @@ class _NotificationsSettingsPageState extends State<NotificationsSettingsPage> {
     final locale = widget.locale;
     final scheme = LocketTheme.colorsOf(context);
     return Scaffold(
+      // R-142: the bare AppBar restores the system back affordance
+      // on this pushed page (same form as the Settings tab, R-086
+      // F-26); the PageHeader below stays the title.
+      appBar: AppBar(),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(
@@ -87,13 +91,21 @@ class _NotificationsSettingsPageState extends State<NotificationsSettingsPage> {
                   onChanged: (v) =>
                       _update(_settings.copyWith(transactionsEnabled: v)),
                 ),
-                _toggleRow(
-                  icon: Icons.trending_up_outlined,
-                  label: AppStrings.t('notifCategoryPrice', locale),
-                  value: _settings.priceAlertsEnabled,
-                  onChanged: (v) =>
-                      _update(_settings.copyWith(priceAlertsEnabled: v)),
-                ),
+                // R-142: the Price-alerts row is hidden until Phase 5
+                // ships a real producer (D-143, price alert ±5%): the
+                // channel and toggle exist with nothing behind them,
+                // so showing the row promises an alert that never
+                // comes. The priceAlertsEnabled field stays in the
+                // model and JSON (a stored value is kept; Phase 5
+                // re-shows the row with no migration). The
+                // price_alerts Android channel is likewise left in
+                // place: once created it persists on the device, and
+                // Phase 5 re-creates it anyway.
+                // R-142: the label stays plain "Security" — the
+                // low-balance alert it used to name has no producer
+                // yet (notifyLowBalance is unwired until Phase 5),
+                // so the row must not promise it. The toggle itself
+                // stays: it gates that alert once Phase 5 wires it.
                 _toggleRow(
                   icon: Icons.security_outlined,
                   label: AppStrings.t('notifCategorySecurity', locale),
@@ -240,7 +252,7 @@ class _NotificationsSettingsPageState extends State<NotificationsSettingsPage> {
                               AppStrings.t('permissionsCenter', locale),
                               style: LocketTypography.cardTitle,
                             ),
-                            const SizedBox(height: 2),
+                            const SizedBox(height: LocketSpacing.hairline),
                             Text(
                               AppStrings.t('permissionsCenterHint', locale),
                               style: LocketTypography.caption.copyWith(

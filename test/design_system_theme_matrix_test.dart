@@ -73,10 +73,6 @@ void main() {
                 const SizedBox(height: 12),
                 const Row(
                   children: [
-                    LocketChip(label: 'Cash', selected: true),
-                    SizedBox(width: 8),
-                    LocketChip(label: 'Notebook', selected: true),
-                    SizedBox(width: 8),
                     LocketStatusPill(label: 'Active'),
                   ],
                 ),

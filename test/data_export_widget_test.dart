@@ -3,8 +3,8 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/design_system/design_system.dart';
+import 'package:locket/features/more/data_backup_page.dart';
 import 'package:locket/features/more/data_export.dart';
-import 'package:locket/features/more/settings_page.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Fake exporter: returns fixed bytes, throws on request, or waits
@@ -31,12 +31,13 @@ class FakeExporter extends DataExporter {
   }
 }
 
-/// Export flow in More -> Settings (R-090, D-088): the file is built
+/// Export flow in More -> Settings -> Data & backup (R-090, D-088;
+/// R-142 R-D8 moved it onto the sub-page): the file is built
 /// and shared only on an explicit tap, after a confirmation dialog
 /// that shows the warning first. The real share sheet is never opened
 /// in tests: a recording fake stands in for [shareFile].
 void main() {
-  Future<void> pumpSettings(
+  Future<void> pumpDataBackup(
     WidgetTester tester, {
     required DataExporter exporter,
     required Future<bool> Function({
@@ -47,11 +48,8 @@ void main() {
   }) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: SettingsPage(
+        home: DataBackupPage(
           locale: 'en',
-          onLocaleChanged: (_) {},
-          themeMode: ThemeMode.light,
-          onThemeModeChanged: (_) {},
           exporter: exporter,
           shareFileFn: shareFileFn,
         ),
@@ -60,9 +58,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// Opens the export confirmation dialog from the settings page.
+  /// Opens the export confirmation dialog from the sub-page.
   Future<void> openConfirmDialog(WidgetTester tester) async {
-    // The export card sits below the first settings card: scroll it
+    // The export card sits below the page warning: scroll it
     // into view before tapping, or the tap lands outside the page.
     // R-119 added the full-backup buttons below, so the export button
     // is the FIRST primary button on the page (the restore button is
@@ -73,11 +71,13 @@ void main() {
     await tester.tap(exportButton);
     await tester.pumpAndSettle();
     expect(find.text('Export your data?'), findsOneWidget);
+    // R-142 (R-D13): the full warning lives only in the dialog now;
+    // the page carries the short dataBackupWarning line instead.
     expect(
       find.text(
         'This file contains your accounts, transactions and Notebook structure, but no passwords, secrets or CVV2 codes. Keep the file safe and do not send it to anyone you do not trust.',
       ),
-      findsWidgets,
+      findsOneWidget,
     );
   }
 
@@ -85,7 +85,7 @@ void main() {
       (WidgetTester tester) async {
     final exporter = FakeExporter();
     var shareCalls = 0;
-    await pumpSettings(
+    await pumpDataBackup(
       tester,
       exporter: exporter,
       shareFileFn: ({required fileName, required bytes}) async {
@@ -106,7 +106,7 @@ void main() {
     );
     String? sharedName;
     List<int>? sharedBytes;
-    await pumpSettings(
+    await pumpDataBackup(
       tester,
       exporter: exporter,
       shareFileFn: ({required fileName, required bytes}) async {
@@ -133,7 +133,7 @@ void main() {
       (WidgetTester tester) async {
     final exporter = FakeExporter();
     var shareCalls = 0;
-    await pumpSettings(
+    await pumpDataBackup(
       tester,
       exporter: exporter,
       shareFileFn: ({required fileName, required bytes}) async {
@@ -153,7 +153,7 @@ void main() {
 
   testWidgets('a dismissed or unavailable share shows the failure message',
       (WidgetTester tester) async {
-    await pumpSettings(
+    await pumpDataBackup(
       tester,
       exporter: FakeExporter(),
       shareFileFn: ({required fileName, required bytes}) async => false,
@@ -174,7 +174,7 @@ void main() {
       (WidgetTester tester) async {
     final exporter = FakeExporter(throwError: true);
     var shareCalls = 0;
-    await pumpSettings(
+    await pumpDataBackup(
       tester,
       exporter: exporter,
       shareFileFn: ({required fileName, required bytes}) async {
@@ -197,7 +197,7 @@ void main() {
   testWidgets('a loading state shows while the export is being built',
       (WidgetTester tester) async {
     final gate = Completer<List<int>>();
-    await pumpSettings(
+    await pumpDataBackup(
       tester,
       exporter: FakeExporter(gate: gate),
       shareFileFn: ({required fileName, required bytes}) async => true,
@@ -219,7 +219,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Preparing your export…'), findsOneWidget);
-    // The settings-page export button is replaced by the progress
+    // The sub-page export button is replaced by the progress
     // row while building (the dialog's own button may still be
     // animating out, so match the button by its label).
     expect(

@@ -54,9 +54,10 @@ void main() {
     expect(find.text('1234 5678 90'), findsNothing);
     expect(find.text('1,200,000 Toman'), findsOneWidget);
     expect(find.textContaining('IR'), findsNothing);
-    // Two eyes on the face: the balance eye (R-122) and the number
-    // reveal eye (D-143). Both start "shown"/masked respectively.
-    expect(find.byIcon(Icons.visibility_outlined), findsNWidgets(2));
+    // One eye on the face: the number reveal eye (D-143). The
+    // balance eye is gone (R-142 R-D14) — the Dashboard hero is the
+    // only balance toggle.
+    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
     // The refresh pill is gone from the face (R-124 Phase 2
     // decision): the page keeps the one refresh per screen.
     expect(find.text('Refresh'), findsNothing);

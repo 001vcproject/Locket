@@ -39,11 +39,10 @@ class LocketSpacing {
   /// Minimum touch target size (accessibility).
   static const double minTouchTarget = 48;
 
-  /// Bottom clearance below the last list item on screens with a
-  /// floating action button (U-S5): the FAB zone is a 56 px button
-  /// plus 16 px margin, so lists used to reserve only 48 px and the
-  /// last item sat partly under the FAB.
-  static const double fabClearance = 88;
+  /// The hairline 2 px gap between a title and its subtitle in list
+  /// rows and section headers — the smallest gap in the scale, named
+  /// so the ad-hoc `SizedBox(height: 2)` sites share one token.
+  static const double hairline = 2;
 }
 
 /// Corner radii used across the app.

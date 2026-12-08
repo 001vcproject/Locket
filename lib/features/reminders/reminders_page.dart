@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/design_system/design_system.dart';
+import '../../core/utils/session_notice.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/edit_sheet.dart';
@@ -70,8 +71,9 @@ class _RemindersPageState extends State<RemindersPage> {
         setState(() {
           _loading = false;
         });
-        showLocketSnackBar(
+        SessionNotice.showOnce(
           context,
+          'syncErrorLocalRead',
           AppStrings.t('syncErrorLocalRead', widget.locale),
         );
       }
@@ -236,10 +238,9 @@ class _RemindersPageState extends State<RemindersPage> {
       if (!saved || !mounted) {
         return;
       }
+      // R-142: no "saved" snackbar — the sheet closed and the list
+      // reloaded, which is the confirmation.
       await _load();
-      if (mounted) {
-        showLocketSnackBar(context, AppStrings.t('dueSaved', widget.locale));
-      }
     } catch (_) {
       if (mounted) {
         showLocketSnackBar(context, AppStrings.t('saveFailed', widget.locale));
@@ -442,7 +443,7 @@ class _RemindersPageState extends State<RemindersPage> {
             color: LocketTheme.colorsOf(context).onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: LocketSpacing.hairline),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: AlignmentDirectional.centerStart,
@@ -496,7 +497,7 @@ class _RemindersPageState extends State<RemindersPage> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: LocketSpacing.hairline),
                     Text(
                       _dueSubtitle(due, locale),
                       style: LocketTypography.caption.copyWith(
@@ -559,13 +560,13 @@ class _RemindersPageState extends State<RemindersPage> {
                       ),
                     ),
                     if (due.partialPaidToman > 0) ...[
-                      const SizedBox(height: 2),
+                      const SizedBox(height: LocketSpacing.hairline),
                       // Partial-payment progress bar (R-127).
                       LinearProgressIndicator(
                         value: due.partialPaidToman / due.amountToman,
                         minHeight: 4,
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: LocketSpacing.hairline),
                       Text(
                         '${formatNumber(due.partialPaidToman, locale)} / '
                         '${formatNumber(due.amountToman, locale)}',
@@ -872,6 +873,7 @@ Future<bool> saveDueFromSheet({
         direction: saved.direction,
         counterparty: saved.counterparty,
         linkedAccountId: saved.linkedAccountId,
+        remindThreeDaysBefore: saved.remindThreeDaysBefore,
       );
       for (final due in occurrences) {
         await duesStore.add(due);
@@ -935,6 +937,8 @@ class _DueEditSheetState extends State<DueEditSheet> {
   );
   List<BankAccount> _accounts = [];
   String _linkedAccountId = '';
+  late bool _remindThreeDaysBefore =
+      widget.existing?.remindThreeDaysBefore ?? false;
 
   @override
   void initState() {
@@ -997,6 +1001,7 @@ class _DueEditSheetState extends State<DueEditSheet> {
             note: _noteController.text.trim(),
             recurrence: _recurrence,
             linkedAccountId: _linkedAccountId,
+            remindThreeDaysBefore: _remindThreeDaysBefore,
             partialPaidToman: widget.existing?.partialPaidToman ?? 0,
             createdAtMillis: widget.existing?.createdAtMillis ?? 0,
             updatedAtMillis: widget.existing?.updatedAtMillis ?? 0,
@@ -1036,7 +1041,16 @@ class _DueEditSheetState extends State<DueEditSheet> {
           items: dueKinds.map((k) {
             return DropdownMenuItem(
               value: k,
-              child: Text(AppStrings.t('dueKind$k', locale)),
+              // R-142: the map keys are capitalized ('dueKindCheque'),
+              // so the kind's first letter is capitalized here — the
+              // plain 'dueKind$k' lookup missed and the raw key leaked
+              // into the dropdown.
+              child: Text(
+                AppStrings.t(
+                  'dueKind${k[0].toUpperCase()}${k.substring(1)}',
+                  locale,
+                ),
+              ),
             );
           }).toList(),
           onChanged: (value) {
@@ -1121,6 +1135,23 @@ class _DueEditSheetState extends State<DueEditSheet> {
               });
             },
           ),
+        // R-142 (R-D9, D-160): the −3 d reminder is a per-due opt-in
+        // now (default off); the default schedule is day-before +
+        // morning-of only.
+        CheckboxListTile(
+          value: _remindThreeDaysBefore,
+          controlAffinity: ListTileControlAffinity.leading,
+          contentPadding: EdgeInsets.zero,
+          title: Text(
+            AppStrings.t('dueRemindThreeDaysBefore', locale),
+            style: LocketTypography.bodyMedium,
+          ),
+          onChanged: (value) {
+            setState(() {
+              _remindThreeDaysBefore = value ?? false;
+            });
+          },
+        ),
         LocketTextField(
           controller: _counterpartyController,
           label: AppStrings.t('dueCounterparty', locale),

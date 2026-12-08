@@ -141,12 +141,13 @@ void main() {
   });
 
   testWidgets('the number masks and reveals in Persian digits; the '
-      'balance keeps its eye (R-122, D-143)', (WidgetTester tester) async {
+      'balance has no eye (R-142 R-D14, D-143)', (WidgetTester tester) async {
     await pumpCard(tester, 'fa');
 
-    // Two visibility icons: the balance eye (R-122) and the number
-    // reveal eye (D-143). The number starts masked in Persian digits.
-    expect(find.byIcon(Icons.visibility_outlined), findsNWidgets(2));
+    // One visibility icon: the number reveal eye (D-143). The
+    // balance eye is gone (R-142 R-D14). The number starts masked in
+    // Persian digits.
+    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
     expect(find.text('•••• •••• •••• ۶۶۵۵'), findsOneWidget);
     expect(find.text('6037 9999 8877 6655'), findsNothing);
 
@@ -215,7 +216,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(copied, '6037 9999 8877 6655');
-    expect(find.text('کپی شد'), findsOneWidget);
+    // R-142: the copy confirms with a check on the button itself, no
+    // snackbar.
+    expect(find.byIcon(Icons.check), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     // Let the clipboard auto-clear timer (S-S3) fire so the test
     // ends with no pending timer.
     await tester.pump(const Duration(seconds: 61));

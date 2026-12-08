@@ -3,7 +3,7 @@
 This is a live snapshot of the project. Anyone who reads it, human or AI, should quickly understand what's been done, what's happening now and what comes next. It's the most useful file when I switch from one assistant to another, so it gets updated at the end of every work session. It's written in English only.
 
 Last updated: 2026-12-08
-Updated by: Beny (v0.13.2 published; UI/UX de-clutter audit 2026-12-08 recorded, awaiting owner selection)
+Updated by: NØX (R-142 PR #8 open; Windows CI failed on 1 test — the R-D9 sweep test used the null-answering vault mock, fixed to the persisting fake vault per D-072; awaiting CI re-run)
 
 ---
 
@@ -28,8 +28,13 @@ v0.13.2 (2026-12-08T01:02:26Z, release run 47957825552): tag v0.13.2
 on the bump commit 699da3b, app-release.apk (76,972,699 bytes,
 fingerprint matches the permanent release key, versionName 0.13.2)
 and locket-windows.zip (13,982,879 bytes). PR #6 and PR #7 merged;
-CI green on main (runs 47924072864, 47955976384). Phase 5
-(v0.14.0) is the only redesign work left.
+CI green on main (runs 47924072864, 47955976384). R-142 Phase A (all
+15 de-clutter recommendations) and Phase B (Ocean Blue palette,
+D-159) are DONE on branch `declutter-r142-ocean` — 1442 tests green,
+113 harness renders inspected, before/after pairs in
+docs/r142-declutter/; PR #8 is open, then the owner merges and
+decides the v0.13.3 release. Phase 5 (v0.14.0) is the redesign work
+after that.
 
 ## Current phase
 
@@ -50,6 +55,58 @@ section 8.
 
 ## In progress
 
+- R-142 Phase A + Phase B DONE (2026-12-08, D-159/D-160, branch
+  `declutter-r142-ocean`, no merge, no release yet): all 15
+  de-clutter recommendations implemented, one commit per
+  recommendation. R-D1 copy swaps (73 -> 62 snackbar sites; the
+  audit's <=25 target is unreachable under its own keep-list);
+  R-D2 bare AppBar on the two pushed settings pages + 8 harness
+  renders; R-D3 dead weight + the dynamic-prefix key fix
+  (dueKind/coin lookups built lowercase keys that never matched);
+  R-D4 price-alerts row hidden, security row relabelled
+  "Security"; R-D5 session-gated store error (six sites); R-D6
+  collapsible Overview (default collapsed) + 3 tiles; R-D7 one
+  door per room (Bank scan button gone, no-accounts dead-end routes
+  to detected senders); R-D8 Data & backup sub-page; R-D13 copy
+  diet + a Persian typo fix; R-D9 notification diet (2 reminders +
+  -3d opt-in + once-a-day pure digest, D-160); R-D10 one
+  flood-hero (LocketFloodScreen, pixel-identical); R-D11 hairline
+  + chartLabel tokens; R-D12 scanner reads the dark scheme
+  (surface stays dark); R-D14 hero-only balance-hide eye (the
+  audit's "hero + Settings" does not exist); R-D15 MorePage
+  inlined. Phase B: Ocean Blue palette (D-159) translated into
+  `lib/core/design_system/colors.dart` — pale blue page with navy
+  text in light, deep navy page with pale blue text in dark, blue
+  primary fill (white label light, navy label dark), deep navy hero
+  in both themes; the 12 raw-palette WCAG failures carry
+  mitigations (darker text variants, navy on-colours, derived
+  border-strong, dark text-accent `#38BDF8`), the remaining
+  below-bar pairs are pinned as documented D-159 floors, and
+  `docs/design-tokens.css` stays frozen at D-156, superseded for
+  colours by the palette. The full suite caught 12 tests the
+  round's own re-pins missed (bank-card eye counts, dashboard
+  summary cards inside the folded Overview, deleted save snackbars,
+  the Settings row count, the dead FAB theme pin, the shortened
+  sync hint) — all re-pinned in the same round. Verified locally:
+  flutter analyze clean, 1442 tests green (72 new over main's
+  1370: 44 in Phase A, 28 in Phase B), 113 harness renders
+  regenerated and inspected in light/dark x fa/en (all 113 changed
+  in Phase B, as expected — every surface colour moved),
+  before/after pairs in docs/r142-declutter/ (Phase A pairs + six
+  palette pairs). PR #8 is open (head d9b1450, mergeable, not
+  merged); CI on the head: Android green, Windows red on exactly
+  one test — the R-D9 "second rescheduleAll on the same day posts
+  nothing" test (run 48089524500, 1442 passed / 1 failed). Root
+  cause: the test armed the null-answering secure-storage mock, so
+  on Windows (S-S7 encryption) every JsonStore instance generated
+  a fresh vault key and the sweep's once-a-day gate never saw its
+  own stored key — the exact failure mode D-072 documents. Fixed
+  by arming the persisting fake vault (vault_mock.dart) in the
+  test's armPlugin; verified locally (analyze clean, full suite
+  green, the R-D9 file green under both TZ=UTC and TZ=Asia/Tehran)
+  and pushed; awaiting the CI re-run on the new head. The owner
+  merges and decides the v0.13.3 release. Only the owner can set
+  Verified, on his phone.
 - R-141 DONE and RELEASED (2026-12-08, D-158, PR #7 merged 6f4b0a3,
   CI run 47953937005 green; v0.13.2 published, release run
   47957825552): the owner's phone crashed with
@@ -187,20 +244,26 @@ fix: opening the Bank page, granting the notification dialog, and
 watching the app survive it. Phase 5 (v0.14.0) is the only redesign
 work left after that — still waiting for his go-ahead.
 
-Also new and waiting on the owner: the UI/UX de-clutter audit is
-recorded at docs/audits/UI_UX_DECLUTTER_AUDIT_2026-12-08.md — 22
-findings, 15 recommendations in three bands (P0 quick wins ≈ 1 day:
-snackbar policy, chrome fixes, dead code, honest notification
-toggles, session-gated store errors; P1 structural ≈ 2–4 days:
-dashboard restructure, one door per room, a Data & backup sub-page,
-a notification diet; P2 polish optional). The owner picks items; the
-selected set becomes R-142 (its own PR + v0.13.3) or rides with
-Phase 5 (v0.14.0). Nothing is implemented yet.
+Also new: the UI/UX de-clutter audit's Phase A is implemented
+(docs/audits/UI_UX_DECLUTTER_AUDIT_2026-12-08.md — all 15
+recommendations, R-142, branch `declutter-r142-ocean`): snackbar
+policy, chrome consistency, dead weight, honest notification
+settings, session-gated store error, dashboard restructure, one
+door per room, Data & backup sub-page, notification diet, one
+flood-hero, hairline + chartLabel tokens, QR scheme, copy diet,
+balance-hide eye, MorePage inline. Verified locally: analyze clean,
+1414 tests green, 113 harness renders inspected, before/after pairs
+in docs/r142-declutter/. Phase B (Ocean Blue palette, D-159) is
+DONE on the same branch — 1442 tests green, all 113 harness renders
+regenerated and inspected, six palette before/after pairs in
+docs/r142-declutter/. The PR opens next, and the owner merges and
+decides the v0.13.3 release.
 
 ## Known problems and risks
 
 | Problem | Impact | Related requirement |
 |---|---|---|
+| D-159 floors: six palette pairs sit below the WCAG bar and are disclosed, not fixed by darkening an owner-chosen hue | Light muted on surface-2 4.42:1, light/dark muted on the High step 4.06 / 4.41, light accent text on the High step 4.18, light warning on its container 4.51 (marginal pass), dark control border on the nav-bar fill 2.98; in dark the hero flood is indistinguishable from the page (both `#0D1B2E`); the lock screen's disabled Unlock is a muted pill (WCAG-exempt as a disabled control). All pinned in the contrast suite and recorded in D-159 | R-142, D-159 |
 | R-139 redo, R-140 audit fixes and the R-141 crash fix verified only in widget tests, harness renders, CI and the v0.13.2 artifact checks | `flutter analyze` clean and 1370 tests pass, 101 harness renders inspected, before/after renders recorded, PR #6 and PR #7 merged with CI green, and the published v0.13.2 passes the artifact checks (APK signature = the permanent release key, versionName 0.13.2, complete Windows bundle) — but the redo, the fixes and the crash fix have not been seen on the owner's real phone or Windows since v0.13.2, including the deep dark hero, the warning balance banner, and the Bank page after the SMS-channel replacement | R-139, R-140, R-141, D-156, D-157, D-158 |
 | UI/UX audit fixes verified only in widget tests, harness renders and CI | `flutter analyze` clean and 1335 tests pass, 101 harness renders inspected, but nothing in this round has been seen on a real phone — including the Permissions Center buttons opening the right screens, the notification icon in the status bar, the Total Balance after the next real balance SMS, and the Reminders layout at real data sizes | R-133, R-134, R-135, R-136, R-137, R-138 |
 | Stored balances may already hold 10x adjustments from mixed-unit SMS | A Rial balance stored undivided before the R-133 fix stays wrong until the next correctly parsed real balance SMS self-corrects it through the bank-wins adjustment (as with R-104); no data migration is applied without the owner's say-so | R-133, R-032 |
@@ -256,6 +319,54 @@ Phase 5 (v0.14.0). Nothing is implemented yet.
 Newest first, one short entry per session. Older entries live in
 docs/archive/STATUS-history-2026-12-05.md and
 docs/archive/STATUS-history-2026-12-07.md.
+
+- 2026-12-08: R-142 Phase B — Ocean Blue palette (D-159, branch
+  declutter-r142-ocean, RED + GREEN commits): the owner-supplied
+  palette translated into `lib/core/design_system/colors.dart`
+  (TDD red first — 36 re-pinned tests failed against the D-156
+  tokens for the intended reason, then green). Light: pale blue
+  `#F4F8FF` page, navy `#12263F` text, blue primary `#2563EB`
+  (white label); dark: deep navy `#0D1B2E` page, pale blue
+  `#EAF2FC` text, blue primary `#3B82F6` (navy label); hero deep
+  navy `#0D1B2E` in both themes (17.31:1). The 12 raw-palette WCAG
+  failures carry mitigations (light text-accent `#2563EB`, success
+  `#047857`, warning `#B45309`, danger `#B91C1C`, derived
+  border-strong, navy on-colours, dark text-accent `#38BDF8`); the
+  remaining below-bar pairs are pinned as D-159 floors. Two
+  plan deviations, both recorded in D-159: the dark container ramp
+  is not monotonic (Low is the `--sidebar` token, one step below
+  the card) and the plan's chart-axis values fail 3:1, so they were
+  replaced with `#6E8CB5` / `#5B7FA6`. The text-colour guard now
+  exempts disabled controls per WCAG 1.4.3 (lock screen's disabled
+  Unlock). `theme.dart` needed no wiring change; `design-tokens.css`
+  stays frozen at D-156, superseded for colours. Verified locally:
+  flutter analyze clean, full suite green (1442 tests, 28 new),
+  all 113 harness renders regenerated and inspected in light/dark
+  x fa/en (7 renders read: dashboard en light + fa dark, settings
+  en light + fa dark, bank en light, lock en light, accounting fa
+  dark — all legible, no overflow, per-bank gradients unchanged),
+  six palette before/after pairs in docs/r142-declutter/. No
+  version bump, no merge, no release. The PR opens next.
+
+- 2026-12-08: R-142 Phase A — all 15 de-clutter recommendations
+  implemented (D-160, branch declutter-r142-ocean, one commit per
+  recommendation + a re-pin commit for the 12 tests the full suite
+  caught afterwards): R-D1 copy swaps (73 -> 62 snackbar sites);
+  R-D2 bare AppBar + 8 renders; R-D3 dead weight + the
+  dynamic-prefix key fix; R-D4 price-alerts hidden, security row
+  relabelled; R-D5 session-gated store error (six sites); R-D6
+  folded Overview + 3 tiles; R-D7 one door per room; R-D8 Data &
+  backup sub-page; R-D13 copy diet + the 'لاست' typo fix; R-D9
+  notification diet (D-160); R-D10 LocketFloodScreen; R-D11
+  hairline + chartLabel; R-D12 dark-scheme scanner; R-D14 hero-only
+  balance eye; R-D15 MorePage inlined. Harness: the r096_export
+  render follows Export to the sub-page; the permissions renders
+  mock the native channel so the rows show instead of skeletons.
+  Verified locally: flutter analyze clean, 1414 tests green (44
+  new), 113 harness renders regenerated and inspected in
+  light/dark x fa/en, before/after pairs in docs/r142-declutter/.
+  No version bump, no merge, no release. Phase B (Ocean Blue,
+  D-159) followed — see the entry above; the PR opens after it.
 
 - 2026-12-08: UI/UX de-clutter audit (docs only, no code, no
   release): the owner felt the app has grown cluttered; a whole-app

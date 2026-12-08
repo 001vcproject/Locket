@@ -12,7 +12,7 @@ import 'core/security/lock_screen.dart';
 import 'core/sync/sync_controller.dart';
 import 'features/accounting/accounting_page.dart';
 import 'features/dashboard/dashboard_page.dart';
-import 'features/more/more_page.dart';
+import 'features/more/settings_page.dart';
 import 'features/reminders/reminders_page.dart';
 import 'features/vault/vault_page.dart';
 import 'features/accounting/detected_senders_page.dart';
@@ -250,7 +250,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         isActive: _index == 3,
         syncController: syncController,
       ),
-      MorePage(
+      // U-S12 (R-142 R-D15): More IS the settings page — the old
+      // MorePage pass-through wrapper is deleted, SettingsPage is
+      // constructed directly as the fifth destination.
+      SettingsPage(
         key: ValueKey('more-${_nonces[4]}'),
         locale: _locale,
         onLocaleChanged: _handleLocaleChanged,

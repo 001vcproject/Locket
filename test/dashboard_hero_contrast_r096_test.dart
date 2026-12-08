@@ -6,8 +6,8 @@ import 'package:locket/core/design_system/contrast.dart';
 import 'package:locket/features/dashboard/dashboard_charts.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// R-096 (U-M02) checks, re-pinned to the owner's tokens (R-139,
-/// D-154, D-156): the Dashboard hero text pairs and the donut slice
+/// R-096 (U-M02) checks, re-pinned to the Ocean Blue palette (R-142
+/// Phase B, D-159): the Dashboard hero text pairs and the donut slice
 /// colours, pinned against the WCAG formula in both themes.
 ///
 /// The luminance/contrast helpers below are computed independently
@@ -40,10 +40,10 @@ void main() {
     test('the on-hero ink on the pill fill clears 4.5:1 in both themes',
         () {
       for (final scheme in schemes) {
-        // The pill paints its token fill over the deep neutral hero,
+        // The pill paints its token fill over the deep navy hero,
         // so the pair is the on-hero ink on the alpha-blended
-        // composite (translucent white over the near-black light
-        // fill and over the deep dark fill).
+        // composite (translucent white over the deep navy fill in
+        // both themes).
         final fill = Color.alphaBlend(scheme.heroChipFill, scheme.heroFill);
         expect(
           contrast(scheme.onHero, fill),
@@ -66,16 +66,19 @@ void main() {
       }
     });
 
-    test('the hero is deep and neutral, never the bright accent flood (D-156)',
+    test('the hero is deep navy, never the bright accent flood (D-159)',
         () {
-      // Light floods the literal `--primary`; dark floods the deep
-      // `--surface-variant` step. Neither theme floods `--accent`.
-      expect(LocketColorScheme.light.heroFill, const Color(0xFF141414));
+      // Both themes flood the deep navy `#0D1B2E` (D-159, plan Q6):
+      // the D-156 deep-hero character, now blue. Neither theme
+      // floods the primary or the accent.
+      expect(LocketColorScheme.light.heroFill, const Color(0xFF0D1B2E));
+      expect(LocketColorScheme.dark.heroFill, const Color(0xFF0D1B2E));
       expect(LocketColorScheme.light.heroFill,
-          LocketColorScheme.light.primary);
-      expect(LocketColorScheme.dark.heroFill, const Color(0xFF1F1F1D));
+          LocketColorScheme.dark.heroFill);
+      expect(LocketColorScheme.light.heroFill,
+          isNot(LocketColorScheme.light.primary));
       expect(LocketColorScheme.dark.heroFill,
-          LocketColorScheme.dark.surfaceContainer);
+          isNot(LocketColorScheme.dark.primary));
       expect(LocketColorScheme.light.heroFill,
           isNot(LocketColors.accent));
       expect(LocketColorScheme.dark.heroFill,
@@ -91,27 +94,28 @@ void main() {
         LocketColorScheme.dark.heroChipFill,
         LocketColorScheme.dark.heroFill,
       );
-      // The token composites: white at 12.27:1 over the lightened
-      // light hero, off-white at 9.49:1 over the lightened dark hero.
+      // The token composites: white at 11.35:1 over the lightened
+      // deep-navy hero, in both themes (the hero fill and the
+      // on-hero ink are now the same in both themes).
       expect(contrast(const Color(0xFFFFFFFF), lightPill),
-          closeTo(12.27, 0.05));
-      expect(contrast(const Color(0xFFF3F3F0), darkPill),
-          closeTo(9.49, 0.05));
-      // The hero pair itself (D-156): white on the near-black light
-      // fill, off-white on the deep dark fill.
+          closeTo(11.35, 0.05));
+      expect(contrast(const Color(0xFFFFFFFF), darkPill),
+          closeTo(11.35, 0.05));
+      // The hero pair itself (D-159): white on the deep navy fill,
+      // 17.31:1 in both themes.
       expect(
         contrast(
           const Color(0xFFFFFFFF),
           LocketColorScheme.light.heroFill,
         ),
-        closeTo(18.42, 0.05),
+        closeTo(17.31, 0.05),
       );
       expect(
         contrast(
-          const Color(0xFFF3F3F0),
+          const Color(0xFFFFFFFF),
           LocketColorScheme.dark.heroFill,
         ),
-        closeTo(14.85, 0.05),
+        closeTo(17.31, 0.05),
       );
     });
   });

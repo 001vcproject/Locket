@@ -515,7 +515,9 @@ void main() {
       // top — scroll back up first, so the assertion checks the page
       // state instead of the viewport's lazy-build boundary.
       expect(find.textContaining('1,150,000'), findsOneWidget);
-      expect(find.text('Transaction saved.'), findsOneWidget);
+      // R-D1: no "Transaction saved." snackbar — the closed sheet
+      // and the moved balance are the confirmation.
+      expect(find.byType(SnackBar), findsNothing);
       await tester.drag(find.byType(ListView).first, const Offset(0, 2000));
       await tester.pumpAndSettle();
       expect(find.byType(LocketBanner), findsOneWidget);

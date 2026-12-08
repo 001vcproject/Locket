@@ -34,20 +34,6 @@ class LocketTypography {
   // Material 3 type scale slots, all in Vazirmatn, bold treatment:
   // heavy display weights, heavy titles, tight tracking.
 
-  static const TextStyle displayLarge = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 57,
-    fontWeight: FontWeight.w800,
-    letterSpacing: -1.0,
-    height: 1.1,
-  );
-  static const TextStyle displayMedium = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 45,
-    fontWeight: FontWeight.w800,
-    letterSpacing: -0.75,
-    height: 1.12,
-  );
   static const TextStyle displaySmall = TextStyle(
     fontFamily: fontFamily,
     fontSize: 36,
@@ -284,6 +270,17 @@ class LocketTypography {
     height: 1.35,
   );
 
+  /// Chart axis and bar value labels, for example the y-axis numbers
+  /// on the spending report. 10 px w600 in the app font: text painted
+  /// inside a CustomPainter does not scale with the OS text scale,
+  /// and 10 px stays legible and never overflows the band it was
+  /// measured for (D-157 M-1) — do not "fix" the size.
+  static const TextStyle chartLabel = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 10,
+    fontWeight: FontWeight.w600,
+  );
+
   /// The Material 3 text theme built from the scale above, for
   /// [LocketTheme]. Every slot carries [onSurface] (R-086 F-01):
   /// a [Text] whose style has no colour inherits the ambient
@@ -293,8 +290,6 @@ class LocketTypography {
   /// white70. Call sites that need a different role colour keep
   /// their explicit `copyWith(color: ...)`.
   static TextTheme textThemeFor(Color onSurface) => TextTheme(
-    displayLarge: displayLarge.copyWith(color: onSurface),
-    displayMedium: displayMedium.copyWith(color: onSurface),
     displaySmall: displaySmall.copyWith(color: onSurface),
     headlineMedium: headlineMedium.copyWith(color: onSurface),
     headlineSmall: headlineSmall.copyWith(color: onSurface),
@@ -312,8 +307,6 @@ class LocketTypography {
   /// The Material 3 text theme built from the scale above, for
   /// [LocketTheme].
   static const TextTheme textTheme = TextTheme(
-    displayLarge: displayLarge,
-    displayMedium: displayMedium,
     displaySmall: displaySmall,
     headlineMedium: headlineMedium,
     headlineSmall: headlineSmall,

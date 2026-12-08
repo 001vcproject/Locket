@@ -213,7 +213,7 @@ class _DailyRatesCardState extends State<DailyRatesCard> {
           // Crypto carries its USD price secondary (R-132): the chip
           // reads as Toman first, the source reference below.
           if (usdPrice != null) ...[
-            const SizedBox(height: 2),
+            const SizedBox(height: LocketSpacing.hairline),
             Text(
               '\$${formatDecimal(usdPrice, widget.locale)}',
               style: LocketTypography.labelSmall.copyWith(

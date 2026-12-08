@@ -171,9 +171,9 @@ void main() {
     expect(find.text('۱۲۳'), findsNothing);
     expect(find.text('۰۹/۲۸'), findsNothing);
     expect(find.textContaining('IR'), findsNothing);
-    // Two visibility icons on the face: the balance eye (R-122) and
-    // the number reveal eye (D-143).
-    expect(find.byIcon(Icons.visibility_outlined), findsNWidgets(2));
+    // One visibility icon on the face: the number reveal eye
+    // (D-143). The balance eye is gone (R-142 R-D14).
+    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
 
     // Tap to reveal, then it hides itself after 5 seconds.
     await tester.tap(find.text('•••• •••• •••• ۶۶۵۵'));
@@ -207,16 +207,21 @@ void main() {
     expect(copied, '6037 9999 8877 6655');
 
     // Flip to the back: only the back face exists now, so the copy
-    // icons are CVV2(0), expiry(1), IBAN(2), account(3).
+    // icons are CVV2(0), expiry(1), IBAN(2), account(3) — but a
+    // copied row flips to a check (R-142), so after the CVV2 tap the
+    // IBAN button re-indexes from at(2) to at(1).
     await tester.tap(find.text('بانک تجارت'));
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.copy_outlined).at(0));
     await tester.pumpAndSettle();
     expect(copied, '123');
-    await tester.tap(find.byIcon(Icons.copy_outlined).at(2));
+    await tester.tap(find.byIcon(Icons.copy_outlined).at(1));
     await tester.pumpAndSettle();
     expect(copied, 'IR 1201 8000 0000 0012 3456 7890');
-    expect(find.text('کپی شد'), findsOneWidget);
+    // R-142: the copy confirms with a check on the button itself, no
+    // snackbar (the check moves to the latest copied row).
+    expect(find.byIcon(Icons.check), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     // Let the clipboard auto-clear timer (S-S3) fire.
     await tester.pump(const Duration(seconds: 61));
   });

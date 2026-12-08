@@ -19,14 +19,14 @@ void main() {
         LocketColors.nightInk,
       );
       for (final slot in [
-        LocketTheme.lightTheme.textTheme.displayLarge,
+        LocketTheme.lightTheme.textTheme.displaySmall,
         LocketTheme.lightTheme.textTheme.titleMedium,
         LocketTheme.lightTheme.textTheme.labelSmall,
       ]) {
         expect(slot?.color, LocketColors.ink);
       }
       for (final slot in [
-        LocketTheme.darkTheme.textTheme.displayLarge,
+        LocketTheme.darkTheme.textTheme.displaySmall,
         LocketTheme.darkTheme.textTheme.titleMedium,
         LocketTheme.darkTheme.textTheme.labelSmall,
       ]) {

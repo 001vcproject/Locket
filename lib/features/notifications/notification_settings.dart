@@ -208,5 +208,12 @@ int reminderNotificationId(String dueId) {
 
 /// The daily sweep id (one per day, replaceable).
 const int dailySweepNotificationId = 42000001;
+
+/// The device-local key for the last day the sweep posted (R-142
+/// R-D9, D-160): a Tehran calendar date, `yyyy-MM-dd`, through the
+/// same JsonStore preference pattern. The gate lives inside
+/// [sweepForOverdues], so both the app-start path and the workmanager
+/// tick share it.
+const String lastSweepDateKey = 'last_sweep_date';
 const int transactionNotificationId = 42000002;
 const int lowBalanceNotificationIdBase = 42000010;

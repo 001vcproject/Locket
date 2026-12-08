@@ -1,42 +1,59 @@
-/// Colour tokens for the Locket Design System (R-139, D-154, D-156).
+/// Colour tokens for the Locket Design System (R-139, D-154, D-159).
 ///
 /// One place owns every colour the app may use. Screens and components
 /// read these tokens (through [LocketTheme]) and never hard-code a hex
 /// value of their own.
 ///
-/// This file is the DART TRANSLATION of the owner's `design-tokens.css`
-/// (stored at `docs/design-tokens.css`, supplied 2026-12-07). The CSS
-/// file is web-oriented (CSS custom properties, `html data-theme`,
-/// `localStorage`, `getComputedStyle`); per D-154 no CSS is loaded at
-/// runtime — every custom property is translated 1:1 into a Dart
-/// constant here, and the two themes map to the two token blocks:
+/// This file is the DART TRANSLATION of the owner's Ocean Blue palette
+/// (supplied 2026-12-08, R-142 Phase B). The owner's
+/// `design-tokens.css` (stored at `docs/design-tokens.css`, supplied
+/// 2026-12-07) is FROZEN at its D-156 values: per D-159 it remains in
+/// the repo as the previous source, superseded for colours by this
+/// palette, and no CSS is loaded at runtime — every colour below is
+/// a Dart constant, and the two themes map to the two palette blocks:
 ///
-/// - CSS `:root, [data-theme="light"]`  -> [LocketColorScheme.light]
-/// - CSS `[data-theme="dark"]`          -> [LocketColorScheme.dark]
+/// - Ocean Blue light -> [LocketColorScheme.light]
+/// - Ocean Blue dark  -> [LocketColorScheme.dark]
 ///
-/// The token file is neutral and theme-aware: near-monochrome surfaces
-/// (warm paper `#F6F6F4` page, white cards) with a near-black primary
-/// action fill and ONE accent (`#2056D6` light / `#7AA7FF` dark) for
-/// links, focus and selection. It replaces the former bold palette
-/// (D-091); where that look and the tokens conflicted, the tokens
-/// won (D-154). All primary text/background pairs meet WCAG AA
-/// (4.5:1) and graphical elements (control borders, chart series) meet
-/// at least 3:1 — both pinned by the design-system tests, never by
-/// eye. Meaning is never carried by colour alone (icons, labels and
-/// weights accompany every status).
+/// The palette is blue and theme-aware: a pale blue page `#F4F8FF`
+/// with navy text in light, a deep navy page `#0D1B2E` with pale blue
+/// text in dark, a blue primary action fill (`#2563EB` light /
+/// `#3B82F6` dark) and the accent as text (`#2563EB` light /
+/// `#38BDF8` dark) for links, focus and selection. It replaces the
+/// D-156 neutral direction (literal `--primary` black/white
+/// main-action fill); where that look and the palette conflict, the
+/// palette wins (D-159). All primary text/background pairs meet WCAG
+/// AA (4.5:1) and graphical elements (control borders, chart series)
+/// meet at least 3:1 — both pinned by the design-system tests, never
+/// by eye. The pairs that sit below the bar are pinned as documented
+/// D-159 floors, never silently darkened. Meaning is never carried by
+/// colour alone (icons, labels and weights accompany every status).
 ///
-/// D-156 (the redo direction, from the owner's sample mockups):
+/// D-159 (the Ocean Blue direction, from the owner's palette):
 /// the literal `--primary` is the main-action fill ONLY — the big
-/// primary button is black in light mode and off-white in dark mode.
-/// The accent blue is reserved for icons and active/selected states
-/// (links, focus, text selection, selected segments and tabs, switch
-/// and checkbox fills, icon tiles); it never floods a surface. The
-/// hero is deep and neutral, never the bright accent flood: light
-/// floods the near-black `--primary`, dark floods the deep
-/// `--surface-variant` step, both with their on-colour content.
-/// The five surface-container tones are five distinct steps of the
-/// token ramp (card surface -> page/raised -> variant -> chart grid
+/// primary button is blue in light mode and blue in dark mode, with
+/// a white label in light and a deep-navy label in dark (white on
+/// the dark primary fails 4.5:1). The accent blue is reserved for
+/// icons and active/selected states (links, focus, text selection,
+/// selected segments and tabs, switch and checkbox fills, icon
+/// tiles); it never floods a surface. The hero is deep navy
+/// `#0D1B2E` in BOTH themes, never the bright accent flood: the
+/// D-156 deep-hero character, now blue, with white content. The
+/// five surface-container tones are five distinct steps of the
+/// palette ramp (card surface -> page/raised -> variant -> chart grid
 /// -> border), never one flat value, so tonal steps stay visible.
+/// The D-156 *application rules* survive — only the *values* change.
+///
+/// The palette as supplied cannot be used literally for text, so
+/// this file carries the mitigations (D-159): the raw light accent
+/// `#0EA5E9` is never text or icon (2.77:1) — light text-accent is
+/// the primary `#2563EB`; light success text is `#047857` and
+/// warning text `#B45309` (raw `#059669` / `#D97706` are graphic/fill
+/// only); light danger text is `#B91C1C` (raw `#DC2626` fails on its
+/// own container); control borders use the derived border-strong
+/// `#64748B` / `#5B7FA6` (raw `--border` is hairline-only); dark
+/// primary buttons take navy `#0D1B2E` text and dark `onAccent` is
+/// navy `#0D1B2E`; dark text-accent is `#38BDF8`, not `#3B82F6`.
 ///
 /// Token name mapping (CSS -> Dart field):
 /// - `--bg`            -> [LocketColorScheme.surface] (the page/scaffold)
@@ -74,7 +91,7 @@
 /// The former accent constants were renamed: the light accent is now
 /// [LocketColors.accent], the dark accent [LocketColors.accentDark];
 /// `paper`, `ink`, `night` and `nightInk` keep their names and now
-/// carry the token values above.
+/// carry the Ocean Blue values above.
 ///
 /// Every text-bearing pair in both schemes was verified against the
 /// WCAG 2.1 formula (see `lib/core/design_system/contrast.dart` and the
@@ -183,9 +200,9 @@ class LocketChartPalette {
 }
 
 /// The full colour set for one theme (light or dark). Surfaces, text
-/// and borders follow the owner's token file (R-139, D-154); the
-/// primary action is the near-black fill, the ONE accent is blue,
-/// and the status colours come from the file's status block.
+/// and borders follow the Ocean Blue palette (R-142 Phase B, D-159);
+/// the primary action is the blue fill, the accent is blue as text,
+/// and the status colours are the mitigated palette values.
 class LocketColorScheme {
   const LocketColorScheme({
     required this.brightness,
@@ -247,19 +264,21 @@ class LocketColorScheme {
 
   final Brightness brightness;
 
-  // Surfaces and text (the neutral token base).
+  // Surfaces and text (the Ocean Blue base).
   //
   // [surface] is the PAGE background (`--bg`); [cardSurface] is
   // `--surface`, the colour of cards, panels and tables. The five
-  // surface container tones are five DISTINCT steps of the token
-  // ramp (D-156), so tonal steps stay visible: lowest is the card
-  // surface (`--surface`), low is the page / raised surface
-  // (`--bg` / `--surface-raised`), container is the subtle fill
-  // (`--surface-variant`: inputs, chips, tabs, row hover, nav bar),
-  // high is the chart-grid tone, and highest is `--border` — so the
-  // nav indicator and the selected chip stay visible on both the
-  // page and the variant fill. Copying `--surface-variant` into
-  // four tones collapsed the steps; the ramp below never does.
+  // surface container tones are five DISTINCT steps of the palette
+  // ramp (D-156, kept by D-159), so tonal steps stay visible: lowest
+  // is the card surface (`--surface`), low is the page in light and
+  // the `--sidebar` surface in dark (one step BELOW the card, so
+  // the rail/bar reads as the sidebar surface), container is the
+  // subtle fill (`--surface-2`: inputs, chips, tabs, row hover, nav
+  // bar), high is the `--border` tone, and highest is a derived
+  // step above it — so the nav indicator and the selected chip stay
+  // visible on both the page and the variant fill. Copying
+  // `--surface-2` into four tones collapsed the steps; the ramp
+  // below never does.
   final Color surface;
   final Color onSurface;
   final Color onSurfaceVariant;
@@ -298,16 +317,17 @@ class LocketColorScheme {
   final Color onInverseSurface;
 
   // Interactive: `--primary` is the main-action FILL and nothing
-  // else (D-156): the big primary button, filled black in light
-  // mode and off-white in dark mode. Active and selected states
-  // are NOT the primary fill — they use the accent container
+  // else (D-156, kept by D-159): the big primary button, filled blue
+  // in light mode (`#2563EB`, white label) and blue in dark mode
+  // (`#3B82F6`, deep-navy label). Active and selected states are NOT
+  // the primary fill — they use the accent container
   // ([primaryContainer] with [onPrimaryContainer] text) or the
   // accent itself ([primaryText] for icons, tab indicators, switch
   // and checkbox fills, progress). `--accent` is the ONE accent for
-  // links, focus and selection. In the token file the accent works
-  // as text in BOTH themes (`--accent` on the page clears 4.5:1
-  // light and dark), so [primaryText] — the accent used as text or
-  // icon — is the same token as the accent fill's text counterpart
+  // links, focus and selection. In the palette the accent works as
+  // text in BOTH themes (`--accent` on the page clears 4.5:1 light
+  // and dark), so [primaryText] — the accent used as text or icon —
+  // is the same token as the accent fill's text counterpart
   // [onAccent] implies: accent *text* reads [primaryText], accent
   // *fills* carry [onAccent].
   final Color primary;
@@ -318,9 +338,13 @@ class LocketColorScheme {
   final Color onPrimaryContainer;
 
   /// The accent (`--accent`) used as text or icon on a background.
-  /// Light `#2056D6` on the page is 5.77:1; dark `#7AA7FF` on the
-  /// near-black page is 8.20:1 — both clear AA, so ONE token serves
-  /// both themes (unlike the old two-step accent, D-091).
+  /// Light `#2563EB` on the page is 4.85:1; dark `#38BDF8` on the
+  /// deep navy page is 8.08:1 — both clear AA, so ONE token serves
+  /// both themes (unlike the old two-step accent, D-091). The dark
+  /// text-accent is the accent, NOT the primary `#3B82F6` (3.95:1
+  /// on the card surface — fails); the light text-accent is the
+  /// primary `#2563EB` (the raw light accent `#0EA5E9` is 2.77:1
+  /// and is never text).
   final Color primaryText;
 
   /// `--accent-hover`.
@@ -356,19 +380,16 @@ class LocketColorScheme {
   /// dark): the tint Material elevations use.
   final Color shadowTint;
 
-  // Hero fill (D-156): the hero is DEEP and neutral, never the
-  // bright accent flood. Light floods the near-black `--primary`
-  // (`#141414`, the same fill as the big primary button) with white
-  // content; dark floods the deep `--surface-variant` step
-  // (`#1F1F1D`, one step above the card surface) with off-white
-  // content — a quiet surface, not a glowing block. The hero is
-  // reserved for the hero surfaces (Dashboard balance, lock screen)
-  // and the bank-card fallback face; every other surface stays flat.
+  // Hero fill (D-159): the hero is DEEP NAVY `#0D1B2E` in BOTH
+  // themes, never the bright accent flood — the D-156 deep-hero
+  // character, now blue. White content sits on it at 17.31:1 in
+  // both themes. The hero is reserved for the hero surfaces
+  // (Dashboard balance, lock screen) and the bank-card fallback
+  // face; every other surface stays flat.
   final Color heroFill;
 
-  /// Content colour on [heroFill]: `--on-primary` in light (white
-  /// on the near-black fill), `--text` in dark (off-white on the
-  /// deep variant step). Both clear 4.5:1 by a wide margin.
+  /// Content colour on [heroFill]: white in BOTH themes, 17.31:1 on
+  /// the deep navy fill.
   final Color onHero;
 
   /// The hero count-pill fill: translucent white over the deep hero
@@ -408,79 +429,78 @@ class LocketColorScheme {
   /// The chart tokens for this theme (R-139, D-154).
   final LocketChartPalette charts;
 
-  /// The light theme's colour set — the `:root / [data-theme="light"]`
-  /// block of `design-tokens.css`.
+  /// The light theme's colour set — the Ocean Blue light block.
   static const LocketColorScheme light = LocketColorScheme(
     brightness: Brightness.light,
     surface: LocketColors.paper,
     onSurface: LocketColors.ink,
-    onSurfaceVariant: Color(0xFF52524E),
-    textMuted: Color(0xFF6B6B67),
-    textDisabled: Color(0xFFA9A9A4),
+    onSurfaceVariant: Color(0xFF33475F),
+    textMuted: Color(0xFF5B718C),
+    textDisabled: Color(0xFF8AA0B8),
     surfaceContainerLowest: Color(0xFFFFFFFF),
-    surfaceContainerLow: Color(0xFFF6F6F4),
-    surfaceContainer: Color(0xFFF1F1EF),
-    surfaceContainerHigh: Color(0xFFECECE8),
-    surfaceContainerHighest: Color(0xFFE9E9E6),
+    surfaceContainerLow: Color(0xFFF4F8FF),
+    surfaceContainer: Color(0xFFEAF1FE),
+    surfaceContainerHigh: Color(0xFFDCE8FB),
+    surfaceContainerHighest: Color(0xFFC9DBF5),
     surfaceRaised: Color(0xFFFFFFFF),
     cardSurface: Color(0xFFFFFFFF),
-    borderSubtle: Color(0xFFF0F0ED),
-    outline: Color(0xFF8B8B86),
-    outlineVariant: Color(0xFFE9E9E6),
-    inverseSurface: Color(0xFF141414),
-    onInverseSurface: Color(0xFFF3F3F0),
-    primary: Color(0xFF141414),
-    primaryHover: Color(0xFF2E2E2C),
-    primaryActive: Color(0xFF444441),
+    borderSubtle: Color(0xFFD9E4F5),
+    outline: Color(0xFF64748B),
+    outlineVariant: Color(0xFFD9E4F5),
+    inverseSurface: Color(0xFF12263F),
+    onInverseSurface: Color(0xFFFFFFFF),
+    primary: Color(0xFF2563EB),
+    primaryHover: Color(0xFF1D4ED8),
+    primaryActive: Color(0xFF1E40AF),
     onPrimary: Color(0xFFFFFFFF),
-    primaryContainer: Color(0xFFE8EFFD),
-    onPrimaryContainer: Color(0xFF2056D6),
-    primaryText: Color(0xFF2056D6),
-    accentHover: Color(0xFF1A47B3),
-    accentBorder: Color(0xFFB7CBF7),
+    primaryContainer: Color(0xFFDBEAFE),
+    onPrimaryContainer: Color(0xFF1D4ED8),
+    primaryText: Color(0xFF2563EB),
+    accentHover: Color(0xFF1D4ED8),
+    accentBorder: Color(0xFFBFDBFE),
     onAccent: Color(0xFFFFFFFF),
-    link: Color(0xFF2056D6),
-    focusRing: Color(0xFF2056D6),
-    selection: Color(0x2E2056D6),
-    stateHover: Color(0x0D111111),
-    statePressed: Color(0x17111111),
-    overlay: Color(0x730C0C0B),
-    shadowTint: Color(0xFF111111),
-    heroFill: Color(0xFF141414),
+    link: Color(0xFF2563EB),
+    focusRing: Color(0xFF2563EB),
+    selection: Color(0x2E2563EB),
+    stateHover: Color(0x0D12263F),
+    statePressed: Color(0x1712263F),
+    overlay: Color(0x7312263F),
+    shadowTint: Color(0xFF12263F),
+    heroFill: Color(0xFF0D1B2E),
     onHero: Color(0xFFFFFFFF),
     heroChipFill: Color(0x24FFFFFF),
     onBrandGradient: Color(0xFFFFFFFF),
-    secondary: Color(0xFF52524E),
+    secondary: Color(0xFF33475F),
     onSecondary: Color(0xFFFFFFFF),
-    secondaryContainer: Color(0xFFF1F1EF),
-    onSecondaryContainer: Color(0xFF111111),
+    secondaryContainer: Color(0xFFEAF1FE),
+    onSecondaryContainer: Color(0xFF12263F),
     success: SemanticColors(
-      color: Color(0xFF17794F),
-      container: Color(0xFFDDF1E7),
-      onContainer: Color(0xFF17794F),
+      color: Color(0xFF047857),
+      container: Color(0xFFD1FAE5),
+      onContainer: Color(0xFF047857),
     ),
     successBorder: Color(0xFFA8D8C0),
     warning: SemanticColors(
-      color: Color(0xFF8F5A00),
-      container: Color(0xFFF6EBCB),
-      onContainer: Color(0xFF8F5A00),
+      color: Color(0xFFB45309),
+      container: Color(0xFFFEF3C7),
+      onContainer: Color(0xFFB45309),
     ),
     warningBorder: Color(0xFFE4CF8E),
     error: SemanticColors(
-      color: Color(0xFFB93A31),
-      container: Color(0xFFFBE3E0),
-      onContainer: Color(0xFFB93A31),
+      color: Color(0xFFB91C1C),
+      container: Color(0xFFFEE2E2),
+      onContainer: Color(0xFFB91C1C),
     ),
     errorBorder: Color(0xFFF0B4AE),
     info: SemanticColors(
-      color: Color(0xFF0E6F8E),
-      container: Color(0xFFDCF1F8),
-      onContainer: Color(0xFF0E6F8E),
+      color: Color(0xFF0369A1),
+      container: Color(0xFFE0F2FE),
+      onContainer: Color(0xFF0369A1),
     ),
     infoBorder: Color(0xFFA5D5E5),
     onError: Color(0xFFFFFFFF),
-    errorContainer: Color(0xFFFBE3E0),
-    onErrorContainer: Color(0xFFB93A31),
+    errorContainer: Color(0xFFFEE2E2),
+    onErrorContainer: Color(0xFFB91C1C),
     charts: LocketChartPalette(
       categorical: [
         Color(0xFF2563EB),
@@ -493,8 +513,8 @@ class LocketColorScheme {
         Color(0xFF5B6B7F),
       ],
       neutral: Color(0xFF8E8E89),
-      positive: Color(0xFF17794F),
-      negative: Color(0xFFB93A31),
+      positive: Color(0xFF047857),
+      negative: Color(0xFFB91C1C),
       sequential: [
         Color(0xFFEAF1FE),
         Color(0xFFC9DBFB),
@@ -513,92 +533,92 @@ class LocketColorScheme {
         Color(0xFFEE9244),
         Color(0xFFB9560C),
       ],
-      grid: Color(0xFFECECE8),
-      axis: Color(0xFFCFCFCA),
-      label: Color(0xFF52524E),
-      crosshair: Color(0xFF6B6B67),
-      track: Color(0xFFE9E9E6),
+      grid: Color(0xFFD9E4F5),
+      axis: Color(0xFF6E8CB5),
+      label: Color(0xFF33475F),
+      crosshair: Color(0xFF5B718C),
+      track: Color(0xFFD9E4F5),
       areaOpacity: 0.16,
       tooltipBackground: Color(0xFFFFFFFF),
-      tooltipText: Color(0xFF111111),
-      tooltipBorder: Color(0xFFE9E9E6),
+      tooltipText: Color(0xFF12263F),
+      tooltipBorder: Color(0xFFD9E4F5),
     ),
   );
 
-  /// The dark theme's colour set — the `[data-theme="dark"]` block of
-  /// `design-tokens.css`. Near-black base (never pure black), the
-  /// lighter accent `#7AA7FF`, and the dark chart ramp.
+  /// The dark theme's colour set — the Ocean Blue dark block.
+  /// Deep navy base (never pure black), the sky accent `#38BDF8`,
+  /// and the dark chart ramp.
   static const LocketColorScheme dark = LocketColorScheme(
     brightness: Brightness.dark,
     surface: LocketColors.night,
     onSurface: LocketColors.nightInk,
-    onSurfaceVariant: Color(0xFFA8A8A3),
-    textMuted: Color(0xFF8A8A85),
-    textDisabled: Color(0xFF5C5C58),
-    surfaceContainerLowest: Color(0xFF151514),
-    surfaceContainerLow: Color(0xFF1B1B19),
-    surfaceContainer: Color(0xFF1F1F1D),
-    surfaceContainerHigh: Color(0xFF232321),
-    surfaceContainerHighest: Color(0xFF2A2A28),
-    surfaceRaised: Color(0xFF1B1B19),
-    cardSurface: Color(0xFF151514),
-    borderSubtle: Color(0xFF1F1F1D),
-    outline: Color(0xFF6B6B66),
-    outlineVariant: Color(0xFF2A2A28),
-    inverseSurface: Color(0xFFF3F3F0),
-    onInverseSurface: Color(0xFF111111),
-    primary: Color(0xFFF3F3F0),
-    primaryHover: Color(0xFFFFFFFF),
-    primaryActive: Color(0xFFDCDCD8),
-    onPrimary: Color(0xFF111111),
+    onSurfaceVariant: Color(0xFFC3D4E8),
+    textMuted: Color(0xFF93A9C4),
+    textDisabled: Color(0xFF64748B),
+    surfaceContainerLowest: Color(0xFF152A44),
+    surfaceContainerLow: Color(0xFF10233B),
+    surfaceContainer: Color(0xFF1B3556),
+    surfaceContainerHigh: Color(0xFF24405F),
+    surfaceContainerHighest: Color(0xFF2E4A6B),
+    surfaceRaised: Color(0xFF1B3556),
+    cardSurface: Color(0xFF152A44),
+    borderSubtle: Color(0xFF24405F),
+    outline: Color(0xFF5B7FA6),
+    outlineVariant: Color(0xFF24405F),
+    inverseSurface: Color(0xFFEAF2FC),
+    onInverseSurface: Color(0xFF0D1B2E),
+    primary: Color(0xFF3B82F6),
+    primaryHover: Color(0xFF60A5FA),
+    primaryActive: Color(0xFF93C5FD),
+    onPrimary: Color(0xFF0D1B2E),
     primaryContainer: Color(0xFF172A52),
-    onPrimaryContainer: Color(0xFF7AA7FF),
-    primaryText: Color(0xFF7AA7FF),
-    accentHover: Color(0xFF9DBDFF),
-    accentBorder: Color(0xFF2B4A8C),
-    onAccent: Color(0xFF111111),
-    link: Color(0xFF7AA7FF),
-    focusRing: Color(0xFF7AA7FF),
-    selection: Color(0x4D7AA7FF),
+    onPrimaryContainer: Color(0xFF60A5FA),
+    primaryText: Color(0xFF38BDF8),
+    accentHover: Color(0xFF7DD3FC),
+    accentBorder: Color(0xFF1E3A5F),
+    onAccent: Color(0xFF0D1B2E),
+    link: Color(0xFF38BDF8),
+    focusRing: Color(0xFF38BDF8),
+    selection: Color(0x4D38BDF8),
     stateHover: Color(0x0FF3F3F0),
     statePressed: Color(0x1AF3F3F0),
     overlay: Color(0xA6000000),
     shadowTint: Color(0xFF000000),
-    heroFill: Color(0xFF1F1F1D),
-    onHero: Color(0xFFF3F3F0),
+    heroFill: Color(0xFF0D1B2E),
+    onHero: Color(0xFFFFFFFF),
     heroChipFill: Color(0x24FFFFFF),
     onBrandGradient: Color(0xFFFFFFFF),
-    secondary: Color(0xFFA8A8A3),
-    onSecondary: Color(0xFF111111),
-    secondaryContainer: Color(0xFF1F1F1D),
-    onSecondaryContainer: Color(0xFFF3F3F0),
+    secondary: Color(0xFF93A9C4),
+    onSecondary: Color(0xFF0D1B2E),
+    secondaryContainer: Color(0xFF1B3556),
+    onSecondaryContainer: Color(0xFFEAF2FC),
     success: SemanticColors(
-      color: Color(0xFF4CC38A),
-      container: Color(0xFF14332A),
-      onContainer: Color(0xFF4CC38A),
+      color: Color(0xFF34D399),
+      container: Color(0xFF064E3B),
+      onContainer: Color(0xFF34D399),
     ),
     successBorder: Color(0xFF1F5A44),
     warning: SemanticColors(
-      color: Color(0xFFE3B04B),
-      container: Color(0xFF3A2E12),
-      onContainer: Color(0xFFE3B04B),
+      color: Color(0xFFFBBF24),
+      container: Color(0xFF451A03),
+      onContainer: Color(0xFFFBBF24),
     ),
     warningBorder: Color(0xFF5E4A1C),
     error: SemanticColors(
-      color: Color(0xFFFF7A6E),
-      container: Color(0xFF3D1B18),
-      onContainer: Color(0xFFFF7A6E),
+      color: Color(0xFFF87171),
+      container: Color(0xFF450A0A),
+      onContainer: Color(0xFFF87171),
     ),
     errorBorder: Color(0xFF6B2E29),
     info: SemanticColors(
-      color: Color(0xFF5BC0E8),
-      container: Color(0xFF10303D),
-      onContainer: Color(0xFF5BC0E8),
+      color: Color(0xFF7DD3FC),
+      container: Color(0xFF0C2E44),
+      onContainer: Color(0xFF7DD3FC),
     ),
     infoBorder: Color(0xFF1D5468),
     onError: Color(0xFF111111),
-    errorContainer: Color(0xFF3D1B18),
-    onErrorContainer: Color(0xFFFF7A6E),
+    errorContainer: Color(0xFF450A0A),
+    onErrorContainer: Color(0xFFF87171),
     charts: LocketChartPalette(
       categorical: [
         Color(0xFF5B8DFF),
@@ -611,8 +631,8 @@ class LocketColorScheme {
         Color(0xFF8B97A6),
       ],
       neutral: Color(0xFF75756F),
-      positive: Color(0xFF4CC38A),
-      negative: Color(0xFFFF7A6E),
+      positive: Color(0xFF34D399),
+      negative: Color(0xFFF87171),
       sequential: [
         Color(0xFF13213F),
         Color(0xFF1B3468),
@@ -631,45 +651,45 @@ class LocketColorScheme {
         Color(0xFFE07B2D),
         Color(0xFFFFB070),
       ],
-      grid: Color(0xFF232321),
-      axis: Color(0xFF3A3A37),
-      label: Color(0xFFA8A8A3),
-      crosshair: Color(0xFF8A8A85),
-      track: Color(0xFF2A2A28),
+      grid: Color(0xFF24405F),
+      axis: Color(0xFF5B7FA6),
+      label: Color(0xFF93A9C4),
+      crosshair: Color(0xFF93A9C4),
+      track: Color(0xFF24405F),
       areaOpacity: 0.22,
-      tooltipBackground: Color(0xFF1B1B19),
-      tooltipText: Color(0xFFF3F3F0),
-      tooltipBorder: Color(0xFF2A2A28),
+      tooltipBackground: Color(0xFF1B3556),
+      tooltipText: Color(0xFFEAF2FC),
+      tooltipBorder: Color(0xFF24405F),
     ),
   );
 }
 
-/// Raw token constants of the Design System, translated from
-/// `design-tokens.css` (R-139, D-154). Only this file carries raw hex
-/// values (usage rule 1 of the token file); screens and components
-/// read [LocketColorScheme] through [LocketTheme] instead.
+/// Raw token constants of the Design System, the Ocean Blue palette
+/// (R-142 Phase B, D-159). Only this file carries raw hex values;
+/// screens and components read [LocketColorScheme] through
+/// [LocketTheme] instead.
 class LocketColors {
-  /// The light-theme page background (`--bg`, warm paper).
-  static const Color paper = Color(0xFFF6F6F4);
+  /// The light-theme page background (`--bg`, pale blue).
+  static const Color paper = Color(0xFFF4F8FF);
 
-  /// The light-theme text (`--text`, near-black ink).
-  static const Color ink = Color(0xFF111111);
+  /// The light-theme text (`--text`, deep navy ink).
+  static const Color ink = Color(0xFF12263F);
 
   /// The ONE accent of the light theme (`--accent`): links, focus,
-  /// selection, and the hero flood. White text on it is 6.24:1.
-  static const Color accent = Color(0xFF2056D6);
+  /// selection, and the primary fill. White text on it is 5.17:1.
+  static const Color accent = Color(0xFF2563EB);
 
-  /// The dark-theme page background (`--bg`, near-black; never pure
+  /// The dark-theme page background (`--bg`, deep navy; never pure
   /// black).
-  static const Color night = Color(0xFF0C0C0B);
+  static const Color night = Color(0xFF0D1B2E);
 
-  /// The dark-theme text (`--text`, off-white ink).
-  static const Color nightInk = Color(0xFFF3F3F0);
+  /// The dark-theme text (`--text`, pale blue ink).
+  static const Color nightInk = Color(0xFFEAF2FC);
 
-  /// The ONE accent of the dark theme (`--accent`, lighter blue).
-  /// Dark-ink text on it is 7.91:1, and it clears AA as text on the
-  /// dark page too (8.20:1), so one token serves as fill and text.
-  static const Color accentDark = Color(0xFF7AA7FF);
+  /// The ONE accent of the dark theme (`--accent`, sky blue).
+  /// Deep-navy text on it is 8.08:1, and it clears AA as text on the
+  /// dark page too (8.08:1), so one token serves as fill and text.
+  static const Color accentDark = Color(0xFF38BDF8);
 
   /// The colour set for a theme brightness.
   static LocketColorScheme scheme(Brightness brightness) {

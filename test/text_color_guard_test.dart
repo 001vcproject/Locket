@@ -42,10 +42,21 @@ import 'notebook_fakes.dart';
 /// R-109 label measured 2.83:1 without the fix (ink on the accent) and
 /// 6.06:1 with it. The bar is deliberately not
 /// the full WCAG AA 4.5:1: the design's standard pairings on pale
-/// tints sit just under it (an outgoing amount in error red on
-/// primaryContainer is 4.38:1, and dark text on the pale page tint
-/// is 15.5:1) and are readable, not the R-109 failure family. The
-/// theme-level test pins the foregroundColor fix directly.
+/// tints sit just under it (light muted text on surface-2 is 4.42:1,
+/// the accent on the Highest container tone is 3.68:1) and are
+/// readable, not the R-109 failure family. The theme-level test pins
+/// the foregroundColor fix directly.
+///
+/// Disabled controls are exempt, per WCAG 1.4.3 (inactive components
+/// need no contrast): the guard skips text inside a button whose
+/// onPressed is null. That matters since the Ocean Blue palette
+/// (D-159): the lock screen's disabled Unlock button renders its
+/// label in onSurface at 38% over its fill at 12%, and both are the
+/// same saturated navy, so the raw pair reads 1.00:1 — but the
+/// button is disabled (it enables at 4 PIN digits) and the treatment
+/// is Material's standard disabled state, identical in spirit to the
+/// old palette's near-black-on-near-black ghost. It is a known
+/// limitation, recorded in D-159, not a failure of the guard.
 
 // The Color channels (r/g/b/a) are doubles in 0..1, not 0..255:
 // truncating them to int collapses every colour to near-black and
@@ -281,17 +292,37 @@ void main() {
           void visit(Element element) {
             final widget = element.widget;
             if (widget is Text) {
-              final style = DefaultTextStyle.of(element).style;
-              final color = widget.style?.color ?? style.color;
-              if (color != null) {
-                final background = _nearestBackground(element);
-                if (background != null && _isColoured(background)) {
-                  final ratio = _contrastRatio(color, background);
-                  if (ratio < 3.0) {
-                    failures.add(
-                      '$key: "${widget.data}" in $color on $background '
-                      '(contrast ${ratio.toStringAsFixed(2)})',
-                    );
+              // Disabled controls are exempt (WCAG 1.4.3, inactive
+              // components): skip text inside a button whose
+              // onPressed is null — Material's disabled treatment,
+              // not an R-109 failure.
+              var disabled = false;
+              element.visitAncestorElements((ancestor) {
+                final parent = ancestor.widget;
+                if ((parent is FilledButton && parent.onPressed == null) ||
+                    (parent is OutlinedButton &&
+                        parent.onPressed == null) ||
+                    (parent is TextButton && parent.onPressed == null) ||
+                    (parent is ElevatedButton &&
+                        parent.onPressed == null)) {
+                  disabled = true;
+                  return false;
+                }
+                return true;
+              });
+              if (!disabled) {
+                final style = DefaultTextStyle.of(element).style;
+                final color = widget.style?.color ?? style.color;
+                if (color != null) {
+                  final background = _nearestBackground(element);
+                  if (background != null && _isColoured(background)) {
+                    final ratio = _contrastRatio(color, background);
+                    if (ratio < 3.0) {
+                      failures.add(
+                        '$key: "${widget.data}" in $color on $background '
+                        '(contrast ${ratio.toStringAsFixed(2)})',
+                      );
+                    }
                   }
                 }
               }

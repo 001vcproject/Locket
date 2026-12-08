@@ -7,7 +7,6 @@ import '../../core/design_system/design_system.dart';
 import '../../core/sync/sync_controller.dart';
 import '../../core/sync/sync_reload_watcher.dart';
 import '../../core/utils/bidi.dart';
-import '../../core/utils/clipboard.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/edit_sheet.dart';
 import '../../core/widgets/page_header.dart';
@@ -739,17 +738,4 @@ class _ProfileEditSheetState extends State<_ProfileEditSheet> {
       ],
     );
   }
-}
-
-/// Copies [value] to the clipboard and shows the "Copied" snackbar.
-/// Shared by the profile detail page; copying never reveals a secret
-/// on screen (R-054).
-void copyNotebookValue(
-  BuildContext context, {
-  required String value,
-  required String copyLabel,
-  required String locale,
-}) {
-  unawaited(ClipboardHelper.copyAndClear(value));
-  showLocketSnackBar(context, '${AppStrings.t('copied', locale)}: $copyLabel');
 }

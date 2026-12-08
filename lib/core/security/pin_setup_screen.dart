@@ -167,7 +167,8 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
       return;
     }
     if (mounted) {
-      showLocketSnackBar(context, AppStrings.t('pinSet', locale));
+      // R-142: no "PIN set" snackbar — the screen closes, which is
+      // the confirmation.
       Navigator.of(context).pop(true);
     }
   }
@@ -186,27 +187,10 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
     // centred above the hint; the AppBar is gone, so the back action
     // is the on-hero BackButton at the top of the flood.
     final white = scheme.onHero;
-    return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: BoxDecoration(
-          color: scheme.heroFill,
-        ),
-        child: SafeArea(
-          // R-095: the same fill-to-bottom treatment as the lock
-          // screen — the form panel stretches to the bottom of
-          // the viewport instead of ending above an empty
-          // flood band; tall content still scrolls.
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              return SingleChildScrollView(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                  child: IntrinsicHeight(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
+    return LocketFloodScreen(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
                         Align(
                           alignment: AlignmentDirectional.centerStart,
                           child: Padding(
@@ -543,13 +527,6 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                           ),
                       ],
                     ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ),
-    );
+      );
   }
 }

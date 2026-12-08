@@ -133,6 +133,10 @@ class _QrScannerPageState extends State<QrScannerPage> {
   /// controller, which starts the camera again now that the page is
   /// fully shown; "Enter manually" goes back to the add form.
   Widget _onCameraError(BuildContext context, MobileScannerException error) {
+    // The camera states stay dark in both themes (Q4, R-142 R-D12):
+    // every colour below is read from the resolved dark scheme, never
+    // a raw LocketColors constant.
+    final dark = LocketColorScheme.dark;
     // U-M01: the error screen is painted by the scanner, below the
     // viewfinder overlay in the Stack — flag the error after this
     // frame so the overlay is hidden while the error is shown.
@@ -148,12 +152,12 @@ class _QrScannerPageState extends State<QrScannerPage> {
       });
     }
     // The camera states stay dark in both themes (a camera surface),
-    // but the colour is the Design System night, never pure black.
-    // The text and icon use the night ink (U-M1): the light-theme
-    // onSurface (#191C1F) on night (#0A0A12) was ~1.2:1 and
+    // but the colour is the dark scheme's surface, never pure black.
+    // The text and icon use the dark onSurface (U-M1): the light-theme
+    // onSurface (#191C1F) on the dark surface (#0C0C0B) was ~1.2:1 and
     // unreadable in the default theme.
     return ColoredBox(
-      color: LocketColors.night,
+      color: dark.surface,
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(LocketSpacing.xxl),
@@ -167,35 +171,38 @@ class _QrScannerPageState extends State<QrScannerPage> {
               Container(
                 width: 72,
                 height: 72,
-                decoration: const BoxDecoration(
-                  color: LocketColors.accentDark,
+                decoration: BoxDecoration(
+                  color: dark.primaryText,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.videocam_off_outlined,
                   size: 32,
-                  color: LocketColors.nightInk,
+                  color: dark.onSurface,
                 ),
               ),
               const SizedBox(height: LocketSpacing.lg),
               Text(
                 AppStrings.t('cameraStartFailed', widget.locale),
                 style: LocketTypography.sectionTitle.copyWith(
-                  color: LocketColors.nightInk,
+                  color: dark.onSurface,
                 ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: LocketSpacing.xxl),
               // M-4 (D-157): the camera surface is always black in
-              // both themes, so the light-theme primary (#141414 fill)
-              // was a black-on-black shape — only the white label
-              // read. The dark-theme primary (the off-white fill with
-              // near-black text) is the primary action ON the dark
-              // camera surface; "Enter manually" below stays outlined.
+              // both themes. The override dates from when the
+              // light-theme primary was the near-black fill and
+              // vanished into the camera surface; it is kept (R-D12,
+              // the scanner stays dark): the dark scheme's pale-blue
+              // surface text (`dark.onSurface`, `#EAF2FC`) with navy
+              // text (`dark.surface`, `#0D1B2E`, 15.33:1) is the
+              // primary action ON the dark camera surface;
+              // "Enter manually" below stays outlined.
               LocketPrimaryButton(
                 label: AppStrings.t('tryAgain', widget.locale),
-                backgroundColor: LocketColors.nightInk,
-                foregroundColor: LocketColors.night,
+                backgroundColor: dark.onSurface,
+                foregroundColor: dark.surface,
                 onPressed: () {
                   setState(() {
                     // U-M01: the retry starts a fresh camera, so the
@@ -209,8 +216,8 @@ class _QrScannerPageState extends State<QrScannerPage> {
               const SizedBox(height: LocketSpacing.md),
               LocketSecondaryButton(
                 label: AppStrings.t('enterManually', widget.locale),
-                foregroundColor: LocketColors.nightInk,
-                borderColor: LocketColors.accentDark,
+                foregroundColor: dark.onSurface,
+                borderColor: dark.primaryText,
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ],
@@ -223,17 +230,20 @@ class _QrScannerPageState extends State<QrScannerPage> {
   @override
   Widget build(BuildContext context) {
     final scheme = LocketTheme.colorsOf(context);
+    // R-D12: the scanner is a dark camera surface in both themes
+    // (Q4) — read the resolved dark scheme, never raw constants.
+    final dark = LocketColorScheme.dark;
     return Scaffold(
       // The scanner is a full-screen dark camera sheet (R-093 §5):
       // the app bar stays dark in both themes so the camera surface
-      // is unbroken, with white text on the night surface.
+      // is unbroken, with white text on the dark surface.
       appBar: AppBar(
-        backgroundColor: LocketColors.night,
-        foregroundColor: LocketColors.nightInk,
+        backgroundColor: dark.surface,
+        foregroundColor: dark.onSurface,
         title: Text(
           AppStrings.t('scanQrCode', widget.locale),
           style: LocketTypography.titleLarge.copyWith(
-            color: LocketColors.nightInk,
+            color: dark.onSurface,
           ),
         ),
       ),
@@ -270,19 +280,19 @@ class _QrScannerPageState extends State<QrScannerPage> {
               // The camera has not started yet: show a loading
               // placeholder while the route transition settles (R-069).
               ? ColoredBox(
-                  color: LocketColors.night,
+                  color: dark.surface,
                   child: Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const CircularProgressIndicator(
-                          color: LocketColors.accentDark,
+                        CircularProgressIndicator(
+                          color: dark.primaryText,
                         ),
                         const SizedBox(height: LocketSpacing.lg),
                         Text(
                           AppStrings.t('scanQrHint', widget.locale),
                           style: LocketTypography.bodyMedium.copyWith(
-                            color: LocketColors.nightInk,
+                            color: dark.onSurface,
                           ),
                           textAlign: TextAlign.center,
                         ),
@@ -317,7 +327,7 @@ class _QrScannerPageState extends State<QrScannerPage> {
                           height: 240,
                           decoration: BoxDecoration(
                             border: Border.all(
-                              color: LocketColors.accentDark,
+                              color: dark.primaryText,
                               width: 3,
                             ),
                             borderRadius: BorderRadius.circular(
@@ -337,7 +347,7 @@ class _QrScannerPageState extends State<QrScannerPage> {
                         builder: (context, state, _) {
                           final on = state.torchState == TorchState.on;
                           return Material(
-                            color: LocketColors.night.withValues(
+                            color: dark.surface.withValues(
                               alpha: 0.54,
                             ),
                             shape: const CircleBorder(),
@@ -349,8 +359,8 @@ class _QrScannerPageState extends State<QrScannerPage> {
                                 // The torch state is an accent
                                 // on the dark surface when it is on.
                                 color: on
-                                    ? LocketColors.accentDark
-                                    : LocketColors.nightInk,
+                                    ? dark.primaryText
+                                    : dark.onSurface,
                               ),
                               tooltip: AppStrings.t(
                                 on ? 'torchOff' : 'torchOn',
@@ -378,15 +388,15 @@ class _QrScannerPageState extends State<QrScannerPage> {
                           decoration: BoxDecoration(
                             // A dark pill on the camera surface in
                             // both themes, with an accent hairline:
-                            // white text on night, never the light
+                            // white text on the dark surface, never the light
                             // theme surface over the camera.
-                            color: LocketColors.night.withValues(
+                            color: dark.surface.withValues(
                               alpha: 0.82,
                             ),
                             borderRadius:
                                 BorderRadius.circular(LocketRadii.large),
                             border: Border.all(
-                              color: LocketColors.accentDark.withValues(
+                              color: dark.primaryText.withValues(
                                 alpha: 0.55,
                               ),
                             ),
@@ -410,7 +420,7 @@ class _QrScannerPageState extends State<QrScannerPage> {
                                         widget.locale,
                                       ),
                                   style: LocketTypography.bodyMedium.copyWith(
-                                    color: LocketColors.nightInk,
+                                    color: dark.onSurface,
                                   ),
                                   textAlign: TextAlign.center,
                                 ),

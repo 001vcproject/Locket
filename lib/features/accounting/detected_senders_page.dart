@@ -288,13 +288,11 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
     if (!mounted) {
       return;
     }
+    // R-142: no "ignored" snackbar — the row leaves the list, which
+    // is the confirmation.
     setState(() {
       _candidates.removeWhere((c) => c.sender == candidate.sender);
     });
-    showLocketSnackBar(
-      context,
-      AppStrings.t('senderIgnored', widget.locale),
-    );
   }
 
   /// Candidates matching the search query (bank name or sender),
@@ -581,10 +579,28 @@ class _DetectedSenderCardState extends State<DetectedSenderCard> {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                LocketChip(
-                  label:
-                      '${formatNumber(candidate.messageCount, locale)} '
-                      '${AppStrings.t('messages', locale)}',
+                // R-142: the message-count badge is not selectable,
+                // so it is a plain ChoiceChip inlined here (the
+                // shared LocketChip had no other use) with the same
+                // colours and shape as before.
+                ChoiceChip(
+                  label: Text(
+                    '${formatNumber(candidate.messageCount, locale)} '
+                    '${AppStrings.t('messages', locale)}',
+                    style: LocketTypography.labelMedium.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  selected: false,
+                  onSelected: null,
+                  backgroundColor: scheme.surfaceContainerHigh,
+                  selectedColor: scheme.surfaceContainerHighest,
+                  side: BorderSide(color: Colors.transparent),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(LocketRadii.small),
+                  ),
+                  showCheckmark: false,
                 ),
               ],
             ),

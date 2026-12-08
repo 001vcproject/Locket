@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
 import '../../core/design_system/design_system.dart';
+import '../../core/utils/session_notice.dart';
 import '../../core/sync/sync_controller.dart';
 import '../../core/sync/sync_reload_watcher.dart';
 import '../../core/utils/balance_visibility.dart';
@@ -42,6 +43,7 @@ class BankAccountsPage extends StatefulWidget {
     super.key,
     required this.locale,
     this.cvvStore,
+    this.smsService,
     this.syncController,
   });
 
@@ -50,6 +52,11 @@ class BankAccountsPage extends StatefulWidget {
   /// Injectable so tests use an in-memory vault instead of the real
   /// secure-storage channel, which never answers in widget tests.
   final CvvStore? cvvStore;
+
+  /// Injectable so tests can force the Android SMS behaviour
+  /// (SmsService.forAndroidOverride) on the host, where SMS reading
+  /// does not exist.
+  final SmsService? smsService;
 
   /// Present when the build has a sync configuration (R-102): the
   /// page re-reads the accounts whenever synchronization applies
@@ -63,7 +70,7 @@ class BankAccountsPage extends StatefulWidget {
 
 class _BankAccountsPageState extends State<BankAccountsPage> {
   final LedgerStore _ledger = LedgerStore();
-  final SmsService _sms = SmsService();
+  late final SmsService _sms = widget.smsService ?? SmsService();
   List<BankAccount> _accounts = [];
   int _pageIndex = 0;
   // U-S10: the controller lets the dots jump to a page; it is created
@@ -205,8 +212,9 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
         setState(() {
           _loading = false;
         });
-        showLocketSnackBar(
+        SessionNotice.showOnce(
           context,
+          'syncErrorLocalRead',
           AppStrings.t('syncErrorLocalRead', widget.locale),
         );
       }
@@ -436,13 +444,11 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
     if (!mounted) {
       return;
     }
+    // R-142: no "saved" snackbar — the sheet closed and the list
+    // reloaded, which is the confirmation.
     setState(() {
       _accounts = refreshed;
     });
-    showLocketSnackBar(
-      context,
-      AppStrings.t('manualTransactionSaved', widget.locale),
-    );
   }
 
   Widget _pagerDots() {
@@ -596,13 +602,14 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
             LocketEmptyState(
               icon: Icons.account_balance,
               title: AppStrings.t('noBankAccounts', locale),
+              // R-142 (R-D7): text only, no button — the scan lives
+              // on the Dashboard now, and the message names its
+              // "Check SMS" tile. The permission banner below keeps
+              // its action: it is the flow that grants the
+              // permission.
               message: _sms.supportsSms
                   ? AppStrings.t('bankAccountsSmsNote', locale)
                   : AppStrings.t('smsNotAvailable', locale),
-              actionLabel: _sms.supportsSms
-                  ? AppStrings.t('checkSms', locale)
-                  : null,
-              onAction: _sms.supportsSms ? _openDetectedSenders : null,
             ),
           ],
         ),
@@ -628,39 +635,11 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(LocketSpacing.pagePadding),
         children: [
-          Row(
-            children: [
-              // Expanded: the Persian label ("بررسی پیامک‌ها") is
-              // wider than "Check SMS"; at 320 px the button plus
-              // the refresh icon overflowed the row by 18 px.
-              // M-3 (D-157): outlined, not the filled primary — the
-              // Accounting page's "Monthly report" is that screen's
-              // ONE primary action, and two stacked filled buttons
-              // competed. The filled primary lives on the Bank page's
-              // own empty state action and the Dashboard quick action;
-              // on the Dashboard hero this same action is the
-              // documented on-hero variant (on-hero outlined ink).
-              Expanded(
-                child: LocketSecondaryButton(
-                  label: AppStrings.t('checkSms', locale),
-                  icon: Icons.sms,
-                  onPressed: _openDetectedSenders,
-                ),
-              ),
-              const SizedBox(width: LocketSpacing.sm),
-              IconButton.outlined(
-                icon: _scanning
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.refresh),
-                tooltip: AppStrings.t('refresh', locale),
-                onPressed: _scanning ? null : _refresh,
-              ),
-            ],
-          ),
+          // R-142 (R-D7): no scan button and no refresh button here
+          // any more — the scan lives on the Dashboard ("Check SMS"
+          // hero button + tile), and pull-to-refresh is the page's
+          // one refresh. The progress bar below stays: it is
+          // feedback while a scan runs, not an affordance.
           if (_scanning) ...[
             const SizedBox(height: LocketSpacing.md),
             const LinearProgressIndicator(),

@@ -12,21 +12,21 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_rates_service.dart';
 
-/// Theme colours after the R-139 token alignment (D-154): the owner's
-/// design-tokens.css translated to Dart — warm paper `#F6F6F4` page
-/// with ink `#111111` text in light, near-black `#0C0C0B` page with
-/// off-white `#F3F3F0` text in dark, the near-black / off-white
-/// primary action fill (`--primary`), ONE accent `#2056D6` (light) /
-/// `#7AA7FF` (dark) for links, focus and selection, the token status
-/// colours, and the chart-ready categorical ramp. Contrast is checked
-/// in code rather than by eye.
+/// Theme colours after the Ocean Blue palette (R-142 Phase B, D-159):
+/// pale blue `#F4F8FF` page with navy `#12263F` text in light, deep
+/// navy `#0D1B2E` page with pale blue `#EAF2FC` text in dark, the blue
+/// primary action fill (`#2563EB` light / `#3B82F6` dark, navy label in
+/// dark), the accent as text (`#2563EB` light / `#38BDF8` dark) for
+/// links, focus and selection, the mitigated status colours, and the
+/// chart-ready categorical ramp. Contrast is checked in code rather
+/// than by eye.
 void main() {
-  const paper = Color(0xFFF6F6F4); // --bg (light)
-  const ink = Color(0xFF111111); // --text (light)
-  const accent = Color(0xFF2056D6); // --accent (light)
-  const night = Color(0xFF0C0C0B); // --bg (dark)
-  const nightInk = Color(0xFFF3F3F0); // --text (dark)
-  const accentDark = Color(0xFF7AA7FF); // --accent (dark)
+  const paper = Color(0xFFF4F8FF); // --bg (light)
+  const ink = Color(0xFF12263F); // --text (light)
+  const accent = Color(0xFF2563EB); // --accent (light)
+  const night = Color(0xFF0D1B2E); // --bg (dark)
+  const nightInk = Color(0xFFEAF2FC); // --text (dark)
+  const accentDark = Color(0xFF38BDF8); // --accent (dark)
 
   /// WCAG 2.1 relative luminance of an opaque colour.
   double luminance(Color color) {
@@ -49,38 +49,38 @@ void main() {
     return (hi + 0.05) / (lo + 0.05);
   }
 
-  group('palette base (R-139, D-154)', () {
-    test('light scheme is paper-based with ink text', () {
+  group('palette base (R-139, D-154, D-159)', () {
+    test('light scheme is pale-blue-based with navy text', () {
       final scheme = LocketTheme.lightTheme.colorScheme;
       expect(scheme.surface, paper);
       expect(scheme.onSurface, ink);
-      expect(scheme.inverseSurface, const Color(0xFF141414));
-      expect(scheme.onInverseSurface, const Color(0xFFF3F3F0));
+      expect(scheme.inverseSurface, const Color(0xFF12263F));
+      expect(scheme.onInverseSurface, const Color(0xFFFFFFFF));
     });
 
-    test('dark scheme is night-based with off-white text', () {
+    test('dark scheme is deep-navy-based with pale-blue text', () {
       final scheme = LocketTheme.darkTheme.colorScheme;
       expect(scheme.surface, night);
       expect(scheme.onSurface, nightInk);
-      expect(scheme.inverseSurface, const Color(0xFFF3F3F0));
-      expect(scheme.onInverseSurface, const Color(0xFF111111));
+      expect(scheme.inverseSurface, const Color(0xFFEAF2FC));
+      expect(scheme.onInverseSurface, const Color(0xFF0D1B2E));
     });
 
-    test('the primary is the token action fill, stepped per theme '
-        '(R-139)', () {
+    test('the primary is the blue action fill, stepped per theme '
+        '(R-139, D-159)', () {
       expect(LocketTheme.lightTheme.colorScheme.primary,
-          const Color(0xFF141414));
+          const Color(0xFF2563EB));
       expect(LocketTheme.darkTheme.colorScheme.primary,
-          const Color(0xFFF3F3F0));
+          const Color(0xFF3B82F6));
       expect(LocketTheme.lightTheme.colorScheme.primary,
           isNot(LocketTheme.darkTheme.colorScheme.primary));
       expect(LocketTheme.lightTheme.colorScheme.onPrimary,
           const Color(0xFFFFFFFF));
       expect(LocketTheme.darkTheme.colorScheme.onPrimary,
-          const Color(0xFF111111));
+          const Color(0xFF0D1B2E));
     });
 
-    test('the container tones are neutral, deepest last in light and '
+    test('the container tones are blue, deepest last in light and '
         'lightest last in dark', () {
       for (final scheme in [
         LocketColorScheme.light,
@@ -95,10 +95,19 @@ void main() {
         ];
         // The tones never step back toward the page surface: the
         // deepest tone is distinct from the fill above it, so the
-        // nav indicator and the selected chip stay visible.
+        // nav indicator and the selected chip stay visible. The one
+        // exception is the dark Low step, which is the `--sidebar`
+        // token `#10233B` — one step BELOW the card surface by
+        // design (D-159), so the rail/bar reads as the sidebar
+        // surface. Every other step is monotonic.
         final luminances = tones.map(luminance).toList();
         final light = scheme.brightness == Brightness.light;
         for (var i = 1; i < luminances.length; i++) {
+          if (!light && i == 1) {
+            expect(luminances[i], lessThan(luminances[i - 1]),
+                reason: 'dark Low is the sidebar token');
+            continue;
+          }
           expect(
             luminances[i],
             light ? lessThanOrEqualTo(luminances[i - 1]) : greaterThanOrEqualTo(luminances[i - 1]),
@@ -118,7 +127,7 @@ void main() {
       expect(LocketColorScheme.light.primaryText, accent);
       expect(LocketColorScheme.dark.primaryText, accentDark);
       expect(LocketTheme.lightTheme.colorScheme.primaryContainer,
-          const Color(0xFFE8EFFD));
+          const Color(0xFFDBEAFE));
       expect(LocketTheme.darkTheme.colorScheme.primaryContainer,
           const Color(0xFF172A52));
     });
@@ -170,13 +179,11 @@ void main() {
       }
     });
 
-    test('the FAB is a primary action: the literal primary fill', () {
-      expect(LocketTheme.lightTheme.floatingActionButtonTheme.backgroundColor,
-          const Color(0xFF141414));
-      expect(LocketTheme.darkTheme.floatingActionButtonTheme.backgroundColor,
-          const Color(0xFFF3F3F0));
-    });
-
+    // No FAB pin: the app has no FloatingActionButton anywhere (see
+    // the findsNothing assertions in the page tests), so R-D3 deleted
+    // the FAB theme block as dead weight — a pin on a theme no widget
+    // reads would be dead too. The "primary is the action fill" rule
+    // is pinned by the primary-button tests below.
     test('switch, checkbox and radio fills are the accent when on', () {
       for (final theme in [LocketTheme.lightTheme, LocketTheme.darkTheme]) {
         final selected = {WidgetState.selected};
@@ -247,9 +254,14 @@ void main() {
       });
     }
 
-    test('ink on paper is about 17.5:1', () {
-      expect(contrast(ink, paper), greaterThanOrEqualTo(17.0));
-      expect(contrast(paper, ink), greaterThanOrEqualTo(17.0));
+    test('ink on paper is about 14.3:1', () {
+      // Pinned against the scheme, not the local consts above, so
+      // this test fails if the library values ever drift from them.
+      final light = LocketColorScheme.light;
+      expect(contrast(light.onSurface, light.surface),
+          closeTo(14.34, 0.05));
+      expect(contrast(light.onSurface, light.surface),
+          greaterThanOrEqualTo(14.0));
     });
   });
 
@@ -380,7 +392,7 @@ void main() {
       final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
       expect(app.themeMode, ThemeMode.dark);
       expect(app.darkTheme?.colorScheme.surface, night);
-      expect(app.darkTheme?.colorScheme.primary, const Color(0xFFF3F3F0));
+      expect(app.darkTheme?.colorScheme.primary, const Color(0xFF3B82F6));
     });
 
     testWidgets('saved light opens the light theme', (tester) async {
@@ -396,7 +408,7 @@ void main() {
       final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
       expect(app.themeMode, ThemeMode.light);
       expect(app.theme?.colorScheme.surface, paper);
-      expect(app.theme?.colorScheme.primary, const Color(0xFF141414));
+      expect(app.theme?.colorScheme.primary, const Color(0xFF2563EB));
     });
   });
 }

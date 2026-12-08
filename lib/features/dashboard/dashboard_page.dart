@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/storage/local_store.dart';
 import '../../core/design_system/design_system.dart';
+import '../../core/utils/session_notice.dart';
 import '../../core/sync/sync_controller.dart';
 import '../../core/sync/sync_reload_watcher.dart';
 import '../../core/utils/balance_visibility.dart';
@@ -14,7 +15,6 @@ import '../../core/widgets/page_header.dart';
 import '../accounting/ledger_store.dart';
 import '../accounting/net_worth_snapshots.dart';
 import '../accounting/other_assets_page.dart';
-import '../accounting/spending_report_page.dart';
 import '../rates/daily_rates.dart';
 import '../rates/price_provider.dart';
 import '../reminders/dues.dart';
@@ -111,6 +111,14 @@ class _DashboardPageState extends State<DashboardPage> {
   /// keep the old values on screen, so this never turns true again.
   bool _loading = true;
 
+  /// R-142 (R-D6): whether the Overview section (summary cards +
+  /// donut) is expanded. It starts collapsed — the hero, rates and
+  /// obligations are the first paint — and the choice is persisted
+  /// in SharedPreferences under `dashboard_overview_expanded`
+  /// ('1'/'0', through JsonStore, the BalanceVisibility pattern),
+  /// local-only, never synced.
+  bool _overviewExpanded = false;
+
   /// The latest rates, shared with the Other Assets page (R-132).
   /// The hero total and the chart recompute reactively when the
   /// rates refresh — the page never fetches on its own.
@@ -161,6 +169,40 @@ class _DashboardPageState extends State<DashboardPage> {
     // the rates card's first fetch completes.
     unawaited(RatesNotifier.ensureSeeded());
     _load();
+    _loadOverviewExpanded();
+  }
+
+  /// R-142 (R-D6): restores the persisted Overview state. The
+  /// default is collapsed, so a missing key leaves the section
+  /// folded.
+  Future<void> _loadOverviewExpanded() async {
+    final expanded = await JsonStore().loadString(
+      'dashboard_overview_expanded',
+    ) ==
+        '1';
+    if (mounted) {
+      setState(() {
+        _overviewExpanded = expanded;
+      });
+    }
+  }
+
+  /// R-142 (R-D6): flips the Overview section and persists the
+  /// choice. The write is best-effort (the BalanceVisibility
+  /// pattern): a failed preference write must not break the toggle.
+  Future<void> _toggleOverview() async {
+    final next = !_overviewExpanded;
+    setState(() {
+      _overviewExpanded = next;
+    });
+    try {
+      await JsonStore().saveString(
+        'dashboard_overview_expanded',
+        next ? '1' : '0',
+      );
+    } catch (_) {
+      // Best-effort; the in-memory state is already correct.
+    }
   }
 
   @override
@@ -244,8 +286,9 @@ class _DashboardPageState extends State<DashboardPage> {
         setState(() {
           _loading = false;
         });
-        showLocketSnackBar(
+        SessionNotice.showOnce(
           context,
+          'syncErrorLocalRead',
           AppStrings.t('syncErrorLocalRead', widget.locale),
         );
       }
@@ -324,12 +367,6 @@ class _DashboardPageState extends State<DashboardPage> {
     }
     await _ledger.removePendingReason(doc.id);
     await _loadPending();
-    if (mounted) {
-      showLocketSnackBar(
-        context,
-        AppStrings.t('reasonSaved', widget.locale),
-      );
-    }
   }
 
   /// "No reason" on the banner: records the transaction with no
@@ -499,6 +536,51 @@ class _DashboardPageState extends State<DashboardPage> {
     } catch (_) {
       // A lost snapshot is a lost chart day, never a crash.
     }
+  }
+
+  /// R-142 (R-D6): the Overview fold header — the section title
+  /// with a chevron, tappable. The merged semantics node carries
+  /// the button flag and the expanded state, so a screen reader
+  /// announces whether the section is open. The title keeps the
+  /// sectionTitle style the other Dashboard sections use.
+  Widget _overviewHeader(String locale) {
+    final colors = LocketTheme.colorsOf(context);
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        expanded: _overviewExpanded,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: _toggleOverview,
+            borderRadius: BorderRadius.circular(LocketRadii.medium),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                vertical: LocketSpacing.sm,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      AppStrings.t('overview', locale),
+                      style: LocketTypography.sectionTitle.copyWith(
+                        color: colors.onSurface,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    _overviewExpanded
+                        ? Icons.keyboard_arrow_up
+                        : Icons.keyboard_arrow_down,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   /// Summary card for one group: label, main value, supporting line.
@@ -711,14 +793,13 @@ class _DashboardPageState extends State<DashboardPage> {
               // huge w800 balance in the on-hero ink, the counts as
               // pills, and the actions in the on-hero ink. The hero
               // is information, not a banner: no progress bar, no
-              // decorative pill (U-N10). The on-hero pair is the
-              // token file's `--on-accent` on `--accent`: 6.24:1
-              // (light) / 7.91:1 (dark). Round 3 (D-073): the page
-              // settles in one calm wave — hero first, then rates,
-              // overview, shortcuts, chart.
+              // decorative pill (U-N10). The on-hero pair is white
+              // on the deep navy hero fill: 17.31:1 in both themes.
+              // Round 3 (D-073): the page settles in one calm wave —
+              // hero first, then rates, overview, shortcuts, chart.
               LocketEntrance(
                 child: // M-8 (UI/UX audit 2026-12-07, D-157): the light
-                    // hero stays the deep neutral flood — D-156 mandates
+                    // hero stays the deep navy flood — D-159 mandates
                     // it — but its vertical padding is tightened so the
                     // balance does not dominate the whole first screen.
                     // The audit's alternative (a light surface card)
@@ -851,61 +932,27 @@ class _DashboardPageState extends State<DashboardPage> {
                       ],
                     ),
                     const SizedBox(height: LocketSpacing.lg),
-                    // U-N2: pull-to-refresh had no visible
-                    // affordance — nothing on the page hinted that
-                    // pulling refreshes. A refresh button sits next
-                    // to "Check SMS" and does the same reload. Both
-                    // actions are on-hero ink on the accent flood, so
-                    // they read in either theme.
-                    Row(
-                      children: [
-                        // Expanded: the Persian label ("بررسی پیامک‌ها")
-                        // plus the refresh button overflowed this row
-                        // by 50 px at 320 px.
-                        // M-3 (D-157): this is the documented ON-HERO
-                        // variant of "Check SMS", not a second primary —
-                        // the flood is dark in light mode and deep in
-                        // dark mode, so the on-surface filled primary
-                        // would be invisible or loud here. Outlined
-                        // on-hero ink is the one consistent treatment
-                        // for this action on the hero; the on-surface
-                        // treatment is the Bank page's outlined button
-                        // and the quick action tile below.
-                        Expanded(
-                          child: LocketSecondaryButton(
-                            label: AppStrings.t('checkSms', locale),
-                            icon: Icons.sms_outlined,
-                            foregroundColor: scheme.onHero,
-                            borderColor: scheme.onHero,
-                            // U-S30: "Check SMS" goes to the scan
-                            // itself, not to the Accounting tab.
-                            onPressed:
-                                widget.onOpenDetectedSenders ??
-                                () => widget.onNavigate(1),
-                          ),
-                        ),
-                        const SizedBox(width: LocketSpacing.sm),
-                        IconButton.outlined(
-                          icon: _refreshing
-                              ? SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: scheme.onHero,
-                                  ),
-                                )
-                              : const Icon(Icons.refresh),
-                          tooltip: AppStrings.t('refresh', locale),
-                          onPressed: _refreshing ? null : _refresh,
-                          style: IconButton.styleFrom(
-                            foregroundColor: scheme.onHero,
-                            side: BorderSide(
-                              color: scheme.onHero,
-                            ),
-                          ),
-                        ),
-                      ],
+                    // R-142 (R-D7): the hero refresh button is gone —
+                    // pull-to-refresh is the page's one refresh, and
+                    // the rates refetch on the same signal (R-124).
+                    // M-3 (D-157): this is the documented ON-HERO
+                    // variant of "Check SMS", not a second primary —
+                    // the flood is dark in light mode and deep in
+                    // dark mode, so the on-surface filled primary
+                    // would be invisible or loud here. Outlined
+                    // on-hero ink is the one consistent treatment
+                    // for this action on the hero; the on-surface
+                    // treatment is the quick action tile below.
+                    LocketSecondaryButton(
+                      label: AppStrings.t('checkSms', locale),
+                      icon: Icons.sms_outlined,
+                      foregroundColor: scheme.onHero,
+                      borderColor: scheme.onHero,
+                      // U-S30: "Check SMS" goes to the scan
+                      // itself, not to the Accounting tab.
+                      onPressed:
+                          widget.onOpenDetectedSenders ??
+                          () => widget.onNavigate(1),
                     ),
                   ],
                 ),
@@ -930,12 +977,13 @@ class _DashboardPageState extends State<DashboardPage> {
                 _upcomingDuesCard(locale, scheme),
               ],
               const SizedBox(height: LocketSpacing.sectionGap),
-              // Bold (R-093): section titles are heavy 20 px titles,
-              // not quiet labels, so each Dashboard section is
-              // announced by its heading.
-              LocketSectionHeader(
-                title: AppStrings.t('overview', locale),
-              ),
+              // R-142 (R-D6): the Overview section is one collapsible
+              // fold — the summary cards and the donut live inside
+              // it, so the first paint is the hero, the rates and the
+              // obligations. The header is the toggle (Q1: starts
+              // collapsed); the choice persists.
+              _overviewHeader(locale),
+              if (_overviewExpanded) ...[
               const SizedBox(height: LocketSpacing.md),
               // Below ~360px the two cards would each be under 140px
               // wide, so they stack full-width instead of sitting
@@ -993,57 +1041,10 @@ class _DashboardPageState extends State<DashboardPage> {
                     ],
                   ),
                 ),
-              const SizedBox(height: LocketSpacing.sectionGap),
-              // R-131: quick actions — the three actions the spec
-              // names, one tap each. The Notebook and the monthly
-              // report keep their tiles below: same section, one
-              // calm list, no lost entry point.
-              LocketSectionHeader(
-                title: AppStrings.t('quickActions', locale),
-              ),
-              const SizedBox(height: LocketSpacing.md),
-              _shortcutTile(
-                AppStrings.t('newTransaction', locale),
-                Icons.add_card,
-                _openManualTransactionSheet,
-                delay: const Duration(milliseconds: 180),
-              ),
+              // R-142 (R-D6): the donut lives inside the Overview
+              // fold now — moved, not rewritten — under the summary
+              // cards it summarises.
               const SizedBox(height: LocketSpacing.cardGap),
-              _shortcutTile(
-                AppStrings.t('newReminder', locale),
-                Icons.alarm_add_outlined,
-                _openNewReminderSheet,
-                delay: const Duration(milliseconds: 180),
-              ),
-              const SizedBox(height: LocketSpacing.cardGap),
-              _shortcutTile(
-                AppStrings.t('checkSms', locale),
-                Icons.sms_outlined,
-                widget.onOpenDetectedSenders ??
-                    () => widget.onNavigate(1),
-                delay: const Duration(milliseconds: 180),
-              ),
-              const SizedBox(height: LocketSpacing.cardGap),
-              _shortcutTile(
-                AppStrings.t('daftarche', locale),
-                Icons.menu_book,
-                // The Notebook lives inside the Vault tab now
-                // (R-121); tab 3 opens it on its first segment.
-                () => widget.onNavigate(3),
-                delay: const Duration(milliseconds: 180),
-              ),
-              const SizedBox(height: LocketSpacing.cardGap),
-              _shortcutTile(
-                AppStrings.t('monthlyReport', locale),
-                Icons.bar_chart_outlined,
-                () => _openMonthlyReport(context, locale),
-                delay: const Duration(milliseconds: 180),
-              ),
-              const SizedBox(height: LocketSpacing.sectionGap),
-              LocketSectionHeader(
-                title: AppStrings.t('charts', locale),
-              ),
-              const SizedBox(height: LocketSpacing.md),
               LocketEntrance(
                 delay: const Duration(milliseconds: 240),
                 child: LocketCard(
@@ -1084,7 +1085,38 @@ class _DashboardPageState extends State<DashboardPage> {
                       ),
                 ),
               ),
-              const SizedBox(height: LocketSpacing.sm),
+              ],
+              const SizedBox(height: LocketSpacing.sectionGap),
+              // R-131: quick actions — the three actions the spec
+              // names, one tap each. The Notebook and the monthly
+              // report keep their tiles below: same section, one
+              // calm list, no lost entry point.
+              LocketSectionHeader(
+                title: AppStrings.t('quickActions', locale),
+              ),
+              const SizedBox(height: LocketSpacing.md),
+              _shortcutTile(
+                AppStrings.t('newTransaction', locale),
+                Icons.add_card,
+                _openManualTransactionSheet,
+                delay: const Duration(milliseconds: 180),
+              ),
+              const SizedBox(height: LocketSpacing.cardGap),
+              _shortcutTile(
+                AppStrings.t('newReminder', locale),
+                Icons.alarm_add_outlined,
+                _openNewReminderSheet,
+                delay: const Duration(milliseconds: 180),
+              ),
+              const SizedBox(height: LocketSpacing.cardGap),
+              _shortcutTile(
+                AppStrings.t('checkSms', locale),
+                Icons.sms_outlined,
+                widget.onOpenDetectedSenders ??
+                    () => widget.onNavigate(1),
+                delay: const Duration(milliseconds: 180),
+              ),
+              const SizedBox(height: LocketSpacing.sectionGap),
             ],
             ),
           ),
@@ -1254,27 +1286,15 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  /// Opens the monthly spending report (R-087). The report is a
-  /// pushed page, not a tab: the Dashboard shortcuts navigate, and
-  /// this one navigates to a report rather than to a destination.
-  void _openMonthlyReport(BuildContext context, String locale) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => SpendingReportPage(locale: locale),
-      ),
-    );
-  }
-
   /// R-131 quick action "New transaction": the manual-entry sheet
   /// (R-089) over the loaded accounts. Without accounts there is
-  /// nothing to book on — the same honest note the Accounting page
-  /// shows, since accounts come only from SMS detection (R-033).
+  /// nothing to book on — accounts come only from SMS detection
+  /// (R-033) — so instead of a dead-end snackbar, R-142 (R-D7)
+  /// routes to the Check SMS flow, the same target the "Check SMS"
+  /// tile uses: the owner lands where an account can be created.
   Future<void> _openManualTransactionSheet() async {
     if (_accounts.isEmpty) {
-      showLocketSnackBar(
-        context,
-        AppStrings.t('bankAccountsSmsNote', widget.locale),
-      );
+      (widget.onOpenDetectedSenders ?? () => widget.onNavigate(1))();
       return;
     }
     await showEditSheet<BankAccount>(
@@ -1301,13 +1321,9 @@ class _DashboardPageState extends State<DashboardPage> {
       if (!saved || !mounted) {
         return;
       }
+      // R-142: no "saved" snackbar — the sheet closed and the list
+      // reloaded, which is the confirmation.
       await _load();
-      if (mounted) {
-        showLocketSnackBar(
-          context,
-          AppStrings.t('dueSaved', widget.locale),
-        );
-      }
     } catch (_) {
       if (mounted) {
         showLocketSnackBar(
@@ -1318,13 +1334,12 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
-  /// Pill on the accent hero: the count and the label in the on-hero
+  /// Pill on the navy hero: the count and the label in the on-hero
   /// ink on the hero chip fill (U-M02), so the pill reads on the
-  /// flood in either theme. Light floods darken under a translucent
-  /// black chip (white text on the composite is 8.46:1); dark floods
-  /// lighten under a translucent white chip (near-black text on the
-  /// composite is 10.00:1). The fill is a scheme token, so the
-  /// contrast test pins the exact composite each theme paints.
+  /// flood in either theme. Both floods lighten under a translucent
+  /// white chip (white text on the composite is 11.35:1 in both
+  /// themes). The fill is a scheme token, so the contrast test pins
+  /// the exact composite each theme paints.
   Widget _heroChip(String label, String count) {
     final scheme = LocketTheme.colorsOf(context);
     return Container(

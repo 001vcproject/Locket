@@ -114,6 +114,10 @@ class _PermissionsCenterPageState extends State<PermissionsCenterPage> {
     final locale = widget.locale;
     final scheme = LocketTheme.colorsOf(context);
     return Scaffold(
+      // R-142: the bare AppBar restores the system back affordance
+      // on this pushed page (same form as the Settings tab, R-086
+      // F-26); the PageHeader below stays the title.
+      appBar: AppBar(),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(
@@ -272,7 +276,7 @@ class _PermissionsCenterPageState extends State<PermissionsCenterPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title, style: LocketTypography.cardTitle),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: LocketSpacing.hairline),
                   Row(
                     children: [
                       Icon(

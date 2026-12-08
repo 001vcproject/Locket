@@ -13,7 +13,6 @@ import 'package:locket/features/daftarche/notebook_store.dart';
 import 'package:locket/features/daftarche/profile_detail_page.dart';
 import 'package:locket/features/accounting/other_assets_page.dart';
 import 'package:locket/features/dashboard/dashboard_page.dart';
-import 'package:locket/features/more/more_page.dart';
 import 'package:locket/features/more/settings_page.dart';
 import 'package:locket/features/sync/sync_page.dart';
 import 'package:locket/features/accounting/cvv_store.dart';
@@ -239,7 +238,7 @@ void main() {
             schemeBrightness: schemeBrightness,
             size: size,
             builder: (_) => Scaffold(
-              body: MorePage(
+              body: SettingsPage(
                 locale: locale,
                 onLocaleChanged: (_) {},
                 themeMode: ThemeMode.system,

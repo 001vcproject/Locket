@@ -15,6 +15,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../core/l10n/app_strings.dart';
 import '../../core/storage/local_store.dart';
+import '../../core/utils/format.dart';
 import '../accounting/accounting_models.dart';
 import '../sms/bank_detector.dart';
 import '../reminders/dues.dart';
@@ -367,10 +368,12 @@ Future<void> drainPaidActions({
   });
 }
 
-/// Schedules the three finite reminders for one pending due (R-128):
-/// 3 days before, 1 day before, morning of the due date (08:00
-/// Tehran), skipping past moments. Re-scheduling a due replaces its
-/// prior schedules (stable ids). Honors the dues category toggle.
+/// Schedules the finite reminders for one pending due (R-128, R-142
+/// R-D9/D-160): 1 day before and the morning of the due date (08:00
+/// Tehran), plus 3 days before when the due opts in
+/// ([Due.remindThreeDaysBefore]) — skipping past moments.
+/// Re-scheduling a due replaces its prior schedules (stable ids).
+/// Honors the dues category toggle.
 Future<void> scheduleDueReminders(Due due, {String locale = 'fa'}) async {
   final plugin = _plugin;
   if (plugin == null || !supported) {
@@ -381,7 +384,11 @@ Future<void> scheduleDueReminders(Due due, {String locale = 'fa'}) async {
     return;
   }
   // Cancel the due's prior schedules first (an edited due must not
-  // keep both the old and new dates).
+  // keep both the old and new dates). The id+2 cancel stays even
+  // though only two fires are scheduled now: it is the migration
+  // that clears the stale −3 d schedule of dues scheduled before
+  // the R-D9 diet (D-160) — without it that reminder would fire
+  // forever.
   final id = reminderNotificationId(due.id);
   await plugin.cancel(id);
   await plugin.cancel(id + 1);
@@ -458,7 +465,8 @@ Future<void> snoozeDue(String dueId, {String locale = 'fa'}) async {
 }
 
 /// Cancels every reminder of one due (paid, bounced, edited or
-/// deleted).
+/// deleted). The id+2 cancel stays: it clears the stale −3 d
+/// schedule of dues scheduled before the R-D9 diet (D-160).
 Future<void> cancelDueReminders(Due due) async {
   final plugin = _plugin;
   if (plugin == null || !supported) {
@@ -539,13 +547,26 @@ Future<void> notifyLowBalance({
   );
 }
 
-/// The daily sweep (R-128): every pending due whose day has come
-/// raises one urgent reminder, and every pending due older than its
-/// date (overdue) re-reminds daily until marked paid. Runs from the
+/// The daily sweep (R-128, R-142 R-D9/D-160): every pending due
+/// whose day has come (due today or overdue) is collected into ONE
+/// digest notification per day — no per-due storm. Runs from the
 /// workmanager periodic task AND on every app start (the post-reboot
 /// fallback). Honors the dues toggle and quiet hours for the daily
 /// repetition (the scheduled morning-of reminder is the urgent one
 /// and was already zoned).
+///
+/// Once-a-day gate: the digest posts at most once per Tehran
+/// calendar day ([lastSweepDateKey]). The gate lives here, not in
+/// the callers, so the app-start path and the workmanager tick share
+/// it. A quiet-hours return writes nothing, so a later tick the same
+/// day can still post. A due that becomes overdue after the day's
+/// digest waits until tomorrow's — the morning-of zoned reminder
+/// still fires for dues due today.
+///
+/// The digest is pure (Q3): no Paid/Snooze actions — they are
+/// per-due, and a digest with one due's actions would be wrong. A
+/// tap opens the Reminders tab (payload `{'type': 'due'}`, no dueId;
+/// the existing router handles it).
 Future<void> sweepForOverdues({
   required String locale,
   DuesStore? duesStore,
@@ -565,25 +586,38 @@ Future<void> sweepForOverdues({
   final store = duesStore ?? DuesStore();
   final now = DateTime.now().millisecondsSinceEpoch;
   final pending = await store.pendingSorted(nowMillis: now);
-  for (final due in pending) {
-    if (due.dueDateMillis <= now) {
-      await plugin.show(
-        dailySweepNotificationId + reminderNotificationId(due.id),
-        AppStrings.t('appTitle', locale),
-        '${due.title} — ${AppStrings.t('dueOverdue', locale)}',
-        NotificationDetails(
-          android: _details(
-            'reminders',
-            urgent: true,
-            actions: dueActions(locale),
-          ),
-        ),
-        payload: encodeNotificationPayload(
-          {'type': 'due', 'dueId': due.id},
-        ),
-      );
-    }
+  final overdue = pending
+      .where((due) => due.dueDateMillis <= now)
+      .toList();
+  if (overdue.isEmpty) {
+    return;
   }
+  // The date key is Tehran-local (tz.local is Asia/Tehran): a UTC
+  // date would flip the gate at 03:30 local.
+  final today = tz.TZDateTime.now(tz.local);
+  final todayKey =
+      '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
+  final prefs = JsonStore();
+  if (await prefs.loadString(lastSweepDateKey) == todayKey) {
+    return;
+  }
+  final titles = overdue.map((due) => due.title).toList();
+  final body = titles.join(', ').length <= 60
+      ? AppStrings.t('dueDigestBody', locale)
+          .replaceFirst('{count}', toLocalizedDigits('${overdue.length}', locale))
+          .replaceFirst('{titles}', titles.join(', '))
+      : AppStrings.t('dueDigestBodyCount', locale)
+          .replaceFirst('{count}', toLocalizedDigits('${overdue.length}', locale));
+  await plugin.show(
+    dailySweepNotificationId,
+    AppStrings.t('dueDigestTitle', locale),
+    body,
+    NotificationDetails(
+      android: _details('reminders', urgent: true),
+    ),
+    payload: encodeNotificationPayload({'type': 'due'}),
+  );
+  await prefs.saveString(lastSweepDateKey, todayKey);
 }
 
 /// Reschedules every pending due's reminders (R-128): called on

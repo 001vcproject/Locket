@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
 import '../../core/design_system/design_system.dart';
+import '../../core/utils/session_notice.dart';
 import '../../core/utils/format.dart';
 import 'ledger_store.dart';
 import 'spending_report.dart';
@@ -75,8 +76,9 @@ class _SpendingReportPageState extends State<SpendingReportPage> {
         setState(() {
           _loading = false;
         });
-        showLocketSnackBar(
+        SessionNotice.showOnce(
           context,
+          'syncErrorLocalRead',
           AppStrings.t('syncErrorLocalRead', widget.locale),
         );
       }
@@ -647,18 +649,14 @@ class _DailySpendingPainter extends CustomPainter {
   final Color gridColor;
   final Color labelColor;
 
-  /// The label style for the y-axis and the bar value labels, in the
-  /// app's bundled font — a TextStyle without an explicit family
-  /// falls back to the TEST placeholder font in the screenshot
-  /// harness, which paints every glyph as a solid box. Text painted
-  /// inside a CustomPainter does not scale with the OS text scale;
-  /// 10 px w600 stays legible and never overflows the band it was
-  /// measured for.
-  static const labelStyle = TextStyle(
-    fontFamily: LocketTypography.fontFamily,
-    fontSize: 10,
-    fontWeight: FontWeight.w600,
-  );
+  /// The label style for the y-axis and the bar value labels — the
+  /// [LocketTypography.chartLabel] role. The family must be explicit:
+  /// a TextStyle without one falls back to the TEST placeholder font
+  /// in the screenshot harness, which paints every glyph as a solid
+  /// box. Text painted inside a CustomPainter does not scale with
+  /// the OS text scale; 10 px w600 stays legible and never overflows
+  /// the band it was measured for.
+  static const labelStyle = LocketTypography.chartLabel;
 
   /// Paints [text] with a TextPainter and returns the rect it filled.
   Rect _paintLabel(Canvas canvas, String text, Offset anchor) {

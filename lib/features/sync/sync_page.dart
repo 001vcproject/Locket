@@ -173,6 +173,25 @@ class _SyncPageState extends State<SyncPage> {
     }
   }
 
+  /// The semantic colours for the realtime pill: live green, amber
+  /// while connecting, red offline (R-142: folded into the shared
+  /// LocketStatusPill; the pairs are pinned in
+  /// test/ui_audit_r142_test.dart).
+  SemanticColors _realtimeSemantic(
+    RealtimeState state,
+    LocketColorScheme scheme,
+  ) {
+    switch (state) {
+      case RealtimeState.connected:
+        return scheme.success;
+      case RealtimeState.connecting:
+        return scheme.warning;
+      case RealtimeState.offline:
+      case RealtimeState.disconnected:
+        return scheme.error;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = LocketTheme.colorsOf(context);
@@ -442,9 +461,16 @@ class _SyncPageState extends State<SyncPage> {
                   // while connecting, red offline) instead of the
                   // neutral Design System pill — the text still
                   // carries the meaning, never the colour alone.
-                  _SyncStatusPill(
+                  // R-142: the shared LocketStatusPill with the
+                  // semantic variant; the pairs clear 4.5:1 in both
+                  // themes (light 4.58 / 6.19 / 5.11:1, dark 7.62 /
+                  // 7.97 / 5.59:1).
+                  LocketStatusPill(
                     label: _realtimeLabel(controller.realtimeState, locale),
-                    state: controller.realtimeState,
+                    semantic: _realtimeSemantic(
+                      controller.realtimeState,
+                      scheme,
+                    ),
                   ),
                 ],
               ),
@@ -586,64 +612,6 @@ class _SyncPageState extends State<SyncPage> {
             ],
           ),
         ),
-    );
-  }
-}
-
-/// The realtime status as a vivid pill (BOLD, R-093): the pill takes
-/// the state's semantic container — live green, amber while
-/// connecting, red offline — with the matching on-container text and
-/// dot. The text always states the state; the colour only reinforces
-/// it. Every pair clears 4.5:1 in both themes (light 4.58 / 6.19 /
-/// 5.11:1, dark 7.62 / 7.97 / 5.59:1).
-class _SyncStatusPill extends StatelessWidget {
-  const _SyncStatusPill({required this.label, required this.state});
-
-  final String label;
-  final RealtimeState state;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = LocketTheme.colorsOf(context);
-    final SemanticColors semantic;
-    switch (state) {
-      case RealtimeState.connected:
-        semantic = colors.success;
-      case RealtimeState.connecting:
-        semantic = colors.warning;
-      case RealtimeState.offline:
-      case RealtimeState.disconnected:
-        semantic = colors.error;
-    }
-    return Container(
-      decoration: BoxDecoration(
-        color: semantic.container,
-        borderRadius: BorderRadius.circular(LocketRadii.full),
-      ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: LocketSpacing.md,
-        vertical: LocketSpacing.xs,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(
-              color: semantic.onContainer,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: LocketSpacing.xs),
-          Text(
-            label,
-            style: LocketTypography.labelMedium.copyWith(
-              color: semantic.onContainer,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

@@ -132,6 +132,11 @@ void main() {
         DashboardPage(locale: 'en', onNavigate: (_) {}, ratesService: offlineRatesService()),
       );
 
+      // R-D6: the summary cards live inside the Overview section,
+      // folded by default — expand it before measuring them.
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
+
       // The huge hero total renders instead of overflowing.
       expect(find.textContaining('Toman'), findsWidgets);
       // The Phase 2 hero is taller (Active pill, teal progress and
@@ -181,6 +186,11 @@ void main() {
         tester,
         DashboardPage(locale: 'en', onNavigate: (_) {}, ratesService: offlineRatesService()),
       );
+
+      // R-D6: the summary cards live inside the folded Overview —
+      // expand it before measuring them.
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
 
       // Same height band: the two labels share a row.
       final firstTop = tester.getTopLeft(find.text('Bank total')).dy;
@@ -280,6 +290,11 @@ void main() {
         tester,
         DashboardPage(locale: 'fa', onNavigate: (_) {}, ratesService: offlineRatesService()),
       );
+
+      // R-D6: the donut lives inside the folded Overview — expand it
+      // before scrolling to the legend.
+      await tester.tap(find.text('نمای کلی'));
+      await tester.pumpAndSettle();
 
       // The rates card lengthened the page, so the chart sits below
       // the fold at this size: scroll it into view first. R-131: the

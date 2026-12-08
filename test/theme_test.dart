@@ -6,21 +6,21 @@ import 'package:material_ui/material_ui.dart';
 /// LocketTypography and LocketSpacing (R-075, D-052).
 void main() {
   group('LocketTheme', () {
-    test('uses the owner token palette as the surfaces (R-139, D-154)',
-        () {
-      expect(LocketColors.paper, const Color(0xFFF6F6F4));
-      expect(LocketColors.ink, const Color(0xFF111111));
-      expect(LocketColors.accent, const Color(0xFF2056D6));
-      expect(LocketColors.night, const Color(0xFF0C0C0B));
-      expect(LocketColors.nightInk, const Color(0xFFF3F3F0));
-      expect(LocketColors.accentDark, const Color(0xFF7AA7FF));
+    test('uses the owner token palette as the surfaces (R-139, D-154, '
+        'D-159)', () {
+      expect(LocketColors.paper, const Color(0xFFF4F8FF));
+      expect(LocketColors.ink, const Color(0xFF12263F));
+      expect(LocketColors.accent, const Color(0xFF2563EB));
+      expect(LocketColors.night, const Color(0xFF0D1B2E));
+      expect(LocketColors.nightInk, const Color(0xFFEAF2FC));
+      expect(LocketColors.accentDark, const Color(0xFF38BDF8));
       expect(LocketTheme.lightTheme.colorScheme.brightness, Brightness.light);
       expect(LocketTheme.darkTheme.colorScheme.brightness, Brightness.dark);
-      // Light: warm-paper page with ink text; dark: near-black page
-      // with off-white text. The primary is the token file's
-      // `--primary`: the near-black action fill in light and the
-      // off-white fill in dark, each with its `--on-primary` label
-      // clearing 4.5:1.
+      // Light: pale-blue page with navy text; dark: deep-navy page
+      // with pale-blue text. The primary is the Ocean Blue `--primary`:
+      // the blue action fill in light and dark, each with its
+      // `--on-primary` label clearing 4.5:1 (white in light, deep
+      // navy in dark).
       expect(LocketTheme.lightTheme.colorScheme.surface, LocketColors.paper);
       expect(LocketTheme.lightTheme.colorScheme.onSurface,
           LocketColors.ink);
@@ -29,9 +29,9 @@ void main() {
       expect(LocketTheme.darkTheme.colorScheme.onSurface,
           LocketColors.nightInk);
       expect(LocketTheme.lightTheme.colorScheme.primary,
-          const Color(0xFF141414));
+          const Color(0xFF2563EB));
       expect(LocketTheme.darkTheme.colorScheme.primary,
-          const Color(0xFFF3F3F0));
+          const Color(0xFF3B82F6));
     });
 
     test('uses Vazirmatn as the only font family', () {

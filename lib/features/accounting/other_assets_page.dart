@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/storage/local_store.dart';
 import '../../core/design_system/design_system.dart';
+import '../../core/utils/session_notice.dart';
 import '../../core/sync/sync_controller.dart';
 import '../../core/sync/sync_reload_watcher.dart';
 import '../../core/utils/balance_visibility.dart';
@@ -212,8 +213,9 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
       // C-01: corrupt stored data throws; never show an empty list
       // as if the owner had no assets.
       if (mounted) {
-        showLocketSnackBar(
+        SessionNotice.showOnce(
           context,
+          'syncErrorLocalRead',
           AppStrings.t('syncErrorLocalRead', widget.locale),
         );
       }
@@ -278,7 +280,7 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
               ),
             ),
             if (quantity != null) ...[
-              const SizedBox(height: 2),
+              const SizedBox(height: LocketSpacing.hairline),
               Text(
                 hidden ? BalanceVisibility.maskedText : quantity,
                 style: LocketTypography.caption.copyWith(
@@ -329,7 +331,7 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
               ),
             ],
             if (!hidden && pl != null) ...[
-              const SizedBox(height: 2),
+              const SizedBox(height: LocketSpacing.hairline),
               Text(
                 '${AppStrings.t('profitLoss', locale)}: '
                 '${pl >= 0 ? '+' : ''}${formatNumber(pl, locale)} '
@@ -345,16 +347,14 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
     );
   }
 
-  void _copyAmount(OtherAsset asset) {
+  /// Copies the raw amount. Returns true when a copy happened (the
+  /// button then shows the check). R-142: no snackbar.
+  Future<bool> _copyAmount(OtherAsset asset) async {
     // S-S29/U-S29: copy the raw Latin number, not the formatted
     // localized string, so it pastes as a plain number; S-S3: the
     // clipboard clears itself after a minute.
-    unawaited(ClipboardHelper.copyAndClear('${asset.amount}'));
-    showLocketSnackBar(
-      context,
-      '${AppStrings.t('copied', widget.locale)}: '
-      '${AppStrings.t('copyAmount', widget.locale)}',
-    );
+    await ClipboardHelper.copyAndClear('${asset.amount}');
+    return true;
   }
 
   Future<void> _openEditSheet({OtherAsset? existing, int? index}) async {
@@ -542,7 +542,7 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: LocketSpacing.hairline),
                       Text(
                         assetKindLabel(asset.kind, locale),
                         style: LocketTypography.caption.copyWith(
@@ -620,10 +620,10 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                   builder: (context) {
                     final valued =
                         assetValuation(asset, _rates).valueToman != null;
-                    return IconButton(
-                      icon: const Icon(Icons.copy_outlined),
+                    return LocketCopyButton(
                       tooltip: AppStrings.t('copyAmount', locale),
-                      onPressed: valued ? () => _copyAmount(asset) : null,
+                      enabled: valued,
+                      onCopy: () => _copyAmount(asset),
                     );
                   },
                 ),
@@ -1171,7 +1171,14 @@ class _OtherAssetEditSheetState extends State<_OtherAssetEditSheet> {
       case 'bahar':
       case 'half':
       case 'quarter':
-        return AppStrings.t('coin$key', locale);
+        // R-142: the map keys are capitalized ('coinEmami'), so the
+        // symbol's first letter is capitalized here — the plain
+        // 'coin$key' lookup missed and the raw key leaked into the
+        // picker.
+        return AppStrings.t(
+          'coin${key[0].toUpperCase()}${key.substring(1)}',
+          locale,
+        );
       default:
         return key;
     }

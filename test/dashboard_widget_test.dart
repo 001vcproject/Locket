@@ -43,16 +43,23 @@ void main() {
 
     expect(find.text('Dashboard'), findsOneWidget);
     expect(find.text('Total Balance'), findsOneWidget);
-    // The zero figure appears in the hero and, while every balance is
-    // zero, in the bank-summary card as well. The non-zero case below
-    // checks the exact distinct figures.
-    expect(find.text('0 Toman'), findsWidgets);
+    // R-142 (R-D6): the Overview fold starts collapsed, so the
+    // zero figure shows only in the hero on the first paint.
+    expect(find.text('0 Toman'), findsOneWidget);
     expect(find.text('Overview'), findsOneWidget);
     // R-131: the shortcut section is "Quick actions" now, and the
     // three spec actions come first.
     expect(find.text('Quick actions'), findsOneWidget);
     expect(find.text('New transaction'), findsOneWidget);
     expect(find.text('New reminder'), findsOneWidget);
+    // The folded chart state is hidden until the Overview opens.
+    expect(find.text('Charts'), findsNothing);
+    expect(
+      find.text('No asset data yet. Add assets to see the chart.'),
+      findsNothing,
+    );
+    await tester.tap(find.text('Overview'));
+    await tester.pumpAndSettle();
     expect(find.text('Charts'), findsWidgets);
     // Empty chart state explains that assets are needed.
     expect(
@@ -80,6 +87,12 @@ void main() {
       ]),
     });
     await pumpDashboard(tester);
+
+    // R-142 (R-D6): the donut centre only shows once the Overview
+    // fold opens; before that the hero is the only total on screen.
+    expect(find.text('1,250,000 Toman'), findsOneWidget);
+    await tester.tap(find.text('Overview'));
+    await tester.pumpAndSettle();
 
     // Total: 1,200,000 bank + 50,000 cash (R-132 valued assets; the
     // cash value needs no rate).
@@ -131,7 +144,7 @@ void main() {
         .toList();
     expect(summarySurfaces, isNotEmpty);
     // Bold (R-093, D-156): the hero is no longer a flat card at all —
-    // it is the deep neutral hero fill, so it does not share the card
+    // it is the deep navy hero fill, so it does not share the card
     // surface.
     expect(find.byType(LocketGradientHero), findsOneWidget);
   });
@@ -158,12 +171,12 @@ void main() {
 
     // R-131: the quick actions own the first tiles. "Check SMS" has
     // no scan callback in this harness, so it falls back to tab 1
-    // (Accounting) — the documented fallback. The Notebook tile is
-    // unchanged: it opens tab 3 (Vault, whose first segment is the
-    // Notebook) since the R-121 nav reshuffle.
+    // (Accounting) — the documented fallback. The hero button and
+    // the tile both take it. R-142 (R-D6): the Notebook tile is
+    // gone; the Notebook lives in the Vault tab.
     await tester.tap(find.text('Check SMS').first);
     expect(navigatedTo, 1);
-    await tester.tap(find.text('Notebook'));
-    expect(navigatedTo, 3);
+    await tester.tap(find.text('Check SMS').last);
+    expect(navigatedTo, 1);
   });
 }

@@ -46,8 +46,13 @@ void main() {
       (WidgetTester tester) async {
     await pumpDashboard(tester);
 
-    // The Dashboard hero keeps the page's one refresh button.
-    expect(find.byTooltip('Refresh'), findsOneWidget);
+    // R-142 (R-D7): the Dashboard has no refresh button at all any
+    // more — pull-to-refresh is the page's one refresh, and the
+    // rates card refetches on the shared signal (R-124).
+    expect(find.byTooltip('Refresh'), findsNothing);
+    expect(find.byIcon(Icons.refresh), findsNothing);
+    // Pull-to-refresh is still the page's refresh.
+    expect(find.byType(RefreshIndicator), findsOneWidget);
     // None of them lives inside the rates card.
     expect(
       find.descendant(
