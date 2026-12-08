@@ -12,7 +12,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('empty state explains SMS detection and offers Check SMS',
+  testWidgets('empty state explains SMS detection, text only',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -33,7 +33,7 @@ void main() {
     );
   });
 
-  testWidgets('with accounts, the pager and refresh control appear',
+  testWidgets('with accounts, the pager and pull-to-refresh appear',
       (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({
       'bank_accounts':
@@ -50,10 +50,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Mellat'), findsOneWidget);
-    expect(find.text('Check SMS'), findsOneWidget);
-    // One refresh control per screen (R-124, D-146): the page-level
-    // icon button; the card face has no refresh pill any more.
-    expect(find.byIcon(Icons.refresh), findsOneWidget);
+    // R-142 (R-D7): the scan button and the refresh icon are gone —
+    // the scan lives on the Dashboard and pull-to-refresh is the
+    // page's one refresh.
+    expect(find.text('Check SMS'), findsNothing);
+    expect(find.byIcon(Icons.refresh), findsNothing);
+    expect(find.byType(RefreshIndicator), findsOneWidget);
     expect(find.text('No bank accounts yet.'), findsNothing);
   });
 

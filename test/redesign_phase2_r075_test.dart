@@ -76,9 +76,7 @@ void main() {
       await pumpDashboard(tester, onNavigate: (_) {});
       // R-131: the shortcut section became "Quick actions"; the
       // header set is otherwise unchanged.
-      for (final label in ['Overview', 'Quick actions', 'Charts']) {
-        // 'Charts' also names the chart card's empty state, so the
-        // first match is the section header above it.
+      for (final label in ['Overview', 'Quick actions']) {
         // Bold (R-093, D-091): the D-052 quiet tracked labels are
         // superseded — sections are announced by heavy 20 px titles.
         final text = tester.widget<Text>(find.text(label).first);
@@ -92,6 +90,18 @@ void main() {
           FontWeight.w700,
         );
       }
+      // R-142 (R-D6): the "Charts" section header is gone — the
+      // donut lives inside the Overview fold, and its empty state
+      // only shows once the fold opens.
+      expect(find.text('Charts'), findsNothing);
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
+      final charts = tester.widget<Text>(find.text('Charts').first);
+      expect(
+        charts.style?.fontSize,
+        LocketTypography.sectionTitle.fontSize,
+        reason: 'Charts is a bold title',
+      );
     });
 
     testWidgets('chart value labels are heavy numerals (w700)',

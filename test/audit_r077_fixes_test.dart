@@ -212,7 +212,7 @@ void main() {
   });
 
   group('U-N2 Dashboard refresh affordance', () {
-    testWidgets('a refresh button sits next to Check SMS',
+    testWidgets('pull-to-refresh is the Dashboard refresh, no button',
         (WidgetTester tester) async {
       SharedPreferences.setMockInitialValues({});
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -222,17 +222,18 @@ void main() {
       );
       await tester.pumpWidget(const MyApp());
       await tester.pumpAndSettle();
-      // The rates card has a refresh button too, below the hero;
-      // the hero button is the first "Refresh" on the Dashboard.
-      final refresh = find
-          .descendant(
-            of: find.byType(DashboardPage),
-            matching: find.byTooltip('Refresh'),
-          )
-          .first;
-      expect(refresh, findsOneWidget);
-      await tester.tap(refresh);
-      await tester.pumpAndSettle();
+      // R-142 (R-D7): the hero refresh button is gone — the rates
+      // card has no refresh button of its own either, and
+      // pull-to-refresh is the page's one refresh (R-124's merged
+      // work is untouched, only the affordance went).
+      expect(
+        find.descendant(
+          of: find.byType(DashboardPage),
+          matching: find.byTooltip('Refresh'),
+        ),
+        findsNothing,
+      );
+      expect(find.byType(RefreshIndicator), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

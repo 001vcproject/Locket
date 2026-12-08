@@ -933,61 +933,27 @@ class _DashboardPageState extends State<DashboardPage> {
                       ],
                     ),
                     const SizedBox(height: LocketSpacing.lg),
-                    // U-N2: pull-to-refresh had no visible
-                    // affordance — nothing on the page hinted that
-                    // pulling refreshes. A refresh button sits next
-                    // to "Check SMS" and does the same reload. Both
-                    // actions are on-hero ink on the accent flood, so
-                    // they read in either theme.
-                    Row(
-                      children: [
-                        // Expanded: the Persian label ("بررسی پیامک‌ها")
-                        // plus the refresh button overflowed this row
-                        // by 50 px at 320 px.
-                        // M-3 (D-157): this is the documented ON-HERO
-                        // variant of "Check SMS", not a second primary —
-                        // the flood is dark in light mode and deep in
-                        // dark mode, so the on-surface filled primary
-                        // would be invisible or loud here. Outlined
-                        // on-hero ink is the one consistent treatment
-                        // for this action on the hero; the on-surface
-                        // treatment is the Bank page's outlined button
-                        // and the quick action tile below.
-                        Expanded(
-                          child: LocketSecondaryButton(
-                            label: AppStrings.t('checkSms', locale),
-                            icon: Icons.sms_outlined,
-                            foregroundColor: scheme.onHero,
-                            borderColor: scheme.onHero,
-                            // U-S30: "Check SMS" goes to the scan
-                            // itself, not to the Accounting tab.
-                            onPressed:
-                                widget.onOpenDetectedSenders ??
-                                () => widget.onNavigate(1),
-                          ),
-                        ),
-                        const SizedBox(width: LocketSpacing.sm),
-                        IconButton.outlined(
-                          icon: _refreshing
-                              ? SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: scheme.onHero,
-                                  ),
-                                )
-                              : const Icon(Icons.refresh),
-                          tooltip: AppStrings.t('refresh', locale),
-                          onPressed: _refreshing ? null : _refresh,
-                          style: IconButton.styleFrom(
-                            foregroundColor: scheme.onHero,
-                            side: BorderSide(
-                              color: scheme.onHero,
-                            ),
-                          ),
-                        ),
-                      ],
+                    // R-142 (R-D7): the hero refresh button is gone —
+                    // pull-to-refresh is the page's one refresh, and
+                    // the rates refetch on the same signal (R-124).
+                    // M-3 (D-157): this is the documented ON-HERO
+                    // variant of "Check SMS", not a second primary —
+                    // the flood is dark in light mode and deep in
+                    // dark mode, so the on-surface filled primary
+                    // would be invisible or loud here. Outlined
+                    // on-hero ink is the one consistent treatment
+                    // for this action on the hero; the on-surface
+                    // treatment is the quick action tile below.
+                    LocketSecondaryButton(
+                      label: AppStrings.t('checkSms', locale),
+                      icon: Icons.sms_outlined,
+                      foregroundColor: scheme.onHero,
+                      borderColor: scheme.onHero,
+                      // U-S30: "Check SMS" goes to the scan
+                      // itself, not to the Accounting tab.
+                      onPressed:
+                          widget.onOpenDetectedSenders ??
+                          () => widget.onNavigate(1),
                     ),
                   ],
                 ),
@@ -1323,14 +1289,13 @@ class _DashboardPageState extends State<DashboardPage> {
 
   /// R-131 quick action "New transaction": the manual-entry sheet
   /// (R-089) over the loaded accounts. Without accounts there is
-  /// nothing to book on — the same honest note the Accounting page
-  /// shows, since accounts come only from SMS detection (R-033).
+  /// nothing to book on — accounts come only from SMS detection
+  /// (R-033) — so instead of a dead-end snackbar, R-142 (R-D7)
+  /// routes to the Check SMS flow, the same target the "Check SMS"
+  /// tile uses: the owner lands where an account can be created.
   Future<void> _openManualTransactionSheet() async {
     if (_accounts.isEmpty) {
-      showLocketSnackBar(
-        context,
-        AppStrings.t('bankAccountsSmsNote', widget.locale),
-      );
+      (widget.onOpenDetectedSenders ?? () => widget.onNavigate(1))();
       return;
     }
     await showEditSheet<BankAccount>(

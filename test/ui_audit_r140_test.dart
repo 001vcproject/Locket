@@ -143,15 +143,16 @@ void main() {
           .toList();
       expect(primaries, hasLength(1));
       expect(primaries.single.label, 'Monthly report');
-      // The Bank sub-section's "Check SMS" is outlined now — the
-      // second filled button that used to compete with it is gone.
+      // R-142 (R-D7): the Bank sub-section's "Check SMS" button is
+      // gone — the scan lives on the Dashboard now — so no outlined
+      // secondary competes with the Monthly report primary any more.
       final checkSms = tester
           .widgetList<LocketSecondaryButton>(
             find.byType(LocketSecondaryButton),
           )
           .where((b) => b.label == 'Check SMS')
           .toList();
-      expect(checkSms, hasLength(1));
+      expect(checkSms, isEmpty);
     });
   });
 

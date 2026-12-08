@@ -3,6 +3,7 @@
 // the visual look itself is pinned by the regenerated harness renders
 // in docs/r142-declutter/.
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,8 @@ import 'package:locket/core/utils/session_notice.dart';
 import 'package:locket/core/sync/sync_controller.dart';
 import 'package:locket/core/sync/sync_models.dart';
 import 'package:locket/core/sync/sync_transport.dart';
+import 'package:locket/features/accounting/bank_accounts_page.dart';
+import 'package:locket/features/accounting/cvv_store.dart';
 import 'package:locket/features/accounting/detected_senders_page.dart';
 import 'package:locket/features/accounting/ledger_store.dart';
 import 'package:locket/features/accounting/other_assets_page.dart';
@@ -24,6 +27,7 @@ import 'package:locket/features/more/permissions_center_page.dart';
 import 'package:locket/features/notifications/notification_service.dart';
 import 'package:locket/features/notifications/notification_settings.dart';
 import 'package:locket/features/sms/bank_detector.dart';
+import 'package:locket/features/sms/sms_service.dart';
 import 'package:locket/features/sync/sync_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -710,6 +714,144 @@ void main() {
       await tester.tap(find.text('Overview'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('R-D7 one door per room', () {
+    Future<void> pumpDashboardR7(
+      WidgetTester tester, {
+      VoidCallback? onOpenDetectedSenders,
+    }) async {
+      mockSecureStorageChannel();
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(400, 2000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LocketTheme.lightTheme,
+          home: Scaffold(
+            body: DashboardPage(
+              locale: 'en',
+              onNavigate: (_) {},
+              ratesService: offlineRatesService(),
+              onOpenDetectedSenders: onOpenDetectedSenders,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> pumpBankAccounts(
+      WidgetTester tester, {
+      List<Map<String, Object>>? accounts,
+      SmsService? smsService,
+    }) async {
+      mockSecureStorageChannel();
+      SharedPreferences.setMockInitialValues({
+        if (accounts != null) 'bank_accounts': jsonEncode(accounts),
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LocketTheme.lightTheme,
+          home: Scaffold(
+            body: BankAccountsPage(
+              locale: 'en',
+              cvvStore: CvvStore(vault: InMemorySecretVault()),
+              smsService: smsService,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('hero has no refresh icon; pull-to-refresh stays',
+        (tester) async {
+      await pumpDashboardR7(tester);
+      expect(find.byTooltip('Refresh'), findsNothing);
+      expect(find.byIcon(Icons.refresh), findsNothing);
+      expect(find.byType(RefreshIndicator), findsOneWidget);
+    });
+
+    testWidgets(
+        'Bank page with accounts shows no scan button and no refresh icon',
+        (tester) async {
+      await pumpBankAccounts(tester, accounts: [
+        {
+          'id': 'acc-mellat-1',
+          'bankName': 'Mellat',
+          'cardNumber': '6037991123456789',
+          'accountNumber': '',
+          'iban': '',
+          'balanceToman': 1200000,
+        },
+      ]);
+      expect(find.text('Mellat'), findsOneWidget);
+      expect(find.text('Check SMS'), findsNothing);
+      expect(find.byIcon(Icons.refresh), findsNothing);
+    });
+
+    testWidgets('Bank empty state is text-only, no scan button',
+        (tester) async {
+      await pumpBankAccounts(tester);
+      expect(find.text('No bank accounts yet.'), findsOneWidget);
+      expect(find.text('Check SMS'), findsNothing);
+      expect(find.byType(LocketPrimaryButton), findsNothing);
+    });
+
+    testWidgets('Bank permission banner action still opens the scan',
+        (tester) async {
+      // The SMS permission check goes over the permission_handler
+      // method channel, which has no native side in widget tests:
+      // answer it as denied, so the page load finishes and the
+      // banner shows (the sms_native_channel_test pattern).
+      const permissionsChannel = MethodChannel(
+        'flutter.baseflow.com/permissions/methods',
+      );
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+        permissionsChannel,
+        (MethodCall call) async => 0, // denied
+      );
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(permissionsChannel, null);
+      });
+      await pumpBankAccounts(
+        tester,
+        accounts: [
+          {
+            'id': 'acc-mellat-1',
+            'bankName': 'Mellat',
+            'cardNumber': '6037991123456789',
+            'accountNumber': '',
+            'iban': '',
+            'balanceToman': 1200000,
+          },
+        ],
+        smsService: SmsService(forAndroidOverride: true),
+      );
+      expect(find.text('Grant permission'), findsOneWidget);
+      await tester.tap(find.text('Grant permission'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DetectedSendersPage), findsOneWidget);
+    });
+
+    testWidgets(
+        'no-accounts New transaction opens detected senders, no snackbar',
+        (tester) async {
+      var openedSenders = false;
+      await pumpDashboardR7(
+        tester,
+        onOpenDetectedSenders: () => openedSenders = true,
+      );
+      await tester.tap(find.text('New transaction'));
+      await tester.pumpAndSettle();
+      expect(openedSenders, isTrue);
+      expect(find.byType(SnackBar), findsNothing);
     });
   });
 }
