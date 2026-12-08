@@ -3,7 +3,7 @@
 This is a live snapshot of the project. Anyone who reads it, human or AI, should quickly understand what's been done, what's happening now and what comes next. It's the most useful file when I switch from one assistant to another, so it gets updated at the end of every work session. It's written in English only.
 
 Last updated: 2026-12-08
-Updated by: NØX (R-142 PR #8 open; Windows CI failed on 1 test — the R-D9 sweep test used the null-answering vault mock, fixed to the persisting fake vault per D-072; awaiting CI re-run)
+Updated by: NØX (v0.14.0 published — R-142 merged as PR #8, Ocean Blue palette, release run 48121059882)
 
 ---
 
@@ -30,11 +30,16 @@ fingerprint matches the permanent release key, versionName 0.13.2)
 and locket-windows.zip (13,982,879 bytes). PR #6 and PR #7 merged;
 CI green on main (runs 47924072864, 47955976384). R-142 Phase A (all
 15 de-clutter recommendations) and Phase B (Ocean Blue palette,
-D-159) are DONE on branch `declutter-r142-ocean` — 1442 tests green,
+D-159) are DONE, MERGED as PR #8 (merge commit 093f54a3) and
+RELEASED as v0.14.0 (2026-12-08T17:48:41Z, release run 48121059882):
+tag v0.14.0 on the bump commit 424a8201, app-release.apk (76,939,951
+bytes, fingerprint matches the permanent release key, versionName
+0.14.0) and locket-windows.zip (13,984,229 bytes); 1443 tests green,
 113 harness renders inspected, before/after pairs in
-docs/r142-declutter/; PR #8 is open, then the owner merges and
-decides the v0.13.3 release. Phase 5 (v0.14.0) is the redesign work
-after that.
+docs/r142-declutter/. The owner decided R-142 ships as v0.14.0 (not
+v0.13.3). Phase 5 extras (price alerts with dedupe, net-worth
+history chart, Jalali monthly report) are the redesign work after
+that — their release version is to be decided.
 
 ## Current phase
 
@@ -45,9 +50,12 @@ did not like that first alignment, so it was redone on branch
 `redo-design-tokens-r139` (D-156) and MERGED to main with the R-140
 audit fixes as PR #6 on 2026-12-07 (merge commit 01f39331), CI green
 (run 47924072864).
-v0.14.0 = Phase 5 extras (price alerts with dedupe, net-worth history
-chart, Jalali monthly report), owner-approved in D-143 — that is the only
-redesign work left. Everything shipped in this train is
+R-142 is merged and shipped as v0.14.0 (PR #8, merge commit
+093f54a3, tag v0.14.0 on bump commit 424a8201, release run
+48121059882). Phase 5 extras (price alerts with dedupe, net-worth
+history chart, Jalali monthly report), owner-approved in D-143, are
+the only redesign work left — their release version is to be decided
+(v0.14.0 was taken by R-142 at the owner's instruction). Everything shipped in this train is
 verified only in widget tests, CI and harness renders; the device-level
 checks are queued in MANUAL_DEVICE_TESTING.md sections 4–7. The UI/UX
 audit fixes (R-133–R-138) are merged to main; their device checks are
@@ -88,25 +96,29 @@ section 8.
   summary cards inside the folded Overview, deleted save snackbars,
   the Settings row count, the dead FAB theme pin, the shortened
   sync hint) — all re-pinned in the same round. Verified locally:
-  flutter analyze clean, 1442 tests green (72 new over main's
-  1370: 44 in Phase A, 28 in Phase B), 113 harness renders
+  flutter analyze clean, 1443 tests green (73 new over main's
+  1370: 44 in Phase A, 29 in Phase B), 113 harness renders
   regenerated and inspected in light/dark x fa/en (all 113 changed
   in Phase B, as expected — every surface colour moved),
   before/after pairs in docs/r142-declutter/ (Phase A pairs + six
-  palette pairs). PR #8 is open (head d9b1450, mergeable, not
-  merged); CI on the head: Android green, Windows red on exactly
-  one test — the R-D9 "second rescheduleAll on the same day posts
-  nothing" test (run 48089524500, 1442 passed / 1 failed). Root
-  cause: the test armed the null-answering secure-storage mock, so
-  on Windows (S-S7 encryption) every JsonStore instance generated
-  a fresh vault key and the sweep's once-a-day gate never saw its
-  own stored key — the exact failure mode D-072 documents. Fixed
-  by arming the persisting fake vault (vault_mock.dart) in the
-  test's armPlugin; verified locally (analyze clean, full suite
-  green, the R-D9 file green under both TZ=UTC and TZ=Asia/Tehran)
-  and pushed; awaiting the CI re-run on the new head. The owner
-  merges and decides the v0.13.3 release. Only the owner can set
-  Verified, on his phone.
+  palette pairs).   PR #8 merged by the owner's agent (merge commit 093f54a3) after
+  CI went green on the fixed head 02941c5 (both jobs success). The
+  Windows failure on the earlier head d9b1450 was exactly one test —
+  the R-D9 "second rescheduleAll on the same day posts nothing"
+  test (run 48089524500, 1442 passed / 1 failed). Root cause: the
+  test armed the null-answering secure-storage mock, so on Windows
+  (S-S7 encryption) every JsonStore instance generated a fresh
+  vault key and the sweep's once-a-day gate never saw its own
+  stored key — the exact failure mode D-072 documents. Fixed by
+  arming the persisting fake vault (vault_mock.dart) in the test's
+  armPlugin (commit 02941c5); verified locally (analyze clean,
+  full suite 1443/1443 green, the R-D9 file green under both
+  TZ=UTC and TZ=Asia/Tehran). Version bumped to 0.14.0+1 (bump
+  commit 424a8201), tag v0.14.0, release run 48121059882 success;
+  v0.14.0 published with app-release.apk (76,939,951 bytes,
+  fingerprint matches the permanent release key, versionName
+  0.14.0) and locket-windows.zip (13,984,229 bytes). Only the
+  owner can set Verified, on his phone.
 - R-141 DONE and RELEASED (2026-12-08, D-158, PR #7 merged 6f4b0a3,
   CI run 47953937005 green; v0.13.2 published, release run
   47957825552): the owner's phone crashed with
@@ -234,30 +246,17 @@ section 8.
 
 ## Next step (one clear action)
 
-v0.13.2 is PUBLISHED:
-https://github.com/001vcproject/Locket/releases/tag/v0.13.2 with the
-signed APK and the Windows zip. The owner installs v0.13.2 over
-v0.13.1 (the signature is unchanged, no uninstall needed), works
-through MANUAL_DEVICE_TESTING.md (sections 1–8) and reviews the
-token alignment, the audit fixes and — most important — the crash
-fix: opening the Bank page, granting the notification dialog, and
-watching the app survive it. Phase 5 (v0.14.0) is the only redesign
-work left after that — still waiting for his go-ahead.
-
-Also new: the UI/UX de-clutter audit's Phase A is implemented
-(docs/audits/UI_UX_DECLUTTER_AUDIT_2026-12-08.md — all 15
-recommendations, R-142, branch `declutter-r142-ocean`): snackbar
-policy, chrome consistency, dead weight, honest notification
-settings, session-gated store error, dashboard restructure, one
-door per room, Data & backup sub-page, notification diet, one
-flood-hero, hairline + chartLabel tokens, QR scheme, copy diet,
-balance-hide eye, MorePage inline. Verified locally: analyze clean,
-1414 tests green, 113 harness renders inspected, before/after pairs
-in docs/r142-declutter/. Phase B (Ocean Blue palette, D-159) is
-DONE on the same branch — 1442 tests green, all 113 harness renders
-regenerated and inspected, six palette before/after pairs in
-docs/r142-declutter/. The PR opens next, and the owner merges and
-decides the v0.13.3 release.
+v0.14.0 is PUBLISHED:
+https://github.com/001vcproject/Locket/releases/tag/v0.14.0 with the
+signed APK and the Windows zip. The owner installs v0.14.0 over
+v0.13.2 (the signature is unchanged, no uninstall needed), works
+through MANUAL_DEVICE_TESTING.md (sections 1–9) and reviews the
+de-clutter round and the Ocean Blue palette: the collapsed Overview
+and 3 shortcut tiles, the Data & backup sub-page, the notification
+diet (2 reminders + once-a-day digest), the hero-only balance-hide
+eye, and the blue palette in light and dark. Phase 5 extras are the
+only redesign work left after that — still waiting for his go-ahead
+(their release version is to be decided).
 
 ## Known problems and risks
 
@@ -319,6 +318,18 @@ decides the v0.13.3 release.
 Newest first, one short entry per session. Older entries live in
 docs/archive/STATUS-history-2026-12-05.md and
 docs/archive/STATUS-history-2026-12-07.md.
+
+- 2026-12-08: R-142 merged and v0.14.0 released (PR #8, D-159/D-160):
+  the owner told the agent to merge (he does not merge himself) and
+  ship R-142 as v0.14.0. CI went green on the fixed head 02941c5
+  (both jobs success) after the Windows failure on d9b1450 — one
+  R-D9 test, fixed by arming the persisting fake vault per D-072
+  (commit 02941c5). Merged as 093f54a3; version bump 0.14.0+1
+  (424a8201); tag v0.14.0; release run 48121059882 success; v0.14.0
+  published with app-release.apk (76,939,951 bytes, fingerprint =
+  the permanent release key, versionName 0.14.0) and
+  locket-windows.zip (13,984,229 bytes). Only the owner can set
+  Verified, on his phone.
 
 - 2026-12-08: R-142 Phase B — Ocean Blue palette (D-159, branch
   declutter-r142-ocean, RED + GREEN commits): the owner-supplied
