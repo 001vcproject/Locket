@@ -48,6 +48,7 @@ import 'fake_rates_service.dart';
 import 'memory_backend.dart';
 import 'notebook_fakes.dart';
 import 'test_channel_mocks.dart';
+import 'vault_mock.dart' as vault_mock;
 
 Widget wrap(Widget child, {bool dark = false}) {
   return MaterialApp(
@@ -1058,7 +1059,16 @@ void main() {
       // Android method-channel implementation the way registerWith()
       // does.
       AndroidFlutterLocalNotificationsPlugin.registerWith();
-      mockSecureStorageChannel();
+      // D-072: the sweep's once-a-day gate key is stored encrypted on
+      // Windows (S-S7) and must survive across JsonStore instances —
+      // the null-answering mock drops the key, so every instance
+      // generates a fresh one and the gate never sees its own key
+      // (Windows CI run 48089524500: the second rescheduleAll
+      // re-posted the digest). Use the persisting fake vault, the way
+      // the real platform vault behaves.
+      TestWidgetsFlutterBinding.ensureInitialized();
+      vault_mock.fakeVault.clear();
+      vault_mock.installPersistingVaultMock();
       SharedPreferences.setMockInitialValues({});
       await NotificationSettingsStore().save(
         const NotificationSettings(quietStartHour: 0, quietEndHour: 0),

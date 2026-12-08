@@ -3,7 +3,7 @@
 This is a live snapshot of the project. Anyone who reads it, human or AI, should quickly understand what's been done, what's happening now and what comes next. It's the most useful file when I switch from one assistant to another, so it gets updated at the end of every work session. It's written in English only.
 
 Last updated: 2026-12-08
-Updated by: Z (R-142 Phase A + Phase B done on branch declutter-r142-ocean: all 15 de-clutter recommendations implemented + Ocean Blue palette applied (D-159/D-160), 1442 tests green, 113 harness renders inspected; PR opens next)
+Updated by: NØX (R-142 PR #8 open; Windows CI failed on 1 test — the R-D9 sweep test used the null-answering vault mock, fixed to the persisting fake vault per D-072; awaiting CI re-run)
 
 ---
 
@@ -32,7 +32,7 @@ CI green on main (runs 47924072864, 47955976384). R-142 Phase A (all
 15 de-clutter recommendations) and Phase B (Ocean Blue palette,
 D-159) are DONE on branch `declutter-r142-ocean` — 1442 tests green,
 113 harness renders inspected, before/after pairs in
-docs/r142-declutter/; the PR opens next, then the owner merges and
+docs/r142-declutter/; PR #8 is open, then the owner merges and
 decides the v0.13.3 release. Phase 5 (v0.14.0) is the redesign work
 after that.
 
@@ -93,9 +93,20 @@ section 8.
   regenerated and inspected in light/dark x fa/en (all 113 changed
   in Phase B, as expected — every surface colour moved),
   before/after pairs in docs/r142-declutter/ (Phase A pairs + six
-  palette pairs). The PR opens next; the owner merges and decides
-  the v0.13.3 release. Only the owner can set Verified, on his
-  phone.
+  palette pairs). PR #8 is open (head d9b1450, mergeable, not
+  merged); CI on the head: Android green, Windows red on exactly
+  one test — the R-D9 "second rescheduleAll on the same day posts
+  nothing" test (run 48089524500, 1442 passed / 1 failed). Root
+  cause: the test armed the null-answering secure-storage mock, so
+  on Windows (S-S7 encryption) every JsonStore instance generated
+  a fresh vault key and the sweep's once-a-day gate never saw its
+  own stored key — the exact failure mode D-072 documents. Fixed
+  by arming the persisting fake vault (vault_mock.dart) in the
+  test's armPlugin; verified locally (analyze clean, full suite
+  green, the R-D9 file green under both TZ=UTC and TZ=Asia/Tehran)
+  and pushed; awaiting the CI re-run on the new head. The owner
+  merges and decides the v0.13.3 release. Only the owner can set
+  Verified, on his phone.
 - R-141 DONE and RELEASED (2026-12-08, D-158, PR #7 merged 6f4b0a3,
   CI run 47953937005 green; v0.13.2 published, release run
   47957825552): the owner's phone crashed with
