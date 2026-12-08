@@ -92,6 +92,49 @@ class LocketGradientHero extends StatelessWidget {
   }
 }
 
+/// A full-screen flood surface (lock screen, PIN setup).
+///
+/// The whole screen is the hero fill, with the content in a [SafeArea]
+/// and a scroll view sized to at least the viewport height (R-095: the
+/// panel fills the screen to the bottom, so a tall phone never shows
+/// an empty flood band under the keypad or form; when the content is
+/// taller than the viewport the intrinsic height wins instead and the
+/// screen scrolls, so the 600 px fit the R-064 lockout test needs is
+/// kept). The child is usually a stretched [Column] whose last child
+/// is an [Expanded] surface panel. The flood itself is the same
+/// [LocketColorScheme.heroFill] the hero paints, so the lock and PIN
+/// screens are pixel-identical to their hand-rolled flood.
+class LocketFloodScreen extends StatelessWidget {
+  const LocketFloodScreen({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: BoxDecoration(
+          color: LocketTheme.colorsOf(context).heroFill,
+        ),
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: IntrinsicHeight(child: child),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// A card-sized deep-neutral surface (bank card face).
 class LocketGradientCard extends StatelessWidget {
   const LocketGradientCard({

@@ -11,6 +11,8 @@ import 'package:flutter_local_notifications/src/platform_flutter_local_notificat
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/design_system/design_system.dart';
 import 'package:locket/core/l10n/app_strings.dart';
+import 'package:locket/core/security/lock_screen.dart';
+import 'package:locket/core/security/pin_setup_screen.dart';
 import 'package:locket/core/sync/realtime_source.dart';
 import 'package:locket/core/utils/session_notice.dart';
 import 'package:locket/core/sync/sync_controller.dart';
@@ -123,8 +125,9 @@ class _FakeRealtimeSource implements RealtimeSyncSource {
 
 void main() {
   group('R-D3 dead weight: one status pill', () {
-    testWidgets('semantic pill keeps the sync pill colours and contrast',
-        (tester) async {
+    testWidgets('semantic pill keeps the sync pill colours and contrast', (
+      tester,
+    ) async {
       for (final brightness in [Brightness.light, Brightness.dark]) {
         final scheme = LocketColors.scheme(brightness);
         final pairs = {
@@ -135,10 +138,7 @@ void main() {
         for (final entry in pairs.entries) {
           await tester.pumpWidget(
             wrap(
-              LocketStatusPill(
-                label: entry.key,
-                semantic: entry.value,
-              ),
+              LocketStatusPill(label: entry.key, semantic: entry.value),
               dark: brightness == Brightness.dark,
             ),
           );
@@ -168,8 +168,7 @@ void main() {
       }
     });
 
-    testWidgets('sync page renders the shared pill when live',
-        (tester) async {
+    testWidgets('sync page renders the shared pill when live', (tester) async {
       final backend = MemoryBackend();
       final source = _FakeRealtimeSource();
       final controller = SyncController(
@@ -192,10 +191,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(LocketStatusPill), findsOneWidget);
-      expect(
-        find.text(AppStrings.t('syncRealtimeLive', 'en')),
-        findsOneWidget,
-      );
+      expect(find.text(AppStrings.t('syncRealtimeLive', 'en')), findsOneWidget);
     });
 
     testWidgets('senders count badge is not a chip', (tester) async {
@@ -217,9 +213,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byWidgetPredicate(
-        (widget) => widget.runtimeType.toString() == 'LocketChip',
-      ), findsNothing);
+      expect(
+        find.byWidgetPredicate(
+          (widget) => widget.runtimeType.toString() == 'LocketChip',
+        ),
+        findsNothing,
+      );
       expect(find.textContaining('3'), findsOneWidget);
       expect(find.textContaining('Messages'), findsOneWidget);
     });
@@ -230,14 +229,12 @@ void main() {
       // capitalized names, so the lookup must use the capitalized
       // form or the raw key leaks into the UI.
       for (final kind in ['cheque', 'installment', 'loan', 'other', 'task']) {
-        final key =
-            'dueKind${kind[0].toUpperCase()}${kind.substring(1)}';
+        final key = 'dueKind${kind[0].toUpperCase()}${kind.substring(1)}';
         expect(AppStrings.t(key, 'en'), isNot(startsWith('dueKind')));
         expect(AppStrings.t(key, 'fa'), isNot(startsWith('dueKind')));
       }
       for (final symbol in ['emami', 'bahar', 'half', 'quarter']) {
-        final key =
-            'coin${symbol[0].toUpperCase()}${symbol.substring(1)}';
+        final key = 'coin${symbol[0].toUpperCase()}${symbol.substring(1)}';
         expect(AppStrings.t(key, 'en'), isNot(startsWith('coin')));
         expect(AppStrings.t(key, 'fa'), isNot(startsWith('coin')));
       }
@@ -249,20 +246,20 @@ void main() {
   });
 
   group('R-D1 feedback policy: no self-evident snackbars', () {
-    testWidgets('copying an authenticator code flips the icon, no snackbar',
-        (tester) async {
+    testWidgets('copying an authenticator code flips the icon, no snackbar', (
+      tester,
+    ) async {
       final backend = MemoryBackend();
       final vault = InMemorySecretVault();
       final store = AuthenticatorStore(backend: backend, vault: vault);
       String? clipboard;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-        if (call.method == 'Clipboard.setData') {
-          clipboard =
-              (call.arguments as Map)['text'] as String?;
-        }
-        return null;
-      });
+            if (call.method == 'Clipboard.setData') {
+              clipboard = (call.arguments as Map)['text'] as String?;
+            }
+            return null;
+          });
       await store.addAccount(
         issuer: 'GitHub',
         accountName: 'meelad@example.com',
@@ -274,15 +271,12 @@ void main() {
           home: AuthenticatorPage(
             locale: 'en',
             store: store,
-            clock: () =>
-                DateTime.fromMillisecondsSinceEpoch(1234567890 * 1000),
+            clock: () => DateTime.fromMillisecondsSinceEpoch(1234567890 * 1000),
           ),
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.byTooltip(AppStrings.t('copyCode', 'en')),
-      );
+      await tester.tap(find.byTooltip(AppStrings.t('copyCode', 'en')));
       await tester.pump(const Duration(milliseconds: 100));
       expect(clipboard, isNotNull);
       expect(find.byIcon(Icons.check), findsOneWidget);
@@ -336,8 +330,9 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('saving a reason closes the sheet with no snackbar',
-        (tester) async {
+    testWidgets('saving a reason closes the sheet with no snackbar', (
+      tester,
+    ) async {
       final backend = MemoryBackend();
       await pumpDashboardWithPendingReason(tester, backend);
       await tester.tap(find.text(AppStrings.t('addReason', 'en')));
@@ -352,8 +347,9 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('a failed reason save still shows the error snackbar',
-        (tester) async {
+    testWidgets('a failed reason save still shows the error snackbar', (
+      tester,
+    ) async {
       final backend = MemoryBackend();
       await pumpDashboardWithPendingReason(tester, backend, failSaves: true);
       await tester.tap(find.text(AppStrings.t('addReason', 'en')));
@@ -365,19 +361,14 @@ void main() {
       await tester.tap(find.text('Save'));
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.byType(SnackBar), findsOneWidget);
-      expect(
-        find.text(AppStrings.t('saveFailed', 'en')),
-        findsOneWidget,
-      );
+      expect(find.text(AppStrings.t('saveFailed', 'en')), findsOneWidget);
       await tester.pumpAndSettle();
     });
 
     testWidgets('deleting an asset still offers undo', (tester) async {
       mockSecureStorageChannel();
       SharedPreferences.setMockInitialValues({});
-      await tester.pumpWidget(
-        wrap(const OtherAssetsPage(locale: 'en')),
-      );
+      await tester.pumpWidget(wrap(const OtherAssetsPage(locale: 'en')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Add asset'));
       await tester.pumpAndSettle();
@@ -470,12 +461,11 @@ void main() {
       expect(find.byType(SnackBar), findsOneWidget);
     });
 
-    testWidgets('corrupt store on two dashboard loads shows one snackbar',
-        (tester) async {
+    testWidgets('corrupt store on two dashboard loads shows one snackbar', (
+      tester,
+    ) async {
       mockSecureStorageChannel();
-      SharedPreferences.setMockInitialValues(
-        {'bank_accounts': '{bad json'},
-      );
+      SharedPreferences.setMockInitialValues({'bank_accounts': '{bad json'});
       Future<void> pumpDashboard(int key) async {
         tester.view.physicalSize = const Size(400, 2000);
         tester.view.devicePixelRatio = 1.0;
@@ -520,9 +510,8 @@ void main() {
               body: Center(
                 child: TextButton(
                   onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => page),
-                    );
+                    Navigator.of(context)
+                        .push(MaterialPageRoute(builder: (_) => page));
                   },
                   child: const Text('Open'),
                 ),
@@ -536,51 +525,40 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('notifications settings shows a back button that pops',
-        (tester) async {
-      await pumpPushed(
-        tester,
-        const NotificationsSettingsPage(locale: 'en'),
-      );
+    testWidgets('notifications settings shows a back button that pops', (
+      tester,
+    ) async {
+      await pumpPushed(tester, const NotificationsSettingsPage(locale: 'en'));
       expect(find.byType(BackButton), findsOneWidget);
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       expect(find.text('Open'), findsOneWidget);
-      expect(
-        find.text(AppStrings.t('notificationsTitle', 'en')),
-        findsNothing,
-      );
+      expect(find.text(AppStrings.t('notificationsTitle', 'en')), findsNothing);
     });
 
-    testWidgets('permissions center shows a back button that pops',
-        (tester) async {
-      await pumpPushed(
-        tester,
-        const PermissionsCenterPage(locale: 'en'),
-      );
+    testWidgets('permissions center shows a back button that pops', (
+      tester,
+    ) async {
+      await pumpPushed(tester, const PermissionsCenterPage(locale: 'en'));
       expect(find.byType(BackButton), findsOneWidget);
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       expect(find.text('Open'), findsOneWidget);
-      expect(
-        find.text(AppStrings.t('permissionsCenter', 'en')),
-        findsNothing,
-      );
+      expect(find.text(AppStrings.t('permissionsCenter', 'en')), findsNothing);
     });
   });
 
-  group('R-D4 honest notification settings', () {    testWidgets('price-alerts row is hidden until Phase 5 ships a producer',
-        (tester) async {
+  group('R-D4 honest notification settings', () {
+    testWidgets('price-alerts row is hidden until Phase 5 ships a producer', (
+      tester,
+    ) async {
       mockSecureStorageChannel();
       SharedPreferences.setMockInitialValues({});
       await tester.pumpWidget(
         wrap(const NotificationsSettingsPage(locale: 'en')),
       );
       await tester.pumpAndSettle();
-      expect(
-        find.text(AppStrings.t('notifCategoryPrice', 'en')),
-        findsNothing,
-      );
+      expect(find.text(AppStrings.t('notifCategoryPrice', 'en')), findsNothing);
       // The other categories stay.
       expect(
         find.text(AppStrings.t('notifCategoryDues', 'en')),
@@ -596,37 +574,34 @@ void main() {
       );
     });
 
-    test('priceAlertsEnabled still round-trips through the store',
-        () async {
+    test('priceAlertsEnabled still round-trips through the store', () async {
       final store = NotificationSettingsStore(backend: MemoryBackend());
-      await store.save(
-        const NotificationSettings(priceAlertsEnabled: false),
-      );
+      await store.save(const NotificationSettings(priceAlertsEnabled: false));
       final loaded = await store.load();
       expect(loaded.priceAlertsEnabled, isFalse);
-      await store.save(
-        const NotificationSettings(priceAlertsEnabled: true),
-      );
+      await store.save(const NotificationSettings(priceAlertsEnabled: true));
       expect((await store.load()).priceAlertsEnabled, isTrue);
     });
 
-    test('notifyLowBalance still exists and completes without a plugin',
-        () async {
-      // No plugin is initialized in tests (and Windows never has
-      // one): the call is a no-op, never a throw — Phase 5 wires a
-      // caller to this function, it is not deleted by R-D4.
-      await notifyLowBalance(
-        account: BankAccount(
-          id: 'a1',
-          bankName: 'Mellat',
-          cardNumber: '6037991123456789',
-          accountNumber: '',
-          iban: '',
-          balanceToman: 100,
-        ),
-        locale: 'en',
-      );
-    });
+    test(
+      'notifyLowBalance still exists and completes without a plugin',
+      () async {
+        // No plugin is initialized in tests (and Windows never has
+        // one): the call is a no-op, never a throw — Phase 5 wires a
+        // caller to this function, it is not deleted by R-D4.
+        await notifyLowBalance(
+          account: BankAccount(
+            id: 'a1',
+            bankName: 'Mellat',
+            cardNumber: '6037991123456789',
+            accountNumber: '',
+            iban: '',
+            balanceToman: 100,
+          ),
+          locale: 'en',
+        );
+      },
+    );
   });
 
   group('R-D6 dashboard restructure: collapsible Overview, 3 tiles', () {
@@ -647,9 +622,8 @@ void main() {
           theme: LocketTheme.lightTheme,
           home: Builder(
             builder: (context) => MediaQuery(
-              data: MediaQuery.of(context).copyWith(
-                textScaler: TextScaler.linear(textScale),
-              ),
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(textScale)),
               child: Scaffold(
                 body: DashboardPage(
                   locale: 'en',
@@ -664,8 +638,9 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('first paint shows hero, rates and dues — Overview folded',
-        (tester) async {
+    testWidgets('first paint shows hero, rates and dues — Overview folded', (
+      tester,
+    ) async {
       await pumpDashboard(tester);
       expect(find.text('Total Balance'), findsOneWidget);
       expect(find.text('Overview'), findsOneWidget);
@@ -679,8 +654,9 @@ void main() {
       expect(find.text('Charts'), findsNothing);
     });
 
-    testWidgets('expanding Overview reveals the summary cards and donut',
-        (tester) async {
+    testWidgets('expanding Overview reveals the summary cards and donut', (
+      tester,
+    ) async {
       await pumpDashboard(tester);
       await tester.tap(find.text('Overview'));
       await tester.pumpAndSettle();
@@ -696,12 +672,8 @@ void main() {
       expect(find.text('Bank total'), findsNothing);
     });
 
-    testWidgets('persisted expanded state survives a re-pump',
-        (tester) async {
-      await pumpDashboard(
-        tester,
-        prefs: {'dashboard_overview_expanded': '1'},
-      );
+    testWidgets('persisted expanded state survives a re-pump', (tester) async {
+      await pumpDashboard(tester, prefs: {'dashboard_overview_expanded': '1'});
       expect(find.text('Bank total'), findsOneWidget);
     });
 
@@ -715,8 +687,9 @@ void main() {
       expect(find.text('Monthly report'), findsNothing);
     });
 
-    testWidgets('Overview header holds at 320 px and 1.3x text scale',
-        (tester) async {
+    testWidgets('Overview header holds at 320 px and 1.3x text scale', (
+      tester,
+    ) async {
       await pumpDashboard(tester, width: 320, textScale: 1.3);
       await tester.tap(find.text('Overview'));
       await tester.pumpAndSettle();
@@ -775,8 +748,9 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('hero has no refresh icon; pull-to-refresh stays',
-        (tester) async {
+    testWidgets('hero has no refresh icon; pull-to-refresh stays', (
+      tester,
+    ) async {
       await pumpDashboardR7(tester);
       expect(find.byTooltip('Refresh'), findsNothing);
       expect(find.byIcon(Icons.refresh), findsNothing);
@@ -784,33 +758,39 @@ void main() {
     });
 
     testWidgets(
-        'Bank page with accounts shows no scan button and no refresh icon',
-        (tester) async {
-      await pumpBankAccounts(tester, accounts: [
-        {
-          'id': 'acc-mellat-1',
-          'bankName': 'Mellat',
-          'cardNumber': '6037991123456789',
-          'accountNumber': '',
-          'iban': '',
-          'balanceToman': 1200000,
-        },
-      ]);
-      expect(find.text('Mellat'), findsOneWidget);
-      expect(find.text('Check SMS'), findsNothing);
-      expect(find.byIcon(Icons.refresh), findsNothing);
-    });
+      'Bank page with accounts shows no scan button and no refresh icon',
+      (tester) async {
+        await pumpBankAccounts(
+          tester,
+          accounts: [
+            {
+              'id': 'acc-mellat-1',
+              'bankName': 'Mellat',
+              'cardNumber': '6037991123456789',
+              'accountNumber': '',
+              'iban': '',
+              'balanceToman': 1200000,
+            },
+          ],
+        );
+        expect(find.text('Mellat'), findsOneWidget);
+        expect(find.text('Check SMS'), findsNothing);
+        expect(find.byIcon(Icons.refresh), findsNothing);
+      },
+    );
 
-    testWidgets('Bank empty state is text-only, no scan button',
-        (tester) async {
+    testWidgets('Bank empty state is text-only, no scan button', (
+      tester,
+    ) async {
       await pumpBankAccounts(tester);
       expect(find.text('No bank accounts yet.'), findsOneWidget);
       expect(find.text('Check SMS'), findsNothing);
       expect(find.byType(LocketPrimaryButton), findsNothing);
     });
 
-    testWidgets('Bank permission banner action still opens the scan',
-        (tester) async {
+    testWidgets('Bank permission banner action still opens the scan', (
+      tester,
+    ) async {
       // The SMS permission check goes over the permission_handler
       // method channel, which has no native side in widget tests:
       // answer it as denied, so the page load finishes and the
@@ -820,9 +800,9 @@ void main() {
       );
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
-        permissionsChannel,
-        (MethodCall call) async => 0, // denied
-      );
+            permissionsChannel,
+            (MethodCall call) async => 0, // denied
+          );
       addTearDown(() {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(permissionsChannel, null);
@@ -848,18 +828,19 @@ void main() {
     });
 
     testWidgets(
-        'no-accounts New transaction opens detected senders, no snackbar',
-        (tester) async {
-      var openedSenders = false;
-      await pumpDashboardR7(
-        tester,
-        onOpenDetectedSenders: () => openedSenders = true,
-      );
-      await tester.tap(find.text('New transaction'));
-      await tester.pumpAndSettle();
-      expect(openedSenders, isTrue);
-      expect(find.byType(SnackBar), findsNothing);
-    });
+      'no-accounts New transaction opens detected senders, no snackbar',
+      (tester) async {
+        var openedSenders = false;
+        await pumpDashboardR7(
+          tester,
+          onOpenDetectedSenders: () => openedSenders = true,
+        );
+        await tester.tap(find.text('New transaction'));
+        await tester.pumpAndSettle();
+        expect(openedSenders, isTrue);
+        expect(find.byType(SnackBar), findsNothing);
+      },
+    );
   });
 
   group('R-D8 data & backup sub-page', () {
@@ -888,16 +869,15 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: LocketTheme.lightTheme,
-          home: Scaffold(
-            body: DataBackupPage(locale: 'en'),
-          ),
+          home: Scaffold(body: DataBackupPage(locale: 'en')),
         ),
       );
       await tester.pumpAndSettle();
     }
 
-    testWidgets('Settings main page has no export/import/backup rows',
-        (tester) async {
+    testWidgets('Settings main page has no export/import/backup rows', (
+      tester,
+    ) async {
       await pumpSettingsR8(tester);
       expect(find.text('Data & backup'), findsOneWidget);
       expect(find.text('Export data'), findsNothing);
@@ -906,8 +886,9 @@ void main() {
       expect(find.text('Restore backup'), findsNothing);
     });
 
-    testWidgets('tapping the Data & backup row pushes the sub-page',
-        (tester) async {
+    testWidgets('tapping the Data & backup row pushes the sub-page', (
+      tester,
+    ) async {
       await pumpSettingsR8(tester);
       await tester.ensureVisible(find.text('Data & backup'));
       await tester.pumpAndSettle();
@@ -916,8 +897,9 @@ void main() {
       expect(find.byType(DataBackupPage), findsOneWidget);
     });
 
-    testWidgets('sub-page has one warning line and the four actions',
-        (tester) async {
+    testWidgets('sub-page has one warning line and the four actions', (
+      tester,
+    ) async {
       await pumpDataBackup(tester);
       expect(
         find.text(
@@ -944,16 +926,15 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: LocketTheme.lightTheme,
-          home: Scaffold(
-            body: DataBackupPage(locale: 'en'),
-          ),
+          home: Scaffold(body: DataBackupPage(locale: 'en')),
         ),
       );
       await tester.pumpAndSettle();
     }
 
-    testWidgets('sub-page warning line is short, keeps no-passwords',
-        (tester) async {
+    testWidgets('sub-page warning line is short, keeps no-passwords', (
+      tester,
+    ) async {
       await pumpDataBackup13(tester);
       // The material fact survives the cut, as a substring.
       expect(find.textContaining('no passwords'), findsOneWidget);
@@ -1002,10 +983,7 @@ void main() {
         AppStrings.t('syncPrivacyNote', 'en'),
         'Your accounting data, Notebook and Authenticator secrets sync through your private sync to your other devices.',
       );
-      expect(
-        AppStrings.t('syncPrivacyNote', 'fa'),
-        contains('همگام'),
-      );
+      expect(AppStrings.t('syncPrivacyNote', 'fa'), contains('همگام'));
     });
   });
 
@@ -1022,8 +1000,7 @@ void main() {
         direction: 'pay',
         title: title,
         amountToman: 100000,
-        dueDateMillis:
-            (date ?? DateTime(2026, 12, 20)).millisecondsSinceEpoch,
+        dueDateMillis: (date ?? DateTime(2026, 12, 20)).millisecondsSinceEpoch,
         remindThreeDaysBefore: remindThreeDaysBefore,
       );
     }
@@ -1042,9 +1019,7 @@ void main() {
     });
 
     test('opt-in round-trips through Due JSON', () {
-      final restored = Due.fromJson(
-        due(remindThreeDaysBefore: true).toJson(),
-      );
+      final restored = Due.fromJson(due(remindThreeDaysBefore: true).toJson());
       expect(restored.remindThreeDaysBefore, isTrue);
       expect(Due.fromJson(due().toJson()).remindThreeDaysBefore, isFalse);
     });
@@ -1061,14 +1036,14 @@ void main() {
       );
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
-        calls.add(call);
-        // The plugin's initialize awaits a bool; everything else is
-        // fire-and-forget.
-        if (call.method == 'initialize') {
-          return true;
-        }
-        return null;
-      });
+            calls.add(call);
+            // The plugin's initialize awaits a bool; everything else is
+            // fire-and-forget.
+            if (call.method == 'initialize') {
+              return true;
+            }
+            return null;
+          });
       addTearDown(() {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(channel, null);
@@ -1111,8 +1086,7 @@ void main() {
       final store = await seedOverdues(MemoryBackend(), 3);
       await sweepForOverdues(locale: 'en', duesStore: store);
 
-      final shows =
-          calls.where((c) => c.method == 'show').toList();
+      final shows = calls.where((c) => c.method == 'show').toList();
       expect(shows, hasLength(1));
       final show = shows.single;
       expect(show.arguments['id'], dailySweepNotificationId);
@@ -1121,10 +1095,9 @@ void main() {
       expect(show.arguments.toString(), isNot(contains('locket_paid')));
       expect(show.arguments.toString(), isNot(contains('locket_snooze')));
       // The digest tap routes to the Reminders tab, not one due.
-      expect(
-        decodeNotificationPayload(show.arguments['payload'] as String?),
-        {'type': 'due'},
-      );
+      expect(decodeNotificationPayload(show.arguments['payload'] as String?), {
+        'type': 'due',
+      });
     });
 
     test('second rescheduleAll on the same day posts nothing', () async {
@@ -1133,16 +1106,13 @@ void main() {
       await rescheduleAll(locale: 'en', duesStore: store);
       await rescheduleAll(locale: 'en', duesStore: store);
 
-      final shows =
-          calls.where((c) => c.method == 'show').toList();
+      final shows = calls.where((c) => c.method == 'show').toList();
       expect(shows, hasLength(1));
     });
 
     test('first reschedule cancels the stale id+2 schedule', () async {
       final calls = await armPlugin();
-      final future = due(
-        date: DateTime.now().add(const Duration(days: 10)),
-      );
+      final future = due(date: DateTime.now().add(const Duration(days: 10)));
       await scheduleDueReminders(future, locale: 'en');
 
       final cancels = calls
@@ -1168,10 +1138,7 @@ void main() {
                 onPressed: () async {
                   saved = await showEditSheet<Due>(
                     context: context,
-                    builder: (_) => DueEditSheet(
-                      existing: due(),
-                      locale: 'en',
-                    ),
+                    builder: (_) => DueEditSheet(existing: due(), locale: 'en'),
                   );
                 },
                 child: const Text('Open'),
@@ -1191,6 +1158,47 @@ void main() {
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       expect(saved?.remindThreeDaysBefore, isTrue);
+    });
+  });
+
+  group('R-D10 one flood-hero (F-D4)', () {
+    testWidgets('the lock screen renders through LocketFloodScreen', (
+      tester,
+    ) async {
+      // Without it PinLock's secure-storage read never resolves and
+      // its .timeout() timer stays pending at teardown (the same
+      // mock pin_lock_widget_test.dart sets up).
+      mockSecureStorageChannel();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LocketTheme.lightTheme,
+          home: LockScreen(locale: 'en', onUnlocked: () {}),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LocketFloodScreen), findsOneWidget);
+      // The flood still holds the header and the keypad panel.
+      expect(find.text('Locket'), findsOneWidget);
+      expect(find.text('Unlock'), findsOneWidget);
+    });
+
+    testWidgets('the PIN setup screen renders through LocketFloodScreen', (
+      tester,
+    ) async {
+      mockSecureStorageChannel();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LocketTheme.lightTheme,
+          home: const PinSetupScreen(locale: 'en'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LocketFloodScreen), findsOneWidget);
+      // The flood still holds the setup form.
+      expect(find.text('Set PIN'), findsOneWidget);
+      expect(find.text('Save'), findsOneWidget);
     });
   });
 }
