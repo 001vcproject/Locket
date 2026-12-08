@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/storage/local_store.dart';
 import '../../core/design_system/design_system.dart';
+import '../../core/utils/session_notice.dart';
 import '../../core/sync/sync_controller.dart';
 import '../../core/sync/sync_reload_watcher.dart';
 import '../../core/utils/balance_visibility.dart';
@@ -244,8 +245,9 @@ class _DashboardPageState extends State<DashboardPage> {
         setState(() {
           _loading = false;
         });
-        showLocketSnackBar(
+        SessionNotice.showOnce(
           context,
+          'syncErrorLocalRead',
           AppStrings.t('syncErrorLocalRead', widget.locale),
         );
       }

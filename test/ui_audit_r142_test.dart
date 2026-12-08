@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/design_system/design_system.dart';
 import 'package:locket/core/l10n/app_strings.dart';
 import 'package:locket/core/sync/realtime_source.dart';
+import 'package:locket/core/utils/session_notice.dart';
 import 'package:locket/core/sync/sync_controller.dart';
 import 'package:locket/core/sync/sync_models.dart';
 import 'package:locket/core/sync/sync_transport.dart';
@@ -388,6 +389,107 @@ void main() {
       await tester.tap(find.text(AppStrings.t('undo', 'en')));
       await tester.pumpAndSettle();
       expect(find.text('Wallet'), findsOneWidget);
+    });
+  });
+
+  group('R-D5 session-gated store error', () {
+    setUp(SessionNotice.reset);
+
+    testWidgets('two tabs in one run show the notice once', (tester) async {
+      await tester.pumpWidget(
+        wrap(
+          Builder(
+            builder: (context) => Column(
+              children: [
+                TextButton(
+                  onPressed: () => SessionNotice.showOnce(
+                    context,
+                    'syncErrorLocalRead',
+                    'Cannot read local data.',
+                  ),
+                  child: const Text('Tab A'),
+                ),
+                TextButton(
+                  onPressed: () => SessionNotice.showOnce(
+                    context,
+                    'syncErrorLocalRead',
+                    'Cannot read local data.',
+                  ),
+                  child: const Text('Tab B'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Tab A'));
+      await tester.pump();
+      expect(find.byType(SnackBar), findsOneWidget);
+      await tester.tap(find.text('Tab B'));
+      await tester.pump();
+      expect(find.byType(SnackBar), findsOneWidget);
+    });
+
+    testWidgets('a fresh run shows the notice again', (tester) async {
+      await tester.pumpWidget(
+        wrap(
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => SessionNotice.showOnce(
+                context,
+                'syncErrorLocalRead',
+                'Cannot read local data.',
+              ),
+              child: const Text('Show'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Show'));
+      await tester.pump();
+      expect(find.byType(SnackBar), findsOneWidget);
+      // A fresh app start re-arms the gate.
+      SessionNotice.reset();
+      await tester.tap(find.text('Show'));
+      await tester.pump();
+      expect(find.byType(SnackBar), findsOneWidget);
+    });
+
+    testWidgets('corrupt store on two dashboard loads shows one snackbar',
+        (tester) async {
+      mockSecureStorageChannel();
+      SharedPreferences.setMockInitialValues(
+        {'bank_accounts': '{bad json'},
+      );
+      Future<void> pumpDashboard(int key) async {
+        tester.view.physicalSize = const Size(400, 2000);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: LocketTheme.lightTheme,
+            home: Scaffold(
+              body: DashboardPage(
+                key: ValueKey(key),
+                locale: 'en',
+                onNavigate: (_) {},
+                ratesService: offlineRatesService(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await pumpDashboard(1);
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(
+        find.text(AppStrings.t('syncErrorLocalRead', 'en')),
+        findsOneWidget,
+      );
+      await pumpDashboard(2);
+      expect(find.byType(SnackBar), findsOneWidget);
     });
   });
 }

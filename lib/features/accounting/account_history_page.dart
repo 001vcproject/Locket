@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
 import '../../core/design_system/design_system.dart';import '../../core/utils/format.dart';
+import '../../core/utils/session_notice.dart';
 import '../sms/bank_detector.dart';
 import 'bank_account_card.dart';
 import 'ledger_store.dart';
@@ -51,8 +52,9 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
       // C-01: corrupt stored data throws; an empty history would
       // hide real transactions.
       if (mounted) {
-        showLocketSnackBar(
+        SessionNotice.showOnce(
           context,
+          'syncErrorLocalRead',
           AppStrings.t('syncErrorLocalRead', widget.locale),
         );
       }

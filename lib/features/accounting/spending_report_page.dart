@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_strings.dart';
 import '../../core/design_system/design_system.dart';
+import '../../core/utils/session_notice.dart';
 import '../../core/utils/format.dart';
 import 'ledger_store.dart';
 import 'spending_report.dart';
@@ -75,8 +76,9 @@ class _SpendingReportPageState extends State<SpendingReportPage> {
         setState(() {
           _loading = false;
         });
-        showLocketSnackBar(
+        SessionNotice.showOnce(
           context,
+          'syncErrorLocalRead',
           AppStrings.t('syncErrorLocalRead', widget.locale),
         );
       }
