@@ -3,7 +3,7 @@
 This is a live snapshot of the project. Anyone who reads it, human or AI, should quickly understand what's been done, what's happening now and what comes next. It's the most useful file when I switch from one assistant to another, so it gets updated at the end of every work session. It's written in English only.
 
 Last updated: 2026-12-09
-Updated by: MOYU AI (R-143 v0.14.0 black-screen fix, branch fix-r143-startup-black-screen, PR open, not merged)
+Updated by: MOYU AI (R-143 v0.14.0 black-screen fix, branch fix-r143-startup-black-screen, PR not open yet, verification pending)
 
 ---
 
@@ -64,7 +64,7 @@ section 8.
 ## In progress
 
 - R-143 (2026-12-09, D-161, branch `fix-r143-startup-black-screen`,
-  PR open, no merge, no bump, no release): the v0.14.0 black screen
+  PR not open yet, no merge, no bump, no release): the v0.14.0 black screen
   on launch. `main()` awaited ten unbounded, unguarded platform
   steps before `runApp()` (store reads, notification plugin,
   app-start reschedule + overdue sweep — changed by R-142 R-D9 —
@@ -260,7 +260,7 @@ section 8.
 
 ## Next step (one clear action)
 
-R-143: review the PR from `fix-r143-startup-black-screen`, let CI run
+R-143: open the PR from `fix-r143-startup-black-screen`, let CI run
 `flutter analyze` + `flutter test`, and install a build of it over
 v0.14.0 on the phone. If convenient, capture `adb logcat | grep -i
 "locket startup"` on first launch to name the step that failed in
