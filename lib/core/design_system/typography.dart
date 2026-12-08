@@ -34,20 +34,6 @@ class LocketTypography {
   // Material 3 type scale slots, all in Vazirmatn, bold treatment:
   // heavy display weights, heavy titles, tight tracking.
 
-  static const TextStyle displayLarge = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 57,
-    fontWeight: FontWeight.w800,
-    letterSpacing: -1.0,
-    height: 1.1,
-  );
-  static const TextStyle displayMedium = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 45,
-    fontWeight: FontWeight.w800,
-    letterSpacing: -0.75,
-    height: 1.12,
-  );
   static const TextStyle displaySmall = TextStyle(
     fontFamily: fontFamily,
     fontSize: 36,
@@ -293,8 +279,6 @@ class LocketTypography {
   /// white70. Call sites that need a different role colour keep
   /// their explicit `copyWith(color: ...)`.
   static TextTheme textThemeFor(Color onSurface) => TextTheme(
-    displayLarge: displayLarge.copyWith(color: onSurface),
-    displayMedium: displayMedium.copyWith(color: onSurface),
     displaySmall: displaySmall.copyWith(color: onSurface),
     headlineMedium: headlineMedium.copyWith(color: onSurface),
     headlineSmall: headlineSmall.copyWith(color: onSurface),
@@ -312,8 +296,6 @@ class LocketTypography {
   /// The Material 3 text theme built from the scale above, for
   /// [LocketTheme].
   static const TextTheme textTheme = TextTheme(
-    displayLarge: displayLarge,
-    displayMedium: displayMedium,
     displaySmall: displaySmall,
     headlineMedium: headlineMedium,
     headlineSmall: headlineSmall,

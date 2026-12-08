@@ -325,16 +325,6 @@ class LocketTheme {
           textStyle: LocketTypography.labelLarge,
         ),
       ),
-      floatingActionButtonTheme: FloatingActionButtonThemeData(
-        // D-156: the FAB is a primary action, so it takes the literal
-        // `--primary` fill with its on-colour — black in light mode,
-        // off-white in dark mode — not the accent container.
-        backgroundColor: colors.primary,
-        foregroundColor: colors.onPrimary,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(LocketRadii.large),
-        ),
-      ),
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(
           minimumSize: const Size(

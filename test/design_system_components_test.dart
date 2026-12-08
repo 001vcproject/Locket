@@ -317,43 +317,6 @@ void main() {
     });
   });
 
-  group('chips', () {
-    testWidgets('chip reports selection and shows its label',
-        (tester) async {
-      var selected = false;
-      await pump(
-        tester,
-        StatefulBuilder(
-          builder: (context, setState) => LocketChip(
-            label: 'Cash',
-            selected: selected,
-            onSelected: (value) => setState(() => selected = value),
-          ),
-        ),
-      );
-      expect(find.text('Cash'), findsOneWidget);
-      await tester.tap(find.text('Cash'));
-      await tester.pump();
-      expect(selected, isTrue);
-    });
-
-    testWidgets('selected chip uses the neutral highest container',
-        (tester) async {
-      await pump(
-        tester,
-        const LocketChip(
-          label: 'Notebook',
-          selected: true,
-        ),
-      );
-      final chip = tester.widget<ChoiceChip>(find.byType(ChoiceChip));
-      expect(
-        chip.selectedColor,
-        LocketColorScheme.light.surfaceContainerHighest,
-      );
-    });
-  });
-
   group('section headers', () {
     testWidgets('header shows title, subtitle and action', (tester) async {
       var acted = false;

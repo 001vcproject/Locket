@@ -1036,7 +1036,16 @@ class _DueEditSheetState extends State<DueEditSheet> {
           items: dueKinds.map((k) {
             return DropdownMenuItem(
               value: k,
-              child: Text(AppStrings.t('dueKind$k', locale)),
+              // R-142: the map keys are capitalized ('dueKindCheque'),
+              // so the kind's first letter is capitalized here — the
+              // plain 'dueKind$k' lookup missed and the raw key leaked
+              // into the dropdown.
+              child: Text(
+                AppStrings.t(
+                  'dueKind${k[0].toUpperCase()}${k.substring(1)}',
+                  locale,
+                ),
+              ),
             );
           }).toList(),
           onChanged: (value) {

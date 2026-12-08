@@ -1171,7 +1171,14 @@ class _OtherAssetEditSheetState extends State<_OtherAssetEditSheet> {
       case 'bahar':
       case 'half':
       case 'quarter':
-        return AppStrings.t('coin$key', locale);
+        // R-142: the map keys are capitalized ('coinEmami'), so the
+        // symbol's first letter is capitalized here — the plain
+        // 'coin$key' lookup missed and the raw key leaked into the
+        // picker.
+        return AppStrings.t(
+          'coin${key[0].toUpperCase()}${key.substring(1)}',
+          locale,
+        );
       default:
         return key;
     }

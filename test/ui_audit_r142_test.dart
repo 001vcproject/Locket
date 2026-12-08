@@ -1,0 +1,224 @@
+// Widget pins for the R-142 de-clutter round (R-D1..R-D15, D-160).
+// One group per recommendation where a widget predicate can pin it;
+// the visual look itself is pinned by the regenerated harness renders
+// in docs/r142-declutter/.
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:locket/core/design_system/design_system.dart';
+import 'package:locket/core/l10n/app_strings.dart';
+import 'package:locket/core/sync/realtime_source.dart';
+import 'package:locket/core/sync/sync_controller.dart';
+import 'package:locket/core/sync/sync_models.dart';
+import 'package:locket/core/sync/sync_transport.dart';
+import 'package:locket/features/accounting/detected_senders_page.dart';
+import 'package:locket/features/sms/bank_detector.dart';
+import 'package:locket/features/sync/sync_page.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'memory_backend.dart';
+
+Widget wrap(Widget child, {bool dark = false}) {
+  return MaterialApp(
+    // A fresh key per pump: without it pumpWidget reuses the previous
+    // widget's element tree and a theme flip keeps the old State (the
+    // screenshot harness does the same).
+    key: ValueKey<bool>(dark),
+    theme: dark ? LocketTheme.darkTheme : LocketTheme.lightTheme,
+    // themeMode.system (the default) reads the test platform's
+    // brightness, which is light — pick the theme explicitly, the way
+    // the screenshot harness does.
+    themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+    home: Scaffold(body: child),
+  );
+}
+
+/// Minimal fake transport: the session is already restored and
+/// sign-in always succeeds. No realtime source of its own.
+class _FakeTransport implements SyncTransport {
+  bool _signedIn = true;
+
+  @override
+  RealtimeSyncSource? get realtimeSource => null;
+
+  @override
+  Future<void> get ready => Future<void>.value();
+
+  @override
+  Future<bool> isSignedIn() async => _signedIn;
+
+  @override
+  Future<String?> currentUserEmail() async =>
+      _signedIn ? 'owner@example.com' : null;
+
+  @override
+  Future<void> signIn(String email, String password) async {
+    _signedIn = true;
+  }
+
+  @override
+  Future<void> signUp(String email, String password) async {
+    _signedIn = true;
+  }
+
+  @override
+  Future<void> signOut() async {
+    _signedIn = false;
+  }
+
+  @override
+  Future<List<SyncRow>> fetchAll() async => [];
+
+  @override
+  Future<void> upsert(List<SyncRow> rows) async {}
+}
+
+/// Controllable fake realtime source: the test emits states.
+class _FakeRealtimeSource implements RealtimeSyncSource {
+  final StreamController<SyncRow> _rowsController =
+      StreamController<SyncRow>.broadcast();
+  final StreamController<RealtimeState> _statesController =
+      StreamController<RealtimeState>.broadcast();
+
+  @override
+  Stream<SyncRow> get rows => _rowsController.stream;
+
+  @override
+  Stream<RealtimeState> get states => _statesController.stream;
+
+  @override
+  Future<void> start() async {}
+
+  @override
+  Future<void> stop() async {}
+
+  void emitState(RealtimeState state) => _statesController.add(state);
+}
+
+void main() {
+  group('R-D3 dead weight: one status pill', () {
+    testWidgets('semantic pill keeps the sync pill colours and contrast',
+        (tester) async {
+      for (final brightness in [Brightness.light, Brightness.dark]) {
+        final scheme = LocketColors.scheme(brightness);
+        final pairs = {
+          'success': scheme.success,
+          'warning': scheme.warning,
+          'error': scheme.error,
+        };
+        for (final entry in pairs.entries) {
+          await tester.pumpWidget(
+            wrap(
+              LocketStatusPill(
+                label: entry.key,
+                semantic: entry.value,
+              ),
+              dark: brightness == Brightness.dark,
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text(entry.key), findsOneWidget);
+          final pill = tester.widget<Container>(
+            find.byWidgetPredicate(
+              (widget) =>
+                  widget is Container &&
+                  widget.decoration is BoxDecoration &&
+                  (widget.decoration as BoxDecoration).color ==
+                      entry.value.container,
+            ),
+          );
+          expect(
+            (pill.decoration as BoxDecoration).color,
+            entry.value.container,
+          );
+          // The documented sync-pill pairs clear 4.5:1 in both
+          // themes (light 4.58 / 6.19 / 5.11, dark 7.62 / 7.97 /
+          // 5.59); the fold must preserve them exactly.
+          expect(
+            contrastRatio(entry.value.onContainer, entry.value.container),
+            greaterThanOrEqualTo(4.5),
+          );
+        }
+      }
+    });
+
+    testWidgets('sync page renders the shared pill when live',
+        (tester) async {
+      final backend = MemoryBackend();
+      final source = _FakeRealtimeSource();
+      final controller = SyncController(
+        transport: _FakeTransport(),
+        backend: backend,
+        connectivityEnabled: false,
+        realtimeSource: source,
+        realtimeDebounce: const Duration(milliseconds: 10),
+      );
+      addTearDown(controller.dispose);
+      await controller.signIn('owner@example.com', 'password');
+      source.emitState(RealtimeState.connected);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LocketTheme.lightTheme,
+          home: Scaffold(
+            body: SyncPage(controller: controller, locale: 'en'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(LocketStatusPill), findsOneWidget);
+      expect(
+        find.text(AppStrings.t('syncRealtimeLive', 'en')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('senders count badge is not a chip', (tester) async {
+      await tester.pumpWidget(
+        wrap(
+          DetectedSenderCard(
+            candidate: DetectedSender(
+              sender: 'Mellat',
+              bankName: 'Mellat',
+              sampleBody: 'sample',
+              sampleDateMillis: 1000,
+              messageCount: 3,
+            ),
+            locale: 'en',
+            dateText: '2026/12/01 10:00',
+            onConfirm: () {},
+            onIgnore: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byWidgetPredicate(
+        (widget) => widget.runtimeType.toString() == 'LocketChip',
+      ), findsNothing);
+      expect(find.textContaining('3'), findsOneWidget);
+      expect(find.textContaining('Messages'), findsOneWidget);
+    });
+
+    test('dynamic-prefix keys resolve after capitalization', () {
+      // The construction sites build 'dueKind' + kind and 'coin' +
+      // symbol with a lowercase suffix; the maps define the
+      // capitalized names, so the lookup must use the capitalized
+      // form or the raw key leaks into the UI.
+      for (final kind in ['cheque', 'installment', 'loan', 'other', 'task']) {
+        final key =
+            'dueKind${kind[0].toUpperCase()}${kind.substring(1)}';
+        expect(AppStrings.t(key, 'en'), isNot(startsWith('dueKind')));
+        expect(AppStrings.t(key, 'fa'), isNot(startsWith('dueKind')));
+      }
+      for (final symbol in ['emami', 'bahar', 'half', 'quarter']) {
+        final key =
+            'coin${symbol[0].toUpperCase()}${symbol.substring(1)}';
+        expect(AppStrings.t(key, 'en'), isNot(startsWith('coin')));
+        expect(AppStrings.t(key, 'fa'), isNot(startsWith('coin')));
+      }
+      // dueStatus* has no construction site anywhere: the keys are
+      // dead and must stay out of the maps.
+      expect(AppStrings.t('dueStatusPaid', 'en'), 'dueStatusPaid');
+      expect(AppStrings.t('dueStatusBounced', 'en'), 'dueStatusBounced');
+    });
+  });
+}

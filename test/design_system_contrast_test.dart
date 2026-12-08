@@ -430,8 +430,6 @@ void main() {
   group('typography stays Vazirmatn only (R-040)', () {
     test('every type style uses the Vazirmatn family', () {
       const styles = [
-        LocketTypography.displayLarge,
-        LocketTypography.displayMedium,
         LocketTypography.displaySmall,
         LocketTypography.headlineMedium,
         LocketTypography.headlineSmall,
@@ -468,7 +466,7 @@ void main() {
     test('bold weights: heavy display numerals, nothing heavier than w800',
         () {
       expect(
-        LocketTypography.displayLarge.fontWeight,
+        LocketTypography.displaySmall.fontWeight,
         FontWeight.w800,
       );
       expect(
@@ -484,8 +482,6 @@ void main() {
         FontWeight.w800,
       );
       const styles = [
-        LocketTypography.displayLarge,
-        LocketTypography.displayMedium,
         LocketTypography.displaySmall,
         LocketTypography.headlineMedium,
         LocketTypography.headlineSmall,
@@ -527,7 +523,7 @@ void main() {
     test('display styles keep tight tracking; section labels are untracked (U-S7)',
         () {
       expect(
-        LocketTypography.displayLarge.letterSpacing,
+        LocketTypography.displaySmall.letterSpacing,
         lessThanOrEqualTo(0),
       );
       // U-S7: letter-spacing on section labels put spacing on Persian
