@@ -3,7 +3,7 @@
 This is a live snapshot of the project. Anyone who reads it, human or AI, should quickly understand what's been done, what's happening now and what comes next. It's the most useful file when I switch from one assistant to another, so it gets updated at the end of every work session. It's written in English only.
 
 Last updated: 2026-12-08
-Updated by: Beny (R-140 close-out: PR #6 merged, post-merge verification builds checked, no tag)
+Updated by: Beny (v0.13.2 published; UI/UX de-clutter audit 2026-12-08 recorded, awaiting owner selection)
 
 ---
 
@@ -187,6 +187,16 @@ fix: opening the Bank page, granting the notification dialog, and
 watching the app survive it. Phase 5 (v0.14.0) is the only redesign
 work left after that — still waiting for his go-ahead.
 
+Also new and waiting on the owner: the UI/UX de-clutter audit is
+recorded at docs/audits/UI_UX_DECLUTTER_AUDIT_2026-12-08.md — 22
+findings, 15 recommendations in three bands (P0 quick wins ≈ 1 day:
+snackbar policy, chrome fixes, dead code, honest notification
+toggles, session-gated store errors; P1 structural ≈ 2–4 days:
+dashboard restructure, one door per room, a Data & backup sub-page,
+a notification diet; P2 polish optional). The owner picks items; the
+selected set becomes R-142 (its own PR + v0.13.3) or rides with
+Phase 5 (v0.14.0). Nothing is implemented yet.
+
 ## Known problems and risks
 
 | Problem | Impact | Related requirement |
@@ -246,6 +256,20 @@ work left after that — still waiting for his go-ahead.
 Newest first, one short entry per session. Older entries live in
 docs/archive/STATUS-history-2026-12-05.md and
 docs/archive/STATUS-history-2026-12-07.md.
+
+- 2026-12-08: UI/UX de-clutter audit (docs only, no code, no
+  release): the owner felt the app has grown cluttered; a whole-app
+  read-only sweep (every screen, overlay, banner, snackbar and flow,
+  headline numbers re-verified by grep on main @ ce692a3) produced
+  22 findings and 15 prioritized recommendations. The clutter is
+  behavioral, not visual: 73 snackbar sites (mostly self-evident
+  confirmations), one bank SMS chaining up to 4 surfaces, 3
+  reminders + a daily sweep per overdue due re-armed at every app
+  start, five doors to Check SMS, a 10-section dashboard, a
+  five-concern settings page, plus dead components/tokens and 16
+  orphan l10n keys. Full report:
+  docs/audits/UI_UX_DECLUTTER_AUDIT_2026-12-08.md. Awaiting owner
+  selection (P0/P1/P2) before any round opens.
 
 - 2026-12-08: R-141 crash fix and the v0.13.2 release (D-158, PR #7
   merged 6f4b0a3): the owner's phone went black on the R-140
