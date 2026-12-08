@@ -34,6 +34,11 @@ void main() {
     for (var i = 0; i < 30; i++) {
       await tester.pump(const Duration(seconds: 1));
       if (find.byType(AppShell).evaluate().isNotEmpty) {
+        // The shell's entrance motion schedules a delayed animation
+        // start (LocketEntrance, core/design_system/motion.dart) on
+        // mount. Advance fake time past that delay so the test does
+        // not end with a pending timer.
+        await tester.pump(const Duration(seconds: 1));
         return;
       }
     }
