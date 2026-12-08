@@ -38,6 +38,41 @@ reviewer needs most are kept here:
   secondary is gone — the embedded BankAccountsPage is the same page
   as bank, above; the Monthly report primary stays.
 
+## Phase B: the Ocean Blue palette (D-159)
+
+This section records Phase B of R-142 — the palette change only
+(colours, no layout or copy). BEFORE (left) is the screen with the
+D-156 neutral tokens (Phase A); AFTER (right) is the same screen
+with the Ocean Blue palette. Both sides come from
+`LOCKET_SCREENSHOTS=1 flutter test test/screenshots_test.dart
+--update-goldens` (Flutter 3.50.1). All 113 renders changed, as
+expected — every surface colour moved — and 7 renders were read in
+light/dark x fa/en (dashboard en light + fa dark, settings en light
++ fa dark, bank en light, lock en light, accounting fa dark): all
+legible, no overflow, no blank screen, per-bank card gradients
+unchanged. The six pairs a reviewer needs most are kept here:
+
+- dashboard-palette — **D-159**: pale blue page, deep navy hero,
+  blue "Try again" primary (white label). The hero keeps its shape;
+  its fill moves from near-black `#141414` to deep navy `#0D1B2E`.
+- dashboard-fa-dark-palette — the same, in Persian dark mode (RTL):
+  the hero flood blends into the deep navy page (both `#0D1B2E`),
+  so the hero reads through its content only; the "Try again"
+  primary is blue with a navy label.
+- settings-palette — **D-159**: pale blue page, white cards, pale
+  blue icon tiles with navy icons, blue check on the Language row.
+- bank-palette — **D-159 + D-143(1)**: the Mellat card keeps its red
+  brand gradient with white text (per-bank gradients stay); the
+  page is pale blue, the info banner is pale blue with blue text.
+- lock-palette — **D-159**: navy hero with white title, white keypad
+  panel, pale blue keypad circles with navy digits, and the muted
+  disabled "Unlock" pill (it turns blue at 4 PIN digits).
+- accounting-fa-dark-palette — **D-159**: the selected segment is the
+  accent container with light blue text, the "Monthly report"
+  primary is blue with a navy label, the info banner is the dark
+  info container with sky blue text, the Mellat card keeps its
+  gradient.
+
 What the pairs do NOT show (covered by widget pins in
 test/ui_audit_r142_test.dart instead):
 

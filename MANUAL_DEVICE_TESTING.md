@@ -170,3 +170,30 @@ Real notification behaviour cannot be proven in a test host.
       eye and gear are unchanged.
 - [ ] Notification icon: a small white "L" with a dot shows in the
       status bar and the notification shade (not a white box).
+
+## 9. De-clutter round + Ocean Blue palette (R-142; branch declutter-r142-ocean)
+
+- [ ] Palette: the app is blue in both themes — pale blue page with
+      navy text in light, deep navy page with pale blue text in dark.
+      The big buttons are blue (white label in light, navy label in
+      dark). Nothing is black-on-white or white-on-black any more
+      except the bank cards, which keep their own brand colours.
+- [ ] Dashboard first paint: the hero is deep navy in both themes
+      (in dark it blends into the page — only its content shows),
+      the balance and the "Check SMS" button read clearly, the
+      Overview section starts folded and opens on tap, and the
+      quick actions are three tiles.
+- [ ] Bank page: the cards keep their brand gradients (Mellat red,
+      Tejarat blue, and so on) with white text; the card-number
+      reveal eye still works; there is no balance eye on the card
+      (the hero eye is the only one).
+- [ ] Lock screen: the navy hero, the white keypad panel, the blue
+      keypad circles with navy digits, and the "Unlock" pill — it
+      stays muted until 4 PIN digits are entered, then turns blue.
+- [ ] Notification diet: an overdue due produces one digest a day
+      (not one notice per due), the day-before and morning-of
+      reminders still fire, and the -3 day reminder fires only for
+      dues with the opt-in turned on.
+- [ ] Settings: "Data & backup" is one row that opens its own page;
+      the Export/Import/Full backup rows are gone from the main
+      page.
