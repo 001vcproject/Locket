@@ -21,6 +21,8 @@ import 'package:locket/features/authenticator/authenticator_store.dart';
 import 'package:locket/features/dashboard/dashboard_page.dart';
 import 'package:locket/features/more/notifications_settings_page.dart';
 import 'package:locket/features/more/permissions_center_page.dart';
+import 'package:locket/features/notifications/notification_service.dart';
+import 'package:locket/features/notifications/notification_settings.dart';
 import 'package:locket/features/sms/bank_detector.dart';
 import 'package:locket/features/sync/sync_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -552,6 +554,67 @@ void main() {
       expect(
         find.text(AppStrings.t('permissionsCenter', 'en')),
         findsNothing,
+      );
+    });
+  });
+
+  group('R-D4 honest notification settings', () {
+    testWidgets('price-alerts row is hidden until Phase 5 ships a producer',
+        (tester) async {
+      mockSecureStorageChannel();
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(
+        wrap(const NotificationsSettingsPage(locale: 'en')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text(AppStrings.t('notifCategoryPrice', 'en')),
+        findsNothing,
+      );
+      // The other categories stay.
+      expect(
+        find.text(AppStrings.t('notifCategoryDues', 'en')),
+        findsOneWidget,
+      );
+      expect(
+        find.text(AppStrings.t('notifCategoryTransactions', 'en')),
+        findsOneWidget,
+      );
+      expect(
+        find.text(AppStrings.t('notifCategorySecurity', 'en')),
+        findsOneWidget,
+      );
+    });
+
+    test('priceAlertsEnabled still round-trips through the store',
+        () async {
+      final store = NotificationSettingsStore(backend: MemoryBackend());
+      await store.save(
+        const NotificationSettings(priceAlertsEnabled: false),
+      );
+      final loaded = await store.load();
+      expect(loaded.priceAlertsEnabled, isFalse);
+      await store.save(
+        const NotificationSettings(priceAlertsEnabled: true),
+      );
+      expect((await store.load()).priceAlertsEnabled, isTrue);
+    });
+
+    test('notifyLowBalance still exists and completes without a plugin',
+        () async {
+      // No plugin is initialized in tests (and Windows never has
+      // one): the call is a no-op, never a throw — Phase 5 wires a
+      // caller to this function, it is not deleted by R-D4.
+      await notifyLowBalance(
+        account: BankAccount(
+          id: 'a1',
+          bankName: 'Mellat',
+          cardNumber: '6037991123456789',
+          accountNumber: '',
+          iban: '',
+          balanceToman: 100,
+        ),
+        locale: 'en',
       );
     });
   });
