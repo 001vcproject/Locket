@@ -17,19 +17,19 @@ show — the literal `--primary` as the main-action fill only, the
 accent blue reserved for icons and active/selected states, and a
 deep neutral hero (near-black in light, deep surface-variant in
 dark) instead of the bright accent flood. Phase 2's UI/UX audit
-findings (all 20, H-1 to L-11) are FIXED on the same branch
-(R-140, D-157): the balance banner is a warning with a demoted
-Accept and an order-of-magnitude confirm, the spending chart has a
-value scale, history rows carry descriptions, Accounting has one
-primary, and the whole Low list is polished. PR #6 (the redo plus
-the fixes) is MERGED to main 2026-12-07 (merge commit 01f39331);
-CI is green on main (run 47924072864), and the post-merge
-verification builds from main passed the checks: the release
-workflow run 47924181185 produced the Android APK (77,038,435
-bytes, versionName 0.13.1 — no bump) whose signing certificate
-matches the permanent release key, and a complete Windows release
-bundle. No tag, no GitHub Release — the owner decides the release
-version. Phase 5 (v0.14.0) is the only redesign work left.
+findings (all 20, H-1 to L-11) are FIXED (R-140, D-157), and the
+startup crash the owner's phone found in the verification build is
+FIXED (R-141, D-158): the another_telephony plugin re-replied a stale
+channel whenever any permission result with request code 1 arrived
+(the notifications plugin uses the same code), so granting the
+notification dialog killed the app — the plugin is replaced by the
+in-app `locket/android/sms` channel. Everything is RELEASED as
+v0.13.2 (2026-12-08T01:02:26Z, release run 47957825552): tag v0.13.2
+on the bump commit 699da3b, app-release.apk (76,972,699 bytes,
+fingerprint matches the permanent release key, versionName 0.13.2)
+and locket-windows.zip (13,982,879 bytes). PR #6 and PR #7 merged;
+CI green on main (runs 47924072864, 47955976384). Phase 5
+(v0.14.0) is the only redesign work left.
 
 ## Current phase
 
@@ -50,6 +50,26 @@ section 8.
 
 ## In progress
 
+- R-141 DONE and RELEASED (2026-12-08, D-158, PR #7 merged 6f4b0a3,
+  CI run 47953937005 green; v0.13.2 published, release run
+  47957825552): the owner's phone crashed with
+  IllegalStateException: Reply already submitted when the
+  notification dialog was granted — another_telephony kept its last
+  channel reply forever and re-executed it on ANY permission result
+  with request code 1, the same code flutter_local_notifications uses
+  for POST_NOTIFICATIONS. The plugin is REMOVED and replaced by the
+  in-app `locket/android/sms` channel: a bounded inbox query and a
+  guarded live receiver in MainActivity, SmsService keeping its exact
+  public surface, the foreground inbox re-scan unchanged as the
+  reliable path, the background-isolate machinery and pending_sms
+  gone with the plugin. Verified locally: flutter analyze clean,
+  1370 tests green (9 new in test/sms_native_channel_test.dart).
+  Version bumped to 0.13.2+1 (bump commit 699da3b, CI run
+  47955976384 green), tag v0.13.2, release run 47957825552 success;
+  the published APK's fingerprint matches the permanent release key
+  (so it installs over v0.13.1 with no uninstall) and its
+  versionName is 0.13.2; the Windows bundle is complete. Only the
+  owner can set Verified, on his phone.
 - R-140 DONE (2026-12-08, D-157, same branch `redo-design-tokens-r139`,
   PR #6 MERGED to main 2026-12-07T21:32:34Z, merge commit 01f39331;
   CI green on main run 47924072864): all 20 findings of the phase-2
@@ -157,24 +177,21 @@ section 8.
 
 ## Next step (one clear action)
 
-The close-out is complete: PR #6 (the R-139 redo plus the R-140
-audit fixes, renders in docs/r139-redo/ and docs/r140-fixes/) is
-merged to main (01f39331), CI is green on main (run 47924072864),
-and the post-merge Android APK and Windows build were produced by
-release run 47924181185 and verified — the APK against the
-permanent release key — with no version bump and no tag. The next
-action belongs to the owner: he decides the release version (no
-bump was made and no tag was set on purpose), publishes it, then
-installs the build and works through MANUAL_DEVICE_TESTING.md
-(sections 1–8), reviewing the token alignment plus the audit fixes
-on his phone. Phase 5 (v0.14.0) is the only redesign work left
-after that — still waiting for his go-ahead.
+v0.13.2 is PUBLISHED:
+https://github.com/001vcproject/Locket/releases/tag/v0.13.2 with the
+signed APK and the Windows zip. The owner installs v0.13.2 over
+v0.13.1 (the signature is unchanged, no uninstall needed), works
+through MANUAL_DEVICE_TESTING.md (sections 1–8) and reviews the
+token alignment, the audit fixes and — most important — the crash
+fix: opening the Bank page, granting the notification dialog, and
+watching the app survive it. Phase 5 (v0.14.0) is the only redesign
+work left after that — still waiting for his go-ahead.
 
 ## Known problems and risks
 
 | Problem | Impact | Related requirement |
 |---|---|---|
-| R-139 redo and R-140 audit fixes verified only in widget tests, harness renders and CI | `flutter analyze` clean and 1361 tests pass, 101 harness renders regenerated (87 changed) and inspected, before/after renders recorded, PR #6 merged to main (01f39331) with CI green (run 47924072864), and the post-merge verification builds pass the artifact checks (APK signature = the permanent release key, versionName 0.13.1, complete Windows bundle) — but the redo and the fixes have not been seen on a real phone or Windows, including the deep dark hero, the new donut palette with real data, the warning balance banner, and the strong 3:1 input borders | R-139, R-140, D-156, D-157 |
+| R-139 redo, R-140 audit fixes and the R-141 crash fix verified only in widget tests, harness renders, CI and the v0.13.2 artifact checks | `flutter analyze` clean and 1370 tests pass, 101 harness renders inspected, before/after renders recorded, PR #6 and PR #7 merged with CI green, and the published v0.13.2 passes the artifact checks (APK signature = the permanent release key, versionName 0.13.2, complete Windows bundle) — but the redo, the fixes and the crash fix have not been seen on the owner's real phone or Windows since v0.13.2, including the deep dark hero, the warning balance banner, and the Bank page after the SMS-channel replacement | R-139, R-140, R-141, D-156, D-157, D-158 |
 | UI/UX audit fixes verified only in widget tests, harness renders and CI | `flutter analyze` clean and 1335 tests pass, 101 harness renders inspected, but nothing in this round has been seen on a real phone — including the Permissions Center buttons opening the right screens, the notification icon in the status bar, the Total Balance after the next real balance SMS, and the Reminders layout at real data sizes | R-133, R-134, R-135, R-136, R-137, R-138 |
 | Stored balances may already hold 10x adjustments from mixed-unit SMS | A Rial balance stored undivided before the R-133 fix stays wrong until the next correctly parsed real balance SMS self-corrects it through the bank-wins adjustment (as with R-104); no data migration is applied without the owner's say-so | R-133, R-032 |
 | Phase 4 verified only in widget tests, harness renders and CI | `flutter analyze` clean and 1315 tests pass (28 new), the donut/sparkline/chips render in the harness, but nothing in this phase has been seen on a real phone or Windows — including the FLAG_SECURE screenshot behaviour, the notification Paid/Snooze buttons, the full-backup restore round-trip, and the donut at real data sizes | R-113, R-119, R-130, R-131 |
@@ -229,6 +246,22 @@ after that — still waiting for his go-ahead.
 Newest first, one short entry per session. Older entries live in
 docs/archive/STATUS-history-2026-12-05.md and
 docs/archive/STATUS-history-2026-12-07.md.
+
+- 2026-12-08: R-141 crash fix and the v0.13.2 release (D-158, PR #7
+  merged 6f4b0a3): the owner's phone went black on the R-140
+  verification build — another_telephony re-replied a stale channel
+  on any permission result with code 1 (the POST_NOTIFICATIONS code),
+  crashing with IllegalStateException: Reply already submitted. The
+  plugin is replaced by the in-app `locket/android/sms` channel
+  (bounded inbox query + guarded live receiver in MainActivity;
+  SmsService surface unchanged; the foreground re-scan stays the
+  reliable path; the background isolate and pending_sms dropped with
+  the plugin). Verified locally: analyze clean, 1370 tests green
+  (9 new). Version bump 0.13.2+1 (699da3b), CI green (run
+  47955976384), tag v0.13.2, release run 47957825552 success;
+  v0.13.2 published with app-release.apk (76,972,699 bytes,
+  fingerprint = the permanent release key) and locket-windows.zip
+  (13,982,879 bytes).
 
 - 2026-12-08: R-140 close-out — PR #6 (the R-139 redo plus the
   R-140 audit fixes) merged to main by the owner 2026-12-07T21:32:34Z
