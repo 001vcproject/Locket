@@ -916,7 +916,7 @@ void main() {
       await pumpDataBackup(tester);
       expect(
         find.text(
-          'This file contains your accounts, transactions and Notebook structure, but no passwords, secrets or CVV2 codes. Keep the file safe and do not send it to anyone you do not trust.',
+          'Exports contain your accounts, transactions and Notebook — no passwords, secrets or CVV2 codes.',
         ),
         findsOneWidget,
       );
@@ -929,6 +929,78 @@ void main() {
       expect(find.text('Import'), findsNWidgets(2));
       expect(find.text('Full backup'), findsNWidgets(2));
       expect(find.text('Restore backup'), findsOneWidget);
+    });
+  });
+
+  group('R-D13 copy diet: short strings keep the facts', () {
+    Future<void> pumpDataBackup13(WidgetTester tester) async {
+      mockSecureStorageChannel();
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LocketTheme.lightTheme,
+          home: Scaffold(
+            body: DataBackupPage(locale: 'en'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('sub-page warning line is short, keeps no-passwords',
+        (tester) async {
+      await pumpDataBackup13(tester);
+      // The material fact survives the cut, as a substring.
+      expect(find.textContaining('no passwords'), findsOneWidget);
+      expect(
+        find.text(
+          'Exports contain your accounts, transactions and Notebook — no passwords, secrets or CVV2 codes.',
+        ),
+        findsOneWidget,
+      );
+      // The full warning lives only in the confirm dialog now, not
+      // on the page.
+      expect(
+        find.text(
+          'This file contains your accounts, transactions and Notebook structure, but no passwords, secrets or CVV2 codes. Keep the file safe and do not send it to anyone you do not trust.',
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('sub-page subtitles are one line each', (tester) async {
+      await pumpDataBackup13(tester);
+      expect(
+        find.text('Save your accounts, transactions and Notebook as a file.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Read a Locket export back in. Matching items are replaced, nothing is written until you confirm.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Everything the export has, plus your secrets — encrypted with a password you choose. Without it the file is unreadable.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    test('sync banner copy is short and keeps the facts', () {
+      expect(
+        AppStrings.t('syncNotConfiguredHint', 'en'),
+        'Decided when the app is built — not something you can change here.',
+      );
+      expect(
+        AppStrings.t('syncPrivacyNote', 'en'),
+        'Your accounting data, Notebook and Authenticator secrets sync through your private sync to your other devices.',
+      );
+      expect(
+        AppStrings.t('syncPrivacyNote', 'fa'),
+        contains('همگام'),
+      );
     });
   });
 }

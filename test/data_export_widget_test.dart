@@ -71,11 +71,13 @@ void main() {
     await tester.tap(exportButton);
     await tester.pumpAndSettle();
     expect(find.text('Export your data?'), findsOneWidget);
+    // R-142 (R-D13): the full warning lives only in the dialog now;
+    // the page carries the short dataBackupWarning line instead.
     expect(
       find.text(
         'This file contains your accounts, transactions and Notebook structure, but no passwords, secrets or CVV2 codes. Keep the file safe and do not send it to anyone you do not trust.',
       ),
-      findsWidgets,
+      findsOneWidget,
     );
   }
 

@@ -556,13 +556,12 @@ class _DataBackupPageState extends State<DataBackupPage> {
                     title: AppStrings.t('dataBackupSection', _locale),
                   ),
                   const SizedBox(height: LocketSpacing.sectionGap),
-                  // R-142 (R-D8): the page's ONE warning line. The
-                  // export warning used to ship twice on the
-                  // Settings page (page sentence + confirm dialog);
-                  // the dialog keeps its own warning, the page
-                  // carries this single line.
+                  // R-142 (R-D8/R-D13): the page's ONE warning line
+                  // — the short form of the export warning. The full
+                  // warning lives in the confirm dialog; this line
+                  // keeps the material fact (no passwords).
                   Text(
-                    AppStrings.t('exportWarning', _locale),
+                    AppStrings.t('dataBackupWarning', _locale),
                     style: LocketTypography.bodySmall.copyWith(
                       color: colors.onSurfaceVariant,
                     ),

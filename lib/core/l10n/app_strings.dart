@@ -108,7 +108,7 @@ class AppStrings {
       // L-8 (UI/UX audit 2026-12-07, D-157): says WHAT this state is —
       // a build setting, not a user-fixable problem — under the banner.
       'syncNotConfiguredHint':
-          'This is decided when the app is built (with the sync settings), not by anything you can change here.',
+          'Decided when the app is built — not something you can change here.',
       'syncSignedInAs': 'Signed in as',
       'syncNow': 'Sync now',
       'syncRunning': 'Syncing…',
@@ -132,9 +132,7 @@ class AppStrings {
       'syncPassword': 'Password',
       'syncSignOut': 'Sign out',
       'syncPrivacyNote':
-          'Your accounting data, Notebook secrets and Authenticator '
-          'secrets are synchronized through your private sync, so they '
-          'appear on your other devices too.',
+          'Your accounting data, Notebook and Authenticator secrets sync through your private sync to your other devices.',
       'syncRetry': 'Retry',
       'syncSignInFailed': 'Sign-in failed. Please try again.',
       'syncErrorNetwork': 'Could not reach the sync service. Check your connection and try again.',
@@ -145,9 +143,14 @@ class AppStrings {
       'syncPasswordTooShort': 'The password must be at least 6 characters.',
       'exportData': 'Export data',
       'exportSubtitle':
-          'Save a copy of your accounts, transactions and Notebook structure as a file.',
+          'Save your accounts, transactions and Notebook as a file.',
       'exportWarning':
           'This file contains your accounts, transactions and Notebook structure, but no passwords, secrets or CVV2 codes. Keep the file safe and do not send it to anyone you do not trust.',
+      // R-142 (R-D13): the page's one warning line — the short form
+      // of exportWarning. The full warning stays in the confirm
+      // dialog; this line keeps the material fact (no passwords).
+      'dataBackupWarning':
+          'Exports contain your accounts, transactions and Notebook — no passwords, secrets or CVV2 codes.',
       'exportConfirmTitle': 'Export your data?',
       'exportConfirmAction': 'Export and share',
       'exportPreparing': 'Preparing your export…',
@@ -160,7 +163,7 @@ class AppStrings {
       'dataBackupSection': 'Data & backup',
       'importData': 'Import',
       'importSubtitle':
-          'Read a Locket export file back in. Items with the same id are replaced, new items are added, nothing is deleted — and nothing is written until you confirm.',
+          'Read a Locket export back in. Matching items are replaced, nothing is written until you confirm.',
       'importConfirmTitle': 'Import this file?',
       'importConfirmAction': 'Import',
       'importCountAccounts': 'Bank accounts: {count}',
@@ -174,7 +177,7 @@ class AppStrings {
       'importFailed': 'The file could not be read as a Locket export. Nothing was changed.',
       'fullBackup': 'Full backup',
       'fullBackupSubtitle':
-          'Everything the export has, plus Notebook passwords, Authenticator codes and card CVV2s — all encrypted with a password you choose. Keep that password safe: without it the file is unreadable.',
+          'Everything the export has, plus your secrets — encrypted with a password you choose. Without it the file is unreadable.',
       'fullBackupReady': 'Full backup created. Choose where to save it.',
       'fullBackupEmpty': 'There is nothing to back up yet.',
       'restoreFullBackup': 'Restore backup',
@@ -628,7 +631,7 @@ class AppStrings {
       'syncNotConfigured': 'همگام‌سازی در این نسخه تنظیم نشده است.',
       // L-8 (UI/UX audit 2026-12-07, D-157).
       'syncNotConfiguredHint':
-          'این موضوع هنگام ساخت برنامه (با تنظیمات همگام‌سازی) تعیین می‌شود، نه با چیزی که اینجا بتوانید تغییر دهید.',
+          'هنگام ساخت برنامه تعیین می‌شود — اینجا قابل تغییر نیست.',
       'syncSignedInAs': 'ورود با',
       'syncNow': 'همگام‌سازی کن',
       'syncRunning': 'در حال همگام‌سازی…',
@@ -651,9 +654,7 @@ class AppStrings {
       'syncPassword': 'گذرواژه',
       'syncSignOut': 'خروج از حساب',
       'syncPrivacyNote':
-          'داده‌های حسابداری، مقدارهای محرمانه دفترچه و کلیدهای احراز '
-          'هویت شما از طریق همگام‌سازی خصوصی شما همگام می‌شوند و روی '
-          'دستگاه‌های دیگرتان هم نمایش داده می‌شوند.',
+          'داده‌های حسابداری، اطلاعات محرمانه دفترچه و کدهای احراز هویت از طریق همگام‌سازی خصوصی به دستگاه‌های دیگرتان می‌رسد.',
       'syncRetry': 'تلاش دوباره',
       'syncSignInFailed': 'ورود ناموفق بود. دوباره تلاش کنید.',
       'syncErrorNetwork': 'دسترسی به سرویس همگام‌سازی ممکن نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.',
@@ -665,9 +666,14 @@ class AppStrings {
       'syncPasswordTooShort': 'گذرواژه باید دست‌کم ۶ نویسه باشد.',
       'exportData': 'خروجی گرفتن از داده‌ها',
       'exportSubtitle':
-          'یک نسخه از حساب‌ها، تراکنش‌ها و ساختار دفترچه را به‌صورت فایل ذخیره کنید.',
+          'حساب‌ها، تراکنش‌ها و دفترچه را به‌صورت فایل ذخیره کنید.',
       'exportWarning':
           'این فایل حساب‌ها، تراکنش‌ها و ساختار دفترچه را دارد، اما هیچ رمز عبور، کد مخفی یا CVV2 در آن نیست. فایل را جای امن نگه دارید و برای کسی که به او اعتماد ندارید نفرستید.',
+      // R-142 (R-D13): the page's one warning line — the short form
+      // of exportWarning. The full warning stays in the confirm
+      // dialog; this line keeps the material fact (no passwords).
+      'dataBackupWarning':
+          'خروجی‌ها حساب‌ها، تراکنش‌ها و دفترچه را دارند — بدون رمز عبور، اطلاعات محرمانه یا CVV2.',
       'exportConfirmTitle': 'از داده‌ها خروجی بگیرم؟',
       'exportConfirmAction': 'خروجی و اشتراک‌گذاری',
       'exportPreparing': 'در حال آماده‌سازی خروجی…',
@@ -678,7 +684,7 @@ class AppStrings {
       'dataBackupSection': 'داده و پشتیبان‌گیری',
       'importData': 'بازیابی',
       'importSubtitle':
-          'فایل خروجی لاست را برمی‌گرداند. موارد با همان شناسه جایگزین می‌شوند، موارد تازه اضافه می‌شوند و چیزی حذف نمی‌شود — و تا وقتی تأیید نکنید چیزی نوشته نمی‌شود.',
+          'فایل خروجی لاکت را برمی‌گرداند. موارد هم‌شناسه جایگزین می‌شوند و تا تأیید نکنید چیزی نوشته نمی‌شود.',
       'importConfirmTitle': 'این فایل بازیابی شود؟',
       'importConfirmAction': 'بازیابی',
       'importCountAccounts': 'حساب‌های بانکی: {count}',
@@ -692,7 +698,7 @@ class AppStrings {
       'importFailed': 'این فایل به‌عنوان خروجی لاست خوانده نشد. چیزی تغییر نکرد.',
       'fullBackup': 'پشتیبان کامل',
       'fullBackupSubtitle':
-          'هرچه در خروجی هست، به‌علاوه رمزهای دفترچه، کدهای تأییدگر و CVV2 کارت‌ها — همه با رمزی که خودتان انتخاب می‌کنید رمزنگاری می‌شود. آن رمز را امن نگه دارید: بدون آن فایل خوانده نمی‌شود.',
+          'هرچه در خروجی هست، به‌علاوه اطلاعات محرمانه — با رمزی که انتخاب می‌کنید رمزنگاری می‌شود. بدون آن فایل خوانده نمی‌شود.',
       'fullBackupReady': 'پشتیبان کامل ساخته شد. محل ذخیره را انتخاب کنید.',
       'fullBackupEmpty': 'هنوز چیزی برای پشتیبان‌گیری نیست.',
       'restoreFullBackup': 'بازیابی پشتیبان',
