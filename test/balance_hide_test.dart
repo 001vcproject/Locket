@@ -61,6 +61,7 @@ void main() {
 
   Future<void> pumpDashboard(WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({
+      'dashboard_overview_expanded': '1',
       'bank_accounts': jsonEncode([
         {
           'id': 'acc-mellat-1',
@@ -171,7 +172,7 @@ void main() {
     expect(find.text('•••'), findsNWidgets(5));
   });
 
-  testWidgets('the bank card eye hides its balance',
+  testWidgets('the bank card follows the hero toggle (R-142 R-D14)',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -198,8 +199,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('1,200,000 Toman'), findsOneWidget);
+    // R-D14: the card has no eye of its own — the Dashboard hero is
+    // the only toggle. The card shows the masked state passively.
+    expect(find.byTooltip('Hide balances'), findsNothing);
+    expect(find.byTooltip('Show balances'), findsNothing);
 
-    await tester.tap(find.byTooltip('Hide balances'));
+    await BalanceVisibility.setHidden(true);
     await tester.pumpAndSettle();
 
     expect(find.text('•••'), findsOneWidget);

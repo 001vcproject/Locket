@@ -379,8 +379,11 @@ class _BankAccountCardState extends State<BankAccountCard>
             ],
           ),
           const SizedBox(height: LocketSpacing.sm),
-          // Balance (display only) with the eye and the update time
-          // inline on the label row, so the 1.586 ratio always fits.
+          // Balance (display only) with the update time inline on
+          // the label row, so the 1.586 ratio always fits. The eye
+          // toggle lives only on the Dashboard hero (R-142 R-D14):
+          // the card shows the masked state passively and never
+          // toggles it.
           Row(
             children: [
               Text(
@@ -388,25 +391,6 @@ class _BankAccountCardState extends State<BankAccountCard>
                 style: LocketTypography.overlineLabel.copyWith(
                   color: onGradient,
                 ),
-              ),
-              const SizedBox(width: LocketSpacing.xs),
-              ValueListenableBuilder<bool>(
-                valueListenable: BalanceVisibility.hidden,
-                builder: (context, hidden, child) {
-                  return _compactButton(
-                    icon: hidden
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    tooltip: AppStrings.t(
-                      hidden ? 'showBalances' : 'hideBalances',
-                      locale,
-                    ),
-                    color: onGradient,
-                    onPressed: () {
-                      BalanceVisibility.setHidden(!hidden);
-                    },
-                  );
-                },
               ),
               const Spacer(),
               if (_lastUpdateText() != null)

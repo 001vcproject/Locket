@@ -18,7 +18,9 @@ import 'package:locket/core/utils/session_notice.dart';
 import 'package:locket/core/sync/sync_controller.dart';
 import 'package:locket/core/sync/sync_models.dart';
 import 'package:locket/core/sync/sync_transport.dart';
+import 'package:locket/core/utils/balance_visibility.dart';
 import 'package:locket/core/widgets/edit_sheet.dart';
+import 'package:locket/features/accounting/bank_account_card.dart';
 import 'package:locket/features/accounting/bank_accounts_page.dart';
 import 'package:locket/features/accounting/cvv_store.dart';
 import 'package:locket/features/accounting/detected_senders_page.dart';
@@ -1268,6 +1270,85 @@ void main() {
       // The values are the dark scheme's, not the light one under
       // test: the camera surface stays dark in both themes (Q4).
       expect(appBar.backgroundColor, isNot(LocketColorScheme.light.surface));
+    });
+  });
+
+  group('R-D14 hero-only balance-hide eye (F-D6)', () {
+    Future<void> pumpCard(WidgetTester tester) async {
+      mockSecureStorageChannel();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LocketTheme.lightTheme,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: BankAccountCard(
+                account: BankAccount(
+                  bankName: 'Mellat',
+                  cardNumber: '6037991123456789',
+                  accountNumber: '1234567890',
+                  iban: 'IR123456789012345678901234',
+                  balanceToman: 1200000,
+                  sender: 'Mellat',
+                ),
+                locale: 'en',
+                cvvStore: CvvStore(vault: InMemorySecretVault()),
+                onChanged: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the bank card has no eye toggle', (tester) async {
+      BalanceVisibility.hidden.value = false;
+      addTearDown(() => BalanceVisibility.hidden.value = false);
+      await pumpCard(tester);
+
+      expect(find.byTooltip('Hide balances'), findsNothing);
+      expect(find.byTooltip('Show balances'), findsNothing);
+      // The card-number reveal eye stays (D-143): a different toggle
+      // with its own tooltip, not the balance eye.
+      expect(find.byTooltip('Show card number'), findsOneWidget);
+      // The balance itself still shows — the card displays the
+      // masked state passively, it just cannot toggle it.
+      expect(find.text('1,200,000 Toman'), findsOneWidget);
+    });
+
+    testWidgets('the bank card follows the hero toggle', (tester) async {
+      BalanceVisibility.hidden.value = true;
+      addTearDown(() => BalanceVisibility.hidden.value = false);
+      await pumpCard(tester);
+
+      expect(find.text('•••'), findsOneWidget);
+      expect(find.text('1,200,000 Toman'), findsNothing);
+    });
+
+    testWidgets('the hero keeps the only eye toggle', (tester) async {
+      BalanceVisibility.hidden.value = false;
+      addTearDown(() => BalanceVisibility.hidden.value = false);
+      mockSecureStorageChannel();
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(400, 2000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LocketTheme.lightTheme,
+          home: Scaffold(
+            body: DashboardPage(
+              locale: 'en',
+              onNavigate: (_) {},
+              ratesService: offlineRatesService(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip('Hide balances'), findsOneWidget);
     });
   });
 }
