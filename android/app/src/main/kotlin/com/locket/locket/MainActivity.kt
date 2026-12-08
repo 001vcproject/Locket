@@ -1,13 +1,17 @@
 package com.locket.locket
 
 import android.app.AlarmManager
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.provider.Telephony
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
@@ -33,10 +37,27 @@ import io.flutter.plugin.common.MethodChannel
  *   keypad as the negative path, and returns
  *   {success: Bool, canceled: Bool, code: Int} — never throws back to
  *   Dart, so one native error can never crash the lock screen.
+ *
+ * The `locket/android/sms` channel (R-141, D-158) replaces the
+ * another_telephony plugin, whose permission-result handler re-executed
+ * a stale channel reply whenever any permission result with request
+ * code 1 arrived — the same code flutter_local_notifications uses for
+ * POST_NOTIFICATIONS — crashing the app (IllegalStateException: Reply
+ * already submitted) the moment the notification dialog was granted.
+ * Methods:
+ * - readSmsInbox: one bounded ContentResolver query over the SMS inbox
+ *   (address/body/date, newest first, limit from Dart), returned as a
+ *   list of maps; failures report a channel error, never throw.
+ * - startSmsListening: registers a RECEIVE_SMS-guarded receiver that
+ *   forwards incoming messages to Dart as onIncomingSms invokes.
+ * - stopSmsListening: unregisters the receiver.
  */
 class MainActivity : FlutterFragmentActivity() {
 
     private var promptActive = false
+
+    private var smsChannel: MethodChannel? = null
+    private var smsReceiver: BroadcastReceiver? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -98,6 +119,148 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+        // The native SMS channel (R-141, D-158): inbox reading and live
+        // listening without the another_telephony plugin. Every method
+        // is guarded — a platform failure is a channel error to Dart,
+        // never a crash.
+        val smsChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "locket/android/sms"
+        )
+        this.smsChannel = smsChannel
+        smsChannel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "readSmsInbox" -> readSmsInbox(call.argument("limit") ?: 500, result)
+                "startSmsListening" -> startSmsListening(result)
+                "stopSmsListening" -> {
+                    stopSmsListening()
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    /** True when the given dangerous permission is granted right now. */
+    private fun hasPermission(permission: String): Boolean {
+        return ContextCompat.checkSelfPermission(this, permission) ==
+            PackageManager.PERMISSION_GRANTED
+    }
+
+    /**
+     * Bounded inbox read (R-141): newest first, at most [limit] rows.
+     * Returns a list of maps {sender, body, dateMillis}. Without the
+     * READ_SMS permission the empty list is returned — the caller keeps
+     * its own "permission needed" flow.
+     */
+    private fun readSmsInbox(limit: Int, result: MethodChannel.Result) {
+        try {
+            if (!hasPermission(android.Manifest.permission.READ_SMS)) {
+                result.success(emptyList<Map<String, Any>>())
+                return
+            }
+            val rows = mutableListOf<Map<String, Any>>()
+            contentResolver.query(
+                Telephony.Sms.Inbox.CONTENT_URI,
+                arrayOf(
+                    Telephony.Sms.ADDRESS,
+                    Telephony.Sms.BODY,
+                    Telephony.Sms.DATE
+                ),
+                null,
+                null,
+                "${Telephony.Sms.DATE} DESC"
+            )?.use { cursor ->
+                val senderIndex = cursor.getColumnIndex(Telephony.Sms.ADDRESS)
+                val bodyIndex = cursor.getColumnIndex(Telephony.Sms.BODY)
+                val dateIndex = cursor.getColumnIndex(Telephony.Sms.DATE)
+                while (cursor.moveToNext() && rows.size < limit) {
+                    rows.add(
+                        mapOf(
+                            "sender" to
+                                (if (senderIndex >= 0) cursor.getString(senderIndex)
+                                    ?: "" else ""),
+                            "body" to
+                                (if (bodyIndex >= 0) cursor.getString(bodyIndex)
+                                    ?: "" else ""),
+                            "dateMillis" to
+                                (if (dateIndex >= 0) cursor.getLong(dateIndex) else 0L)
+                        )
+                    )
+                }
+            }
+            result.success(rows)
+        } catch (e: Exception) {
+            result.error("smsReadFailed", e.message ?: "inbox read failed", null)
+        }
+    }
+
+    /**
+     * Registers the incoming-SMS receiver (R-141). Returns false when
+     * the RECEIVE_SMS permission is missing so Dart keeps the app on the
+     * inbox re-scan path. Repeated calls are no-ops.
+     */
+    private fun startSmsListening(result: MethodChannel.Result) {
+        try {
+            if (smsReceiver != null) {
+                result.success(true)
+                return
+            }
+            if (!hasPermission(android.Manifest.permission.RECEIVE_SMS)) {
+                result.success(false)
+                return
+            }
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) {
+                        return
+                    }
+                    // One broadcast carries ALL parts of ONE message;
+                    // join them so long banking SMS stay whole.
+                    val parts = Telephony.Sms.Intents.getMessagesFromIntent(intent)
+                    if (parts.isEmpty()) {
+                        return
+                    }
+                    val sender = parts[0].originatingAddress ?: ""
+                    val body = parts.joinToString("") { it.messageBody ?: "" }
+                    val dateMillis = parts[0].timestampMillis
+                    smsChannel?.invokeMethod(
+                        "onIncomingSms",
+                        mapOf(
+                            "sender" to sender,
+                            "body" to body,
+                            "dateMillis" to dateMillis
+                        )
+                    )
+                }
+            }
+            ContextCompat.registerReceiver(
+                this,
+                receiver,
+                IntentFilter(Telephony.Sms.Intents.SMS_RECEIVED_ACTION),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            smsReceiver = receiver
+            result.success(true)
+        } catch (e: Exception) {
+            result.error("smsListenFailed", e.message ?: "listening failed", null)
+        }
+    }
+
+    /** Unregisters the incoming-SMS receiver when it is active. */
+    private fun stopSmsListening() {
+        val receiver = smsReceiver ?: return
+        smsReceiver = null
+        try {
+            unregisterReceiver(receiver)
+        } catch (_: Exception) {
+            // Already unregistered or the activity is going away.
+        }
+    }
+
+    override fun onDestroy() {
+        stopSmsListening()
+        super.onDestroy()
     }
 
     /** Live status of every queryable background permission (R-129). */

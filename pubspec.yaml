@@ -38,7 +38,6 @@ dependencies:
   shared_preferences: ^2.5.6
   flutter_secure_storage: ^11.2.0
   crypto: ^3.0.8
-  another_telephony: ^0.4.1
   permission_handler: ^12.0.1
   # Supabase sync (R-026): the pure-Dart client works identically on
   # Android and Windows, and the session is stored in the app's own

@@ -1,16 +1,14 @@
 import 'dart:io';
 
-import 'package:another_telephony/telephony.dart';
+import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'sms_models.dart';
 
-/// The only file that imports another_telephony (and permission_handler).
-/// Every call is guarded with an Android check and try/catch, so Windows
-/// never crashes and a missing plugin never crashes the app. On
-/// non-Android, [readInbox] returns an empty list and [startListening]
-/// does nothing.
+/// The only file that imports permission_handler. Every call is guarded
+/// with an Android check and try/catch, so Windows never crashes and a
+/// missing plugin never crashes the app. On non-Android, [readInbox]
+/// returns an empty list and [startListening] does nothing.
 ///
 /// Permission model: the app declares READ_SMS and RECEIVE_SMS in the
 /// manifest and requests the permission_handler SMS permission group
@@ -19,11 +17,32 @@ import 'sms_models.dart';
 /// reading) and RECEIVE_SMS (live incoming broadcast delivery) are
 /// requested together. The reported status is the strictest of the
 /// group, so a partial grant is surfaced as "permission needed".
+///
+/// The inbox read and the live listener speak to the app's own native
+/// channel `locket/android/sms` (R-141, D-158) instead of the
+/// another_telephony plugin. The plugin stored its last channel reply
+/// forever and re-executed it whenever a permission result with request
+/// code 1 arrived — the same code the notifications plugin uses for
+/// POST_NOTIFICATIONS — which crashed the app (IllegalStateException:
+/// Reply already submitted) the moment the notification dialog was
+/// granted. The native side is guarded end to end: a permission failure
+/// reads as an empty inbox, a listener start failure just leaves the
+/// re-scan path in place, and no platform error can crash the app.
 class SmsService {
+  /// Test hook: force the Android behaviour in widget tests, where the
+  /// real platform is the host OS. Null (the default) uses the actual
+  /// platform check.
+  final bool? forAndroidOverride;
+
+  SmsService({this.forAndroidOverride});
+
+  static const MethodChannel _channel = MethodChannel('locket/android/sms');
+
   bool _listening = false;
+  void Function(SmsRecord)? _onMessage;
 
   /// True only on Android, where SMS reading exists.
-  bool get supportsSms => Platform.isAndroid;
+  bool get supportsSms => forAndroidOverride ?? Platform.isAndroid;
 
   Future<bool> get isPermissionGranted async {
     if (!supportsSms) {
@@ -59,33 +78,29 @@ class SmsService {
 
   /// Reads the inbox, most recent first, bounded by [limit].
   ///
-  /// The 500 cap is applied after the fetch, not in the query: the
-  /// plugin's [Telephony.getInboxSms] takes columns, a filter and a
-  /// sort order, but no limit, so a very large inbox is fully
-  /// materialized by the plugin first and only then truncated
-  /// (R-096 S-N05). That plugin-level cost is accepted: the query
-  /// asks for the four default columns only, the inbox is a
-  /// single-owner phone inbox, and the read runs when the Bank
-  /// Accounts page opens, not on a timer.
+  /// The native side runs one bounded ContentResolver query (date DESC,
+  /// at most [limit] rows), so a very large inbox never has to be fully
+  /// materialized. Any failure — a missing permission, a platform
+  /// error, a missing handler — reads as an empty list: the Bank
+  /// Accounts page then shows its own "permission needed" flow. The
+  /// read runs when the Bank Accounts page opens, not on a timer.
   Future<List<SmsRecord>> readInbox({int limit = 500}) async {
     if (!supportsSms) {
       return [];
     }
     try {
-      final messages = await Telephony.instance.getInboxSms(
-        sortOrder: [OrderBy(SmsColumn.DATE, sort: Sort.DESC)],
-      );
+      final rows = await _channel
+          .invokeMethod<List<dynamic>>('readSmsInbox', {'limit': limit});
+      if (rows == null) {
+        return [];
+      }
       final records = <SmsRecord>[];
-      for (final message in messages) {
-        records.add(
-          SmsRecord(
-            sender: message.address ?? '',
-            body: message.body ?? '',
-            dateMillis: message.date ?? 0,
-          ),
-        );
-        if (records.length >= limit) {
-          break;
+      for (final row in rows) {
+        if (row is Map) {
+          records.add(_recordFrom(row));
+          if (records.length >= limit) {
+            break;
+          }
         }
       }
       return records;
@@ -94,56 +109,69 @@ class SmsService {
     }
   }
 
-  /// Starts listening for incoming SMS. The foreground handler delivers
-  /// each message to [onMessage]. The background handler only records
-  /// the sender and date (see [smsBackgroundMessageHandler]); the
-  /// reliable path is the foreground inbox re-scan when the Bank
-  /// Accounts page opens, which picks up every message received while
-  /// the app was closed. Listening is best-effort and guarded.
+  /// Parses one native row ({sender, body, dateMillis}) into a record.
+  /// Unknown or missing fields fall back to their empty values so one
+  /// malformed row cannot take down the whole read.
+  static SmsRecord _recordFrom(Map<dynamic, dynamic> row) {
+    return SmsRecord(
+      sender: row['sender'] as String? ?? '',
+      body: row['body'] as String? ?? '',
+      dateMillis: (row['dateMillis'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  /// Starts listening for incoming SMS. The native receiver delivers
+  /// each message to [onMessage] through an onIncomingSms invoke on the
+  /// same channel. The foreground handler is live only while the Bank
+  /// Accounts page has started it; the reliable path is the foreground
+  /// inbox re-scan when the Bank Accounts page opens, which picks up
+  /// every message received while the page was closed. Listening is
+  /// best-effort and guarded: without the RECEIVE_SMS permission the
+  /// native side simply reports false and nothing is registered.
   void startListening({required void Function(SmsRecord) onMessage}) {
     if (!supportsSms || _listening) {
       return;
     }
-    try {
-      _listening = true;
-      Telephony.instance.listenIncomingSms(
-        onNewMessage: (SmsMessage message) {
-          onMessage(
-            SmsRecord(
-              sender: message.address ?? '',
-              body: message.body ?? '',
-              dateMillis: message.date ??
-                  DateTime.now().millisecondsSinceEpoch,
-            ),
-          );
-        },
-        onBackgroundMessage: smsBackgroundMessageHandler,
-      );
-    } catch (_) {
-      _listening = false;
-    }
+    _onMessage = onMessage;
+    _listening = true;
+    // The handler is wired BEFORE the native registration, so an
+    // incoming message delivered between the two calls is never lost.
+    _channel.setMethodCallHandler(_handleIncoming);
+    _channel.invokeMethod<void>('startSmsListening').then(
+          (_) {},
+          onError: (Object _) {
+            _listening = false;
+          },
+        );
   }
-}
 
-/// Top-level background SMS handler, as the plugin requires.
-///
-/// Background execution on Android is best-effort: the system may kill
-/// long work, and the full ledger logic cannot run safely here, so this
-/// handler deliberately does NOT write ledger documents. It only records
-/// the sender and date of the message in a small pending list. The
-/// message itself stays in the inbox, and the foreground re-scan on
-/// opening the Bank Accounts page applies it through the ledger.
-/// Everything is guarded so a failure here never crashes the app.
-@pragma('vm:entry-point')
-Future<void> smsBackgroundMessageHandler(SmsMessage message) async {
-  try {
-    final prefs = await SharedPreferences.getInstance();
-    final pending = prefs.getStringList('pending_sms') ?? [];
-    pending.add('${message.address ?? ''}|${message.date ?? 0}');
-    final trimmed =
-        pending.length > 50 ? pending.sublist(pending.length - 50) : pending;
-    await prefs.setStringList('pending_sms', trimmed);
-  } catch (_) {
-    // Background work is best-effort; the foreground re-scan covers it.
+  /// Stops the native receiver and detaches the handler.
+  void stopListening() {
+    if (!_listening) {
+      return;
+    }
+    _listening = false;
+    _onMessage = null;
+    _channel.setMethodCallHandler(null);
+    _channel.invokeMethod<void>('stopSmsListening').then(
+          (_) {},
+          onError: (_) {},
+        );
+  }
+
+  /// The onIncomingSms entry point the native receiver invokes.
+  Future<dynamic> _handleIncoming(MethodCall call) async {
+    if (call.method != 'onIncomingSms') {
+      return null;
+    }
+    final arguments = call.arguments;
+    if (arguments is Map) {
+      try {
+        _onMessage?.call(_recordFrom(arguments));
+      } catch (_) {
+        // One broken payload must not break the caller.
+      }
+    }
+    return null;
   }
 }
