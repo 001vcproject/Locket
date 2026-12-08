@@ -99,7 +99,7 @@ void main() {
       expect(pressed, isTrue);
     });
 
-    testWidgets('enabled primary button is the teal fill in both themes',
+    testWidgets('enabled primary button is the blue fill in both themes',
         (tester) async {
       for (final brightness in [Brightness.light, Brightness.dark]) {
         await pump(
@@ -113,7 +113,7 @@ void main() {
         final button = tester.widget<FilledButton>(
           find.byType(FilledButton),
         );
-        // Light: deep teal fill; dark: light teal fill (D-052 — the
+        // Light: blue fill; dark: lighter blue fill (D-159 — the
         // fill is theme-dependent so the label clears 4.5:1).
         expect(
           button.style?.backgroundColor?.resolve({}),
