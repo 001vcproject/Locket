@@ -22,8 +22,10 @@ import 'package:locket/features/accounting/other_assets_page.dart';
 import 'package:locket/features/authenticator/authenticator_page.dart';
 import 'package:locket/features/authenticator/authenticator_store.dart';
 import 'package:locket/features/dashboard/dashboard_page.dart';
+import 'package:locket/features/more/data_backup_page.dart';
 import 'package:locket/features/more/notifications_settings_page.dart';
 import 'package:locket/features/more/permissions_center_page.dart';
+import 'package:locket/features/more/settings_page.dart';
 import 'package:locket/features/notifications/notification_service.dart';
 import 'package:locket/features/notifications/notification_settings.dart';
 import 'package:locket/features/sms/bank_detector.dart';
@@ -852,6 +854,81 @@ void main() {
       await tester.pumpAndSettle();
       expect(openedSenders, isTrue);
       expect(find.byType(SnackBar), findsNothing);
+    });
+  });
+
+  group('R-D8 data & backup sub-page', () {
+    Future<void> pumpSettingsR8(WidgetTester tester) async {
+      mockSecureStorageChannel();
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LocketTheme.lightTheme,
+          home: Scaffold(
+            body: SettingsPage(
+              locale: 'en',
+              onLocaleChanged: (_) {},
+              themeMode: ThemeMode.light,
+              onThemeModeChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> pumpDataBackup(WidgetTester tester) async {
+      mockSecureStorageChannel();
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LocketTheme.lightTheme,
+          home: Scaffold(
+            body: DataBackupPage(locale: 'en'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Settings main page has no export/import/backup rows',
+        (tester) async {
+      await pumpSettingsR8(tester);
+      expect(find.text('Data & backup'), findsOneWidget);
+      expect(find.text('Export data'), findsNothing);
+      expect(find.text('Import'), findsNothing);
+      expect(find.text('Full backup'), findsNothing);
+      expect(find.text('Restore backup'), findsNothing);
+    });
+
+    testWidgets('tapping the Data & backup row pushes the sub-page',
+        (tester) async {
+      await pumpSettingsR8(tester);
+      await tester.ensureVisible(find.text('Data & backup'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Data & backup'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DataBackupPage), findsOneWidget);
+    });
+
+    testWidgets('sub-page has one warning line and the four actions',
+        (tester) async {
+      await pumpDataBackup(tester);
+      expect(
+        find.text(
+          'This file contains your accounts, transactions and Notebook structure, but no passwords, secrets or CVV2 codes. Keep the file safe and do not send it to anyone you do not trust.',
+        ),
+        findsOneWidget,
+      );
+      // Each action's label appears twice — the row title and the
+      // button below it — so the count pins both halves of the row.
+      // "Restore backup" is the exception: it is only the second
+      // button of the Full backup card, whose row is titled
+      // "Full backup".
+      expect(find.text('Export data'), findsNWidgets(2));
+      expect(find.text('Import'), findsNWidgets(2));
+      expect(find.text('Full backup'), findsNWidgets(2));
+      expect(find.text('Restore backup'), findsOneWidget);
     });
   });
 }
