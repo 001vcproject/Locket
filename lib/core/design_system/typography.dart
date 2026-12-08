@@ -270,6 +270,17 @@ class LocketTypography {
     height: 1.35,
   );
 
+  /// Chart axis and bar value labels, for example the y-axis numbers
+  /// on the spending report. 10 px w600 in the app font: text painted
+  /// inside a CustomPainter does not scale with the OS text scale,
+  /// and 10 px stays legible and never overflows the band it was
+  /// measured for (D-157 M-1) — do not "fix" the size.
+  static const TextStyle chartLabel = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 10,
+    fontWeight: FontWeight.w600,
+  );
+
   /// The Material 3 text theme built from the scale above, for
   /// [LocketTheme]. Every slot carries [onSurface] (R-086 F-01):
   /// a [Text] whose style has no colour inherits the ambient

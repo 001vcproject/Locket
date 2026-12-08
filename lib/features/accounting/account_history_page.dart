@@ -172,7 +172,7 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
-                                    const SizedBox(height: 2),
+                                    const SizedBox(height: LocketSpacing.hairline),
                                     Text(
                                       widget.account.cardNumber.isEmpty
                                           ? '··· ${AppStrings.t('notRegistered', locale)}'
@@ -207,7 +207,7 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                                         color: scheme.onSurfaceVariant,
                                       ),
                                     ),
-                                    const SizedBox(height: 2),
+                                    const SizedBox(height: LocketSpacing.hairline),
                                     FittedBox(
                                       fit: BoxFit.scaleDown,
                                       alignment: AlignmentDirectional
@@ -327,7 +327,7 @@ class _AccountHistoryPageState extends State<AccountHistoryPage> {
                                       ),
                                     ),
                                     if (doc.source == 'manual') ...[
-                                      const SizedBox(height: 2),
+                                      const SizedBox(height: LocketSpacing.hairline),
                                       Text(
                                         AppStrings.t('manual', locale),
                                         style: LocketTypography.caption

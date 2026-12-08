@@ -443,7 +443,7 @@ class _RemindersPageState extends State<RemindersPage> {
             color: LocketTheme.colorsOf(context).onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: LocketSpacing.hairline),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: AlignmentDirectional.centerStart,
@@ -497,7 +497,7 @@ class _RemindersPageState extends State<RemindersPage> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: LocketSpacing.hairline),
                     Text(
                       _dueSubtitle(due, locale),
                       style: LocketTypography.caption.copyWith(
@@ -560,13 +560,13 @@ class _RemindersPageState extends State<RemindersPage> {
                       ),
                     ),
                     if (due.partialPaidToman > 0) ...[
-                      const SizedBox(height: 2),
+                      const SizedBox(height: LocketSpacing.hairline),
                       // Partial-payment progress bar (R-127).
                       LinearProgressIndicator(
                         value: due.partialPaidToman / due.amountToman,
                         minHeight: 4,
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: LocketSpacing.hairline),
                       Text(
                         '${formatNumber(due.partialPaidToman, locale)} / '
                         '${formatNumber(due.amountToman, locale)}',

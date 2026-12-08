@@ -280,7 +280,7 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
               ),
             ),
             if (quantity != null) ...[
-              const SizedBox(height: 2),
+              const SizedBox(height: LocketSpacing.hairline),
               Text(
                 hidden ? BalanceVisibility.maskedText : quantity,
                 style: LocketTypography.caption.copyWith(
@@ -331,7 +331,7 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
               ),
             ],
             if (!hidden && pl != null) ...[
-              const SizedBox(height: 2),
+              const SizedBox(height: LocketSpacing.hairline),
               Text(
                 '${AppStrings.t('profitLoss', locale)}: '
                 '${pl >= 0 ? '+' : ''}${formatNumber(pl, locale)} '
@@ -542,7 +542,7 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: LocketSpacing.hairline),
                       Text(
                         assetKindLabel(asset.kind, locale),
                         style: LocketTypography.caption.copyWith(

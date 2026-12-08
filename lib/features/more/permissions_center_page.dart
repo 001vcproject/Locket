@@ -276,7 +276,7 @@ class _PermissionsCenterPageState extends State<PermissionsCenterPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title, style: LocketTypography.cardTitle),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: LocketSpacing.hairline),
                   Row(
                     children: [
                       Icon(

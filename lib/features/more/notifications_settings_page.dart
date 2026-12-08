@@ -252,7 +252,7 @@ class _NotificationsSettingsPageState extends State<NotificationsSettingsPage> {
                               AppStrings.t('permissionsCenter', locale),
                               style: LocketTypography.cardTitle,
                             ),
-                            const SizedBox(height: 2),
+                            const SizedBox(height: LocketSpacing.hairline),
                             Text(
                               AppStrings.t('permissionsCenterHint', locale),
                               style: LocketTypography.caption.copyWith(

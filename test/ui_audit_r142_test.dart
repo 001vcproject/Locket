@@ -1201,4 +1201,19 @@ void main() {
       expect(find.text('Save'), findsOneWidget);
     });
   });
+
+  group('R-D11 hairline + chartLabel (F-D3)', () {
+    test('hairline is the 2 px gap token', () {
+      expect(LocketSpacing.hairline, 2);
+    });
+
+    test('chartLabel is 10 px w600 in the app font', () {
+      expect(LocketTypography.chartLabel.fontSize, 10);
+      expect(LocketTypography.chartLabel.fontWeight, FontWeight.w600);
+      expect(
+        LocketTypography.chartLabel.fontFamily,
+        LocketTypography.fontFamily,
+      );
+    });
+  });
 }

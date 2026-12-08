@@ -8,6 +8,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../spacing.dart';
 import '../theme.dart';
 import '../typography.dart';
 import 'buttons.dart';
@@ -62,7 +63,7 @@ class LocketSectionHeader extends StatelessWidget {
           ],
         ),
         if (subtitle != null) ...[
-          const SizedBox(height: 2),
+          const SizedBox(height: LocketSpacing.hairline),
           Text(
             subtitle!,
             style: LocketTypography.caption.copyWith(

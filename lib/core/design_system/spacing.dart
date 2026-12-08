@@ -38,6 +38,11 @@ class LocketSpacing {
 
   /// Minimum touch target size (accessibility).
   static const double minTouchTarget = 48;
+
+  /// The hairline 2 px gap between a title and its subtitle in list
+  /// rows and section headers — the smallest gap in the scale, named
+  /// so the ad-hoc `SizedBox(height: 2)` sites share one token.
+  static const double hairline = 2;
 }
 
 /// Corner radii used across the app.

@@ -197,8 +197,9 @@ void main() {
     expect(find.text('۳ تراکنش'), findsOneWidget);
   });
 
-  testWidgets('Dashboard shortcut tile opens the report',
-      (WidgetTester tester) async {
+  testWidgets('Dashboard has no Monthly report tile (R-D6, R-142)', (
+    WidgetTester tester,
+  ) async {
     tester.view.physicalSize = const Size(400, 1400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -217,11 +218,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Monthly report'), findsOneWidget);
-    await tester.tap(find.text('Monthly report'));
-    await tester.pumpAndSettle();
-    // The empty ledger opens the empty-month state of the report.
-    expect(find.text('No transactions this month.'), findsOneWidget);
+    // R-D6 cut the quick actions from 5 tiles to 3: the Monthly
+    // report tile is gone — the report keeps its Accounting primary
+    // (see 'Accounting button opens the report' below).
+    expect(find.text('Monthly report'), findsNothing);
+    expect(find.text('New transaction'), findsOneWidget);
+    expect(find.text('New reminder'), findsOneWidget);
+    // 'Check SMS' appears twice: the quick-action tile and the
+    // full-width button R-D7 added under the hero.
+    expect(find.text('Check SMS'), findsWidgets);
   });
 
   testWidgets('Accounting button opens the report',
