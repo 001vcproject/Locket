@@ -275,15 +275,16 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
     return code;
   }
 
-  Future<void> _copyCode(AuthenticatorAccount account) async {
+  /// Copies the code. Returns true when a code was copied (the
+  /// button then shows the check); false when there is no code to
+  /// copy. R-142: no snackbar — the button swap is the confirmation.
+  Future<bool> _copyCode(AuthenticatorAccount account) async {
     final code = _codeFor(account);
     if (code.isEmpty) {
-      return;
+      return false;
     }
     await ClipboardHelper.copyCode(code);
-    if (mounted) {
-      showLocketSnackBar(context, AppStrings.t('copied', widget.locale));
-    }
+    return mounted;
   }
 
   Future<void> _openAccountSheet({AuthenticatorAccount? existing}) async {
@@ -711,15 +712,17 @@ class _AuthenticatorPageState extends State<AuthenticatorPage> {
                   ),
                 ),
               ),
-              IconButton(
+              LocketCopyButton(
                 style: IconButton.styleFrom(
                   minimumSize: const Size(40, 40),
                   padding: const EdgeInsets.all(LocketSpacing.xs),
                   iconSize: 22,
                 ),
-                icon: Icon(Icons.copy, color: scheme.primaryText),
+                icon: Icons.copy,
+                iconSize: 22,
+                color: scheme.primaryText,
                 tooltip: AppStrings.t('copyCode', widget.locale),
-                onPressed: () => _copyCode(account),
+                onCopy: () => _copyCode(account),
               ),
               IconButton(
                 style: IconButton.styleFrom(

@@ -145,14 +145,6 @@ class _BankAccountCardState extends State<BankAccountCard>
     }
   }
 
-  Future<void> _copyValue(String latinText) async {
-    await ClipboardHelper.copyAndClear(latinText);
-    if (!mounted) {
-      return;
-    }
-    showLocketSnackBar(context, AppStrings.t('copied', widget.locale));
-  }
-
   /// The last-update date/time of the balance: the newest SMS that
   /// was actually applied to this account, falling back to the last
   /// account modification when no SMS has been applied yet. Null
@@ -364,15 +356,25 @@ class _BankAccountCardState extends State<BankAccountCard>
                   color: onGradient,
                   onPressed: _revealed ? _hideNumber : _revealNumber,
                 ),
-              _compactButton(
-                icon: Icons.copy_outlined,
-                tooltip: AppStrings.t('copy', locale),
-                color: onGradient,
-                onPressed: account.cardNumber.isEmpty
-                    ? null
-                    : () => _copyValue(
-                        groupCardNumber(account.cardNumber),
-                      ),
+              // R-142: the copy confirms with a check on the button
+              // itself, no snackbar.
+              SizedBox(
+                width: 32,
+                height: 32,
+                child: LocketCopyButton(
+                  padding: EdgeInsets.zero,
+                  visualDensity: VisualDensity.compact,
+                  iconSize: 18,
+                  color: onGradient,
+                  tooltip: AppStrings.t('copy', locale),
+                  enabled: account.cardNumber.isNotEmpty,
+                  onCopy: () async {
+                    await ClipboardHelper.copyAndClear(
+                      groupCardNumber(account.cardNumber),
+                    );
+                    return true;
+                  },
+                ),
               ),
             ],
           ),
@@ -595,12 +597,16 @@ class _BankAccountCardState extends State<BankAccountCard>
             SizedBox(
               width: 28,
               height: 28,
-              child: IconButton(
+              child: LocketCopyButton(
                 visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,
-                icon: Icon(Icons.copy_outlined, size: 15, color: onGradient),
+                iconSize: 15,
+                color: onGradient,
                 tooltip: AppStrings.t('copy', widget.locale),
-                onPressed: () => _copyValue(copyText),
+                onCopy: () async {
+                  await ClipboardHelper.copyAndClear(copyText);
+                  return true;
+                },
               ),
             ),
         ],
@@ -722,8 +728,15 @@ class _BankAccountDetailsDialogState
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   String? _saveError;
 
+  /// The value whose copy button currently shows the check (R-142):
+  /// the row tap and the button share this one swap, keyed by the
+  /// copied Latin value.
+  String? _copiedValue;
+  Timer? _copyTimer;
+
   @override
   void dispose() {
+    _copyTimer?.cancel();
     _bankNameController.dispose();
     _cardController.dispose();
     _accountController.dispose();
@@ -739,7 +752,18 @@ class _BankAccountDetailsDialogState
     if (!mounted) {
       return;
     }
-    showLocketSnackBar(context, AppStrings.t('copied', widget.locale));
+    // R-142: no snackbar — the copy button itself flips to a check.
+    setState(() {
+      _copiedValue = latinText;
+    });
+    _copyTimer?.cancel();
+    _copyTimer = Timer(const Duration(milliseconds: 1500), () {
+      if (mounted) {
+        setState(() {
+          _copiedValue = null;
+        });
+      }
+    });
   }
 
   Widget _missingValue() {
@@ -820,7 +844,12 @@ class _BankAccountDetailsDialogState
             ),
             if (canCopy)
               IconButton(
-                icon: const Icon(Icons.copy_outlined, size: 18),
+                icon: Icon(
+                  _copiedValue == copyText
+                      ? Icons.check
+                      : Icons.copy_outlined,
+                  size: 18,
+                ),
                 tooltip: AppStrings.t('copy', locale),
                 onPressed: () => _copyValue(copyText),
               ),

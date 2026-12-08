@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/design_system/design_system.dart';
 import '../../core/utils/bidi.dart';
+import '../../core/utils/clipboard.dart';
 import '../../core/utils/format.dart';
 import 'daftarche_page.dart';
 import 'notebook_models.dart';
@@ -186,7 +187,11 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
     });
   }
 
-  Future<void> _copySecret({
+  /// Copies a secret value. Returns true when a value was copied
+  /// (the button then shows the check); false when there is nothing
+  /// to copy — the error snackbar stays for that case. Copying never
+  /// reveals a secret on screen (R-054). R-142: no "Copied" snackbar.
+  Future<bool> _copySecret({
     required bool isCredential,
     required String id,
     required String copyLabel,
@@ -195,18 +200,14 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
         ? await _store.readCredentialValue(id)
         : await _store.readProfilePassword(id);
     if (!mounted) {
-      return;
+      return false;
     }
     if (value == null || value.isEmpty) {
       showLocketSnackBar(context, AppStrings.t('valueUnavailable', _locale));
-      return;
+      return false;
     }
-    copyNotebookValue(
-      context,
-      value: value,
-      copyLabel: copyLabel,
-      locale: _locale,
-    );
+    await ClipboardHelper.copyAndClear(value);
+    return true;
   }
 
   Future<void> _openCredentialSheet({NotebookCredential? existing}) async {
@@ -521,19 +522,14 @@ class _ProfileDetailPageState extends State<ProfileDetailPage>
                         ],
                       ),
                     ),
-                    IconButton(
-                      icon: Icon(
-                        Icons.copy_outlined,
-                        size: 20,
-                        color: scheme.primaryText,
-                      ),
+                    LocketCopyButton(
+                      iconSize: 20,
+                      color: scheme.primaryText,
                       tooltip: AppStrings.t('copyEmail', locale),
-                      onPressed: () => copyNotebookValue(
-                        context,
-                        value: profile.email,
-                        copyLabel: AppStrings.t('email', locale),
-                        locale: locale,
-                      ),
+                      onCopy: () async {
+                        await ClipboardHelper.copyAndClear(profile.email);
+                        return true;
+                      },
                     ),
                   ],
                 ),
@@ -678,7 +674,7 @@ class _SecretRow extends StatelessWidget {
   final String? revealedValue;
   final String locale;
   final VoidCallback? onToggleReveal;
-  final VoidCallback? onCopy;
+  final Future<bool> Function()? onCopy;
 
   @override
   Widget build(BuildContext context) {
@@ -736,14 +732,11 @@ class _SecretRow extends StatelessWidget {
                   onPressed: onToggleReveal,
                 ),
               if (exists && onCopy != null)
-                IconButton(
-                  icon: Icon(
-                    Icons.copy_outlined,
-                    size: 20,
-                    color: scheme.primaryText,
-                  ),
+                LocketCopyButton(
+                  iconSize: 20,
+                  color: scheme.primaryText,
                   tooltip: AppStrings.t('copyValue', locale),
-                  onPressed: onCopy,
+                  onCopy: onCopy!,
                 ),
             ],
           ),

@@ -167,7 +167,8 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
       return;
     }
     if (mounted) {
-      showLocketSnackBar(context, AppStrings.t('pinSet', locale));
+      // R-142: no "PIN set" snackbar — the screen closes, which is
+      // the confirmation.
       Navigator.of(context).pop(true);
     }
   }

@@ -4,6 +4,7 @@
 // in docs/r142-declutter/.
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/design_system/design_system.dart';
 import 'package:locket/core/l10n/app_strings.dart';
@@ -12,11 +13,20 @@ import 'package:locket/core/sync/sync_controller.dart';
 import 'package:locket/core/sync/sync_models.dart';
 import 'package:locket/core/sync/sync_transport.dart';
 import 'package:locket/features/accounting/detected_senders_page.dart';
+import 'package:locket/features/accounting/ledger_store.dart';
+import 'package:locket/features/accounting/other_assets_page.dart';
+import 'package:locket/features/authenticator/authenticator_page.dart';
+import 'package:locket/features/authenticator/authenticator_store.dart';
+import 'package:locket/features/dashboard/dashboard_page.dart';
 import 'package:locket/features/sms/bank_detector.dart';
 import 'package:locket/features/sync/sync_page.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fake_rates_service.dart';
 import 'memory_backend.dart';
+import 'notebook_fakes.dart';
+import 'test_channel_mocks.dart';
 
 Widget wrap(Widget child, {bool dark = false}) {
   return MaterialApp(
@@ -219,6 +229,165 @@ void main() {
       // dead and must stay out of the maps.
       expect(AppStrings.t('dueStatusPaid', 'en'), 'dueStatusPaid');
       expect(AppStrings.t('dueStatusBounced', 'en'), 'dueStatusBounced');
+    });
+  });
+
+  group('R-D1 feedback policy: no self-evident snackbars', () {
+    testWidgets('copying an authenticator code flips the icon, no snackbar',
+        (tester) async {
+      final backend = MemoryBackend();
+      final vault = InMemorySecretVault();
+      final store = AuthenticatorStore(backend: backend, vault: vault);
+      String? clipboard;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          clipboard =
+              (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      });
+      await store.addAccount(
+        issuer: 'GitHub',
+        accountName: 'meelad@example.com',
+        secretText: 'JBSWY3DPEHPK3PXP',
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LocketTheme.lightTheme,
+          home: AuthenticatorPage(
+            locale: 'en',
+            store: store,
+            clock: () =>
+                DateTime.fromMillisecondsSinceEpoch(1234567890 * 1000),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byTooltip(AppStrings.t('copyCode', 'en')),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(clipboard, isNotNull);
+      expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      // The check flips back after ~1.5 s.
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.byIcon(Icons.check), findsNothing);
+      // Let the clipboard auto-clear timer (S-S3) fire so the test
+      // ends with no pending timer.
+      await tester.pump(const Duration(seconds: 61));
+      await tester.pumpAndSettle();
+    });
+
+    Future<void> pumpDashboardWithPendingReason(
+      WidgetTester tester,
+      MemoryBackend backend, {
+      bool failSaves = false,
+    }) async {
+      mockSecureStorageChannel();
+      SharedPreferences.setMockInitialValues({});
+      final ledger = LedgerStore(backend: backend);
+      await ledger.saveDocuments([
+        LedgerDocument(
+          id: 'doc-1',
+          accountId: 'a1',
+          kind: 'transaction',
+          amountToman: 1000,
+          description: 'Test',
+          createdAtMillis: 1,
+        ),
+      ]);
+      await ledger.enqueuePendingReason('doc-1');
+      backend.failAllSaves = failSaves;
+      tester.view.physicalSize = const Size(400, 2000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LocketTheme.lightTheme,
+          home: Scaffold(
+            body: DashboardPage(
+              locale: 'en',
+              onNavigate: (_) {},
+              ratesService: offlineRatesService(),
+              ledgerStore: ledger,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('saving a reason closes the sheet with no snackbar',
+        (tester) async {
+      final backend = MemoryBackend();
+      await pumpDashboardWithPendingReason(tester, backend);
+      await tester.tap(find.text(AppStrings.t('addReason', 'en')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Reason'),
+        'Groceries',
+      );
+      await tester.tap(find.text('Save'));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(SnackBar), findsNothing);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a failed reason save still shows the error snackbar',
+        (tester) async {
+      final backend = MemoryBackend();
+      await pumpDashboardWithPendingReason(tester, backend, failSaves: true);
+      await tester.tap(find.text(AppStrings.t('addReason', 'en')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Reason'),
+        'Groceries',
+      );
+      await tester.tap(find.text('Save'));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(
+        find.text(AppStrings.t('saveFailed', 'en')),
+        findsOneWidget,
+      );
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('deleting an asset still offers undo', (tester) async {
+      mockSecureStorageChannel();
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(
+        wrap(const OtherAssetsPage(locale: 'en')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add asset'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Name'),
+        'Wallet',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Amount (Toman)'),
+        '50000',
+      );
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Wallet'), findsOneWidget);
+      await tester.tap(find.byTooltip(AppStrings.t('moreActions', 'en')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppStrings.t('delete', 'en')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppStrings.t('delete', 'en')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.text(AppStrings.t('undo', 'en')), findsOneWidget);
+      // Undo puts the asset back.
+      await tester.tap(find.text(AppStrings.t('undo', 'en')));
+      await tester.pumpAndSettle();
+      expect(find.text('Wallet'), findsOneWidget);
     });
   });
 }

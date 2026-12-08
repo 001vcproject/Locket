@@ -436,13 +436,11 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
     if (!mounted) {
       return;
     }
+    // R-142: no "saved" snackbar — the sheet closed and the list
+    // reloaded, which is the confirmation.
     setState(() {
       _accounts = refreshed;
     });
-    showLocketSnackBar(
-      context,
-      AppStrings.t('manualTransactionSaved', widget.locale),
-    );
   }
 
   Widget _pagerDots() {

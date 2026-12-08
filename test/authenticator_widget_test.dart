@@ -175,7 +175,10 @@ void main() {
     await tester.tap(find.byIcon(Icons.copy));
     await tester.pump();
     expect(clipboard, expectedCode());
-    expect(find.text('Copied'), findsOneWidget);
+    // R-142: the copy confirms with a check on the button itself, no
+    // snackbar.
+    expect(find.byIcon(Icons.check), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     // Let the clipboard auto-clear timer (S-S3) fire.
     await tester.pump(const Duration(seconds: 61));
   });

@@ -13,6 +13,7 @@ export 'colors.dart';
 export 'components/banners.dart';
 export 'components/buttons.dart';
 export 'components/cards.dart';
+export 'components/copy_button.dart';
 export 'components/countdown_ring.dart';
 export 'components/empty_state.dart';
 export 'components/gradient_hero.dart';

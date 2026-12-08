@@ -345,16 +345,14 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
     );
   }
 
-  void _copyAmount(OtherAsset asset) {
+  /// Copies the raw amount. Returns true when a copy happened (the
+  /// button then shows the check). R-142: no snackbar.
+  Future<bool> _copyAmount(OtherAsset asset) async {
     // S-S29/U-S29: copy the raw Latin number, not the formatted
     // localized string, so it pastes as a plain number; S-S3: the
     // clipboard clears itself after a minute.
-    unawaited(ClipboardHelper.copyAndClear('${asset.amount}'));
-    showLocketSnackBar(
-      context,
-      '${AppStrings.t('copied', widget.locale)}: '
-      '${AppStrings.t('copyAmount', widget.locale)}',
-    );
+    await ClipboardHelper.copyAndClear('${asset.amount}');
+    return true;
   }
 
   Future<void> _openEditSheet({OtherAsset? existing, int? index}) async {
@@ -620,10 +618,10 @@ class _OtherAssetsPageState extends State<OtherAssetsPage> {
                   builder: (context) {
                     final valued =
                         assetValuation(asset, _rates).valueToman != null;
-                    return IconButton(
-                      icon: const Icon(Icons.copy_outlined),
+                    return LocketCopyButton(
                       tooltip: AppStrings.t('copyAmount', locale),
-                      onPressed: valued ? () => _copyAmount(asset) : null,
+                      enabled: valued,
+                      onCopy: () => _copyAmount(asset),
                     );
                   },
                 ),

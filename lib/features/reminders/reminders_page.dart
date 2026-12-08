@@ -236,10 +236,9 @@ class _RemindersPageState extends State<RemindersPage> {
       if (!saved || !mounted) {
         return;
       }
+      // R-142: no "saved" snackbar — the sheet closed and the list
+      // reloaded, which is the confirmation.
       await _load();
-      if (mounted) {
-        showLocketSnackBar(context, AppStrings.t('dueSaved', widget.locale));
-      }
     } catch (_) {
       if (mounted) {
         showLocketSnackBar(context, AppStrings.t('saveFailed', widget.locale));

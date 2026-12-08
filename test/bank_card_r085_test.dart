@@ -185,9 +185,16 @@ void main() {
     await tester.tap(find.byIcon(Icons.copy_outlined).at(1));
     await tester.pumpAndSettle();
     expect(copied, '123');
-    await tester.tap(find.byIcon(Icons.copy_outlined).at(3));
+    // R-142: the tapped row's button flips to a check (no snackbar),
+    // so the remaining copy buttons re-index: the IBAN button is now
+    // at(2), and exactly one check shows — the latest copied row.
+    expect(find.byIcon(Icons.check), findsOneWidget);
+    expect(find.byIcon(Icons.copy_outlined), findsNWidgets(3));
+    expect(find.byType(SnackBar), findsNothing);
+    await tester.tap(find.byIcon(Icons.copy_outlined).at(2));
     await tester.pumpAndSettle();
     expect(copied, 'IR 1201 8000 0000 0012 3456 7890');
+    expect(find.byIcon(Icons.check), findsOneWidget);
     await tester.pump(const Duration(seconds: 61));
   });
 

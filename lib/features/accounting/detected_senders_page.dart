@@ -288,13 +288,11 @@ class _DetectedSendersPageState extends State<DetectedSendersPage> {
     if (!mounted) {
       return;
     }
+    // R-142: no "ignored" snackbar — the row leaves the list, which
+    // is the confirmation.
     setState(() {
       _candidates.removeWhere((c) => c.sender == candidate.sender);
     });
-    showLocketSnackBar(
-      context,
-      AppStrings.t('senderIgnored', widget.locale),
-    );
   }
 
   /// Candidates matching the search query (bank name or sender),

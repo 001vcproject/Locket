@@ -324,12 +324,6 @@ class _DashboardPageState extends State<DashboardPage> {
     }
     await _ledger.removePendingReason(doc.id);
     await _loadPending();
-    if (mounted) {
-      showLocketSnackBar(
-        context,
-        AppStrings.t('reasonSaved', widget.locale),
-      );
-    }
   }
 
   /// "No reason" on the banner: records the transaction with no
@@ -1301,13 +1295,9 @@ class _DashboardPageState extends State<DashboardPage> {
       if (!saved || !mounted) {
         return;
       }
+      // R-142: no "saved" snackbar — the sheet closed and the list
+      // reloaded, which is the confirmation.
       await _load();
-      if (mounted) {
-        showLocketSnackBar(
-          context,
-          AppStrings.t('dueSaved', widget.locale),
-        );
-      }
     } catch (_) {
       if (mounted) {
         showLocketSnackBar(
