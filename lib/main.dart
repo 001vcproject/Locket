@@ -51,46 +51,145 @@ String themeModeToSaved(ThemeMode mode) {
   };
 }
 
-Future<void> main() async {
-  // The saved locale is read before the first frame, so the app never
-  // paints once in English and then flips to the saved language. A
-  // missing or unreadable value falls back to English.
+/// The longest one first-frame read may take before the app paints
+/// without it (R-143, D-161). The JsonStore vault read is bounded at
+/// two seconds already; this is the outer bound for every other
+/// platform call on the path to the first frame.
+const Duration firstFrameStepTimeout = Duration(seconds: 3);
+
+/// Runs one piece of startup work so that it can never keep the app
+/// from painting (R-143, D-161): a throw or a hang longer than
+/// [timeout] yields [fallback] instead. A step that finishes late
+/// still finishes; only the wait for it is abandoned.
+Future<T> guardedStartupStep<T>(
+  String name,
+  Future<T> Function() step, {
+  required T fallback,
+  Duration timeout = firstFrameStepTimeout,
+}) async {
+  try {
+    return await step().timeout(timeout);
+  } catch (error) {
+    debugPrint('Locket startup: "$name" skipped: $error');
+    return fallback;
+  }
+}
+
+/// One piece of startup work that runs after the first frame
+/// (R-143, D-161).
+class StartupStep {
+  const StartupStep(this.name, this.run);
+
+  final String name;
+  final Future<void> Function() run;
+}
+
+/// Runs [steps] one after another, in order, after the first frame.
+/// A step that throws is logged and skipped; the next step still
+/// runs. There is no timeout here on purpose: the order matters (the
+/// reschedule must not race the Paid-action drain) and the UI is
+/// already on screen, so a slow step only delays its own effect.
+Future<void> runDeferredStartup(List<StartupStep> steps) async {
+  for (final step in steps) {
+    try {
+      await step.run();
+    } catch (error) {
+      debugPrint('Locket startup: "${step.name}" failed: $error');
+    }
+  }
+}
+
+/// The notification start-up work (R-113/R-128), deferred until the
+/// first frame is on screen (R-143, D-161). Same order as before:
+/// plugin + channels, tap routing, the app-start reschedule (the
+/// post-reboot and post-update fallback, R-128), the queued Paid
+/// actions from a terminated state, then the workmanager sweep that
+/// covers the days the app never opens. Windows has no
+/// notifications and every call inside is a no-op there.
+List<StartupStep> notificationStartupSteps() {
+  return [
+    StartupStep('notifications.initialize', notifications.initialize),
+    StartupStep('notifications.setForegroundRouter', () async {
+      notifications.setForegroundRouter(
+        onNavigateToTab: (index) => AppShell.tabSwitchHook?.call(index),
+        markPaid: (dueId) async {
+          final due = await DuesStore().markPaid(dueId);
+          await notifications.cancelDueReminders(due);
+        },
+        snooze: (dueId) => notifications.snoozeDue(dueId),
+      );
+    }),
+    StartupStep(
+      'notifications.rescheduleAll',
+      () => notifications.rescheduleAll(),
+    ),
+    StartupStep(
+      'notifications.drainPaidActions',
+      () => notifications.drainPaidActions(),
+    ),
+    StartupStep('registerBackgroundSweep', registerBackgroundSweep),
+  ];
+}
+
+Future<void> main() => startLocket();
+
+/// The launch path (R-143, D-161). Only the state the first frame
+/// needs is awaited before runApp, and every read is bounded by
+/// [guardedStartupStep]: the saved locale and theme (R-055/R-061, so
+/// the app never paints once in English or the wrong theme), the
+/// balance-hide choice (R-122) and FLAG_SECURE (R-130). Everything
+/// else runs after the first frame through [runDeferredStartup].
+/// No startup failure or hang can leave the window black again.
+///
+/// The parameters exist for the regression tests; production passes
+/// none of them.
+@visibleForTesting
+Future<void> startLocket({
+  Future<String?> Function(String key)? readString,
+  Future<void> Function()? loadBalanceVisibility,
+  Future<void> Function()? loadFlagSecure,
+  List<StartupStep>? deferredSteps,
+  Duration stepTimeout = firstFrameStepTimeout,
+}) async {
   WidgetsFlutterBinding.ensureInitialized();
-  final savedLocale = await JsonStore().loadString(_savedLocaleKey);
-  final savedThemeMode = await JsonStore().loadString(_savedThemeModeKey);
-  // Balance-hide (R-122): restored before the first frame like the
-  // locale and the theme, so the first paint never flashes amounts
-  // the owner chose to hide.
-  await BalanceVisibility.load();
-  // FLAG_SECURE (R-130): applied before the first frame when the
-  // owner turned it on, so a cold open is never unprotected.
-  await FlagSecure.load();
-  // Notifications (R-113/R-128, Phase 3): plugin + channels + the
-  // app-start reschedule. The reschedule on every start is the
-  // reliable post-reboot and post-update fallback (R-128); the
-  // workmanager sweep covers the days the app never opens. Windows
-  // has no notifications and every call inside is a no-op there.
-  await notifications.initialize();
-  // R-113 tap routing (Phase 4): taps land on the tab that owns the
-  // content, and the Paid / Snooze action buttons reuse the app's
-  // own mark-as-paid path (R-126). The queued intents collected
-  // while the app was dead are drained after the reschedule, so a
-  // Paid tap from a terminated state applies on the next open.
-  notifications.setForegroundRouter(
-    onNavigateToTab: (index) => AppShell.tabSwitchHook?.call(index),
-    markPaid: (dueId) async {
-      final due = await DuesStore().markPaid(dueId);
-      await notifications.cancelDueReminders(due);
-    },
-    snooze: (dueId) => notifications.snoozeDue(dueId),
+  final read = readString ?? (key) => JsonStore().loadString(key);
+  final savedLocale = await guardedStartupStep<String?>(
+    'load locale',
+    () => read(_savedLocaleKey),
+    fallback: null,
+    timeout: stepTimeout,
   );
-  await notifications.rescheduleAll();
-  await notifications.drainPaidActions();
-  await registerBackgroundSweep();
+  final savedThemeMode = await guardedStartupStep<String?>(
+    'load theme',
+    () => read(_savedThemeModeKey),
+    fallback: null,
+    timeout: stepTimeout,
+  );
+  // A late finish still updates the notifiers, so a slow read only
+  // delays hiding the amounts or securing the window, never loses it.
+  await guardedStartupStep<void>(
+    'load balance visibility',
+    loadBalanceVisibility ?? BalanceVisibility.load,
+    fallback: null,
+    timeout: stepTimeout,
+  );
+  await guardedStartupStep<void>(
+    'load FLAG_SECURE',
+    loadFlagSecure ?? FlagSecure.load,
+    fallback: null,
+    timeout: stepTimeout,
+  );
   runApp(MyApp(
     initialLocale: savedLocale,
     initialThemeMode: themeModeFromSaved(savedThemeMode),
   ));
+  await guardedStartupStep<void>(
+    'first frame',
+    () => WidgetsBinding.instance.endOfFrame,
+    fallback: null,
+    timeout: stepTimeout,
+  );
+  await runDeferredStartup(deferredSteps ?? notificationStartupSteps());
 }
 
 class MyApp extends StatefulWidget {

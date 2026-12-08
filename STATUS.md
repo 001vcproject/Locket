@@ -2,8 +2,8 @@
 
 This is a live snapshot of the project. Anyone who reads it, human or AI, should quickly understand what's been done, what's happening now and what comes next. It's the most useful file when I switch from one assistant to another, so it gets updated at the end of every work session. It's written in English only.
 
-Last updated: 2026-12-08
-Updated by: NØX (v0.14.0 published — R-142 merged as PR #8, Ocean Blue palette, release run 48121059882)
+Last updated: 2026-12-09
+Updated by: ZCode (R-143 black-screen fix — MOYU patch applied and verified: flutter analyze clean, 1449 tests green; branch fix-r143-startup-black-screen, PR opened with the branch push)
 
 ---
 
@@ -62,6 +62,24 @@ audit fixes (R-133–R-138) are merged to main; their device checks are
 section 8.
 
 ## In progress
+
+- R-143 (2026-12-09, D-161, branch `fix-r143-startup-black-screen`,
+  PR opened with the branch push, no merge, no bump, no release): the v0.14.0 black screen
+  on launch. `main()` awaited ten unbounded, unguarded platform
+  steps before `runApp()` (store reads, notification plugin,
+  app-start reschedule + overdue sweep — changed by R-142 R-D9 —
+  Paid-action drain, workmanager); one throw or hang = a native
+  black window forever. Now only the first-frame state is read
+  before `runApp()`, bounded (3 s) and guarded; the notification
+  start-up runs after the first frame in the same order, each step
+  guarded. Regression test `test/startup_resilience_r143_test.dart`.
+  Verified locally 2026-12-09 (ZCode session): flutter analyze clean,
+  full suite green (1449 tests, including the 6 new
+  startup_resilience_r143 ones; one test-harness fix - the shell's
+  entrance motion schedules a delayed animation start on mount, so
+  pumpUntilShell needed one settle pump). CI on the PR is the
+  remaining gate.
+  No screen changed, so no harness renders were regenerated.
 
 - R-142 Phase A + Phase B DONE (2026-12-08, D-159/D-160, branch
   `declutter-r142-ocean`, no merge, no release yet): all 15
@@ -246,6 +264,13 @@ section 8.
 
 ## Next step (one clear action)
 
+R-143: the PR from `fix-r143-startup-black-screen` is open - let CI run
+`flutter analyze` + `flutter test`, and install a build of it over
+v0.14.0 on the phone. If convenient, capture `adb logcat | grep -i
+"locket startup"` on first launch to name the step that failed in
+v0.14.0. Merge, version and release are the owner's call.
+
+Before R-143:
 v0.14.0 is PUBLISHED:
 https://github.com/001vcproject/Locket/releases/tag/v0.14.0 with the
 signed APK and the Windows zip. The owner installs v0.14.0 over
@@ -259,6 +284,11 @@ only redesign work left after that — still waiting for his go-ahead
 (their release version is to be decided).
 
 ## Known problems and risks
+
+- v0.14.0 (published) shows a black screen on launch on the owner's
+  phone (R-143). The fix is on a branch, not released. The exact
+  failing step on the device is unconfirmed without a logcat; the
+  fix removes the whole class (D-161).
 
 | Problem | Impact | Related requirement |
 |---|---|---|
@@ -318,6 +348,26 @@ only redesign work left after that — still waiting for his go-ahead
 Newest first, one short entry per session. Older entries live in
 docs/archive/STATUS-history-2026-12-05.md and
 docs/archive/STATUS-history-2026-12-07.md.
+
+- 2026-12-09: R-143 verification (ZCode): the MOYU patch applied to
+  main (3b49df1) as commit 324700c, docs state corrected (the PR did
+  not exist yet), then verified with the project SDK (Flutter
+  3.50.2 / Dart 3.14.2): flutter analyze clean; full suite
+  1447 -> two startup_resilience failures (pending entrance-motion
+  timer) -> harness settle-pump fix in pumpUntilShell -> 1449 green.
+  Status lines updated to the verified state; PR opened with the
+  branch push; CI is the remaining gate. No bump, no tag, no
+  release.
+
+- 2026-12-09: R-143 / D-161 — v0.14.0 black screen on launch.
+  lib/main.dart is identical in v0.13.2 and v0.14.0; the only
+  pre-runApp() code that changed is sweepForOverdues (R-D9), but all
+  ten awaited startup steps were unbounded and unguarded. Launch
+  path rebuilt as startLocket(): guarded first-frame reads, deferred
+  notification start-up. New test file startup_resilience_r143_test
+  (throw / hang / locale+theme / guard / order / source guard).
+  Analyze and tests not run in-session (no Flutter SDK available);
+  CI must confirm. No version bump, no merge, no release.
 
 - 2026-12-08: R-142 merged and v0.14.0 released (PR #8, D-159/D-160):
   the owner told the agent to merge (he does not merge himself) and
