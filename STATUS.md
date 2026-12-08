@@ -3,7 +3,7 @@
 This is a live snapshot of the project. Anyone who reads it, human or AI, should quickly understand what's been done, what's happening now and what comes next. It's the most useful file when I switch from one assistant to another, so it gets updated at the end of every work session. It's written in English only.
 
 Last updated: 2026-12-08
-Updated by: Beny (v0.13.2 published; UI/UX de-clutter audit 2026-12-08 recorded, awaiting owner selection)
+Updated by: Z (R-142 Phase A done on branch declutter-r142-ocean: all 15 de-clutter recommendations implemented, 1414 tests green, 113 harness renders inspected; Phase B Ocean Blue next)
 
 ---
 
@@ -28,8 +28,12 @@ v0.13.2 (2026-12-08T01:02:26Z, release run 47957825552): tag v0.13.2
 on the bump commit 699da3b, app-release.apk (76,972,699 bytes,
 fingerprint matches the permanent release key, versionName 0.13.2)
 and locket-windows.zip (13,982,879 bytes). PR #6 and PR #7 merged;
-CI green on main (runs 47924072864, 47955976384). Phase 5
-(v0.14.0) is the only redesign work left.
+CI green on main (runs 47924072864, 47955976384). R-142 Phase A (all
+15 de-clutter recommendations) is DONE on branch
+`declutter-r142-ocean` — 1414 tests green, 113 harness renders
+inspected, before/after pairs in docs/r142-declutter/; Phase B
+(Ocean Blue palette) is next on the same branch, then the PR opens.
+Phase 5 (v0.14.0) is the redesign work after that.
 
 ## Current phase
 
@@ -50,6 +54,36 @@ section 8.
 
 ## In progress
 
+- R-142 Phase A DONE, awaiting Phase B (2026-12-08, D-160, branch
+  `declutter-r142-ocean`, no merge, no release yet): all 15
+  de-clutter recommendations implemented, one commit per
+  recommendation. R-D1 copy swaps (73 -> 62 snackbar sites; the
+  audit's <=25 target is unreachable under its own keep-list);
+  R-D2 bare AppBar on the two pushed settings pages + 8 harness
+  renders; R-D3 dead weight + the dynamic-prefix key fix
+  (dueKind/coin lookups built lowercase keys that never matched);
+  R-D4 price-alerts row hidden, security row relabelled
+  "Security"; R-D5 session-gated store error (six sites); R-D6
+  collapsible Overview (default collapsed) + 3 tiles; R-D7 one
+  door per room (Bank scan button gone, no-accounts dead-end routes
+  to detected senders); R-D8 Data & backup sub-page; R-D13 copy
+  diet + a Persian typo fix; R-D9 notification diet (2 reminders +
+  -3d opt-in + once-a-day pure digest, D-160); R-D10 one
+  flood-hero (LocketFloodScreen, pixel-identical); R-D11 hairline
+  + chartLabel tokens; R-D12 scanner reads the dark scheme
+  (surface stays dark); R-D14 hero-only balance-hide eye (the
+  audit's "hero + Settings" does not exist); R-D15 MorePage
+  inlined. The full suite caught 12 tests the round's own re-pins
+  missed (bank-card eye counts, dashboard summary cards inside the
+  folded Overview, deleted save snackbars, the Settings row count,
+  the dead FAB theme pin, the shortened sync hint) — all re-pinned
+  in the same round. Verified locally: flutter analyze clean, 1414
+  tests green (44 new, up from 1370 on main), 113 harness renders
+  regenerated and inspected in light/dark x fa/en (45 changed +
+  12 new), before/after pairs in docs/r142-declutter/. Phase B
+  (Ocean Blue palette, D-159) is the next step on this branch;
+  then the PR opens and the owner merges and decides the v0.13.3
+  release. Only the owner can set Verified, on his phone.
 - R-141 DONE and RELEASED (2026-12-08, D-158, PR #7 merged 6f4b0a3,
   CI run 47953937005 green; v0.13.2 published, release run
   47957825552): the owner's phone crashed with
@@ -187,15 +221,18 @@ fix: opening the Bank page, granting the notification dialog, and
 watching the app survive it. Phase 5 (v0.14.0) is the only redesign
 work left after that — still waiting for his go-ahead.
 
-Also new and waiting on the owner: the UI/UX de-clutter audit is
-recorded at docs/audits/UI_UX_DECLUTTER_AUDIT_2026-12-08.md — 22
-findings, 15 recommendations in three bands (P0 quick wins ≈ 1 day:
-snackbar policy, chrome fixes, dead code, honest notification
-toggles, session-gated store errors; P1 structural ≈ 2–4 days:
-dashboard restructure, one door per room, a Data & backup sub-page,
-a notification diet; P2 polish optional). The owner picks items; the
-selected set becomes R-142 (its own PR + v0.13.3) or rides with
-Phase 5 (v0.14.0). Nothing is implemented yet.
+Also new: the UI/UX de-clutter audit's Phase A is implemented
+(docs/audits/UI_UX_DECLUTTER_AUDIT_2026-12-08.md — all 15
+recommendations, R-142, branch `declutter-r142-ocean`): snackbar
+policy, chrome consistency, dead weight, honest notification
+settings, session-gated store error, dashboard restructure, one
+door per room, Data & backup sub-page, notification diet, one
+flood-hero, hairline + chartLabel tokens, QR scheme, copy diet,
+balance-hide eye, MorePage inline. Verified locally: analyze clean,
+1414 tests green, 113 harness renders inspected, before/after pairs
+in docs/r142-declutter/. Phase B (Ocean Blue palette) is next on the
+same branch; the PR opens after it, and the owner merges and decides
+the v0.13.3 release.
 
 ## Known problems and risks
 
@@ -256,6 +293,26 @@ Phase 5 (v0.14.0). Nothing is implemented yet.
 Newest first, one short entry per session. Older entries live in
 docs/archive/STATUS-history-2026-12-05.md and
 docs/archive/STATUS-history-2026-12-07.md.
+
+- 2026-12-08: R-142 Phase A — all 15 de-clutter recommendations
+  implemented (D-160, branch declutter-r142-ocean, one commit per
+  recommendation + a re-pin commit for the 12 tests the full suite
+  caught afterwards): R-D1 copy swaps (73 -> 62 snackbar sites);
+  R-D2 bare AppBar + 8 renders; R-D3 dead weight + the
+  dynamic-prefix key fix; R-D4 price-alerts hidden, security row
+  relabelled; R-D5 session-gated store error (six sites); R-D6
+  folded Overview + 3 tiles; R-D7 one door per room; R-D8 Data &
+  backup sub-page; R-D13 copy diet + the 'لاست' typo fix; R-D9
+  notification diet (D-160); R-D10 LocketFloodScreen; R-D11
+  hairline + chartLabel; R-D12 dark-scheme scanner; R-D14 hero-only
+  balance eye; R-D15 MorePage inlined. Harness: the r096_export
+  render follows Export to the sub-page; the permissions renders
+  mock the native channel so the rows show instead of skeletons.
+  Verified locally: flutter analyze clean, 1414 tests green (44
+  new), 113 harness renders regenerated and inspected in
+  light/dark x fa/en, before/after pairs in docs/r142-declutter/.
+  No version bump, no merge, no release. Phase B (Ocean Blue,
+  D-159) is next; the PR opens after it.
 
 - 2026-12-08: UI/UX de-clutter audit (docs only, no code, no
   release): the owner felt the app has grown cluttered; a whole-app

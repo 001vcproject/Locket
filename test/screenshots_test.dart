@@ -28,6 +28,7 @@ import 'package:locket/features/accounting/bank_accounts_page.dart';
 import 'package:locket/features/accounting/cvv_store.dart';
 import 'package:locket/features/accounting/other_assets_page.dart';
 import 'package:locket/features/dashboard/dashboard_page.dart';
+import 'package:locket/features/more/data_backup_page.dart';
 import 'package:locket/features/more/notifications_settings_page.dart';
 import 'package:locket/features/more/permissions_center_page.dart';
 import 'package:locket/features/more/settings_page.dart';
@@ -376,10 +377,42 @@ void main() {
         'notifications_$locale',
         locale,
       );
+      // The permissions page reads its statuses through the native
+      // channel; unmocked the read never resolves and the renders
+      // stay on the skeleton list (the same hang the widget tests
+      // mock around). Answer it with a fixed status set so the rows
+      // render; cleared after the shots.
+      const permissionsChannel =
+          MethodChannel('locket/android/permissions');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(permissionsChannel, (call) async {
+        if (call.method == 'status') {
+          return <String, dynamic>{
+            'notifications': true,
+            'exactAlarms': false,
+            'sms': false,
+            'batteryExempt': false,
+          };
+        }
+        return null;
+      });
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(permissionsChannel, null);
+      });
       await phoneShots(
         tester,
         PermissionsCenterPage(locale: locale),
         'permissions_$locale',
+        locale,
+      );
+      // R-142 R-D8: the new Data & backup sub-page gets renders too
+      // (light/dark x fa/en = 4), so the moved Export/Import/Full
+      // backup/Restore cards are visible in the harness.
+      await phoneShots(
+        tester,
+        DataBackupPage(locale: locale),
+        'data_backup_$locale',
         locale,
       );
 
@@ -909,11 +942,16 @@ void main() {
       },
     );
 
-    // 8. Data-export confirmation dialog (R-090) over Settings.
+    // 8. Data-export confirmation dialog (R-090) over the Data &
+    // backup sub-page. R-D8 moved Export out of the Settings main
+    // page, so the interaction opens the sub-page first.
     for (final locale in ['en', 'fa']) {
       final exportLabel = locale == 'fa'
           ? 'خروجی گرفتن از داده‌ها'
           : 'Export data';
+      final dataBackupLabel = locale == 'fa'
+          ? 'داده و پشتیبان‌گیری'
+          : 'Data & backup';
       await screenshot(
         tester,
         SettingsPage(
@@ -928,6 +966,9 @@ void main() {
         locale: locale,
         name: 'r096_export_${locale}_light',
         interact: (t) async {
+          await t.ensureVisible(find.text(dataBackupLabel));
+          await t.tap(find.text(dataBackupLabel));
+          await t.pumpAndSettle();
           await t.ensureVisible(find.text(exportLabel).last);
           await t.tap(find.text(exportLabel).last);
         },
