@@ -17,6 +17,7 @@ Due _due({
   int amount = 5000000,
   int dueDateMillis = 0,
   String linkedAccountId = '',
+  bool remindThreeDaysBefore = false,
 }) {
   return Due(
     id: id,
@@ -27,6 +28,7 @@ Due _due({
     dueDateMillis:
         dueDateMillis == 0 ? DateTime(2026, 12, 20).millisecondsSinceEpoch : dueDateMillis,
     linkedAccountId: linkedAccountId,
+    remindThreeDaysBefore: remindThreeDaysBefore,
   );
 }
 
@@ -412,10 +414,32 @@ void main() {
     });
   });
 
-  group('reminder fire times (R-128)', () {
-    test('three fires: 3 days, 1 day and morning of the due date', () {
+  group('reminder fire times (R-128, R-142 R-D9/D-160)', () {
+    test('two fires by default: 1 day and morning of the due date', () {
       final dueDate = DateTime(2026, 12, 20);
       final due = _due(dueDateMillis: dueDate.millisecondsSinceEpoch);
+      final fires = reminderFireTimes(
+        due,
+        nowMillis: DateTime(2026, 12, 1).millisecondsSinceEpoch,
+      );
+      expect(fires, hasLength(2));
+      final hour8 = 8 * 3600000;
+      expect(
+        fires[0],
+        DateTime(2026, 12, 19).millisecondsSinceEpoch + hour8,
+      );
+      expect(
+        fires[1],
+        DateTime(2026, 12, 20).millisecondsSinceEpoch + hour8,
+      );
+    });
+
+    test('the -3d opt-in adds the third fire time back', () {
+      final dueDate = DateTime(2026, 12, 20);
+      final due = _due(
+        dueDateMillis: dueDate.millisecondsSinceEpoch,
+        remindThreeDaysBefore: true,
+      );
       final fires = reminderFireTimes(
         due,
         nowMillis: DateTime(2026, 12, 1).millisecondsSinceEpoch,
@@ -425,14 +449,6 @@ void main() {
       expect(
         fires[0],
         DateTime(2026, 12, 17).millisecondsSinceEpoch + hour8,
-      );
-      expect(
-        fires[1],
-        DateTime(2026, 12, 19).millisecondsSinceEpoch + hour8,
-      );
-      expect(
-        fires[2],
-        DateTime(2026, 12, 20).millisecondsSinceEpoch + hour8,
       );
     });
 

@@ -873,6 +873,7 @@ Future<bool> saveDueFromSheet({
         direction: saved.direction,
         counterparty: saved.counterparty,
         linkedAccountId: saved.linkedAccountId,
+        remindThreeDaysBefore: saved.remindThreeDaysBefore,
       );
       for (final due in occurrences) {
         await duesStore.add(due);
@@ -936,6 +937,8 @@ class _DueEditSheetState extends State<DueEditSheet> {
   );
   List<BankAccount> _accounts = [];
   String _linkedAccountId = '';
+  late bool _remindThreeDaysBefore =
+      widget.existing?.remindThreeDaysBefore ?? false;
 
   @override
   void initState() {
@@ -998,6 +1001,7 @@ class _DueEditSheetState extends State<DueEditSheet> {
             note: _noteController.text.trim(),
             recurrence: _recurrence,
             linkedAccountId: _linkedAccountId,
+            remindThreeDaysBefore: _remindThreeDaysBefore,
             partialPaidToman: widget.existing?.partialPaidToman ?? 0,
             createdAtMillis: widget.existing?.createdAtMillis ?? 0,
             updatedAtMillis: widget.existing?.updatedAtMillis ?? 0,
@@ -1131,6 +1135,23 @@ class _DueEditSheetState extends State<DueEditSheet> {
               });
             },
           ),
+        // R-142 (R-D9, D-160): the −3 d reminder is a per-due opt-in
+        // now (default off); the default schedule is day-before +
+        // morning-of only.
+        CheckboxListTile(
+          value: _remindThreeDaysBefore,
+          controlAffinity: ListTileControlAffinity.leading,
+          contentPadding: EdgeInsets.zero,
+          title: Text(
+            AppStrings.t('dueRemindThreeDaysBefore', locale),
+            style: LocketTypography.bodyMedium,
+          ),
+          onChanged: (value) {
+            setState(() {
+              _remindThreeDaysBefore = value ?? false;
+            });
+          },
+        ),
         LocketTextField(
           controller: _counterpartyController,
           label: AppStrings.t('dueCounterparty', locale),

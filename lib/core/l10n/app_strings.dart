@@ -489,6 +489,12 @@ class AppStrings {
       // run the same store path the Pay/Receive sheet uses.
       'actionPaid': 'Paid',
       'actionSnooze': 'Snooze 1 hour',
+      // R-142 (R-D9, D-160): the once-a-day overdue digest (pure —
+      // no Paid/Snooze actions) and the per-due −3 d opt-in label.
+      'dueDigestTitle': 'Overdue dues',
+      'dueDigestBody': '{count} overdue: {titles}',
+      'dueDigestBodyCount': '{count} overdue dues',
+      'dueRemindThreeDaysBefore': 'Remind 3 days before',
       'dueNew': 'New due',
       'dueEdit': 'Edit due',
       'dueTitle': 'Title',
@@ -997,6 +1003,12 @@ class AppStrings {
       'dueSeries': 'قسط {index} از {count}',
       'actionPaid': 'پرداخت شد',
       'actionSnooze': 'یادآوری یک ساعت بعد',
+      // R-142 (R-D9, D-160): the once-a-day overdue digest (pure —
+      // no Paid/Snooze actions) and the per-due −3 d opt-in label.
+      'dueDigestTitle': 'سررسیدهای گذشته',
+      'dueDigestBody': '{count} سررسید گذشته: {titles}',
+      'dueDigestBodyCount': '{count} سررسید گذشته',
+      'dueRemindThreeDaysBefore': 'یادآوری ۳ روز قبل',
       'dueNew': 'سررسید جدید',
       'dueEdit': 'ویرایش سررسید',
       'dueTitle': 'عنوان',

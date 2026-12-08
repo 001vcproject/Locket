@@ -5,7 +5,9 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/src/platform_flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/design_system/design_system.dart';
 import 'package:locket/core/l10n/app_strings.dart';
@@ -14,6 +16,7 @@ import 'package:locket/core/utils/session_notice.dart';
 import 'package:locket/core/sync/sync_controller.dart';
 import 'package:locket/core/sync/sync_models.dart';
 import 'package:locket/core/sync/sync_transport.dart';
+import 'package:locket/core/widgets/edit_sheet.dart';
 import 'package:locket/features/accounting/bank_accounts_page.dart';
 import 'package:locket/features/accounting/cvv_store.dart';
 import 'package:locket/features/accounting/detected_senders_page.dart';
@@ -28,6 +31,8 @@ import 'package:locket/features/more/permissions_center_page.dart';
 import 'package:locket/features/more/settings_page.dart';
 import 'package:locket/features/notifications/notification_service.dart';
 import 'package:locket/features/notifications/notification_settings.dart';
+import 'package:locket/features/reminders/dues.dart';
+import 'package:locket/features/reminders/reminders_page.dart';
 import 'package:locket/features/sms/bank_detector.dart';
 import 'package:locket/features/sms/sms_service.dart';
 import 'package:locket/features/sync/sync_page.dart';
@@ -1001,6 +1006,191 @@ void main() {
         AppStrings.t('syncPrivacyNote', 'fa'),
         contains('همگام'),
       );
+    });
+  });
+
+  group('R-D9 notification diet (D-160)', () {
+    Due due({
+      String id = 'due-1',
+      String title = 'Rent',
+      DateTime? date,
+      bool remindThreeDaysBefore = false,
+    }) {
+      return Due(
+        id: id,
+        kind: 'other',
+        direction: 'pay',
+        title: title,
+        amountToman: 100000,
+        dueDateMillis:
+            (date ?? DateTime(2026, 12, 20)).millisecondsSinceEpoch,
+        remindThreeDaysBefore: remindThreeDaysBefore,
+      );
+    }
+
+    test('2 fire times by default, 3 with the -3d opt-in', () {
+      final fires = reminderFireTimes(
+        due(),
+        nowMillis: DateTime(2026, 12, 1).millisecondsSinceEpoch,
+      );
+      expect(fires, hasLength(2));
+      final optIn = reminderFireTimes(
+        due(remindThreeDaysBefore: true),
+        nowMillis: DateTime(2026, 12, 1).millisecondsSinceEpoch,
+      );
+      expect(optIn, hasLength(3));
+    });
+
+    test('opt-in round-trips through Due JSON', () {
+      final restored = Due.fromJson(
+        due(remindThreeDaysBefore: true).toJson(),
+      );
+      expect(restored.remindThreeDaysBefore, isTrue);
+      expect(Due.fromJson(due().toJson()).remindThreeDaysBefore, isFalse);
+    });
+
+    /// Arms the plugin mock: the flutter_local_notifications channel
+    /// answers every call (the native side cannot run in tests) and
+    /// records it, the platform override makes [supported] true, and
+    /// quiet hours are off so the sweep never defers. Returns the
+    /// recorded calls.
+    Future<List<MethodCall>> armPlugin() async {
+      final calls = <MethodCall>[];
+      const channel = MethodChannel(
+        'dexterous.com/flutter/local_notifications',
+      );
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        // The plugin's initialize awaits a bool; everything else is
+        // fire-and-forget.
+        if (call.method == 'initialize') {
+          return true;
+        }
+        return null;
+      });
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null);
+      });
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      // The test harness never runs the generated plugin registrant,
+      // so the platform interface's instance is unset — register the
+      // Android method-channel implementation the way registerWith()
+      // does.
+      AndroidFlutterLocalNotificationsPlugin.registerWith();
+      mockSecureStorageChannel();
+      SharedPreferences.setMockInitialValues({});
+      await NotificationSettingsStore().save(
+        const NotificationSettings(quietStartHour: 0, quietEndHour: 0),
+      );
+      await initialize();
+      return calls;
+    }
+
+    Future<DuesStore> seedOverdues(MemoryBackend backend, int count) async {
+      final store = DuesStore(backend: backend);
+      final now = DateTime.now().millisecondsSinceEpoch;
+      for (var i = 0; i < count; i++) {
+        await store.add(
+          due(
+            id: 'due-$i',
+            title: 'Bill $i',
+            date: DateTime.fromMillisecondsSinceEpoch(
+              now - (i + 1) * 24 * 60 * 60 * 1000,
+            ),
+          ),
+        );
+      }
+      return store;
+    }
+
+    test('3 overdue dues post exactly one digest, no actions', () async {
+      final calls = await armPlugin();
+      final store = await seedOverdues(MemoryBackend(), 3);
+      await sweepForOverdues(locale: 'en', duesStore: store);
+
+      final shows =
+          calls.where((c) => c.method == 'show').toList();
+      expect(shows, hasLength(1));
+      final show = shows.single;
+      expect(show.arguments['id'], dailySweepNotificationId);
+      expect(show.arguments['body'], contains('3'));
+      // Pure digest (Q3): no per-due Paid/Snooze actions on it.
+      expect(show.arguments.toString(), isNot(contains('locket_paid')));
+      expect(show.arguments.toString(), isNot(contains('locket_snooze')));
+      // The digest tap routes to the Reminders tab, not one due.
+      expect(
+        decodeNotificationPayload(show.arguments['payload'] as String?),
+        {'type': 'due'},
+      );
+    });
+
+    test('second rescheduleAll on the same day posts nothing', () async {
+      final calls = await armPlugin();
+      final store = await seedOverdues(MemoryBackend(), 2);
+      await rescheduleAll(locale: 'en', duesStore: store);
+      await rescheduleAll(locale: 'en', duesStore: store);
+
+      final shows =
+          calls.where((c) => c.method == 'show').toList();
+      expect(shows, hasLength(1));
+    });
+
+    test('first reschedule cancels the stale id+2 schedule', () async {
+      final calls = await armPlugin();
+      final future = due(
+        date: DateTime.now().add(const Duration(days: 10)),
+      );
+      await scheduleDueReminders(future, locale: 'en');
+
+      final cancels = calls
+          .where((c) => c.method == 'cancel')
+          .map((c) => c.arguments['id'] as int)
+          .toList();
+      final id = reminderNotificationId(future.id);
+      expect(cancels, containsAll([id, id + 1, id + 2]));
+      // Two zoned schedules now (day-before + morning-of), not three.
+      final scheduled = calls
+          .where((c) => c.method == 'zonedSchedule')
+          .toList();
+      expect(scheduled, hasLength(2));
+    });
+
+    testWidgets('sheet toggle persists the opt-in', (tester) async {
+      Due? saved;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () async {
+                  saved = await showEditSheet<Due>(
+                    context: context,
+                    builder: (_) => DueEditSheet(
+                      existing: due(),
+                      locale: 'en',
+                    ),
+                  );
+                },
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Remind 3 days before'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remind 3 days before'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Save'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(saved?.remindThreeDaysBefore, isTrue);
     });
   });
 }
