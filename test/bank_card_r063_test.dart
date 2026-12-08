@@ -171,9 +171,9 @@ void main() {
     expect(find.text('۱۲۳'), findsNothing);
     expect(find.text('۰۹/۲۸'), findsNothing);
     expect(find.textContaining('IR'), findsNothing);
-    // Two visibility icons on the face: the balance eye (R-122) and
-    // the number reveal eye (D-143).
-    expect(find.byIcon(Icons.visibility_outlined), findsNWidgets(2));
+    // One visibility icon on the face: the number reveal eye
+    // (D-143). The balance eye is gone (R-142 R-D14).
+    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
 
     // Tap to reveal, then it hides itself after 5 seconds.
     await tester.tap(find.text('•••• •••• •••• ۶۶۵۵'));

@@ -170,13 +170,11 @@ void main() {
       }
     });
 
-    test('the FAB is a primary action: the literal primary fill', () {
-      expect(LocketTheme.lightTheme.floatingActionButtonTheme.backgroundColor,
-          const Color(0xFF141414));
-      expect(LocketTheme.darkTheme.floatingActionButtonTheme.backgroundColor,
-          const Color(0xFFF3F3F0));
-    });
-
+    // No FAB pin: the app has no FloatingActionButton anywhere (see
+    // the findsNothing assertions in the page tests), so R-D3 deleted
+    // the FAB theme block as dead weight — a pin on a theme no widget
+    // reads would be dead too. The "primary is the action fill" rule
+    // is pinned by the primary-button tests below.
     test('switch, checkbox and radio fills are the accent when on', () {
       for (final theme in [LocketTheme.lightTheme, LocketTheme.darkTheme]) {
         final selected = {WidgetState.selected};

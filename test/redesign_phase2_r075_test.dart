@@ -218,14 +218,14 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      // Eight settings rows (R-119 added Import and Full backup; the
-      // full backup's Restore is a button beside Backup, not a row):
-      // Language, Appearance, Lock Settings, Synchronization,
-      // Notifications & background, Export data, Import, Full backup.
-      expect(find.byType(LocketListRow), findsNWidgets(8));
-      // The export title and its action button share the label.
-      expect(find.text('Export data'), findsNWidgets(2));
-      expect(find.text('Import'), findsNWidgets(2));
+      // Six settings rows (R-D8 moved Export, Import and Full backup
+      // to the Data & backup sub-page): Language, Appearance, Lock
+      // Settings, Synchronization, Notifications & background,
+      // Data & backup.
+      expect(find.byType(LocketListRow), findsNWidgets(6));
+      // The backup rows live on the sub-page now, not here.
+      expect(find.text('Export data'), findsNothing);
+      expect(find.text('Import'), findsNothing);
       expect(find.byType(ListTile), findsNothing);
       // U-S21: the current language by name, not the other one's code.
       final language = tester.widget<Text>(find.text('English'));

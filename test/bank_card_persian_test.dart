@@ -141,12 +141,13 @@ void main() {
   });
 
   testWidgets('the number masks and reveals in Persian digits; the '
-      'balance keeps its eye (R-122, D-143)', (WidgetTester tester) async {
+      'balance has no eye (R-142 R-D14, D-143)', (WidgetTester tester) async {
     await pumpCard(tester, 'fa');
 
-    // Two visibility icons: the balance eye (R-122) and the number
-    // reveal eye (D-143). The number starts masked in Persian digits.
-    expect(find.byIcon(Icons.visibility_outlined), findsNWidgets(2));
+    // One visibility icon: the number reveal eye (D-143). The
+    // balance eye is gone (R-142 R-D14). The number starts masked in
+    // Persian digits.
+    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
     expect(find.text('•••• •••• •••• ۶۶۵۵'), findsOneWidget);
     expect(find.text('6037 9999 8877 6655'), findsNothing);
 

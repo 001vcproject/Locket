@@ -444,7 +444,9 @@ void main() {
       await tester.enterText(find.byType(TextField), 'Shopping');
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
-      expect(find.text('Reason saved.'), findsOneWidget);
+      // R-D1: no "Reason saved." snackbar — the closed sheet and the
+      // vanished banner are the confirmation.
+      expect(find.byType(SnackBar), findsNothing);
       expect(find.text('500,000 Toman left Tejarat'), findsNothing);
       expect(await store.loadPendingReasons(), isEmpty);
       final docs = await store.loadDocuments();

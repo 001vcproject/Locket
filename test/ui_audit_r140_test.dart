@@ -390,8 +390,9 @@ void main() {
         wrap(const SyncPage(locale: 'en')),
       );
       await tester.pumpAndSettle();
+      // R-D13 shortened the hint; the build-time wording stays.
       expect(
-        find.textContaining('decided when the app is built'),
+        find.text('Decided when the app is built — not something you can change here.'),
         findsOneWidget,
       );
     });
