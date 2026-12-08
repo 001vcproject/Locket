@@ -15,7 +15,6 @@ import '../../core/widgets/page_header.dart';
 import '../accounting/ledger_store.dart';
 import '../accounting/net_worth_snapshots.dart';
 import '../accounting/other_assets_page.dart';
-import '../accounting/spending_report_page.dart';
 import '../rates/daily_rates.dart';
 import '../rates/price_provider.dart';
 import '../reminders/dues.dart';
@@ -112,6 +111,14 @@ class _DashboardPageState extends State<DashboardPage> {
   /// keep the old values on screen, so this never turns true again.
   bool _loading = true;
 
+  /// R-142 (R-D6): whether the Overview section (summary cards +
+  /// donut) is expanded. It starts collapsed — the hero, rates and
+  /// obligations are the first paint — and the choice is persisted
+  /// in SharedPreferences under `dashboard_overview_expanded`
+  /// ('1'/'0', through JsonStore, the BalanceVisibility pattern),
+  /// local-only, never synced.
+  bool _overviewExpanded = false;
+
   /// The latest rates, shared with the Other Assets page (R-132).
   /// The hero total and the chart recompute reactively when the
   /// rates refresh — the page never fetches on its own.
@@ -162,6 +169,40 @@ class _DashboardPageState extends State<DashboardPage> {
     // the rates card's first fetch completes.
     unawaited(RatesNotifier.ensureSeeded());
     _load();
+    _loadOverviewExpanded();
+  }
+
+  /// R-142 (R-D6): restores the persisted Overview state. The
+  /// default is collapsed, so a missing key leaves the section
+  /// folded.
+  Future<void> _loadOverviewExpanded() async {
+    final expanded = await JsonStore().loadString(
+      'dashboard_overview_expanded',
+    ) ==
+        '1';
+    if (mounted) {
+      setState(() {
+        _overviewExpanded = expanded;
+      });
+    }
+  }
+
+  /// R-142 (R-D6): flips the Overview section and persists the
+  /// choice. The write is best-effort (the BalanceVisibility
+  /// pattern): a failed preference write must not break the toggle.
+  Future<void> _toggleOverview() async {
+    final next = !_overviewExpanded;
+    setState(() {
+      _overviewExpanded = next;
+    });
+    try {
+      await JsonStore().saveString(
+        'dashboard_overview_expanded',
+        next ? '1' : '0',
+      );
+    } catch (_) {
+      // Best-effort; the in-memory state is already correct.
+    }
   }
 
   @override
@@ -495,6 +536,51 @@ class _DashboardPageState extends State<DashboardPage> {
     } catch (_) {
       // A lost snapshot is a lost chart day, never a crash.
     }
+  }
+
+  /// R-142 (R-D6): the Overview fold header — the section title
+  /// with a chevron, tappable. The merged semantics node carries
+  /// the button flag and the expanded state, so a screen reader
+  /// announces whether the section is open. The title keeps the
+  /// sectionTitle style the other Dashboard sections use.
+  Widget _overviewHeader(String locale) {
+    final colors = LocketTheme.colorsOf(context);
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        expanded: _overviewExpanded,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: _toggleOverview,
+            borderRadius: BorderRadius.circular(LocketRadii.medium),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                vertical: LocketSpacing.sm,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      AppStrings.t('overview', locale),
+                      style: LocketTypography.sectionTitle.copyWith(
+                        color: colors.onSurface,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    _overviewExpanded
+                        ? Icons.keyboard_arrow_up
+                        : Icons.keyboard_arrow_down,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   /// Summary card for one group: label, main value, supporting line.
@@ -926,12 +1012,13 @@ class _DashboardPageState extends State<DashboardPage> {
                 _upcomingDuesCard(locale, scheme),
               ],
               const SizedBox(height: LocketSpacing.sectionGap),
-              // Bold (R-093): section titles are heavy 20 px titles,
-              // not quiet labels, so each Dashboard section is
-              // announced by its heading.
-              LocketSectionHeader(
-                title: AppStrings.t('overview', locale),
-              ),
+              // R-142 (R-D6): the Overview section is one collapsible
+              // fold — the summary cards and the donut live inside
+              // it, so the first paint is the hero, the rates and the
+              // obligations. The header is the toggle (Q1: starts
+              // collapsed); the choice persists.
+              _overviewHeader(locale),
+              if (_overviewExpanded) ...[
               const SizedBox(height: LocketSpacing.md),
               // Below ~360px the two cards would each be under 140px
               // wide, so they stack full-width instead of sitting
@@ -989,57 +1076,10 @@ class _DashboardPageState extends State<DashboardPage> {
                     ],
                   ),
                 ),
-              const SizedBox(height: LocketSpacing.sectionGap),
-              // R-131: quick actions — the three actions the spec
-              // names, one tap each. The Notebook and the monthly
-              // report keep their tiles below: same section, one
-              // calm list, no lost entry point.
-              LocketSectionHeader(
-                title: AppStrings.t('quickActions', locale),
-              ),
-              const SizedBox(height: LocketSpacing.md),
-              _shortcutTile(
-                AppStrings.t('newTransaction', locale),
-                Icons.add_card,
-                _openManualTransactionSheet,
-                delay: const Duration(milliseconds: 180),
-              ),
+              // R-142 (R-D6): the donut lives inside the Overview
+              // fold now — moved, not rewritten — under the summary
+              // cards it summarises.
               const SizedBox(height: LocketSpacing.cardGap),
-              _shortcutTile(
-                AppStrings.t('newReminder', locale),
-                Icons.alarm_add_outlined,
-                _openNewReminderSheet,
-                delay: const Duration(milliseconds: 180),
-              ),
-              const SizedBox(height: LocketSpacing.cardGap),
-              _shortcutTile(
-                AppStrings.t('checkSms', locale),
-                Icons.sms_outlined,
-                widget.onOpenDetectedSenders ??
-                    () => widget.onNavigate(1),
-                delay: const Duration(milliseconds: 180),
-              ),
-              const SizedBox(height: LocketSpacing.cardGap),
-              _shortcutTile(
-                AppStrings.t('daftarche', locale),
-                Icons.menu_book,
-                // The Notebook lives inside the Vault tab now
-                // (R-121); tab 3 opens it on its first segment.
-                () => widget.onNavigate(3),
-                delay: const Duration(milliseconds: 180),
-              ),
-              const SizedBox(height: LocketSpacing.cardGap),
-              _shortcutTile(
-                AppStrings.t('monthlyReport', locale),
-                Icons.bar_chart_outlined,
-                () => _openMonthlyReport(context, locale),
-                delay: const Duration(milliseconds: 180),
-              ),
-              const SizedBox(height: LocketSpacing.sectionGap),
-              LocketSectionHeader(
-                title: AppStrings.t('charts', locale),
-              ),
-              const SizedBox(height: LocketSpacing.md),
               LocketEntrance(
                 delay: const Duration(milliseconds: 240),
                 child: LocketCard(
@@ -1080,7 +1120,38 @@ class _DashboardPageState extends State<DashboardPage> {
                       ),
                 ),
               ),
-              const SizedBox(height: LocketSpacing.sm),
+              ],
+              const SizedBox(height: LocketSpacing.sectionGap),
+              // R-131: quick actions — the three actions the spec
+              // names, one tap each. The Notebook and the monthly
+              // report keep their tiles below: same section, one
+              // calm list, no lost entry point.
+              LocketSectionHeader(
+                title: AppStrings.t('quickActions', locale),
+              ),
+              const SizedBox(height: LocketSpacing.md),
+              _shortcutTile(
+                AppStrings.t('newTransaction', locale),
+                Icons.add_card,
+                _openManualTransactionSheet,
+                delay: const Duration(milliseconds: 180),
+              ),
+              const SizedBox(height: LocketSpacing.cardGap),
+              _shortcutTile(
+                AppStrings.t('newReminder', locale),
+                Icons.alarm_add_outlined,
+                _openNewReminderSheet,
+                delay: const Duration(milliseconds: 180),
+              ),
+              const SizedBox(height: LocketSpacing.cardGap),
+              _shortcutTile(
+                AppStrings.t('checkSms', locale),
+                Icons.sms_outlined,
+                widget.onOpenDetectedSenders ??
+                    () => widget.onNavigate(1),
+                delay: const Duration(milliseconds: 180),
+              ),
+              const SizedBox(height: LocketSpacing.sectionGap),
             ],
             ),
           ),
@@ -1246,17 +1317,6 @@ class _DashboardPageState extends State<DashboardPage> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  /// Opens the monthly spending report (R-087). The report is a
-  /// pushed page, not a tab: the Dashboard shortcuts navigate, and
-  /// this one navigates to a report rather than to a destination.
-  void _openMonthlyReport(BuildContext context, String locale) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => SpendingReportPage(locale: locale),
       ),
     );
   }

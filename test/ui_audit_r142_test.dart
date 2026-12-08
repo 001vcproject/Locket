@@ -558,8 +558,7 @@ void main() {
     });
   });
 
-  group('R-D4 honest notification settings', () {
-    testWidgets('price-alerts row is hidden until Phase 5 ships a producer',
+  group('R-D4 honest notification settings', () {    testWidgets('price-alerts row is hidden until Phase 5 ships a producer',
         (tester) async {
       mockSecureStorageChannel();
       SharedPreferences.setMockInitialValues({});
@@ -616,6 +615,101 @@ void main() {
         ),
         locale: 'en',
       );
+    });
+  });
+
+  group('R-D6 dashboard restructure: collapsible Overview, 3 tiles', () {
+    Future<void> pumpDashboard(
+      WidgetTester tester, {
+      Map<String, Object> prefs = const {},
+      double width = 400,
+      double textScale = 1.0,
+    }) async {
+      mockSecureStorageChannel();
+      SharedPreferences.setMockInitialValues(prefs);
+      tester.view.physicalSize = Size(width, 2000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LocketTheme.lightTheme,
+          home: Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.linear(textScale),
+              ),
+              child: Scaffold(
+                body: DashboardPage(
+                  locale: 'en',
+                  onNavigate: (_) {},
+                  ratesService: offlineRatesService(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('first paint shows hero, rates and dues — Overview folded',
+        (tester) async {
+      await pumpDashboard(tester);
+      expect(find.text('Total Balance'), findsOneWidget);
+      expect(find.text('Overview'), findsOneWidget);
+      // The folded content is not on the first paint.
+      expect(find.text('Bank total'), findsNothing);
+      expect(find.text('Assets Count'), findsNothing);
+      expect(
+        find.text('No asset data yet. Add assets to see the chart.'),
+        findsNothing,
+      );
+      expect(find.text('Charts'), findsNothing);
+    });
+
+    testWidgets('expanding Overview reveals the summary cards and donut',
+        (tester) async {
+      await pumpDashboard(tester);
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bank total'), findsOneWidget);
+      expect(find.text('Assets Count'), findsOneWidget);
+      expect(
+        find.text('No asset data yet. Add assets to see the chart.'),
+        findsOneWidget,
+      );
+      // Tapping again folds it back.
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bank total'), findsNothing);
+    });
+
+    testWidgets('persisted expanded state survives a re-pump',
+        (tester) async {
+      await pumpDashboard(
+        tester,
+        prefs: {'dashboard_overview_expanded': '1'},
+      );
+      expect(find.text('Bank total'), findsOneWidget);
+    });
+
+    testWidgets('exactly three shortcut tiles', (tester) async {
+      await pumpDashboard(tester);
+      expect(find.text('New transaction'), findsOneWidget);
+      expect(find.text('New reminder'), findsOneWidget);
+      // "Check SMS" is the hero button plus the tile.
+      expect(find.text('Check SMS'), findsNWidgets(2));
+      expect(find.text('Notebook'), findsNothing);
+      expect(find.text('Monthly report'), findsNothing);
+    });
+
+    testWidgets('Overview header holds at 320 px and 1.3x text scale',
+        (tester) async {
+      await pumpDashboard(tester, width: 320, textScale: 1.3);
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
     });
   });
 }
