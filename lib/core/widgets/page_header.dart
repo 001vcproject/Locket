@@ -4,8 +4,8 @@ import '../design_system/design_system.dart';
 
 /// Standard page header shown at the top of every main page: a large
 /// title, one supporting line, and optional trailing actions. The app
-/// bar stays minimal (brand + global actions), so the page title lives
-/// here exactly once and is never duplicated (R-052, section A).
+/// bar stays minimal (global actions only, R-150), so the page title
+/// lives here exactly once and is never duplicated (R-052, section A).
 ///
 /// The title uses the Design System's page title (32 px, w800).
 /// There is no accent rule under the title (R-110): the short accent

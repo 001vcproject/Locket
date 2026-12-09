@@ -107,31 +107,38 @@ void main() {
     expect(find.text('Currency'), findsNothing);
   });
 
-  testWidgets('rates card matches the summary cards (R-071)',
+  testWidgets('rates card gradient starts at the summary-card surface (R-071, R-145)',
       (WidgetTester tester) async {
     await pumpDashboard(tester);
 
     // Phase 2 (R-072): cards are Design System LocketCards, which
-    // paint a Container in the system's surface colour. The rates
-    // card, the summary cards and the chart card all share it, and
-    // none of them is the teal primary.
-    // A Design System card paints its surface on its own top-level
-    // Material (the first Material under the card). Deeper Materials
-    // belong to the buttons inside the card and must not be counted.
-    Color cardSurface(Finder finder) {
-      final material = tester.widget<Material>(
-        find.descendant(of: finder, matching: find.byType(Material)).first,
-      );
-      return material.color!;
-    }
-
-    final ratesSurface = cardSurface(find.byType(DailyRatesCard));
-    // R-123: cards are the plain card surface now, not the old
-    // surfaceContainerLowest panel.
+    // paint a Container in the system's surface colour. The summary
+    // cards and the chart card still share that flat surface, and
+    // none of them is the teal primary. R-145 makes the rates card
+    // the one exception: it keeps the same surface as its gradient's
+    // first stop and fades into surfaceContainer, so it still reads
+    // as a sibling of the summary cards, never as a loud primary
+    // card — the R-071 flat-surface expectation no longer applies
+    // to this one card.
     final surface = LocketColors.scheme(Brightness.light).cardSurface;
-    expect(ratesSurface, surface);
-    expect(ratesSurface, isNot(LocketColors.accent));
-    // The summary and chart cards share the same surface.
+    final container =
+        LocketColors.scheme(Brightness.light).surfaceContainer;
+    final gradients = tester
+        .widgetList<Ink>(
+          find.descendant(
+            of: find.byType(DailyRatesCard),
+            matching: find.byType(Ink),
+          ),
+        )
+        .map((ink) => ink.decoration)
+        .whereType<BoxDecoration>()
+        .map((decoration) => decoration.gradient)
+        .whereType<LinearGradient>()
+        .toList();
+    expect(gradients, hasLength(1));
+    expect(gradients.first.colors, [surface, container]);
+    expect(surface, isNot(LocketColors.accent));
+    // The summary and chart cards share the same flat surface.
     final summarySurfaces = tester
         .widgetList<Material>(
           find.descendant(

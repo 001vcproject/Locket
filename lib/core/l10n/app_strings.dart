@@ -35,6 +35,7 @@ class AppStrings {
       'lightTheme': 'Light theme',
       'systemTheme': 'Follow system theme',
       'search': 'Search',
+      'searchHint': 'Search transactions, accounts, notebook',
       'password': 'Password',
       'setPin': 'Set PIN',
       'enterPin': 'Enter PIN',
@@ -228,6 +229,7 @@ class AppStrings {
       'history': 'History',
       'opening': 'Opening',
       'transaction': 'Transaction',
+      'transactions': 'Transactions',
       'adjustment': 'Adjustment',
       'statedBalance': 'Stated balance',
       // Transaction reasons and the SMS reason banner (R-088).
@@ -256,6 +258,9 @@ class AppStrings {
       'bankNoManualAdd':
           'Bank accounts are added automatically from confirmed bank SMS — there is no manual add.',
       'noHistory': 'No history yet.',
+      // R-149: the Bank page transaction list header and the
+      // in-row affordance for a transaction with no reason yet.
+      'waitingForReason': 'Waiting for a reason',
       'sampleMessage': 'Sample message',
       'refresh': 'Refresh',
       'tryAgain': 'Try again',
@@ -322,6 +327,10 @@ class AppStrings {
       'value': 'Value',
       'newProfile': 'New profile',
       'editProfile': 'Edit profile',
+      'displayName': 'Display name',
+      'phone': 'Phone',
+      'profileSubtitle': 'Your basic info, stored only on this device.',
+      'profileSaveFailed': 'Could not save the profile. Try again.',
       'addProfile': 'Add profile',
       'deleteProfile': 'Delete profile',
       'deleteProfileBody': 'This deletes the profile and all of its credentials. You can undo this from the message that appears next.',
@@ -572,6 +581,7 @@ class AppStrings {
       'lightTheme': 'تم روشن',
       'systemTheme': 'پیروی از تم سیستم',
       'search': 'جستجو',
+      'searchHint': 'جستجوی تراکنش‌ها، حساب‌ها و دفترچه',
       'password': 'رمز عبور',
       'setPin': 'تعیین رمز',
       'enterPin': 'رمز را وارد کنید',
@@ -753,6 +763,7 @@ class AppStrings {
       'history': 'سابقه',
       'opening': 'افتتاحیه',
       'transaction': 'تراکنش',
+      'transactions': 'تراکنش‌ها',
       'adjustment': 'تعدیل',
       'statedBalance': 'موجودی اعلام‌شده',
       // Transaction reasons and the SMS reason banner (R-088).
@@ -775,6 +786,9 @@ class AppStrings {
       'bankNoManualAdd':
           'حساب‌های بانکی خودکار از پیامک فرستنده‌های تأییدشده اضافه می‌شوند — دکمهٔ افزودن دستی وجود ندارد.',
       'noHistory': 'هنوز سابقه‌ای ثبت نشده است.',
+      // R-149: the Bank page transaction list header and the
+      // in-row affordance for a transaction with no reason yet.
+      'waitingForReason': 'منتظر دلیل',
       'sampleMessage': 'پیام نمونه',
       'refresh': 'تازه‌سازی',
       'tryAgain': 'تلاش دوباره',
@@ -840,6 +854,10 @@ class AppStrings {
       'value': 'مقدار',
       'newProfile': 'پروفایل جدید',
       'editProfile': 'ویرایش پروفایل',
+      'displayName': 'نام نمایشی',
+      'phone': 'تلفن',
+      'profileSubtitle': 'اطلاعات پایه شما، فقط در همین دستگاه ذخیره می‌شود.',
+      'profileSaveFailed': 'ذخیره پروفایل انجام نشد. دوباره تلاش کنید.',
       'addProfile': 'افزودن پروفایل',
       'deleteProfile': 'حذف پروفایل',
       'deleteProfileBody': 'با این کار پروفایل و همه‌ی اعتبارنامه‌های آن حذف می‌شود. می‌توانید از پیام بعدی آن را بازگردانید.',

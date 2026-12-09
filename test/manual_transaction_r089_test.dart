@@ -459,7 +459,7 @@ void main() {
     });
   });
 
-  group('BankAccountsPage entry point (R-089)', () {
+  group('BankAccountsPage entry point removed (R-089, R-149)', () {
     setUp(() {
       // A persisting vault fake (see vault_mock.dart): this group
       // saves through the real JsonStore, and on Windows that save
@@ -471,8 +471,8 @@ void main() {
       installPersistingVaultMock();
     });
 
-    testWidgets('Add transaction opens the sheet; saving updates the '
-        'card balance with no new banner', (tester) async {
+    testWidgets('the Bank Accounts page offers no manual entry; '
+        'the Dashboard is the entry point', (tester) async {
       SharedPreferences.setMockInitialValues({
         'bank_accounts':
             '[{"id":"acc-mellat-1","bankName":"Mellat","cardNumber":"6037991123456789","accountNumber":"","iban":"","balanceToman":1200000}]',
@@ -492,35 +492,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Mellat'), findsOneWidget);
-      // One banner only: SMS is unavailable on the test platform.
-      // Remember it, so the save below can prove it adds no banner.
-      expect(find.byType(LocketBanner), findsOneWidget);
-      await tester.ensureVisible(find.text('Add transaction'));
-      await tester.tap(find.text('Add transaction'));
-      await tester.pumpAndSettle();
-      expect(find.text('Manual transaction'), findsOneWidget);
-      await tester.enterText(
-        find.descendant(
-          of: find.byKey(const ValueKey('manualAmountField')),
-          matching: find.byType(TextFormField),
-        ),
-        '50000',
-      );
-      await tester.tap(find.text('Save'));
-      await tester.pumpAndSettle();
-      // The card balance moved and the save is confirmed; still
-      // exactly the one pre-existing banner, no SMS banner. The list
-      // is scrolled to the bottom after "Add transaction" was made
-      // visible, and the banner is a lazy ListView child at the very
-      // top — scroll back up first, so the assertion checks the page
-      // state instead of the viewport's lazy-build boundary.
-      expect(find.textContaining('1,150,000'), findsOneWidget);
-      // R-D1: no "Transaction saved." snackbar — the closed sheet
-      // and the moved balance are the confirmation.
-      expect(find.byType(SnackBar), findsNothing);
-      await tester.drag(find.byType(ListView).first, const Offset(0, 2000));
-      await tester.pumpAndSettle();
-      expect(find.byType(LocketBanner), findsOneWidget);
+      // R-149: the owner removed the Record transaction button from
+      // this page — the unified list is the history, and manual
+      // entry lives on the Dashboard (the 'New transaction' tile).
+      // The sheet itself is still covered by the
+      // 'ManualTransactionSheet (R-089)' group above.
+      expect(find.text('Add transaction'), findsNothing);
+      expect(find.text('Manual transaction'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });

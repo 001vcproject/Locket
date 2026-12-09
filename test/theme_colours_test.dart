@@ -281,7 +281,7 @@ void main() {
     });
   });
 
-  group('daily rates card matches the other cards (R-065, R-071)', () {
+  group('daily rates card gradient starts at the other cards\' surface (R-065, R-071, R-145)', () {
     Future<void> pumpCard(
       WidgetTester tester, {
       required ThemeData theme,
@@ -322,34 +322,55 @@ void main() {
       return material.color!;
     }
 
-    testWidgets('light mode: same surface as the other cards',
+    /// The gradient painted by the rates card (R-145): its stops.
+    List<LinearGradient> cardGradients(WidgetTester tester) {
+      return tester
+          .widgetList<Ink>(
+            find.descendant(
+              of: find.byType(DailyRatesCard),
+              matching: find.byType(Ink),
+            ),
+          )
+          .map((ink) => ink.decoration)
+          .whereType<BoxDecoration>()
+          .map((decoration) => decoration.gradient)
+          .whereType<LinearGradient>()
+          .toList();
+    }
+
+    testWidgets('light mode: gradient starts at the other cards\' surface',
         (tester) async {
       await pumpCard(tester, theme: LocketTheme.lightTheme);
-      final ratesSurface =
-          cardSurface(tester, find.byType(DailyRatesCard));
-      final siblingSurface =
-          cardSurface(tester, find.byType(LocketCard).last);
+      // R-145: the rates card is the one gradient card — it starts
+      // at the same card surface as the other cards and fades into
+      // surfaceContainer, so it still reads as a sibling, never as
+      // a loud primary card (R-071) and never as the sample's dark
+      // green. The sibling card stays flat.
       final surface =
           LocketColors.scheme(Brightness.light).cardSurface;
-      expect(ratesSurface, surface);
-      expect(siblingSurface, surface);
-      expect(ratesSurface, isNot(accent));
-      expect(ratesSurface, isNot(const Color(0xFF14532D)));
+      final container =
+          LocketColors.scheme(Brightness.light).surfaceContainer;
+      final gradients = cardGradients(tester);
+      expect(gradients, hasLength(1));
+      expect(gradients.first.colors, [surface, container]);
+      expect(surface, isNot(accent));
+      expect(surface, isNot(const Color(0xFF14532D)));
+      expect(cardSurface(tester, find.byType(LocketCard).last), surface);
     });
 
-    testWidgets('dark mode: same surface as the other cards',
+    testWidgets('dark mode: gradient starts at the other cards\' surface',
         (tester) async {
       await pumpCard(tester, theme: LocketTheme.darkTheme);
-      final ratesSurface =
-          cardSurface(tester, find.byType(DailyRatesCard));
-      final siblingSurface =
-          cardSurface(tester, find.byType(LocketCard).last);
       final surface =
           LocketColors.scheme(Brightness.dark).cardSurface;
-      expect(ratesSurface, surface);
-      expect(siblingSurface, surface);
-      expect(ratesSurface, isNot(accent));
-      expect(ratesSurface, isNot(const Color(0xFF14532D)));
+      final container =
+          LocketColors.scheme(Brightness.dark).surfaceContainer;
+      final gradients = cardGradients(tester);
+      expect(gradients, hasLength(1));
+      expect(gradients.first.colors, [surface, container]);
+      expect(surface, isNot(accent));
+      expect(surface, isNot(const Color(0xFF14532D)));
+      expect(cardSurface(tester, find.byType(LocketCard).last), surface);
     });
   });
 

@@ -344,15 +344,71 @@ class _DonutPainter extends CustomPainter {
   }
 }
 
+/// One cubic Bezier segment of the smoothed trend curve (R-146):
+/// the curve passes through [start] and [end]; [control1] and
+/// [control2] are the Catmull-Rom control points — each one a sixth
+/// of the way toward the neighbouring point — so the curve bends
+/// through the data instead of cutting corners between straight
+/// segments.
+class SmoothCurveSegment {
+  const SmoothCurveSegment({
+    required this.start,
+    required this.control1,
+    required this.control2,
+    required this.end,
+  });
+
+  final Offset start;
+  final Offset control1;
+  final Offset control2;
+  final Offset end;
+}
+
+/// Converts polyline [points] into Catmull-Rom cubic Bezier
+/// segments: one per pair of consecutive points, so the curve passes
+/// through every point. The first and last points are duplicated as
+/// their own neighbours, so a two-point line stays a straight
+/// segment and flat data stays flat (no wobble). Fewer than two
+/// points give no segments. Pure and testable — the painter only
+/// draws what this returns.
+List<SmoothCurveSegment> smoothCurveSegments(List<Offset> points) {
+  if (points.length < 2) {
+    return [];
+  }
+  final segments = <SmoothCurveSegment>[];
+  for (var i = 0; i < points.length - 1; i++) {
+    final p0 = points[i == 0 ? 0 : i - 1];
+    final p1 = points[i];
+    final p2 = points[i + 1];
+    final p3 = points[i + 2 < points.length ? i + 2 : points.length - 1];
+    segments.add(
+      SmoothCurveSegment(
+        start: p1,
+        control1: Offset(
+          p1.dx + (p2.dx - p0.dx) / 6,
+          p1.dy + (p2.dy - p0.dy) / 6,
+        ),
+        control2: Offset(
+          p2.dx - (p3.dx - p1.dx) / 6,
+          p2.dy - (p3.dy - p1.dy) / 6,
+        ),
+        end: p2,
+      ),
+    );
+  }
+  return segments;
+}
+
 /// The hero's net-worth trend sparkline (R-131): the last
-/// [maxPoints] daily snapshots as a thin on-hero polyline over the
-/// solid accent hero. Paints nothing under two points — one day has
-/// no trend yet. The line is `--on-accent` at 90% on the hero fill,
+/// [maxPoints] daily snapshots as a smooth on-hero curve over the
+/// deep navy hero. Paints nothing under two points — one day has
+/// no trend yet. R-146: the straight segments are a Catmull-Rom
+/// spline (see [smoothCurveSegments]) with a soft gradient fill
+/// under the line, so the trend reads as a chart even with only a
+/// few snapshots; the line is `--on-accent` at 90% on the hero fill,
 /// the same pair the balance itself uses (6.24:1 light / 7.91:1
 /// dark; the 90% composite still clears the 3:1 graphics bar), so
-/// the line is as readable as the number above it. The area under
-/// the line gets a faint on-hero fill so the shape reads at a
-/// glance.
+/// the line is as readable as the number above it.
 class NetWorthSparkline extends StatelessWidget {
   const NetWorthSparkline({super.key, required this.snapshots});
 
@@ -380,15 +436,17 @@ class NetWorthSparkline extends StatelessWidget {
       return const SizedBox.shrink();
     }
     // The line and the area are on-hero ink (D-154): the tokens own
-    // the pair, so the painter never hard-codes white.
+    // the pair, so the painter never hard-codes white. R-146: the
+    // chart is taller (64 px) and the fill is a gradient from the
+    // top colour down to transparent, built by the painter.
     final colors = LocketTheme.colorsOf(context);
     return SizedBox(
-      height: 36,
+      height: 64,
       child: CustomPaint(
         painter: _TrendPainter(
           values: values,
           lineColor: colors.onHero.withValues(alpha: 0.9),
-          fillColor: colors.onHero.withValues(alpha: 0.14),
+          fillColor: colors.onHero.withValues(alpha: 0.28),
         ),
         child: const SizedBox.expand(),
       ),
@@ -430,15 +488,30 @@ class _TrendPainter extends CustomPainter {
     final linePaint = Paint()
       ..color = lineColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
+      ..strokeWidth = 2.5
       ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round;
+    // R-146: the fill is a gradient from [fillColor] under the line
+    // fading to transparent at the bottom, so the area reads as a
+    // soft shape rather than a flat band.
     final fillPaint = Paint()
-      ..color = fillColor
-      ..style = PaintingStyle.fill;
-    final path = Path()..moveTo(pointAt(0).dx, pointAt(0).dy);
-    for (var i = 1; i < values.length; i++) {
-      path.lineTo(pointAt(i).dx, pointAt(i).dy);
+      ..style = PaintingStyle.fill
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [fillColor, fillColor.withValues(alpha: 0)],
+      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
+    final points = [for (var i = 0; i < values.length; i++) pointAt(i)];
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    for (final segment in smoothCurveSegments(points)) {
+      path.cubicTo(
+        segment.control1.dx,
+        segment.control1.dy,
+        segment.control2.dx,
+        segment.control2.dy,
+        segment.end.dx,
+        segment.end.dy,
+      );
     }
     final fill = Path.from(path)
       ..lineTo(size.width, size.height)

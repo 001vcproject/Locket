@@ -48,20 +48,51 @@ void main() {
     );
   });
 
-  testWidgets('the app bar carries no settings buttons',
+  testWidgets('the app bar carries the global actions, no settings buttons',
       (WidgetTester tester) async {
     await pumpShell(tester, const Size(400, 800));
 
-    // No language toggle, sync, or lock button at the top anymore.
+    // R-150: the top bar holds the three global actions (search,
+    // notifications, profile) instead of the brand. No language
+    // toggle, sync, or lock button at the top — they live in
+    // More/Settings.
+    expect(find.text('Locket'), findsNothing);
+    expect(find.text('FA'), findsNothing);
     expect(
       find.descendant(
         of: find.byType(AppBar),
-        matching: find.byType(IconButton),
+        matching: find.byTooltip('Search'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byTooltip('Notifications & background'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byTooltip('Profile'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byIcon(Icons.sync),
       ),
       findsNothing,
     );
-    expect(find.text('FA'), findsNothing);
-    expect(find.text('Locket'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byIcon(Icons.lock),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('More is the settings area itself (U-S12)',

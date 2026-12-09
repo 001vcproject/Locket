@@ -6,7 +6,6 @@ import '../../core/sync/sync_controller.dart';
 import '../../core/widgets/page_header.dart';
 import 'bank_accounts_page.dart';
 import 'other_assets_page.dart';
-import 'spending_report_page.dart';
 
 /// Accounting page: a section header, a segmented sub-section switcher
 /// and the two sub-sections (Bank Accounts and Other Assets). The
@@ -84,26 +83,6 @@ class _AccountingPageState extends State<AccountingPage> {
                     },
                   ),
                   const SizedBox(height: LocketSpacing.md),
-                  // Monthly spending report (R-087): a pushed page,
-                  // not a third sub-section — the report reads the
-                  // ledger across all accounts. Bold (R-093): the
-                  // report is the page's one primary action, so it
-                  // takes the filled accent button; the segmented
-                  // switcher above already carries the accent in its
-                  // selected segment.
-                  LocketPrimaryButton(
-                    label: AppStrings.t('monthlyReport', locale),
-                    icon: Icons.bar_chart_outlined,
-                    expanded: true,
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              SpendingReportPage(locale: locale),
-                        ),
-                      );
-                    },
-                  ),
                 ],
               ),
             ),

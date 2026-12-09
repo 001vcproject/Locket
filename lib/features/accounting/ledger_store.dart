@@ -1204,6 +1204,112 @@ class LedgerStore {
         newestAppliedSmsDate: smsDateMillis);
   }
 
+  /// Reconciles one account's stored balance to the stated balance of
+  /// its newest balance-stating SMS (R-144).
+  ///
+  /// Stored balances can hold stale 10x values: before the R-133
+  /// parser fix a Rial balance was stored undivided as Toman, and the
+  /// balance only self-corrects when a new balance SMS arrives — so an
+  /// account with no new SMS keeps the wrong balance. A re-scan
+  /// (Check SMS) calls this for each account's newest balance SMS,
+  /// re-parsed with the current parser, so the bank's latest statement
+  /// wins and the stored balance is corrected.
+  ///
+  /// Only the balance is reconciled: no transaction is (re-)booked,
+  /// the SMS is not marked processed (it already is), and no reason
+  /// banner is enqueued. The adjustment document reuses the
+  /// deterministic id of the SMS it comes from
+  /// ([adjustmentDocId]), so re-running the reconciliation overwrites
+  /// the same document instead of adding another one — and a stale
+  /// 10x adjustment written by the old parser is replaced, not
+  /// doubled. A suspicious balance is held as a pending check
+  /// (R-116) instead of applied, exactly like the SMS path. Returns
+  /// the account with its cached balance refreshed, or the unchanged
+  /// account when there is nothing to correct. Runs through the same
+  /// serialising queue as the SMS path.
+  Future<BankAccount> reconcileBalanceToStated({
+    required BankAccount account,
+    required String sender,
+    required String body,
+    required int smsDateMillis,
+    required int statedBalance,
+  }) {
+    final task = _applyQueue.then(
+      (_) => _reconcileBalanceToStatedLocked(
+        account: account,
+        sender: sender,
+        body: body,
+        smsDateMillis: smsDateMillis,
+        statedBalance: statedBalance,
+      ),
+    );
+    _applyQueue = task.then<void>((_) {}, onError: (_) {});
+    return task;
+  }
+
+  Future<BankAccount> _reconcileBalanceToStatedLocked({
+    required BankAccount account,
+    required String sender,
+    required String body,
+    required int smsDateMillis,
+    required int statedBalance,
+  }) async {
+    final documents = await loadDocuments();
+    final sum = balanceOf(documents, account.id);
+    if (statedBalance == sum) {
+      return account;
+    }
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (isSuspiciousBalance(
+      statedBalance: statedBalance,
+      previousBalance: account.balanceToman,
+    )) {
+      await enqueuePendingBalanceCheck(
+        PendingBalanceCheck(
+          id: adjustmentDocId(sender, smsDateMillis, body),
+          accountId: account.id,
+          statedBalanceToman: statedBalance,
+          previousBalanceToman: account.balanceToman,
+          smsDateMillis: smsDateMillis,
+        ),
+      );
+      return account;
+    }
+    // The adjustment reuses the deterministic id of the SMS it comes
+    // from, so it replaces any stale adjustment written for the same
+    // SMS — for example a 10x value from the pre-R-133 parser. The
+    // new amount is therefore computed against the sum of the other
+    // documents, not the total: the replaced adjustment's amount must
+    // not be subtracted twice.
+    final id = adjustmentDocId(sender, smsDateMillis, body);
+    var base = sum;
+    for (final doc in documents) {
+      if (doc.id == id &&
+          doc.accountId == account.id &&
+          doc.kind == 'adjustment') {
+        base -= doc.amountToman;
+      }
+    }
+    _upsertDocById(
+      documents,
+      LedgerDocument(
+        id: id,
+        accountId: account.id,
+        kind: 'adjustment',
+        amountToman: statedBalance - base,
+        statedBalanceToman: statedBalance,
+        smsDateMillis: smsDateMillis,
+        description: 'Adjustment to stated bank balance',
+        createdAtMillis: now + 1,
+      ),
+    );
+    if (!await saveDocuments(documents)) {
+      return account;
+    }
+    return _refreshAccountCache(account, statedBalance,
+        newestAppliedSmsDate: smsDateMillis);
+  }
+
   /// Records a transaction the owner entered by hand (R-089).
   ///
   /// [amountToman] is signed: positive is money in, negative is money
