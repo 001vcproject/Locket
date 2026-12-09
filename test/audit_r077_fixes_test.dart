@@ -153,8 +153,13 @@ void main() {
     });
   });
 
-  group('U-N8 app-bar brand shows the logo', () {
-    testWidgets('the app bar carries the L logo next to the word',
+  // R-150 supersedes the brand: the app bar no longer carries the logo
+  // or the word; it holds the three global actions (search,
+  // notifications, profile). The logo itself still exists — the lock
+  // screen shows it (see lock_screen.dart) — but the unlocked shell
+  // builds no SvgPicture at all.
+  group('U-N8 app-bar brand removed (R-150)', () {
+    testWidgets('the app bar carries the global actions, no logo, no word',
         (WidgetTester tester) async {
       SharedPreferences.setMockInitialValues({});
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -164,8 +169,11 @@ void main() {
       );
       await tester.pumpWidget(const MyApp());
       await tester.pumpAndSettle();
-      expect(find.byType(SvgPicture), findsWidgets);
-      expect(find.text('Locket'), findsWidgets);
+      expect(find.byType(SvgPicture), findsNothing);
+      expect(find.text('Locket'), findsNothing);
+      expect(find.byTooltip('Search'), findsOneWidget);
+      expect(find.byTooltip('Notifications & background'), findsOneWidget);
+      expect(find.byTooltip('Profile'), findsOneWidget);
     });
   });
 

@@ -163,8 +163,7 @@ class LocketTheme {
         // primary icon and label, neutral indicator — so the rail
         // and the bar read as one navigation.
         selectedIconTheme: IconThemeData(color: colors.primaryText),
-        unselectedIconTheme:
-            IconThemeData(color: colors.onSurfaceVariant),
+        unselectedIconTheme: IconThemeData(color: colors.onSurfaceVariant),
         selectedLabelTextStyle: LocketTypography.labelMedium.copyWith(
           color: colors.primaryText,
           fontWeight: FontWeight.w600,
@@ -451,11 +450,7 @@ class LocketTheme {
           return colors.outline;
         }),
       ),
-      dividerTheme: DividerThemeData(
-        color: hairline,
-        space: 1,
-        thickness: 1,
-      ),
+      dividerTheme: DividerThemeData(color: hairline, space: 1, thickness: 1),
       listTileTheme: ListTileThemeData(
         contentPadding: const EdgeInsets.symmetric(
           horizontal: LocketSpacing.lg,
@@ -476,6 +471,8 @@ class LocketTheme {
       ),
       // Round 3 (D-073): one transition everywhere — a fade with a
       // small rise — instead of a different builder per platform.
+      // R-147 (D-165): the push also grows from 0.98 and rises
+      // 16 px; the pop sinks 8 px and finishes in 200 ms.
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
           TargetPlatform.android: LocketPageTransitionsBuilder(),

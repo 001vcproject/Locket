@@ -219,8 +219,9 @@ void main() {
     await tester.pumpAndSettle();
 
     // R-D6 cut the quick actions from 5 tiles to 3: the Monthly
-    // report tile is gone — the report keeps its Accounting primary
-    // (see 'Accounting button opens the report' below).
+    // report tile is gone — the report keeps its button in the Bank
+    // Accounts section (R-149; see 'Accounting button opens the
+    // report' below).
     expect(find.text('Monthly report'), findsNothing);
     expect(find.text('New transaction'), findsOneWidget);
     expect(find.text('New reminder'), findsOneWidget);
@@ -235,6 +236,13 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    // R-149: the Monthly Report button moved from the Accounting tab
+    // header into the Bank Accounts section, so the Bank page must
+    // be populated for the button to exist.
+    SharedPreferences.setMockInitialValues({
+      'bank_accounts':
+          '[{"id":"a1","bankName":"Mellat","cardNumber":"6037991123456789","accountNumber":"","iban":"","balanceToman":1200000}]',
+    });
     await tester.pumpWidget(
       MaterialApp(
         theme: LocketTheme.lightTheme,

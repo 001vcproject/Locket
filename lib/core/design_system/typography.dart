@@ -139,10 +139,13 @@ class LocketTypography {
 
   /// The hero balance on the Dashboard header: the largest financial
   /// figure in the app. Heavy on purpose: in the bold direction the
-  /// number itself is the billboard.
+  /// number itself is the billboard. R-146: 56 px (was 48 px) — the
+  /// owner asked for a bigger hero figure, and the token is hero-only
+  /// (only the two Dashboard hero call sites use it), so the token
+  /// itself carries the size instead of a call-site override.
   static const TextStyle balanceHero = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 48,
+    fontSize: 56,
     fontWeight: FontWeight.w800,
     letterSpacing: -0.5,
     height: 1.2,

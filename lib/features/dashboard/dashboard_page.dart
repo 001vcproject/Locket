@@ -119,6 +119,13 @@ class _DashboardPageState extends State<DashboardPage> {
   /// local-only, never synced.
   bool _overviewExpanded = false;
 
+  /// R-148: whether the Overview fold content is mounted. It mounts
+  /// on expand (so the height animation has content to reveal) and
+  /// unmounts when the collapse finishes (onEnd), so a settled
+  /// collapsed fold keeps the summary values and the donut out of
+  /// the widget tree.
+  bool _overviewContentMounted = false;
+
   /// The latest rates, shared with the Other Assets page (R-132).
   /// The hero total and the chart recompute reactively when the
   /// rates refresh — the page never fetches on its own.
@@ -183,6 +190,9 @@ class _DashboardPageState extends State<DashboardPage> {
     if (mounted) {
       setState(() {
         _overviewExpanded = expanded;
+        // R-148: a restored expanded state mounts its content so
+        // the fold opens with the height animation on load.
+        _overviewContentMounted = expanded;
       });
     }
   }
@@ -194,6 +204,10 @@ class _DashboardPageState extends State<DashboardPage> {
     final next = !_overviewExpanded;
     setState(() {
       _overviewExpanded = next;
+      // R-148: mount immediately on either toggle, so the height
+      // animation always has content to reveal or clip; the
+      // collapse unmounts it again in onEnd.
+      _overviewContentMounted = true;
     });
     try {
       await JsonStore().saveString(
@@ -568,11 +582,22 @@ class _DashboardPageState extends State<DashboardPage> {
                       ),
                     ),
                   ),
-                  Icon(
-                    _overviewExpanded
-                        ? Icons.keyboard_arrow_up
-                        : Icons.keyboard_arrow_down,
-                    color: colors.onSurfaceVariant,
+                  // R-148: one down chevron that rotates smoothly
+                  // instead of swapping icons: half a turn (180 deg)
+                  // points it up when expanded, so the direction is
+                  // always correct in both states. The timing is the
+                  // motion token; reduced motion jumps to the end.
+                  AnimatedRotation(
+                    turns: _overviewExpanded ? 0.5 : 0.0,
+                    duration: LocketMotion.durationFor(
+                      context,
+                      LocketMotion.medium,
+                    ),
+                    curve: LocketMotion.standard,
+                    child: Icon(
+                      Icons.keyboard_arrow_down,
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
@@ -608,6 +633,8 @@ class _DashboardPageState extends State<DashboardPage> {
     return LocketEntrance(
       delay: delay,
       child: LocketCard(
+      // R-146: the summary cards carry the subtle card gradient.
+      gradient: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -800,17 +827,17 @@ class _DashboardPageState extends State<DashboardPage> {
               LocketEntrance(
                 child: // M-8 (UI/UX audit 2026-12-07, D-157): the light
                     // hero stays the deep navy flood — D-159 mandates
-                    // it — but its vertical padding is tightened so the
-                    // balance does not dominate the whole first screen.
-                    // The audit's alternative (a light surface card)
-                    // would undo the owner-approved look, so the hero
-                    // keeps its signature fill and just sheds height.
+                    // it. R-146 reverses the M-8 tightening at the
+                    // owner's request (the hero felt small): the
+                    // padding grows, the figure grows, and the chart
+                    // grows, while the fill stays the deep navy
+                    // gradient (D-159, R-146).
                     LocketGradientHero(
                   padding: const EdgeInsets.fromLTRB(
-                    LocketSpacing.xl,
-                    LocketSpacing.lg,
-                    LocketSpacing.xl,
-                    LocketSpacing.lg,
+                    LocketSpacing.xxl,
+                    LocketSpacing.xxl,
+                    LocketSpacing.xxl,
+                    LocketSpacing.xxl,
                   ),
                   child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -861,7 +888,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     // R-125: a skeleton bar until the first load
                     // finishes, so the hero never flashes a zero.
                     if (_loading)
-                      const LocketSkeleton(width: 220, height: 44)
+                      const LocketSkeleton(width: 220, height: 56)
                     else
                       // R-122: the hidden balance is three dots in
                       // the same hero style, so the layout does not
@@ -907,11 +934,11 @@ class _DashboardPageState extends State<DashboardPage> {
                         color: scheme.onHero,
                       ),
                     ),
-                    // R-131: the net-worth trend, a small on-hero
-                    // sparkline from the daily snapshots. Invisible
+                    // R-131: the net-worth trend, a smooth on-hero
+                    // curve from the daily snapshots (R-146). Invisible
                     // under two points (one day has no trend).
                     if (!_loading && _snapshots.length >= 2) ...[
-                      const SizedBox(height: LocketSpacing.sm),
+                      const SizedBox(height: LocketSpacing.md),
                       NetWorthSparkline(snapshots: _snapshots),
                     ],
                     const SizedBox(height: LocketSpacing.lg),
@@ -982,110 +1009,163 @@ class _DashboardPageState extends State<DashboardPage> {
               // it, so the first paint is the hero, the rates and the
               // obligations. The header is the toggle (Q1: starts
               // collapsed); the choice persists.
+              // R-148: the fold is a smooth accordion, not an instant
+              // show/hide — the height animates (TweenAnimationBuilder
+              // drives an Align heightFactor, clipped from the top)
+              // and the header chevron rotates with it. The content
+              // mounts on expand and unmounts when the collapse
+              // finishes (onEnd), so both directions clip
+              // progressively while a settled collapsed fold keeps
+              // the summary values and the donut out of the widget
+              // tree — the R-142 first paint shows the total only
+              // in the hero, and the entrance replays on expand.
               _overviewHeader(locale),
-              if (_overviewExpanded) ...[
-              const SizedBox(height: LocketSpacing.md),
-              // Below ~360px the two cards would each be under 140px
-              // wide, so they stack full-width instead of sitting
-              // side by side. IntrinsicHeight keeps the side-by-side
-              // cards equal in height; the unbounded ListView height
-              // itself is never imposed on them.
-              if (width < 360) ...[
-                _summaryCard(
-                  delay: const Duration(milliseconds: 120),
-                  icon: Icons.account_balance,
-                  label: AppStrings.t('bankTotal', locale),
-                  value: formatToman(_bankTotal, locale),
-                  support:
-                      '${formatNumber(_accounts.length, locale)} '
-                      '${AppStrings.t('bankAccounts', locale)}',
-                  maskedValue: BalanceVisibility.maskedText,
-                  loading: _loading,
+              TweenAnimationBuilder<double>(
+                key: const ValueKey('overviewFold'),
+                tween: Tween<double>(end: _overviewExpanded ? 1.0 : 0.0),
+                duration: LocketMotion.durationFor(
+                  context,
+                  LocketMotion.medium,
                 ),
-                const SizedBox(height: LocketSpacing.cardGap),
-                _summaryCard(
-                  delay: const Duration(milliseconds: 120),
-                  icon: Icons.pie_chart,
-                  label: AppStrings.t('assetsCount', locale),
-                  value: formatNumber(_assets.length, locale),
-                  loading: _loading,
-                ),
-              ] else
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: _summaryCard(
-                  delay: const Duration(milliseconds: 120),
-                          icon: Icons.account_balance,
-                          label: AppStrings.t('bankTotal', locale),
-                          value: formatToman(_bankTotal, locale),
-                          support:
-                              '${formatNumber(_accounts.length, locale)} '
-                              '${AppStrings.t('bankAccounts', locale)}',
-                          maskedValue: BalanceVisibility.maskedText,
-                          loading: _loading,
-                        ),
-                      ),
-                      const SizedBox(width: LocketSpacing.cardGap),
-                      Expanded(
-                        child: _summaryCard(
-                  delay: const Duration(milliseconds: 120),
-                          icon: Icons.pie_chart,
-                          label: AppStrings.t('assetsCount', locale),
-                          value: formatNumber(_assets.length, locale),
-                          loading: _loading,
-                        ),
-                      ),
-                    ],
+                curve: LocketMotion.standard,
+                builder: (context, factor, child) {
+                  return ClipRect(
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      heightFactor: factor,
+                      child: child,
+                    ),
+                  );
+                },
+                onEnd: () {
+                  // R-148: once the collapse finishes, unmount
+                  // the content so a settled collapsed fold keeps
+                  // the summary values and the donut out of the
+                  // widget tree (the R-142 first paint shows the
+                  // total only in the hero). Expanding mounts it
+                  // again first, so the entrance replays as before.
+                  if (!_overviewExpanded &&
+                      _overviewContentMounted &&
+                      mounted) {
+                    setState(() {
+                      _overviewContentMounted = false;
+                    });
+                  }
+                },
+                child: ExcludeSemantics(
+                  excluding: !_overviewExpanded,
+                  child: Column(
+                    children: _overviewContentMounted
+                        ? [
+                            const SizedBox(height: LocketSpacing.md),
+                            // Below ~360px the two cards would each be under 140px
+                            // wide, so they stack full-width instead of sitting
+                            // side by side. IntrinsicHeight keeps the side-by-side
+                            // cards equal in height; the unbounded ListView height
+                            // itself is never imposed on them.
+                            if (width < 360) ...[
+                              _summaryCard(
+                                delay: const Duration(milliseconds: 120),
+                                icon: Icons.account_balance,
+                                label: AppStrings.t('bankTotal', locale),
+                                value: formatToman(_bankTotal, locale),
+                                support:
+                                    '${formatNumber(_accounts.length, locale)} '
+                                    '${AppStrings.t('bankAccounts', locale)}',
+                                maskedValue: BalanceVisibility.maskedText,
+                                loading: _loading,
+                              ),
+                              const SizedBox(height: LocketSpacing.cardGap),
+                              _summaryCard(
+                                delay: const Duration(milliseconds: 120),
+                                icon: Icons.pie_chart,
+                                label: AppStrings.t('assetsCount', locale),
+                                value: formatNumber(_assets.length, locale),
+                                loading: _loading,
+                              ),
+                            ] else
+                              IntrinsicHeight(
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Expanded(
+                                      child: _summaryCard(
+                                delay: const Duration(milliseconds: 120),
+                                        icon: Icons.account_balance,
+                                        label: AppStrings.t('bankTotal', locale),
+                                        value: formatToman(_bankTotal, locale),
+                                        support:
+                                            '${formatNumber(_accounts.length, locale)} '
+                                            '${AppStrings.t('bankAccounts', locale)}',
+                                        maskedValue: BalanceVisibility.maskedText,
+                                        loading: _loading,
+                                      ),
+                                    ),
+                                    const SizedBox(width: LocketSpacing.cardGap),
+                                    Expanded(
+                                      child: _summaryCard(
+                                delay: const Duration(milliseconds: 120),
+                                        icon: Icons.pie_chart,
+                                        label: AppStrings.t('assetsCount', locale),
+                                        value: formatNumber(_assets.length, locale),
+                                        loading: _loading,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            // R-142 (R-D6): the donut lives inside the Overview
+                            // fold now — moved, not rewritten — under the summary
+                            // cards it summarises.
+                            const SizedBox(height: LocketSpacing.cardGap),
+                            LocketEntrance(
+                              delay: const Duration(milliseconds: 240),
+                              child: LocketCard(
+                              // R-146: the Overview donut card carries
+                              // the subtle card gradient.
+                              gradient: true,
+                              child: hasChartData
+                                  ? Column(
+                                      children: [
+                                        // R-131: the breakdown is a donut — bank
+                                        // plus the five valued categories, all in
+                                        // Toman. U-S24: the painted slices are
+                                        // invisible to screen readers; the
+                                        // semantics label reads each slice with
+                                        // its value instead.
+                                        CategoryDonutChart(
+                                          segments: donutSegments(
+                                            bankToman: _bankTotal,
+                                            categoryTotals: totals,
+                                            colors: donutSliceColors(scheme),
+                                          ),
+                                          totalToman: _totalBalance,
+                                          locale: locale,
+                                        ),
+                                        const SizedBox(height: LocketSpacing.md),
+                                        Text(
+                                          AppStrings.t('chartTomanNote', locale),
+                                          style: LocketTypography.caption.copyWith(
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      ],
+                                    )
+                                  : LocketEmptyState(
+                                      icon: Icons.bar_chart,
+                                      title: AppStrings.t('charts', locale),
+                                      message: AppStrings.t('chartEmpty', locale),
+                                      actionLabel: AppStrings.t('accounting', locale),
+                                      onAction: () => widget.onNavigate(1),
+                                    ),
+                              ),
+                            ),
+                          ]
+                        : const <Widget>[],
                   ),
                 ),
-              // R-142 (R-D6): the donut lives inside the Overview
-              // fold now — moved, not rewritten — under the summary
-              // cards it summarises.
-              const SizedBox(height: LocketSpacing.cardGap),
-              LocketEntrance(
-                delay: const Duration(milliseconds: 240),
-                child: LocketCard(
-                child: hasChartData
-                    ? Column(
-                        children: [
-                          // R-131: the breakdown is a donut — bank
-                          // plus the five valued categories, all in
-                          // Toman. U-S24: the painted slices are
-                          // invisible to screen readers; the
-                          // semantics label reads each slice with
-                          // its value instead.
-                          CategoryDonutChart(
-                            segments: donutSegments(
-                              bankToman: _bankTotal,
-                              categoryTotals: totals,
-                              colors: donutSliceColors(scheme),
-                            ),
-                            totalToman: _totalBalance,
-                            locale: locale,
-                          ),
-                          const SizedBox(height: LocketSpacing.md),
-                          Text(
-                            AppStrings.t('chartTomanNote', locale),
-                            style: LocketTypography.caption.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      )
-                    : LocketEmptyState(
-                        icon: Icons.bar_chart,
-                        title: AppStrings.t('charts', locale),
-                        message: AppStrings.t('chartEmpty', locale),
-                        actionLabel: AppStrings.t('accounting', locale),
-                        onAction: () => widget.onNavigate(1),
-                      ),
-                ),
               ),
-              ],
               const SizedBox(height: LocketSpacing.sectionGap),
               // R-131: quick actions — the three actions the spec
               // names, one tap each. The Notebook and the monthly
@@ -1153,6 +1233,9 @@ class _DashboardPageState extends State<DashboardPage> {
     return LocketEntrance(
       delay: const Duration(milliseconds: 90),
       child: LocketCard(
+        // R-146: the upcoming-dues card carries the subtle card
+        // gradient.
+        gradient: true,
         onTap: () => widget.onNavigate(2),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

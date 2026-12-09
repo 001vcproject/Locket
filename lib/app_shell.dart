@@ -1,6 +1,6 @@
+import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/design_system/design_system.dart';
@@ -12,8 +12,12 @@ import 'core/security/lock_screen.dart';
 import 'core/sync/sync_controller.dart';
 import 'features/accounting/accounting_page.dart';
 import 'features/dashboard/dashboard_page.dart';
+import 'features/more/notifications_settings_page.dart';
 import 'features/more/settings_page.dart';
+import 'features/profile/profile_page.dart';
+import 'features/profile/user_profile.dart';
 import 'features/reminders/reminders_page.dart';
+import 'features/search/search_page.dart';
 import 'features/vault/vault_page.dart';
 import 'features/accounting/detected_senders_page.dart';
 
@@ -35,9 +39,11 @@ import 'features/accounting/detected_senders_page.dart';
 /// compact phones (width < 600), a labelled NavigationRail on medium
 /// widths, and an extended rail on desktop windows (>= 1024). Pages
 /// stay mounted in an IndexedStack so switching tabs keeps each page's
-/// state. The app bar carries only the brand; the settings controls
-/// (language, lock, sync) live in the More section (R-056). Each page
-/// shows its own title exactly once, so no titles are duplicated.
+/// state. The app bar carries only the global actions — search,
+/// notifications, profile (R-150); the Locket icon and name are gone
+/// from the top of every tab. The settings controls (language, lock,
+/// sync) live in the More section (R-056). Each page shows its own
+/// title exactly once, so no titles are duplicated.
 class AppShell extends StatefulWidget {
   const AppShell({
     super.key,
@@ -86,6 +92,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     // R-113: register the tab switcher for notification taps.
     AppShell.tabSwitchHook = _select;
     _checkPin();
+    // R-150: load the owner's profile for the header avatar. Async
+    // and fire-and-forget: the avatar shows a person icon until the
+    // load lands, and nothing here blocks the first frame (D-161).
+    unawaited(UserProfileStore.load());
   }
 
   @override
@@ -266,28 +276,54 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   String _label(String key) => AppStrings.t(key, _locale);
 
-  /// The small brand mark in the app bar: the owner's L logo (U-N8)
-  /// next to the word, present but secondary to the active page
-  /// (R-052, section A). The logo file itself never changes (R-066,
-  /// R-074); this only shows it in-app for the first time.
-  Widget _brandMark(LocketColorScheme scheme) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(LocketRadii.small),
-          child: SvgPicture.asset(
-            'assets/brand/locket-logo.svg',
-            width: 28,
-            height: 28,
+  /// R-150: the header actions. Search opens the search page over the
+  /// owner's own data; notifications opens the existing notifications
+  /// view (the Notifications & background page); the profile avatar
+  /// opens the Profile page.
+  void _openSearch() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => SearchPage(locale: _locale)),
+    );
+  }
+
+  void _openNotifications() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => NotificationsSettingsPage(locale: _locale),
+      ),
+    );
+  }
+
+  void _openProfile() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => ProfilePage(locale: _locale)),
+    );
+  }
+
+  /// The header avatar: the first letter of the owner's display name
+  /// once it is set, a person icon until then. It listens to the
+  /// profile store, so saving the profile updates the header without
+  /// a reload.
+  Widget _profileAvatar(LocketColorScheme scheme) {
+    return ValueListenableBuilder<UserProfile>(
+      valueListenable: UserProfileStore.current,
+      builder: (context, profile, _) {
+        return Tooltip(
+          message: AppStrings.t('profile', _locale),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: _openProfile,
+            child: CircleAvatar(
+              radius: 18,
+              backgroundColor: scheme.surfaceContainerHigh,
+              foregroundColor: scheme.onSurfaceVariant,
+              child: profile.initial.isEmpty
+                  ? const Icon(Icons.person, size: 20)
+                  : Text(profile.initial),
+            ),
           ),
-        ),
-        const SizedBox(width: LocketSpacing.sm),
-        Text(
-          AppStrings.t('appTitle', _locale),
-          style: LocketTypography.titleSmall.copyWith(color: scheme.onSurface),
-        ),
-      ],
+        );
+      },
     );
   }
 
@@ -393,17 +429,51 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         label: _label('more'),
       ),
     ];
-    final appBar = AppBar(title: _brandMark(scheme));
-    final body = IndexedStack(index: _index, children: _pages);
+    // R-150: the header holds only the three global actions — no
+    // app icon, no app name — the same on every tab and in both
+    // layouts. The avatar sits last with a little end padding so it
+    // does not touch the screen edge.
+    final appBar = AppBar(
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.search),
+          tooltip: AppStrings.t('search', _locale),
+          onPressed: _openSearch,
+        ),
+        IconButton(
+          icon: const Icon(Icons.notifications_outlined),
+          tooltip: AppStrings.t('notificationsTitle', _locale),
+          onPressed: _openNotifications,
+        ),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(
+            end: LocketSpacing.sm,
+          ),
+          child: _profileAvatar(scheme),
+        ),
+      ],
+    );
+    // R-147 (D-165): the tab stack cross-fades (200 ms, no slide)
+    // instead of the IndexedStack's instant cut, while keeping
+    // every page mounted so no tab loses its state.
+    final body = LocketTabStack(index: _index, children: _pages);
+    // R-147 (D-165): the navigation chrome fades in with the hero
+    // on first paint — fade only, no rise; it is chrome, not
+    // content. The entrance runs once on mount, never on a tab
+    // switch (the state persists across rebuilds).
+    final navEntrance = LocketEntrance(
+      rise: 0,
+      child: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: _select,
+        destinations: destinations,
+      ),
+    );
     if (isCompact) {
       return Scaffold(
         appBar: appBar,
         body: body,
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _index,
-          onDestinationSelected: _select,
-          destinations: destinations,
-        ),
+        bottomNavigationBar: navEntrance,
       );
     }
     return Scaffold(
@@ -411,43 +481,46 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       body: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          NavigationRail(
-            selectedIndex: _index,
-            onDestinationSelected: _select,
-            extended: isExpanded,
-            labelType: isExpanded ? null : NavigationRailLabelType.all,
-            minExtendedWidth: 200,
-            // U-S17: the rail avatar is the lock/settings shortcut,
-            // not decoration — tapping it opens More, with a tooltip
-            // that says so.
-            leading: Padding(
-              padding: const EdgeInsets.only(
-                top: LocketSpacing.lg,
-                bottom: LocketSpacing.lg,
-              ),
-              child: Tooltip(
-                message: AppStrings.t('settings', _locale),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: () => _select(4),
-                  child: CircleAvatar(
-                    radius: 20,
-                    backgroundColor: scheme.surfaceContainerHigh,
-                    foregroundColor: scheme.onSurfaceVariant,
-                    child: const Icon(Icons.lock, size: 20),
+          LocketEntrance(
+            rise: 0,
+            child: NavigationRail(
+              selectedIndex: _index,
+              onDestinationSelected: _select,
+              extended: isExpanded,
+              labelType: isExpanded ? null : NavigationRailLabelType.all,
+              minExtendedWidth: 200,
+              // U-S17: the rail avatar is the lock/settings shortcut,
+              // not decoration — tapping it opens More, with a tooltip
+              // that says so.
+              leading: Padding(
+                padding: const EdgeInsets.only(
+                  top: LocketSpacing.lg,
+                  bottom: LocketSpacing.lg,
+                ),
+                child: Tooltip(
+                  message: AppStrings.t('settings', _locale),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => _select(4),
+                    child: CircleAvatar(
+                      radius: 20,
+                      backgroundColor: scheme.surfaceContainerHigh,
+                      foregroundColor: scheme.onSurfaceVariant,
+                      child: const Icon(Icons.lock, size: 20),
+                    ),
                   ),
                 ),
               ),
+              destinations: destinations
+                  .map(
+                    (d) => NavigationRailDestination(
+                      icon: d.icon,
+                      selectedIcon: d.selectedIcon,
+                      label: Text(d.label),
+                    ),
+                  )
+                  .toList(),
             ),
-            destinations: destinations
-                .map(
-                  (d) => NavigationRailDestination(
-                    icon: d.icon,
-                    selectedIcon: d.selectedIcon,
-                    label: Text(d.label),
-                  ),
-                )
-                .toList(),
           ),
           const VerticalDivider(width: 1),
           Expanded(child: body),

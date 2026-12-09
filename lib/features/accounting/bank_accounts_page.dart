@@ -7,20 +7,18 @@ import '../../core/design_system/design_system.dart';
 import '../../core/utils/session_notice.dart';
 import '../../core/sync/sync_controller.dart';
 import '../../core/sync/sync_reload_watcher.dart';
-import '../../core/utils/balance_visibility.dart';
 import '../../core/utils/format.dart';
-import '../../core/widgets/edit_sheet.dart';
 import '../notifications/notification_service.dart' as notifications;
 import '../sms/sms_models.dart';
-import '../sms/sms_parser.dart';
+import '../sms/sms_parser.dart' hide toLatinDigits;
 import '../sms/sms_service.dart';
-import 'account_history_page.dart';
+import '../dashboard/pending_reason_banner.dart';
 import 'bank_account_card.dart';
 import '../sms/bank_detector.dart';
 import 'cvv_store.dart';
 import 'detected_senders_page.dart';
 import 'ledger_store.dart';
-import 'manual_transaction_sheet.dart';
+import 'spending_report_page.dart';
 
 /// Bank accounts list. Accounts are created only through SMS detection
 /// (R-033); there is no manual "new account" button. The balance shown
@@ -89,37 +87,42 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
   double? _measuredPagerHeight;
   final Map<String, GlobalKey> _cardKeys = {};
 
-  /// The last transaction of the currently visible account. It
-  /// reloads with the page and whenever the pager lands on another
-  /// card; empty means "nothing to show", never a made-up value.
-  LedgerDocument? _lastTransaction;
+  /// All transaction documents across all accounts, newest first
+  /// (R-149): the unified list under the card pager. Only kind ==
+  /// 'transaction' documents appear — no opening or adjustment rows.
+  /// Reloads with the page, on pull-to-refresh, when an SMS lands,
+  /// and after a reason is saved or a manual transaction is added.
+  List<LedgerDocument> _transactions = [];
 
   void _onPageChanged(int index) {
     setState(() {
       _pageIndex = index;
     });
-    _loadCardContext();
   }
 
-  /// Loads the visible card's context data: the newest ledger
-  /// document (the "last transaction" line under the card). Failures
-  /// are silent: this is a decoration on top of the balance, not
-  /// data the page depends on.
-  Future<void> _loadCardContext() async {
-    if (_accounts.isEmpty) {
-      return;
-    }
-    final account = _accounts[_pageIndex.clamp(0, _accounts.length - 1)];
+  /// Loads the unified transaction list: every 'transaction'
+  /// document in the ledger, newest first by its transaction date
+  /// (the SMS date when one exists, else the creation time). A
+  /// failure is silent: the page still shows the cards, and the
+  /// next reload retries.
+  Future<void> _loadTransactions() async {
     try {
-      final docs = await _ledger.documentsForAccount(account.id);
+      final docs = await _ledger.loadDocuments();
+      final txs =
+          docs.where((d) => d.kind == 'transaction').toList();
+      txs.sort((a, b) {
+        final aTime = a.smsDateMillis ?? a.createdAtMillis;
+        final bTime = b.smsDateMillis ?? b.createdAtMillis;
+        return bTime.compareTo(aTime);
+      });
       if (!mounted) {
         return;
       }
       setState(() {
-        _lastTransaction = docs.isEmpty ? null : docs.first;
+        _transactions = txs;
       });
     } catch (_) {
-      // Decorations only; the next reload retries.
+      // The list stays as it was; the cards are the page's core.
     }
   }
 
@@ -204,7 +207,7 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
           _loading = false;
         });
       }
-      await _loadCardContext();
+      await _loadTransactions();
     } catch (_) {
       // C-01: corrupt stored data throws; never show an empty list
       // as if the owner had no accounts.
@@ -237,7 +240,7 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
           _accounts = refreshed;
         });
       }
-      await _loadCardContext();
+      await _loadTransactions();
     } catch (_) {
       if (mounted) {
         showLocketSnackBar(context, AppStrings.t('scanFailed', widget.locale));
@@ -289,6 +292,68 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
         continue;
       }
     }
+    // R-144: correct stale stored balances (for example 10x
+    // Rial/Toman values written before the R-133 parser fix) from
+    // each account's newest balance SMS, re-parsed with the current
+    // parser. The apply pass above skips already-processed SMS, so it
+    // can never correct them.
+    await _reconcileBalances(inbox);
+  }
+
+  /// Reconciles every account's stored balance to its newest
+  /// balance-stating SMS (R-144).
+  ///
+  /// Runs after the normal apply pass in a re-scan. For each account
+  /// it takes the newest inbox SMS that states a balance, re-parses
+  /// it with the current parser, and corrects the stored balance to
+  /// the bank's latest statement through the ledger's bank-wins
+  /// reconciliation — no transaction is re-booked. One message that
+  /// cannot be reconciled must not abort the rest.
+  Future<void> _reconcileBalances(List<SmsRecord> inbox) async {
+    final monitored = await _ledger.loadMonitoredSenders();
+    if (monitored.isEmpty) {
+      return;
+    }
+    final accounts = await _ledger.loadAccounts();
+    if (accounts.isEmpty) {
+      return;
+    }
+    // Newest first: the first balance SMS found per account is the
+    // newest one, and only that one is reconciled.
+    final sorted = List<SmsRecord>.from(inbox)
+      ..sort((a, b) => b.dateMillis.compareTo(a.dateMillis));
+    final seen = <String>{};
+    for (final message in sorted) {
+      if (!monitored.contains(message.sender)) {
+        continue;
+      }
+      if (isOtpOrAd(message.body)) {
+        continue;
+      }
+      final balance = parseBalance(message.body);
+      if (balance == null) {
+        continue;
+      }
+      final account = await _ledger.findAccountForSms(
+        sender: message.sender,
+        body: message.body,
+      );
+      if (account == null || seen.contains(account.id)) {
+        continue;
+      }
+      seen.add(account.id);
+      try {
+        await _ledger.reconcileBalanceToStated(
+          account: account,
+          sender: message.sender,
+          body: message.body,
+          smsDateMillis: message.dateMillis,
+          statedBalance: balance,
+        );
+      } catch (_) {
+        continue;
+      }
+    }
   }
 
   /// Handles one incoming SMS from a monitored sender, in the
@@ -313,6 +378,7 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
           _accounts = accounts;
         });
       }
+      await _loadTransactions();
     } catch (_) {
       // The balance reload failed; the SMS itself was already
       // applied (or safely skipped), so there is nothing to show.
@@ -413,44 +479,6 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
         .then((_) => _load());
   }
 
-  void _openHistory(BankAccount account) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) =>
-            AccountHistoryPage(account: account, locale: widget.locale),
-      ),
-    );
-  }
-
-  /// Manual transaction entry (R-089). The sheet opens on the
-  /// account currently visible in the pager; saving reloads the
-  /// accounts so the card shows the new balance at once.
-  Future<void> _openManualTransaction() async {
-    if (_accounts.isEmpty) {
-      return;
-    }
-    final updated = await showEditSheet<BankAccount>(
-      context: context,
-      builder: (_) => ManualTransactionSheet(
-        accounts: _accounts,
-        initialAccount: _accounts[_pageIndex.clamp(0, _accounts.length - 1)],
-        locale: widget.locale,
-      ),
-    );
-    if (updated == null) {
-      return;
-    }
-    final refreshed = await _ledger.loadAccounts();
-    if (!mounted) {
-      return;
-    }
-    // R-142: no "saved" snackbar — the sheet closed and the list
-    // reloaded, which is the confirmation.
-    setState(() {
-      _accounts = refreshed;
-    });
-  }
-
   Widget _pagerDots() {
     final scheme = LocketTheme.colorsOf(context);
     final locale = widget.locale;
@@ -512,73 +540,187 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
     );
   }
 
-  /// The last transaction of the visible account, under the card
-  /// (R-111): a quiet one-line card with the description, the signed
-  /// amount and the date. Hidden entirely when the account has no
-  /// transactions — never a made-up row. The amount hides with the
-  /// same balance-hide eye as every other amount (R-122).
-  Widget _lastTransactionCard() {
+  /// Compact bank + account label for one transaction row (R-149):
+  /// the bank display name and the last four digits of the card (or
+  /// the account number when there is no card), so a row in the
+  /// unified list always says which account the money moved on.
+  /// Empty when the account is gone or has no identity at all.
+  String _accountLabel(BankAccount? account) {
+    if (account == null) {
+      return '';
+    }
+    final locale = widget.locale;
+    final name = bankDisplayName(account.bankName, locale);
+    final number = account.cardNumber.isNotEmpty
+        ? account.cardNumber
+        : account.accountNumber;
+    final digits = toLatinDigits(number).replaceAll(RegExp(r'\D'), '');
+    final last4 = digits.isEmpty
+        ? ''
+        : digits.length <= 4
+            ? digits
+            : digits.substring(digits.length - 4);
+    final masked =
+        last4.isEmpty ? '' : '•••• ${toLocalizedDigits(last4, locale)}';
+    if (name.isEmpty) {
+      return masked;
+    }
+    if (masked.isEmpty) {
+      return name;
+    }
+    return '$name • $masked';
+  }
+
+  /// Opens the reason sheet for one transaction (R-149, R-088/R-118):
+  /// the same sheet the Dashboard banner uses, with the top-five
+  /// reason chips and the own-transfer chip. Saving writes the
+  /// reason through the ledger (which bumps the document's
+  /// last-modified time so the reasoned copy wins the sync merge)
+  /// and clears the transaction from the pending-reason list, so
+  /// its banner never reappears. A dismissed sheet changes nothing.
+  Future<void> _openReasonSheet(LedgerDocument doc) async {
+    final topReasons = await _ledger.mostUsedReasons();
+    if (!mounted) {
+      return;
+    }
+    final result = await showTransactionReasonSheet(
+      context: context,
+      locale: widget.locale,
+      initialReason: doc.reason,
+      topReasons: topReasons,
+      initialOwnTransfer: doc.isOwnTransfer,
+    );
+    if (result == null || !mounted) {
+      return;
+    }
+    final reason = result.reason.trim();
+    // Only write when something changed: saving the same reason
+    // again would bump updatedAtMillis for no reason (C-S01).
+    if (reason == doc.reason &&
+        result.isOwnTransfer == doc.isOwnTransfer) {
+      return;
+    }
+    final saved = await _ledger.setDocumentReason(
+      doc.id,
+      reason,
+      isOwnTransfer: result.isOwnTransfer,
+    );
+    if (!saved) {
+      return;
+    }
+    // A reasoned transaction is handled: its Dashboard banner must
+    // never reappear. An empty save leaves it pending.
+    if (reason.isNotEmpty || result.isOwnTransfer) {
+      await _ledger.removePendingReason(doc.id);
+    }
+    await _loadTransactions();
+  }
+
+  /// Signed amount for one transaction row, as in the history page:
+  /// an explicit sign character plus the full Toman formatting, so
+  /// direction never depends on colour alone. Bold, colour-blocked
+  /// green for money in and red for money out.
+  Widget _amountText(int amount, LocketColorScheme colors) {
+    final color = amount < 0 ? colors.error.color : colors.success.color;
+    final sign = amount < 0 ? '−' : '+';
+    final digits = formatToman(amount.abs(), widget.locale);
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Text(
+        '$sign$digits',
+        style: LocketTypography.balanceSmall.copyWith(color: color),
+        maxLines: 1,
+      ),
+    );
+  }
+
+  /// One transaction row (R-149, Blu model adapted to Locket): the
+  /// Design System list row with a direction icon, the description
+  /// as the title, the date as the subtitle, and the bank + account
+  /// plus the reason as the detail lines. A transaction with a
+  /// recorded reason shows it small under the title; one with no
+  /// reason shows a 'waiting for reason' line there instead, and
+  /// tapping the row opens the reason sheet. The waiting line lives
+  /// in the detail (not a pill under the amount): the trailing
+  /// amount slot is only 92–110 px, and the pill overflowed it by
+  /// 167 px. The amount carries an explicit +/- sign, so direction
+  /// never depends on colour alone; a manual entry keeps its
+  /// 'manual' marker under the amount, as in the history page.
+  Widget _transactionRow(
+    LedgerDocument doc,
+    Map<String, BankAccount> accountsById,
+  ) {
     final locale = widget.locale;
     final scheme = LocketTheme.colorsOf(context);
-    final doc = _lastTransaction;
-    if (doc == null) {
-      return const SizedBox.shrink();
+    final incoming = doc.amountToman >= 0;
+    final description = doc.description.trim();
+    final title = description.isEmpty
+        ? AppStrings.t('transaction', locale)
+        : description;
+    final detailLines = <String>[];
+    final accountLabel = _accountLabel(accountsById[doc.accountId]);
+    if (accountLabel.isNotEmpty) {
+      detailLines.add(accountLabel);
     }
-    final incoming = doc.kind == 'deposit';
-    final amountText =
-        '${incoming ? '+' : '-'}${formatNumber(doc.amountToman, locale)}';
-    return LocketCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            AppStrings.t('lastTransaction', locale),
-            style: LocketTypography.labelMedium.copyWith(
-              color: scheme.onSurfaceVariant,
+    final reason = doc.reason.trim();
+    if (reason.isNotEmpty) {
+      detailLines.add('${AppStrings.t('reason', locale)}: $reason');
+    } else if (!doc.isOwnTransfer) {
+      // No reason yet, and not already explained as an own
+      // transfer (R-118): the row waits for one. Tapping the row
+      // opens the reason sheet.
+      detailLines.add(AppStrings.t('waitingForReason', locale));
+    }
+    final subtitleDetail =
+        detailLines.isEmpty ? null : detailLines.join('\n');
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Same narrow-width guard as the history page (U-N02): at
+        // 320 px the amount slot drops to 92 px so the text column
+        // keeps room for the title and the date.
+        final amountMaxWidth = constraints.maxWidth < 340 ? 92.0 : 110.0;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: LocketSpacing.cardGap),
+          child: LocketCard(
+            padding: EdgeInsets.zero,
+            child: LocketListRow(
+              icon: incoming ? Icons.arrow_downward : Icons.arrow_upward,
+              title: title,
+              subtitle: formatDateTimeMillis(
+                doc.smsDateMillis ?? doc.createdAtMillis,
+                locale,
+              ),
+              subtitleDetail: subtitleDetail,
+              trailing: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: amountMaxWidth),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: _amountText(doc.amountToman, scheme),
+                    ),
+                    if (doc.source == 'manual') ...[
+                      const SizedBox(height: LocketSpacing.hairline),
+                      Text(
+                        AppStrings.t('manual', locale),
+                        style: LocketTypography.caption.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              onTap: () => _openReasonSheet(doc),
             ),
           ),
-          const SizedBox(height: LocketSpacing.xs),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  doc.description.isEmpty
-                      ? AppStrings.t('transaction', locale)
-                      : doc.description,
-                  style: LocketTypography.bodyMedium,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: LocketSpacing.sm),
-              ValueListenableBuilder<bool>(
-                valueListenable: BalanceVisibility.hidden,
-                builder: (context, hidden, child) {
-                  return Text(
-                    hidden
-                        ? BalanceVisibility.maskedText
-                        : toLocalizedDigits(amountText, locale),
-                    style: LocketTypography.numberText.copyWith(
-                      color:
-                          incoming ? scheme.success.color : scheme.error.color,
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(width: LocketSpacing.sm),
-              Text(
-                formatDateTimeMillis(
-                  doc.smsDateMillis ?? doc.createdAtMillis,
-                  locale,
-                ),
-                style: LocketTypography.caption.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -629,134 +771,168 @@ class _BankAccountsPageState extends State<BankAccountsPage> {
         _measurePagerHeight();
       }
     });
+    final accountsById = {for (final a in _accounts) a.id: a};
+    // R-149: the page is a lazy list — the header (banners, pager,
+    // actions, section title) first, then the unified transaction
+    // list, then the footer notes — so a long history never builds
+    // all its rows at once.
+    final header = <Widget>[
+      // R-142 (R-D7): no scan button and no refresh button here
+      // any more — the scan lives on the Dashboard ("Check SMS"
+      // hero button + tile), and pull-to-refresh is the page's
+      // one refresh. The progress bar below stays: it is
+      // feedback while a scan runs, not an affordance.
+      if (_scanning) ...[
+        const SizedBox(height: LocketSpacing.md),
+        const LinearProgressIndicator(),
+      ],
+      if (_sms.supportsSms && !_permissionGranted) ...[
+        const SizedBox(height: LocketSpacing.md),
+        LocketBanner(
+          severity: LocketSeverity.warning,
+          message: AppStrings.t('smsPermissionNeeded', locale),
+          actionLabel: AppStrings.t('grantPermission', locale),
+          onAction: _openDetectedSenders,
+        ),
+      ],
+      if (!_sms.supportsSms) ...[
+        const SizedBox(height: LocketSpacing.md),
+        LocketBanner(
+          severity: LocketSeverity.info,
+          message: AppStrings.t('smsUnavailableNote', locale),
+        ),
+      ],
+      const SizedBox(height: LocketSpacing.md),
+      Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: LocketLayout.maxPagerCardWidth,
+          ),
+          child: SizedBox(
+            height: pagerHeight,
+            child: PageView.builder(
+              controller: _pageController,
+              // U-S10: reversed only in Persian. In English
+              // it was reversed too, so the dots disagreed
+              // with the page position.
+              reverse: isFaLocale(locale),
+              itemCount: _accounts.length,
+              onPageChanged: _onPageChanged,
+              itemBuilder: (context, index) {
+                final account = _accounts[index];
+                return Align(
+                  // Centre the card inside the pager box so a
+                  // short card never leaves all the empty
+                  // space at the bottom.
+                  alignment: Alignment.center,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: LocketSpacing.xs,
+                    ),
+                    child: BankAccountCard(
+                      key: _cardKeys.putIfAbsent(
+                        account.id,
+                        () => GlobalKey(),
+                      ),
+                      account: account,
+                      locale: locale,
+                      cvvStore: widget.cvvStore,
+                      onChanged: (updated) =>
+                          _updateAccount(index, updated),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: LocketSpacing.sm),
+      if (_accounts.length > 1) _pagerDots(),
+      const SizedBox(height: LocketSpacing.sm),
+      // R-149: the monthly report lives here now (moved from the
+      // Accounting tab, R-087): the report reads the ledger across
+      // all accounts, and this page is where the transactions are.
+      // It is the page's one primary action, so it takes the filled
+      // accent button. The View history and Record transaction
+      // buttons are gone: the unified list below IS the history,
+      // and the owner does not want a record-transaction button
+      // on this page.
+      LocketPrimaryButton(
+        label: AppStrings.t('monthlyReport', locale),
+        icon: Icons.bar_chart_outlined,
+        expanded: true,
+        onPressed: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => SpendingReportPage(locale: locale),
+            ),
+          );
+        },
+      ),
+      const SizedBox(height: LocketSpacing.lg),
+      LocketSectionHeader(
+        title: AppStrings.t('transactions', locale),
+      ),
+      const SizedBox(height: LocketSpacing.sm),
+    ];
+    final footer = <Widget>[
+      const SizedBox(height: LocketSpacing.md),
+      Text(
+        AppStrings.t('smsRescanNote', locale),
+        style: LocketTypography.caption.copyWith(
+          color: LocketTheme.colorsOf(context).onSurfaceVariant,
+        ),
+        textAlign: TextAlign.center,
+      ),
+      const SizedBox(height: LocketSpacing.xs),
+      // L-9 (UI/UX audit 2026-12-07, D-157): the audit could not
+      // find any add-account entry point — correctly, because
+      // accounts arrive ONLY through SMS sender confirmation
+      // (R-033). The populated page now says so, so the space
+      // under the card is not read as a missing button.
+      Text(
+        AppStrings.t('bankNoManualAdd', locale),
+        style: LocketTypography.caption.copyWith(
+          color: LocketTheme.colorsOf(context).textMuted,
+        ),
+        textAlign: TextAlign.center,
+      ),
+    ];
+    // One empty-state item when there is no transaction yet, so the
+    // list section never reads as a missing list.
+    final rowCount = _transactions.isEmpty ? 1 : _transactions.length;
     return RefreshIndicator(
       onRefresh: _refresh,
-      child: ListView(
+      child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(LocketSpacing.pagePadding),
-        children: [
-          // R-142 (R-D7): no scan button and no refresh button here
-          // any more — the scan lives on the Dashboard ("Check SMS"
-          // hero button + tile), and pull-to-refresh is the page's
-          // one refresh. The progress bar below stays: it is
-          // feedback while a scan runs, not an affordance.
-          if (_scanning) ...[
-            const SizedBox(height: LocketSpacing.md),
-            const LinearProgressIndicator(),
-          ],
-          if (_sms.supportsSms && !_permissionGranted) ...[
-            const SizedBox(height: LocketSpacing.md),
-            LocketBanner(
-              severity: LocketSeverity.warning,
-              message: AppStrings.t('smsPermissionNeeded', locale),
-              actionLabel: AppStrings.t('grantPermission', locale),
-              onAction: _openDetectedSenders,
-            ),
-          ],
-          if (!_sms.supportsSms) ...[
-            const SizedBox(height: LocketSpacing.md),
-            LocketBanner(
-              severity: LocketSeverity.info,
-              message: AppStrings.t('smsUnavailableNote', locale),
-            ),
-          ],
-          const SizedBox(height: LocketSpacing.md),
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: LocketLayout.maxPagerCardWidth,
-              ),
-              child: SizedBox(
-                height: pagerHeight,
-                child: PageView.builder(
-                  controller: _pageController,
-                  // U-S10: reversed only in Persian. In English
-                  // it was reversed too, so the dots disagreed
-                  // with the page position.
-                  reverse: isFaLocale(locale),
-                  itemCount: _accounts.length,
-                  onPageChanged: _onPageChanged,
-                  itemBuilder: (context, index) {
-                    final account = _accounts[index];
-                    return Align(
-                      // Centre the card inside the pager box so a
-                      // short card never leaves all the empty
-                      // space at the bottom.
-                      alignment: Alignment.center,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: LocketSpacing.xs,
-                        ),
-                        child: BankAccountCard(
-                          key: _cardKeys.putIfAbsent(
-                            account.id,
-                            () => GlobalKey(),
-                          ),
-                          account: account,
-                          locale: locale,
-                          cvvStore: widget.cvvStore,
-                          onChanged: (updated) =>
-                              _updateAccount(index, updated),
-                        ),
-                      ),
-                    );
-                  },
+        itemCount: header.length + rowCount + footer.length,
+        itemBuilder: (context, index) {
+          if (index < header.length) {
+            return header[index];
+          }
+          final rowIndex = index - header.length;
+          if (rowIndex < rowCount) {
+            if (_transactions.isEmpty) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: LocketSpacing.lg,
                 ),
-              ),
-            ),
-          ),
-          const SizedBox(height: LocketSpacing.sm),
-          if (_accounts.length > 1) _pagerDots(),
-          const SizedBox(height: LocketSpacing.sm),
-          // R-111 (D-143): under the card — the last transaction and
-          // the History / New transaction actions for the visible
-          // account. The refresh pill is gone from the card face
-          // (R-124): the page keeps the one refresh per screen.
-          _lastTransactionCard(),
-          const SizedBox(height: LocketSpacing.sm),
-          Row(
-            children: [
-              Expanded(
-                child: LocketSecondaryButton(
-                  label: AppStrings.t('viewHistory', locale),
-                  icon: Icons.history,
-                  onPressed: () => _openHistory(
-                    _accounts[_pageIndex.clamp(0, _accounts.length - 1)],
-                  ),
+                child: LocketEmptyState(
+                  icon: Icons.receipt_long,
+                  tone: LocketEmptyStateTone.neutral,
+                  title: AppStrings.t('noHistory', locale),
                 ),
-              ),
-              const SizedBox(width: LocketSpacing.sm),
-              Expanded(
-                child: LocketSecondaryButton(
-                  label: AppStrings.t('addTransaction', locale),
-                  icon: Icons.add,
-                  onPressed: _openManualTransaction,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: LocketSpacing.sm),
-          Text(
-            AppStrings.t('smsRescanNote', locale),
-            style: LocketTypography.caption.copyWith(
-              color: LocketTheme.colorsOf(context).onSurfaceVariant,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: LocketSpacing.xs),
-          // L-9 (UI/UX audit 2026-12-07, D-157): the audit could not
-          // find any add-account entry point — correctly, because
-          // accounts arrive ONLY through SMS sender confirmation
-          // (R-033). The populated page now says so, so the space
-          // under the card is not read as a missing button.
-          Text(
-            AppStrings.t('bankNoManualAdd', locale),
-            style: LocketTypography.caption.copyWith(
-              color: LocketTheme.colorsOf(context).textMuted,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
+              );
+            }
+            return _transactionRow(
+              _transactions[rowIndex],
+              accountsById,
+            );
+          }
+          return footer[index - header.length - rowCount];
+        },
       ),
     );
   }

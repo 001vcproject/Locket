@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:locket/core/widgets/page_header.dart';
 import 'package:locket/main.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -69,9 +70,17 @@ void main() {
       (WidgetTester tester) async {
     await pumpShell(tester, const Size(400, 800));
 
-    // The app bar carries only the brand and the global actions; the
-    // Dashboard title lives in the page header exactly once (visible).
-    expect(find.text('Locket'), findsOneWidget);
+    // R-150: the app bar carries only the three global actions (search,
+    // notifications, profile) — no brand, no page title. The Dashboard
+    // title lives in the page header exactly once (visible).
+    expect(find.text('Locket'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(PageHeader),
+        matching: find.text('Dashboard'),
+      ),
+      findsOneWidget,
+    );
     expect(
       find.descendant(
         of: find.byType(AppBar),
@@ -79,6 +88,9 @@ void main() {
       ),
       findsNothing,
     );
+    expect(find.byTooltip('Search'), findsOneWidget);
+    expect(find.byTooltip('Notifications & background'), findsOneWidget);
+    expect(find.byTooltip('Profile'), findsOneWidget);
   });
 
   testWidgets('compact layout navigates from the bottom bar',

@@ -1,13 +1,15 @@
 /// Deep navy hero and card of the Design System (R-139, D-154, D-156,
-/// D-159).
+/// D-159, R-146).
 ///
 /// A deep navy hero surface, reserved for hero surfaces — the
-/// colour-flooded moments of the design. It is the only place a solid
-/// flood may appear: every other surface stays flat (see
-/// [LocketCard]). Under D-159 the hero is NEVER the bright accent
-/// flood: both themes flood the deep navy `#0D1B2E` with white
-/// content — a quiet surface consistent with the dark surfaces, not
-/// a glowing block.
+/// colour-flooded moments of the design. Under D-159 the hero is
+/// NEVER the bright accent flood: both themes flood the deep navy
+/// `#0D1B2E` with white content — a quiet surface consistent with
+/// the dark surfaces, not a glowing block. R-146 gives the flood a
+/// subtle gradient ([heroGradient]): the deep navy easing a little
+/// toward the on-hero ink, so the hero has depth without changing
+/// colour — the D-159 character is kept, both gradient stops are
+/// deep navy and white on-hero ink clears 4.5:1 on each of them.
 ///
 /// Content on the hero uses [LocketColorScheme.onHero]: white on the
 /// deep navy fill (17.31:1 in both themes) — clears WCAG AA by a
@@ -22,9 +24,27 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../colors.dart';
 import '../motion.dart';
 import '../spacing.dart';
 import '../theme.dart';
+
+/// The hero's subtle deep-navy gradient (R-146): the D-159 hero
+/// fill at the top-left easing 8% toward the on-hero ink at the
+/// bottom-right. Both stops are deep navy — the lightest is still
+/// above 14:1 with white on-hero ink — so the gradient adds depth
+/// without changing the hero's colour or its D-159 contrast pair.
+/// The value is derived from the scheme's own tokens, so no palette
+/// value changes and both themes share the one ramp (the hero fill
+/// and the on-hero ink are the same in both).
+LinearGradient heroGradient(LocketColorScheme scheme) {
+  final end = Color.lerp(scheme.heroFill, scheme.onHero, 0.08)!;
+  return LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [scheme.heroFill, end],
+  );
+}
 
 /// The shared deep-navy fill behind the hero and the card.
 class _LocketGradientSurface extends StatelessWidget {
@@ -44,9 +64,10 @@ class _LocketGradientSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = LocketTheme.colorsOf(context);
     // D-159: deep navy hero fill (`#0D1B2E` in both themes), never
-    // the bright accent flood.
+    // the bright accent flood. R-146: the fill is the subtle
+    // [heroGradient] ramp, not a flat colour.
     final decoration = BoxDecoration(
-      color: colors.heroFill,
+      gradient: heroGradient(colors),
       borderRadius: BorderRadius.circular(borderRadius),
     );
     // The ripple paints on this Ink, above the flood; an opaque

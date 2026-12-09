@@ -314,5 +314,132 @@ void main() {
       expect(calls, 16);
       expect(find.text('26,350,500 Toman'), findsOneWidget);
     });
+
+    testWidgets(
+        'rates stack vertically, one row per rate, no horizontal scroll (R-145)',
+        (WidgetTester tester) async {
+      final service = await serviceWithFakeNetwork(
+        backend: MemoryBackend(),
+      );
+      await pumpCard(tester, 'fa', service);
+
+      // No horizontal scrolling strip inside the card: the rates
+      // are rows, not chips. (The test harness itself wraps the
+      // card in a vertical scroll view, so the finder is scoped
+      // to the card.)
+      expect(
+        find.descendant(
+          of: find.byType(DailyRatesCard),
+          matching: find.byType(SingleChildScrollView),
+        ),
+        findsNothing,
+      );
+      // The rows stack top to bottom: gold above dollar above
+      // Emami above Bitcoin above Solana.
+      double y(String text) => tester.getCenter(find.text(text)).dy;
+      expect(y('۲۶٬۳۵۰٬۵۰۰ تومان'), lessThan(y('۲۹۵٬۰۰۰ تومان')));
+      expect(y('۲۹۵٬۰۰۰ تومان'), lessThan(y('۲۶۵٬۵۳۰٬۰۰۰ تومان')));
+      expect(
+        y('۲۶۵٬۵۳۰٬۰۰۰ تومان'),
+        lessThan(y('۱۷٬۵۷۳٬۸۸۴٬۵۵۰ تومان')),
+      );
+      expect(
+        y('۱۷٬۵۷۳٬۸۸۴٬۵۵۰ تومان'),
+        lessThan(y('۲۱٬۳۴۰٬۳۰۰ تومان')),
+      );
+    });
+
+    testWidgets('coin variants show as rows when the source prices them',
+        (WidgetTester tester) async {
+      final service = DailyRatesService(
+        backend: MemoryBackend(),
+        fetcher: (uri) async {
+          final slug = uri.pathSegments.last;
+          const bySlug = {
+            'geram18': goldPlain,
+            'price_dollar_rl': dollarPlain,
+            'sekee': coinPlain,
+            'sekeb': '2562100000',
+            'nim': '1374500000',
+            'rob': '745800000',
+            'crypto-bitcoin': bitcoinPlain,
+            'crypto-solana': solanaPlain,
+          };
+          return profileBody(bySlug[slug]!);
+        },
+      );
+      await pumpCard(tester, 'fa', service);
+
+      // Bahar 2,562,100,000 Rial = 256,210,000 Toman; half
+      // 137,450,000 Toman; quarter 74,580,000 Toman — each its own
+      // row, between the Emami row and the Bitcoin row.
+      expect(find.text('سکه بهار آزادی'), findsOneWidget);
+      expect(find.text('۲۵۶٬۲۱۰٬۰۰۰ تومان'), findsOneWidget);
+      expect(find.text('نیم سکه'), findsOneWidget);
+      expect(find.text('۱۳۷٬۴۵۰٬۰۰۰ تومان'), findsOneWidget);
+      expect(find.text('ربع سکه'), findsOneWidget);
+      expect(find.text('۷۴٬۵۸۰٬۰۰۰ تومان'), findsOneWidget);
+      double y(String text) => tester.getCenter(find.text(text)).dy;
+      expect(
+        y('۲۵۶٬۲۱۰٬۰۰۰ تومان'),
+        lessThan(y('۱۳۷٬۴۵۰٬۰۰۰ تومان')),
+      );
+      expect(
+        y('۱۳۷٬۴۵۰٬۰۰۰ تومان'),
+        lessThan(y('۷۴٬۵۸۰٬۰۰۰ تومان')),
+      );
+    });
+
+    testWidgets('the card has a subtle Ocean Blue gradient (R-145)',
+        (WidgetTester tester) async {
+      Future<void> pumpWith(ThemeData theme) async {
+        final service = await serviceWithFakeNetwork(
+          backend: MemoryBackend(),
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: DailyRatesCard(locale: 'fa', service: service),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      // The one gradient painted inside the card, and its stops.
+      List<LinearGradient> cardGradients() {
+        return tester
+            .widgetList<Ink>(
+              find.descendant(
+                of: find.byType(DailyRatesCard),
+                matching: find.byType(Ink),
+              ),
+            )
+            .map((ink) => ink.decoration)
+            .whereType<BoxDecoration>()
+            .map((decoration) => decoration.gradient)
+            .whereType<LinearGradient>()
+            .toList();
+      }
+
+      await pumpWith(LocketTheme.lightTheme);
+      var gradients = cardGradients();
+      expect(gradients, hasLength(1));
+      expect(gradients.first.colors, [
+        LocketColorScheme.light.cardSurface,
+        LocketColorScheme.light.surfaceContainer,
+      ]);
+
+      await pumpWith(LocketTheme.darkTheme);
+      gradients = cardGradients();
+      expect(gradients, hasLength(1));
+      expect(gradients.first.colors, [
+        LocketColorScheme.dark.cardSurface,
+        LocketColorScheme.dark.surfaceContainer,
+      ]);
+    });
   });
 }

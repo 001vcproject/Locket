@@ -31,6 +31,46 @@ void main() {
       );
     });
 
+    test('R-147 tokens: micro 100 ms, slow 600 ms, ordered', () {
+      expect(LocketMotion.micro, const Duration(milliseconds: 100));
+      expect(LocketMotion.slow, const Duration(milliseconds: 600));
+      expect(
+        LocketMotion.micro < LocketMotion.short &&
+            LocketMotion.long < LocketMotion.slow,
+        isTrue,
+      );
+    });
+
+    test('R-147 spring peaks at ~1.12x and settles at exactly 1.0', () {
+      final spring = LocketMotion.spring;
+      expect(spring.transform(0.0), 0.0);
+      expect(spring.transform(1.0), 1.0);
+      // The damped easeOutBack peaks near t=0.563 (measured
+      // 1.121x); Flutter's plain easeOutBack peaks at 1.100x.
+      final peak = spring.transform(0.563);
+      expect(peak, greaterThan(1.10));
+      expect(peak, lessThan(1.14));
+      // The curve is past its peak and falling by t=0.8.
+      expect(spring.transform(0.8), lessThan(peak));
+      expect(spring.transform(0.8), greaterThan(1.0));
+    });
+
+    test('R-147 drawIn is the easeInOutCubic sweep', () {
+      expect(LocketMotion.drawIn, Curves.easeInOutCubic);
+      expect(LocketMotion.drawIn.transform(0.0), 0.0);
+      // The cubic solver is approximate at the midpoint.
+      expect(LocketMotion.drawIn.transform(0.5), closeTo(0.5, 0.02));
+      expect(LocketMotion.drawIn.transform(1.0), 1.0);
+    });
+
+    test('R-147 wave delays step 70 ms and cap at 350 ms', () {
+      expect(locketWaveDelay(0), Duration.zero);
+      expect(locketWaveDelay(1), const Duration(milliseconds: 70));
+      expect(locketWaveDelay(2), const Duration(milliseconds: 140));
+      expect(locketWaveDelay(3), const Duration(milliseconds: 210));
+      expect(locketWaveDelay(10), const Duration(milliseconds: 350));
+    });
+
     test('stagger delays grow per item and cap at 180 ms', () {
       expect(locketStaggerDelay(0), Duration.zero);
       expect(locketStaggerDelay(2), const Duration(milliseconds: 120));

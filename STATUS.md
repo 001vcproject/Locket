@@ -3,7 +3,7 @@
 This is a live snapshot of the project. Anyone who reads it, human or AI, should quickly understand what's been done, what's happening now and what comes next. It's the most useful file when I switch from one assistant to another, so it gets updated at the end of every work session. It's written in English only.
 
 Last updated: 2026-12-09
-Updated by: NØX (v0.14.1 released — PR #9 merged, R-143 fix, release run 48151967879 success)
+Updated by: NØX (integration of the 2026-12-09 fix batch R-144..R-150 on branch integrate-day-fixes-2026-12-09; flutter analyze clean, full suite 1517/1517 passed, 26 goldens regenerated and inspected; not yet on GitHub main, no version bump/tag/build/release yet)
 
 ---
 
@@ -62,6 +62,146 @@ audit fixes (R-133–R-138) are merged to main; their device checks are
 section 8.
 
 ## In progress
+
+- R-144 in progress (2026-12-09, branch `fix-rial-toman-r144`):
+  the Dashboard Total Balance showed 23,223,814,512 Toman while the
+  real total was about 2,322,381,451 Toman — the stored bank balances
+  were 10x too large (Rial values stored undivided as Toman before
+  the R-133 parser fix). The R-133 parser is correct for new SMS,
+  but the stored balances never self-corrected because no new
+  balance SMS arrived for the affected accounts. Fix: a re-scan
+  (Check SMS) now reconciles each account's stored balance from its
+  newest balance-stating SMS, re-parsed with the current parser,
+  through a new `LedgerStore.reconcileBalanceToStated` that applies
+  the bank-wins adjustment — it reuses the deterministic adjustment
+  id, so a stale 10x adjustment is replaced, not doubled (the new
+  amount is computed against the sum of the other documents); a
+  suspicious balance is still held as a pending check (R-116). No
+  blind divide-by-10 migration: the bank's latest statement is the
+  source of truth. Tests: 5 new tests in
+  `test/rial_toman_reconcile_r144_test.dart` (owner's numbers:
+  23,223,814,512 Rial -> 2,322,381,451 Toman). Verified: flutter
+  analyze clean; focused ledger/SMS tests green (92/92); full suite
+  1454/1454 passed (including the 5 new R-144 tests; the
+  pre-existing pin_lock_test timing flake did not fire this run).
+  Only the owner can set Verified, on his phone.
+
+- R-145 IN PROGRESS (2026-12-09, D-163, branch
+  `redesign-rates-card-vertical`, unmerged, no build, no version
+  bump): the daily rates card shows its prices stacked vertically,
+  one row per rate, instead of the horizontal scrolling chips, and
+  carries a soft Ocean Blue gradient (cardSurface fading into
+  surfaceContainer, top-left to bottom-right, both themes; the
+  gradient effect of the owner's sample, not its dark-green colour).
+  Same rates and information per rate, same header, same
+  could-not-update note, skeleton rows and empty state; fetching,
+  parsing and valuation untouched. The gradient is the one exception
+  to the flat-card rule (D-159) and supersedes the R-071
+  flat-surface expectation for this card only. Verified: flutter
+  analyze clean; focused rates/dashboard tests pass (22 tests in
+  daily_rates + rates_response_cap + refresh_dedupe + dashboard
+  widget + phase4 dashboard, including 3 new R-145 tests); golden
+  harness passes after regenerating 18 dashboard/shell goldens
+  (baseline: harness green 2/2 on main 9d9fb91, so every mismatch
+  came from this change; the harness renders the empty state, so
+  the goldens pin only the gradient, not the rows). Before/after in
+  docs/r145-rates-card/. Full suite on the branch: everything passes
+  except one pre-existing failure — the PIN unlock timing test
+  (100,000 iterations under 2 s) fails the same way on main 9d9fb91,
+  a slow-shared-VM timing issue unrelated to this change; the two
+  R-071 surface tests it first surfaced were re-pinned and pass
+  30/30 in theme_colours. No merge, no build, no version bump.
+
+- R-146 + R-148 DONE (2026-12-09, D-164, branch
+  `hero-card-bigger-smooth-chart`): the Total Balance hero is bigger
+  (padding 24 px, balance figure 56 px via the `balanceHero` token,
+  sparkline 64 px as a Catmull-Rom spline with a gradient fill, deep
+  navy hero gradient), the dashboard cards carry subtle Ocean Blue
+  gradients (opt-in `LocketCard(gradient:)`; rates card untouched —
+  R-145), and the Overview is a smooth accordion with a rotating
+  chevron (the only collapsible of its kind in the app). Verified:
+  flutter analyze clean; 14 new tests green plus 123
+  dashboard/design-system regression tests green; full suite re-run
+  1462 passed, 1 failed (the pre-existing pin_lock_test timing
+  flake). Before/after pairs in docs/r146-hero/. Only the owner can
+  set Verified, on his phone.
+
+- R-147 animation plan DONE, Phase 1 DONE (2026-12-09, D-165,
+  branches `animations-plan-r147` and `animations-phase1-tokens-shell`):
+  the owner said the app's animations are really bad and wants
+  special, unique animations for all parts, from scratch. The plan
+  (`docs/animations/ANIMATION_PLAN.md`) audits the motion system
+  (one move everywhere: fade + rise 8–12 px, 250 ms, at only 7
+  entrance sites; instant tab switches, stock Material
+  dialogs/sheets/snackbars, static charts) and proposes the
+  "Ocean Drift" signature style (wave stagger, soft spring
+  overshoot, chart draw-in, counting numbers), which the owner
+  chose 2026-12-09. Phase 1 (tokens + shell) is implemented:
+  `LocketMotion` gains micro/slow/spring/drawIn tokens, pushed
+  pages fade + rise 16 px + scale, tabs cross-fade via
+  `LocketTabStack`, shell entrance wave; reduced-motion support
+  kept, nothing before the first frame (R-143/D-161). Verified:
+  flutter analyze clean; 35/35 focused tests green; full suite
+  1461 passed, 1 failed (the pre-existing pin_lock_test timing
+  flake). Phases 2–5 (dashboard, feedback, lock/PIN/settings,
+  polish) remain. Only the owner can set Verified, on his phone.
+
+- R-150 IN PROGRESS (2026-12-09, D-167, branch `appbar-profile-r150`):
+  the top app header no longer shows the Locket icon/name on any tab;
+  instead it holds search, notifications and a profile avatar. Search
+  covers the owner's own data (ledger transactions, bank accounts,
+  Notebook entries — credential titles only, never secret values;
+  amounts match exactly, text by substring, Persian digits match
+  Latin). The Profile page edits the owner's basic info (display
+  name, email, phone), stored locally only as one JSON string under
+  `user_profile` (not synced — a future owner sets their own).
+  Verified: flutter analyze clean, 29 new tests green
+  (user_profile_store, search, app_shell_header), the two shell
+  harness renders regenerated and inspected (only
+  shell_en/fa_phone_light changed; the other 111 renders are
+  byte-identical). Full suite: 1474 passed, 4 failed — three were
+  old tests pinning the removed brand (U-N8, more_page_test,
+  navigation_labels_test), re-pinned to the new header and now
+  green (58/58 in the six files); the fourth is the pre-existing
+  pin_lock_test timing failure (2504 ms vs the 2000 ms limit) that
+  also fails on main and is unrelated to this change. No
+  version bump, no merge, no release — the build comes after all of
+  today's tasks are done.
+
+- R-149 IN PROGRESS (2026-12-09, D-166, branch
+  `redesign-bank-accounts-blu`, local only, no merge, no build):
+  the Bank Accounts section redesigned on the Blu bank app model
+  (owner screenshot 2026-12-09), adapted to Locket. The swipe
+  pager of bank cards stays on top; below it, one unified
+  transaction list for ALL accounts, newest first, in the Blu row
+  shape (direction icon, description, date, signed amount). Each
+  row names its bank and account (bank display name + masked card
+  number) and shows the direction by an explicit +/- sign, never
+  by colour alone. A recorded reason shows small under the title;
+  a transaction with no reason shows a 'waiting for reason' line
+  in the row detail, and tapping the row opens the existing reason
+  sheet (top-five reason chips + own-transfer chip). The list
+  replaces the one-line last-transaction card; only kind ==
+  'transaction' documents appear, sorted by smsDateMillis ??
+  createdAtMillis. The Monthly Report button moved from the
+  Accounting tab into this section (above the transactions list,
+  same SpendingReportPage, not duplicated); the View history and
+  Record transaction buttons are removed (the unified list is the
+  history; no record-transaction button here). Two fixes found by
+  the tests: the waiting affordance is a detail line, not a pill
+  under the amount (the pill overflowed the 92–110 px amount slot
+  by 167 px), and the R-149 tests scroll the lazy ListView with
+  an explicit outer Scrollable (the pager is a second Scrollable).
+  Verified so far: flutter analyze clean; the 4 new
+  `test/bank_accounts_redesign_r149_test.dart` tests green; the
+  r140 M-3 audit test still green (the Monthly Report primary now
+  lives inside the Bank sub-section). Full suite green: 1453/1453
+  (the first run caught 2 owner-directed changes — the R-089 Bank
+  page entry point and the spending-report Accounting button — both
+  updated to the new behaviour, plus the pre-existing pin_lock
+  timing failure, which passed on the re-run). Harness renders for
+  the changed Accounting/Bank pages not regenerated (the render
+  harness is not in this branch). No merge, no build.
 
 - R-143 DONE (2026-12-09, D-161, branch `fix-r143-startup-black-screen`,
   PR #9 merged fe187db, CI green on head 209f9db; version bump
@@ -348,6 +488,149 @@ redesign work left after that — still waiting for his go-ahead
 Newest first, one short entry per session. Older entries live in
 docs/archive/STATUS-history-2026-12-05.md and
 docs/archive/STATUS-history-2026-12-07.md.
+
+- 2026-12-09: Integration of the day's fix batch (R-144..R-150),
+  local branch `integrate-day-fixes-2026-12-09`, base main 9d9fb91.
+  All seven day branches merged locally in order (R-144, R-145,
+  R-146+R-148, R-147 plan, R-147 Phase 1, R-150, R-149). Decision
+  IDs renumbered so each is unique: D-162 R-144, D-163 R-145,
+  D-164 R-146/R-148, D-165 R-147 Ocean Drift, D-166 R-149,
+  D-167 R-150. Conflicts resolved: app_shell keeps R-150's header
+  (search/notifications/profile, no brand) with R-147's LocketTabStack
+  cross-fade; bank_accounts_page keeps both R-144's reconcile hook
+  and R-149's unified list; app_strings had a duplicate
+  'transactions' key (R-149 added one that already existed) — the
+  duplicate was removed in commit 1706b38. Verified on the
+  integrated tree: flutter analyze clean; full suite 1517/1517
+  passed (the pre-existing pin_lock_test timing flake did not fire);
+  screenshot harness regenerated 26 goldens from the combined UI
+  and they were inspected (dashboard hero/rates/Overview, Bank
+  cards + Monthly Report + Transactions, shell header without
+  brand). NOT yet on GitHub main, no version bump, tag, build or
+  release. Next: push the tree via the Git Data API (local git push
+  has no credentials), open a PR, wait for green CI, then confirm
+  the release version with the owner (R-049) before bumping.
+
+- 2026-12-09: R-144 in progress (branch `fix-rial-toman-r144`,
+  recorded in REQUIREMENTS.md first): the owner's Total Balance was
+  10x too large (23,223,814,512 Toman shown, ~2,322,381,451 real).
+  Root cause confirmed: stored balances held pre-R-133 Rial values
+  stored undivided; the R-133 parser is correct for new SMS, so no
+  new balance SMS meant no self-correction. Implemented
+  `LedgerStore.reconcileBalanceToStated` + a re-scan hook in
+  `bank_accounts_page.dart` that reconciles each account from its
+  newest balance SMS (re-parsed with the current parser); the
+  adjustment reuses its deterministic id, so the stale 10x
+  adjustment is replaced, not doubled. A test-driven fix: the first
+  version computed the adjustment against the full ledger sum and
+  the test caught the replaced adjustment being subtracted twice
+  (balance came out -20,901,433,061); the amount is now computed
+  against the sum of the other documents. Verified: flutter analyze
+  clean, 5 new R-144 tests green, focused ledger/SMS set 92/92
+  green; full suite 1454/1454 passed.
+
+- 2026-12-09: R-145 daily rates card redesign (branch
+  redesign-rates-card-vertical, D-163): vertical rows of rates
+  instead of the horizontal chip strip, plus a subtle Ocean Blue
+  gradient on the card (cardSurface -> surfaceContainer, both
+  themes). `flutter analyze` clean; focused tests pass (22 tests:
+  daily_rates, rates_response_cap, refresh_dedupe, dashboard
+  widget, phase4 dashboard); golden harness green after
+  regenerating 18 dashboard/shell goldens (baseline green on main,
+  before/after in docs/r145-rates-card/). Full suite on the branch:
+  everything passes except the pre-existing PIN unlock timing test,
+  which fails identically on main. No merge, no build, no version bump.
+
+- 2026-12-09: R-146 + R-148 DONE on branch `hero-card-bigger-smooth-chart`
+  (D-164, no merge, no release — owner decides; the owner later said
+  to build after all of the day's fixes are done, which the parent
+  agent coordinates): the owner said the Total Balance hero feels
+  small, its sparkline looks like a straight diagonal, and he wants
+  gradients on the cards (green gradient rates card from another
+  project as the effect reference, not the colour), and that the
+  Overview chevron swaps instantly instead of rotating with an
+  instant expand/collapse. R-146: hero padding 24 px, balance figure
+  56 px, sparkline 64 px as a Catmull-Rom spline with a gradient
+  fill, hero gradient (deep navy easing 8% toward on-hero ink, both
+  stops deep navy, D-159 contrast holds), subtle Ocean Blue card
+  gradients on the summary/donut/dues cards (opt-in LocketCard
+  gradient, no palette change; rates card untouched — R-145, separate
+  agent). R-148: Overview is a smooth accordion (TweenAnimationBuilder
+  + Align heightFactor, AnimatedRotation chevron, motion tokens,
+  reduced-motion aware); content mounts on expand and unmounts when
+  the collapse finishes, so a settled collapsed fold keeps the
+  summary values and the donut out of the widget tree. Sweep: no
+  other collapsible/accordion section of the same kind exists in the
+  app. Verified locally: flutter analyze clean, 14 new tests green
+  (test/dashboard_hero_r146_test.dart, test/overview_collapse_r148_test.dart)
+  plus 123 dashboard/design-system regression tests green; dashboard
+  harness renders regenerated and inspected, before/after pairs in
+  docs/r146-hero/. Correction after the first full-suite run: the
+  56 px figure is now the `balanceHero` token itself (was a call-site
+  override) — the token is hero-only, and the override broke the
+  D-052 test that pins the figure to the token. Full suite re-run:
+  1462 passed, 1 failed — the `pin_lock_test` 100k-iteration timing
+  test only, a known pre-existing timing flake under the loaded VM
+  (it passes 19/19 standalone and the R-145 agent recorded the same
+  failure on main). Only the owner can set Verified, on his phone.
+
+- 2026-12-09: R-147 Phase 1 DONE (branch
+  animations-phase1-tokens-shell, D-165): the owner chose the
+  "Ocean Drift" style. Tokens added (micro 100 ms, slow 600 ms,
+  spring ~1.12x overshoot, drawIn), page transition upgraded
+  (push: fade + rise 16 px + scale 0.98→1 in 300 ms; pop: fade +
+  sink 8 px in 200 ms), tab switching cross-fades (LocketTabStack
+  keeps every page mounted), navigation chrome fades in with the
+  hero, LocketEntrance rises 12 px and starts from a post-frame
+  callback with a Timer-owned stagger delay. The dashboard wave
+  delay values (0/70/140/210 ms) are NOT applied here: they are
+  hardcoded in dashboard_page.dart, owned by the parallel
+  R-145/R-146 jobs; Phase 2 applies them once those land.
+
+- 2026-12-09: R-147 animation plan written (branch
+  animations-plan-r147, plan only): audited the current motion
+  system (see docs/animations/ANIMATION_PLAN.md) and proposed the
+  "Ocean Drift" signature style with Calm Fade and Playful Pop as
+  alternatives. No app code changed; `flutter analyze` clean.
+  Owner chose "Ocean Drift" 2026-12-09; Phase 1 (tokens + shell)
+  implemented on branch animations-phase1-tokens-shell (D-165).
+
+- 2026-12-09: R-150 implemented (D-167, branch `appbar-profile-r150`):
+  header actions + Profile + search. The AppBar brand mark is deleted
+  (the flutter_svg import drops from the shell; the package is still
+  used by the lock screen); the header now holds a search button
+  (SearchPage over ledger/accounts/Notebook), a notifications button
+  (the existing Notifications & background page) and a profile avatar
+  (initial letter, person icon when empty) that opens the Profile
+  page. The profile is stored locally only (D-167 — the R-145 branch
+  also used D-162, so this decision is D-167; confirm the number at
+  merge). TDD: the two pure-logic test files failed first (missing
+  implementation files), then green. Verified: flutter analyze clean,
+  29 new tests green, 2 shell goldens regenerated and inspected.
+  Full suite: 1474 passed, 4 failed — three were old tests pinning
+  the removed brand (U-N8, more_page_test, navigation_labels_test),
+  re-pinned to the new header and now green (58/58 in the six
+  files); the fourth is the pre-existing pin_lock_test timing
+  failure (2504 ms vs the 2000 ms limit) that also fails on main
+  and is unrelated to this change. No version bump, no merge,
+  no release.
+
+- 2026-12-09: R-149 Bank Accounts redesign in progress (D-166,
+  branch `redesign-bank-accounts-blu`, local only): the Blu-model
+  redesign implemented — swipe pager of bank cards on top, then a
+  unified transaction list for all accounts (newest first, Blu row
+  shape, bank + account on every row, explicit +/- amount, reason
+  small under the title, 'waiting for reason' line in the row
+  detail, tap opens the existing reason sheet). The Monthly Report
+  button moved from the Accounting tab into this section (above
+  the transactions list, same SpendingReportPage); the View history
+  and Record transaction buttons are removed. Verified: flutter
+  analyze clean; full suite 1453/1453 green (the first run caught
+  the 2 owner-directed changes in the R-089 and spending-report
+  tests, both updated; the pre-existing pin_lock timing failure
+  passed on the re-run). Harness renders for the changed pages not
+  regenerated (the render harness is not in this branch). No merge,
+  no build.
 
 - 2026-12-09: R-143 merged and v0.14.1 released (PR #9, D-161):
   the owner told the agent to merge and release 0.14.1. CI went
