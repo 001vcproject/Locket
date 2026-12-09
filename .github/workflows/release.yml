@@ -1,3 +1,6 @@
+# Release rule (owner, 2026-12-09): releases carry exactly two files —
+# the Android arm64 APK and the Windows portable x64 zip — and both file
+# names carry the version, so downloaded files never get mixed up.
 name: Release
 
 on:
@@ -59,16 +62,21 @@ jobs:
           keyAlias=${{ secrets.LOCKET_KEY_ALIAS }}
           storeFile=locket-release-keystore.p12
           EOF
-      - name: Build release APK
+      - name: Build release APK (arm64 only)
         run: |
-          flutter build apk --release \
+          flutter build apk --release --split-per-abi \
             --obfuscate --split-debug-info=build/debug-info \
             --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
             --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+      - name: Name the arm64 APK with the version
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          mv build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "locket-${VERSION}-android-arm64.apk"
+          ls -la locket-*-android-arm64.apk
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: locket-android-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: locket-*-android-arm64.apk
 
   build-windows:
     runs-on: windows-latest
@@ -95,11 +103,14 @@ jobs:
             --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
       - name: Zip Windows release
         shell: pwsh
-        run: Compress-Archive -Path build/windows/x64/runner/Release -DestinationPath locket-windows.zip
+        run: |
+          $version = $env:GITHUB_REF_NAME -replace '^v',''
+          Compress-Archive -Path build/windows/x64/runner/Release -DestinationPath "locket-$version-windows-x64.zip"
+          Get-ChildItem locket-*-windows-x64.zip
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: locket-windows
-          path: locket-windows.zip
+          path: locket-*-windows-x64.zip
 
   release:
     needs: [build-android, build-windows]
@@ -120,6 +131,6 @@ jobs:
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           files: |
-            artifacts/app-release.apk
-            artifacts/locket-windows.zip
+            artifacts/locket-*-android-arm64.apk
+            artifacts/locket-*-windows-x64.zip
           generate_release_notes: true
