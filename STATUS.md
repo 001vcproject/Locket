@@ -3,7 +3,7 @@
 This is a live snapshot of the project. Anyone who reads it, human or AI, should quickly understand what's been done, what's happening now and what comes next. It's the most useful file when I switch from one assistant to another, so it gets updated at the end of every work session. It's written in English only.
 
 Last updated: 2026-12-09
-Updated by: NØX (integration of the 2026-12-09 fix batch R-144..R-150 on branch integrate-day-fixes-2026-12-09; flutter analyze clean, full suite 1517/1517 passed, 26 goldens regenerated and inspected; not yet on GitHub main, no version bump/tag/build/release yet)
+Updated by: NØX (v0.15.0 released — PR #10 merged, R-144..R-150, release run 48365747611 success)
 
 ---
 
@@ -488,6 +488,36 @@ redesign work left after that — still waiting for his go-ahead
 Newest first, one short entry per session. Older entries live in
 docs/archive/STATUS-history-2026-12-05.md and
 docs/archive/STATUS-history-2026-12-07.md.
+
+- 2026-12-09: v0.15.0 RELEASED (PR #10 merged, tag v0.15.0). The
+  2026-12-09 fix batch (R-144..R-150) shipped: R-144 Rial/Toman
+  stored-balance reconciliation on re-scan (D-162); R-145 daily
+  rates card vertical rows + Ocean Blue gradient (D-163); R-146
+  bigger hero, smooth Catmull-Rom chart, card gradients (D-164);
+  R-147 Ocean Drift plan + Phase 1 tokens/shell (D-165, Phases 2-5
+  remain); R-148 Overview accordion with animated chevron (D-164);
+  R-149 Bank Accounts redesign on the Blu model, Monthly Report
+  moved here (D-166); R-150 header search/notifications/profile +
+  local-only Profile page (D-167). Integration: all seven day
+  branches merged locally (integrate-day-fixes-2026-12-09), D-162
+  collisions renumbered D-162..D-167, duplicate 'transactions' l10n
+  key fixed; flutter analyze clean, full suite 1517/1517 passed,
+  26 goldens regenerated and inspected. Pushed via the Git Data API
+  (local git push has no credentials) as one commit on branch
+  integrate-day-fixes-2026-12-09, PR #10, CI green (run
+  48362012248). Merged as 77fa7bd3; version bump to 0.15.0+1
+  (commit 7b94c585); annotated tag v0.15.0 (ed39d73b). Release run
+  48365747611 success after a re-run: the first Windows build failed
+  because the GitHub runner lacked `unzip` for the Flutter setup
+  (not a code problem — the CI Windows job had passed earlier that
+  day); the re-run landed on a working runner. Release published
+  2026-12-09T18:09:52Z: app-release.apk (77,136,607 bytes,
+  versionName 0.15.0, certificate SHA-256 fingerprint matches the
+  permanent release key exactly) and locket-windows.zip
+  (14,004,451 bytes, integrity test passed). Full-page screenshots
+  of every changed section sent to the owner in one zip
+  (locket-v0.15.0-screenshots.zip). R-144, R-145, R-147, R-149,
+  R-150 now Done; only the owner can set Verified, on his phone.
 
 - 2026-12-09: Integration of the day's fix batch (R-144..R-150),
   local branch `integrate-day-fixes-2026-12-09`, base main 9d9fb91.
