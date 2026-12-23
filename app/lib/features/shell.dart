@@ -4,6 +4,7 @@ import '../core/money.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
 import 'gallery.dart';
+import 'home.dart';
 
 /// Sample data only. Real data arrives with the local database (D-012)
 /// and Supabase sync phases; amounts are exact Rial.
@@ -34,12 +35,15 @@ class LocketShell extends StatefulWidget {
 class _LocketShellState extends State<LocketShell> {
   int _tab = 0;
 
-  static const _pages = [
-    _HomePage(),
-    _AccountsPage(),
-    _NotebookPage(),
-    _VaultPage(),
-    _MorePage(),
+  List<Widget> get _pages => [
+    HomePage(
+      totalRial: sampleTotalRial,
+      onGoToTab: (i) => setState(() => _tab = i),
+    ),
+    const _AccountsPage(),
+    const _NotebookPage(),
+    const _VaultPage(),
+    const _MorePage(),
   ];
 
   @override
@@ -61,92 +65,6 @@ class _LocketShellState extends State<LocketShell> {
           LocketTabItem(Icons.more_horiz, Icons.more_horiz, 'بیشتر'),
         ],
       ),
-    );
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
-  final String text;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: LocketSpace.x5, bottom: LocketSpace.x3),
-    child: Text(
-      text,
-      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-    ),
-  );
-}
-
-class _HomePage extends StatelessWidget {
-  const _HomePage();
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(LocketSpace.x4),
-      children: [
-        const Row(
-          children: [
-            CircleAvatar(
-              backgroundColor: LocketColors.accentSoft,
-              child: Text('م', style: TextStyle(color: LocketColors.accent)),
-            ),
-            SizedBox(width: LocketSpace.x3),
-            Text(
-              'سلام، میلاد',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-            ),
-            Spacer(),
-            Icon(Icons.search),
-            SizedBox(width: LocketSpace.x4),
-            Icon(Icons.notifications_outlined),
-          ],
-        ),
-        const SizedBox(height: LocketSpace.x5),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(LocketSpace.x5),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'موجودی کل',
-                  style: TextStyle(color: LocketColors.textSecondary),
-                ),
-                const SizedBox(height: LocketSpace.x2),
-                Text(
-                  '${formatToman(sampleTotalRial)} تومان',
-                  style: const TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: LocketSpace.x2),
-                const Text(
-                  'داده نمونه است؛ داده واقعی در مرحله بعد می‌آید.',
-                  style: TextStyle(color: LocketColors.textSecondary),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const _SectionTitle('نیازمند توجه'),
-        const Card(
-          child: ListTile(
-            leading: Icon(Icons.mark_email_unread_outlined),
-            title: Text('فرستنده پیامک جدید'),
-            subtitle: Text('برای شروع ردیابی، تأیید شما لازم است.'),
-          ),
-        ),
-        const _SectionTitle('خلاصه این ماه'),
-        const Card(
-          child: ListTile(
-            leading: Icon(Icons.bar_chart_outlined),
-            title: Text('گزارش ماهانه شمسی'),
-            subtitle: Text('در مرحله حسابداری کامل می‌شود.'),
-          ),
-        ),
-      ],
     );
   }
 }

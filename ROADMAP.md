@@ -48,8 +48,8 @@ Depends on: Phase 2. Risks: Android SDK setup; font licensing (Vazirmatn is open
 - [x] 3.1 Flutter scaffold (Android + Windows, org ir.locket), five-tab Persian RTL shell, money formatting; analyze clean, 4/4 tests; initial push verified (R-007, R-031, R-055, R-059).
 - [x] 3.2 Bundle Vazirmatn font; apply design tokens (colors, spacing, radius) as the app theme (R-050). Done-check: screenshots of shell with correct font; analyze/tests pass. Owner checkpoint: look and feel.
 - [x] 3.3 Shared components: glass tab bar, cards, buttons, sheets, empty/loading/error states (R-050, R-051). Done-check: component gallery screen + widget tests. Done 2026-12-24: GlassSurface, floating glass tab bar (5 tabs, in shell), LocketCard, buttons (primary/secondary/destructive/loading/disabled), sheet, empty/error/loading states; gallery in More tab; 5 widget tests, analyze clean, 10/10 tests.
-- [ ] ▶ 3.4 Home screen with sample data: profile header, total balance, quick actions, monthly summary (R-053, R-054). Done-check: matches prototype screenshot; owner review.
-- [ ] 3.5 More tab + Settings screens (grouped, sample values) and navigation between all screens (R-055). Done-check: every row opens its screen or a clear placeholder.
+- [x] 3.4 Home screen with sample data: profile header, total balance, quick actions, monthly summary (R-053, R-054). Done-check: matches prototype screenshot; owner review. Done 2026-12-24: app/lib/features/home.dart (profile header, search/notifications, total balance, 4 quick actions wired to tabs, attention cards, monthly summary, recent transactions, sample data), 2 widget tests, analyze clean, 12/12 tests.
+- [ ] ▶ 3.5 More tab + Settings screens (grouped, sample values) and navigation between all screens (R-055). Done-check: every row opens its screen or a clear placeholder.
 - [ ] 3.6 Android SDK + first APK; install on owner's real phone. Done-check: owner opens the app on his phone and confirms. Owner checkpoint: real-device feel.
 
 ## Phase 4: Local data and app lock
