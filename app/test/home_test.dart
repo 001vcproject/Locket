@@ -21,7 +21,7 @@ void main() {
     expect(find.text('سلام، میلاد'), findsOneWidget);
     expect(find.byTooltip('جست‌وجو'), findsOneWidget);
     expect(find.byTooltip('اعلان‌ها'), findsOneWidget);
-    expect(find.text('۵۰٬۱۵۰٬۰۰۰ تومان'), findsOneWidget);
+    expect(find.text('\u2066۵۰٬۱۵۰٬۰۰۰\u2069 تومان'), findsOneWidget);
     for (final label in [
       'یادداشت جدید',
       'یادآوری',

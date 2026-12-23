@@ -13,7 +13,7 @@ class ComponentGalleryPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('گالری کامپوننت‌ها')),
       body: ListView(
-        padding: const EdgeInsets.all(LocketSpace.x4),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
           const LocketCard(child: Text('کارت نمونه با متن فارسی')),
           const SizedBox(height: LocketSpace.x4),

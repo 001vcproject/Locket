@@ -10,15 +10,18 @@ String toPersianDigits(String input) => input.replaceAllMapped(
 );
 
 /// Formats a Rial amount as grouped integer Toman with Persian digits,
-/// for example 501500000 Rial -> ۵۰٬۱۵۰٬۰۰۰
-String formatToman(int rial) {
+/// for example 501500000 Rial -> ۵۰٬۱۵۰٬۰۰۰. The sign and digits are
+/// wrapped in an LTR isolate (design system 9.3) so a caller adding the
+/// unit outside, as in '... تومان', renders sign next to the digits and
+/// the unit on the left, matching the prototype. Negative uses U+2212.
+String formatToman(int rial, {bool showPlus = false}) {
   final toman = rialToToman(rial);
-  final sign = toman < 0 ? '-' : '';
+  final sign = toman < 0 ? '\u2212' : (showPlus && toman > 0 ? '+' : '');
   final digits = toman.abs().toString();
   final buffer = StringBuffer();
   for (var i = 0; i < digits.length; i++) {
     if (i > 0 && (digits.length - i) % 3 == 0) buffer.write('٬');
     buffer.write(digits[i]);
   }
-  return '$sign${toPersianDigits(buffer.toString())}';
+  return '\u2066$sign${toPersianDigits(buffer.toString())}\u2069';
 }

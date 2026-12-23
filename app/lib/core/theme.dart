@@ -14,6 +14,8 @@ abstract final class LocketColors {
   static const positiveSoft = Color(0xFFE3F4EC);
   static const danger = Color(0xFFB3261E);
   static const dangerSoft = Color(0xFFFCEBEA);
+  static const warning = Color(0xFF855000);
+  static const warningSoft = Color(0xFFFFF2D9);
   static const separator = Color(0xFFE3E5EA);
 }
 
@@ -44,6 +46,38 @@ ThemeData locketTheme() {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(LocketRadius.lg),
         side: const BorderSide(color: LocketColors.separator),
+      ),
+    ),
+    // Switches use the accent token, not the seed-derived slate the
+    // screenshot audit found (prototype toggles are accent blue).
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.all(Colors.white),
+      trackColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? LocketColors.accent
+            : LocketColors.sunken,
+      ),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? LocketColors.accent
+            : LocketColors.separator,
+      ),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? LocketColors.accentSoft
+              : LocketColors.surface,
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? LocketColors.accent
+              : LocketColors.textSecondary,
+        ),
+        side: WidgetStateProperty.all(
+          const BorderSide(color: LocketColors.separator),
+        ),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(

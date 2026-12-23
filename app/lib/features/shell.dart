@@ -129,6 +129,18 @@ class _AccountsPageState extends State<_AccountsPage> {
                             ),
                           ),
                           const Spacer(),
+                          if (_open != i) ...[
+                            Text(
+                              _hidden
+                                  ? '•••••• تومان'
+                                  : '${formatToman(sampleAccounts[i].balanceRial)} تومان',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(width: LocketSpace.x2),
+                          ],
                           Icon(
                             _open == i ? Icons.expand_less : Icons.expand_more,
                           ),
@@ -187,20 +199,22 @@ class _NotebookPage extends StatelessWidget {
             subtitle: Text('یادداشت‌ها و چک‌لیست‌ها اینجا می‌آیند.'),
           ),
         ),
-        SizedBox(height: LocketSpace.x3),
+        const SizedBox(height: LocketSpace.x3),
         Card(
           child: ListTile(
-            leading: Icon(Icons.alarm_outlined),
-            title: Text('یادآوری نمونه'),
-            subtitle: Text('سررسید قسط، تولد و بقیه یادآوری‌ها.'),
+            onTap: () => openPlaceholder(context, 'یادآوری‌ها'),
+            leading: const Icon(Icons.alarm_outlined),
+            title: const Text('یادآوری نمونه'),
+            subtitle: const Text('سررسید قسط، تولد و بقیه یادآوری‌ها.'),
           ),
         ),
-        SizedBox(height: LocketSpace.x3),
+        const SizedBox(height: LocketSpace.x3),
         Card(
           child: ListTile(
-            leading: Icon(Icons.receipt_long_outlined),
-            title: Text('بدهی و چک'),
-            subtitle: Text('وضعیت و مانده هر مورد.'),
+            onTap: () => openPlaceholder(context, 'بدهی‌ها و چک‌ها'),
+            leading: const Icon(Icons.receipt_long_outlined),
+            title: const Text('بدهی و چک'),
+            subtitle: const Text('وضعیت و مانده هر مورد.'),
           ),
         ),
       ],
@@ -219,18 +233,27 @@ class _VaultPage extends StatelessWidget {
           child: ListTile(
             onTap: () => openPlaceholder(context, 'رمزها'),
             leading: const Icon(Icons.key_outlined),
-            title: Text('رمز نمونه'),
-            subtitle: Text('••••••••'),
-            trailing: Icon(Icons.copy_outlined),
+            title: const Text('رمز نمونه'),
+            subtitle: const Text('••••••••'),
+            trailing: IconButton(
+              tooltip: 'کپی',
+              icon: const Icon(Icons.copy_outlined),
+              onPressed: () => openPlaceholder(context, 'کپی رمز'),
+            ),
           ),
         ),
-        SizedBox(height: LocketSpace.x3),
+        const SizedBox(height: LocketSpace.x3),
         Card(
           child: ListTile(
-            leading: Icon(Icons.timer_outlined),
-            title: Text('کد یک‌بارمصرف'),
-            subtitle: Text('••• •••'),
-            trailing: Icon(Icons.copy_outlined),
+            onTap: () => openPlaceholder(context, 'کدهای یک‌بارمصرف'),
+            leading: const Icon(Icons.timer_outlined),
+            title: const Text('کد یک‌بارمصرف'),
+            subtitle: const Text('••• •••'),
+            trailing: IconButton(
+              tooltip: 'کپی',
+              icon: const Icon(Icons.copy_outlined),
+              onPressed: () => openPlaceholder(context, 'کپی کد یک‌بارمصرف'),
+            ),
           ),
         ),
       ],

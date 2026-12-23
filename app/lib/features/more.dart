@@ -440,7 +440,7 @@ class _SettingsPageState extends State<SettingsPage> {
             const ListTile(
               leading: Icon(Icons.info_outline, color: LocketColors.accent),
               title: Text('نسخه'),
-              trailing: Text('1.0.0 (نمایشی)'),
+              trailing: Text('۱٫۰٫۰ (نمایشی)'),
             ),
             _nav(
               Icons.shield_outlined,

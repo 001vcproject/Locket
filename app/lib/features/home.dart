@@ -129,7 +129,7 @@ class HomePage extends StatelessWidget {
             children: [
               Icon(
                 Icons.mark_email_unread_outlined,
-                color: LocketColors.danger,
+                color: LocketColors.warning,
               ),
               SizedBox(width: LocketSpace.x3),
               Expanded(
@@ -185,21 +185,21 @@ class HomePage extends StatelessWidget {
                 label: 'واریز دی',
                 rial: _monthIncomeRial,
                 color: LocketColors.positive,
-                sign: '+',
+                showPlus: true,
               ),
               const Divider(height: LocketSpace.x5),
+              // Expenses are textPrimary with a minus, never danger
+              // red (design system section 2).
               _SummaryRow(
                 label: 'برداشت دی',
-                rial: _monthExpenseRial,
-                color: LocketColors.danger,
-                sign: '-',
+                rial: -_monthExpenseRial,
+                color: LocketColors.textPrimary,
               ),
               const Divider(height: LocketSpace.x5),
               _SummaryRow(
                 label: 'مانده ماه',
                 rial: _monthIncomeRial - _monthExpenseRial,
                 color: LocketColors.textPrimary,
-                sign: '',
                 bold: true,
               ),
             ],
@@ -221,7 +221,7 @@ class HomePage extends StatelessWidget {
                       size: 20,
                       color: tx.$4
                           ? LocketColors.positive
-                          : LocketColors.danger,
+                          : LocketColors.textSecondary,
                     ),
                     const SizedBox(width: LocketSpace.x3),
                     Expanded(
@@ -243,12 +243,12 @@ class HomePage extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '\u2066${tx.$4 ? '+' : '-'}${formatToman(tx.$3)} تومان\u2069',
+                      '${formatToman(tx.$4 ? tx.$3 : -tx.$3, showPlus: tx.$4)} تومان',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         color: tx.$4
                             ? LocketColors.positive
-                            : LocketColors.danger,
+                            : LocketColors.textPrimary,
                       ),
                     ),
                   ],
@@ -320,13 +320,13 @@ class _SummaryRow extends StatelessWidget {
     required this.label,
     required this.rial,
     required this.color,
-    required this.sign,
+    this.showPlus = false,
     this.bold = false,
   });
   final String label;
   final int rial;
   final Color color;
-  final String sign;
+  final bool showPlus;
   final bool bold;
 
   @override
@@ -341,7 +341,7 @@ class _SummaryRow extends StatelessWidget {
         ),
         const Spacer(),
         Text(
-          '\u2066$sign${formatToman(rial)} تومان\u2069',
+          '${formatToman(rial, showPlus: showPlus)} تومان',
           style: TextStyle(color: color, fontWeight: FontWeight.w700),
         ),
       ],

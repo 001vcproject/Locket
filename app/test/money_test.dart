@@ -16,9 +16,11 @@ void main() {
 
   group('formatToman', () {
     test('groups thousands with Persian digits', () {
-      expect(formatToman(501500000), '۵۰٬۱۵۰٬۰۰۰');
-      expect(formatToman(1234), '۱۲۳');
-      expect(formatToman(-12340), '-۱٬۲۳۴');
+      // Sign and digits sit in an LTR isolate (design system 9.3).
+      expect(formatToman(501500000), '\u2066۵۰٬۱۵۰٬۰۰۰\u2069');
+      expect(formatToman(1234), '\u2066۱۲۳\u2069');
+      expect(formatToman(-12340), '\u2066\u2212۱٬۲۳۴\u2069');
+      expect(formatToman(185000000, showPlus: true), '\u2066+۱۸٬۵۰۰٬۰۰۰\u2069');
     });
   });
 }
