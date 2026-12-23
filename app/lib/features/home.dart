@@ -23,7 +23,7 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
       children: [
         Row(
           children: [
@@ -147,7 +147,7 @@ class HomePage extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_left),
+              Icon(Icons.chevron_right),
             ],
           ),
         ),
@@ -173,7 +173,7 @@ class HomePage extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_left),
+              Icon(Icons.chevron_right),
             ],
           ),
         ),
@@ -243,7 +243,7 @@ class HomePage extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${tx.$4 ? '+' : '-'}${formatToman(tx.$3)} تومان',
+                      '\u2066${tx.$4 ? '+' : '-'}${formatToman(tx.$3)} تومان\u2069',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         color: tx.$4
@@ -341,7 +341,7 @@ class _SummaryRow extends StatelessWidget {
         ),
         const Spacer(),
         Text(
-          '$sign${formatToman(rial)} تومان',
+          '\u2066$sign${formatToman(rial)} تومان\u2069',
           style: TextStyle(color: color, fontWeight: FontWeight.w700),
         ),
       ],

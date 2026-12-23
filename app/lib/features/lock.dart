@@ -58,15 +58,20 @@ class _PinLockPageState extends State<PinLockPage> {
                       color: i < _pin.length
                           ? LocketColors.accent
                           : LocketColors.sunken,
+                      border: Border.all(
+                        color: LocketColors.textSecondary,
+                        width: 1.2,
+                      ),
                     ),
                   ),
               ],
             ),
             const SizedBox(height: LocketSpace.x6),
+            // Keypad keeps phone order (1-2-3) left-to-right in RTL.
             for (final row in [
-              ['1', '2', '3'],
-              ['4', '5', '6'],
-              ['7', '8', '9'],
+              ['3', '2', '1'],
+              ['6', '5', '4'],
+              ['9', '8', '7'],
               ['', '0', 'back'],
             ])
               Row(

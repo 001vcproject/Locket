@@ -67,7 +67,7 @@ Latest real results (from `VERIFICATION.md`). Never mark an unrun check as `PASS
 
 | Check | Status | Notes / evidence |
 |---|---|---|
-| Build | `NOT RUN` | Scaffold exists; Android build needs Android SDK/Java (absent), Windows build impossible on Linux |
+| Build | `PASS (CI)` | Debug arm64 APK built by GitHub Actions run 51455819809 after repo made public per R-062 (private-repo Actions billing-blocked); local SDK 36/JDK 21 installed but local Gradle worker daemon cannot connect in this sandbox. Windows build impossible on Linux. Owner phone install pending |
 | Types | `PASS` | flutter analyze: No issues found (Flutter 3.50.4, Dart 3.14.4) |
 | Lint / Format | `PASS` | dart format applied; flutter analyze clean |
 | Tests & Coverage | `PASS` | flutter test: 15/15 passed (money, shell, theme, components, home, more/settings). Coverage not measured yet |
@@ -113,6 +113,8 @@ Flutter app in `app/`: `cd app && flutter pub get && flutter test`. Android run 
 ## Session log
 
 Newest first, one short entry per session.
+
+- 2026-12-24 Nox: Step 3.6 progress + screenshot audit (R-063): 8 screens captured at 390x844 via Flutter golden/widget rendering (not a real device/emulator), visually audited. Defects found and fixed: forward chevrons pointed the wrong way in RTL (auto-mirroring icon), PIN keypad order reversed, bank card number groups reversed, signed amounts bidi sign placement, faint empty PIN dots, loading-button spinner invisible on light background, disabled text/skeleton contrast, content hidden under floating tab bar (bottom padding). Analyze clean, 15/15 tests. Screenshots delivered outside repo (locket-app-screenshots-v1 + zip). Unverified: real phone install/feel (owner checkpoint pending), touch, animations on device.
 
 - 2026-12-24 Nox: Step 3.6 billing blocker: GitHub Actions run 51440009139 was not started (account payments failed / spending limit). Owner conditional instruction recorded as R-062: make repo public if billing blocks progress, after secret scan; secrets/private SMS samples never in repo. Secret scan over 90 tracked files clean (no token/key patterns, no private/sample/zip/keystore files tracked). Local Android SDK/Java installed under workspace/tools; local build in progress via seeded local Maven repo (Java cannot use the egress proxy). Owner phone install still pending his checkpoint.
 

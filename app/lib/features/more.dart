@@ -100,7 +100,7 @@ class MorePage extends StatelessWidget {
       ],
     ];
     return ListView(
-      padding: const EdgeInsets.all(LocketSpace.x4),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
       children: [
         LocketCard(
           onTap: () => openPlaceholder(context, 'پروفایل'),
@@ -137,7 +137,7 @@ class MorePage extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_left),
+              Icon(Icons.chevron_right),
             ],
           ),
         ),
@@ -162,7 +162,7 @@ class MorePage extends StatelessWidget {
                             label: Text(group[i].badge!),
                             visualDensity: VisualDensity.compact,
                           ),
-                        const Icon(Icons.chevron_left),
+                        const Icon(Icons.chevron_right),
                       ],
                     ),
                     onTap: () => group[i].page != null
@@ -188,7 +188,7 @@ class MorePage extends StatelessWidget {
               ListTile(
                 leading: const Icon(Icons.lock_outline),
                 title: const Text('قفل کردن'),
-                trailing: const Icon(Icons.chevron_left),
+                trailing: const Icon(Icons.chevron_right),
                 onTap: onLock,
               ),
               const Divider(height: 1, indent: 56),
@@ -272,7 +272,7 @@ class _SettingsPageState extends State<SettingsPage> {
         children: [
           if (value != null)
             Text(value, style: const TextStyle(color: LocketColors.accent)),
-          const Icon(Icons.chevron_left),
+          const Icon(Icons.chevron_right),
         ],
       ),
       onTap: () => openPlaceholder(context, title),

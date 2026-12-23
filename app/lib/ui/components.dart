@@ -212,8 +212,8 @@ class LocketButton extends StatelessWidget {
         style: FilledButton.styleFrom(
           backgroundColor: bg,
           foregroundColor: fg,
-          disabledBackgroundColor: LocketColors.sunken,
-          disabledForegroundColor: const Color(0xFF9AA0AB),
+          disabledBackgroundColor: loading ? bg : LocketColors.sunken,
+          disabledForegroundColor: LocketColors.textSecondary,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(LocketRadius.md),
           ),
@@ -340,7 +340,7 @@ class LocketSkeleton extends StatelessWidget {
     return Container(
       height: height,
       decoration: BoxDecoration(
-        color: LocketColors.sunken,
+        color: LocketColors.separator,
         borderRadius: BorderRadius.circular(LocketRadius.lg),
       ),
     );

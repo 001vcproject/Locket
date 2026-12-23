@@ -87,7 +87,7 @@ class _AccountsPageState extends State<_AccountsPage> {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.all(LocketSpace.x4),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
       children: [
         Row(
           children: [
@@ -136,11 +136,18 @@ class _AccountsPageState extends State<_AccountsPage> {
                       ),
                       if (_open == i) ...[
                         const SizedBox(height: LocketSpace.x4),
-                        Text(
-                          sampleAccounts[i].number,
-                          style: const TextStyle(
-                            fontSize: 17,
-                            letterSpacing: 0,
+                        // Card numbers read left-to-right even in RTL.
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Text(
+                              sampleAccounts[i].number,
+                              style: const TextStyle(
+                                fontSize: 17,
+                                letterSpacing: 0,
+                              ),
+                            ),
                           ),
                         ),
                         const SizedBox(height: LocketSpace.x3),
@@ -170,7 +177,7 @@ class _NotebookPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.all(LocketSpace.x4),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
       children: [
         Card(
           child: ListTile(
@@ -206,7 +213,7 @@ class _VaultPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.all(LocketSpace.x4),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
       children: [
         Card(
           child: ListTile(
