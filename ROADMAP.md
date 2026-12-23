@@ -2,74 +2,135 @@
 
 This is the plan for the future: what gets built, in what order, and how we know each phase is complete. `STATUS.md` looks at the present and `REQUIREMENTS.md` records what the owner asked for, while this file looks ahead. Every item should trace back to a requirement. Written in English only.
 
-Last updated: 2026-12-23
+Last updated: 2026-12-24 (R-060: complete phasing, small steps)
 
 ---
+
+## How we work (R-060)
+
+- The whole project is split into 10 phases. Every phase is split into **small numbered steps**.
+- **One step = one sitting.** Each step has a clear done-check.
+- After each step: short report to the owner in simple Persian, update `STATUS.md`, commit, push. The owner can stop, change direction, or approve the next step at every checkpoint.
+- **Current step is marked with `▶`**. Done steps are checked `[x]`.
+- No step starts before the previous step's done-check passes (or is honestly reported as blocked).
 
 ## Planning gate flow
 
-For larger features, follow these plain-text gates so nothing is lost between sessions:
-
 `Requirement (REQUIREMENTS.md) -> Optional PRD (docs/specs/) -> Plan (docs/plans/) -> Build with Tests (TDD) -> Review & Verify (VERIFICATION.md) -> Release`
 
-Small, clear fixes can skip the PRD and plan files and go straight to test-first implementation and verification.
+Small, clear steps skip the PRD/plan files and go straight to test-first implementation.
 
 ---
 
-## Phases
+## Phase 1: Planning and requirements — DONE
+Goal: define what Locket is, its data, screens, sync and security rules.
+Exit: core requirements + module PRDs recorded and reviewed (R-009 to R-050).
 
-### Phase 1: Planning and requirements
-- Status: Done (2026-12-23)
-- Goal: Define what Locket is for, its data, main screens, sync and security rules.
-- Exit criteria: Core requirements recorded in REQUIREMENTS.md and a plan/PRD reviewed by the owner.
+- [x] 1.1 Modules and core rules defined with owner (R-009 to R-017). Done-check: REQUIREMENTS.md filled.
+- [x] 1.2 Accounting design + sanitized bank SMS templates from 21 samples (R-010 to R-032).
+- [x] 1.3 Notebook and Vault design (R-033 to R-037); invite-only registration (R-039); device-side encryption (R-040).
+- [x] 1.4 Three external AI reviews reconciled (R-041 to R-049); design system recorded (R-050).
 
-- [x] Define core purpose and modules with the owner (R-009 to R-017)
-- [x] Accounting design discussion with the owner (R-010 to R-013); sanitized bank SMS templates recorded from 21 samples
-- [x] Notebook brainstorming session with the owner (R-014 to R-016)
-- [x] Vault security design: no separate lock (R-037), device-side encryption for all modules with recovery key (R-040)
-- [x] Decide registration policy and Vault key design (R-018, R-019): invite-only registration (R-039), key derived from account password (R-040)
-- [x] Draft PRDs in `docs/specs/` and design system in `docs/design/` (R-050); three external AI reviews reconciled (R-041 to R-049)
+## Phase 2: Prototype and approval — DONE
+Goal: reviewable Persian RTL prototype of all main screens (R-003, R-004, R-051 to R-058).
+Exit: owner approval to build (R-059, 2026-12-23).
 
-### Phase 2: Prototype
-- Status: In progress (built and iterated; final approval pending)
-- Goal: A reviewable prototype of the main screens and flow, in Persian RTL with the light theme.
-- Exit criteria: Owner gives final approval of the prototype (recorded in STATUS.md). No application code before this gate (R-008).
+- [x] 2.1 Prototype built and iterated screen by screen with owner.
+- [x] 2.2 Full audit: 45 screens, 13 defects fixed, 75 flow checks passed; screenshots delivered.
+- [x] 2.3 Owner approved starting the real build + initial GitHub push (R-059).
+- Note: technical spikes (R-049) moved into Phase 5 steps 5.1-5.2, where they are needed.
 
-- [x] Build prototype of the three modules' main screens (R-003, R-004, R-009), including discrepancy review, unknown/rejected senders, monthly Jalali report, profile, search, notifications, More tab, and full Settings (R-051 to R-055)
-- [ ] Rebuild the interactive prototype in the current workspace (the restored zip holds only the earlier `prototype/index.html` plus 23 screenshots of the latest state)
-- [ ] Technical spikes alongside the prototype (R-049): SMS parser on sanitized samples; background SMS/notification behavior on the owner's phone
-- [ ] Owner review and revision rounds (in progress; several rounds done on 2026-12-23)
-- [ ] Record owner's final approval
+## Phase 3: Foundation — IN PROGRESS
+Goal: real Flutter app shell that looks like the prototype and runs on the owner's phone.
+Exit: app installs and opens on owner's Android phone; five tabs, Persian RTL, light theme, Vazirmatn font; analyze + tests pass.
+Depends on: Phase 2. Risks: Android SDK setup; font licensing (Vazirmatn is open-licensed).
 
-### Phase 3: Application foundation
-- Status: In progress (started 2026-12-23, R-059)
-- Goal: Flutter scaffold for Android and Windows with Persian RTL, light theme, and offline local storage.
-- Exit criteria: App runs on Android and Windows; offline create/read/update/delete works; checks in VERIFICATION.md pass or are honestly reported.
+- [x] 3.1 Flutter scaffold (Android + Windows, org ir.locket), five-tab Persian RTL shell, money formatting; analyze clean, 4/4 tests; initial push verified (R-007, R-031, R-055, R-059).
+- [ ] ▶ 3.2 Bundle Vazirmatn font; apply design tokens (colors, spacing, radius) as the app theme (R-050). Done-check: screenshots of shell with correct font; analyze/tests pass. Owner checkpoint: look and feel.
+- [ ] 3.3 Shared components: glass tab bar, cards, buttons, sheets, empty/loading/error states (R-050, R-051). Done-check: component gallery screen + widget tests.
+- [ ] 3.4 Home screen with sample data: profile header, total balance, quick actions, monthly summary (R-053, R-054). Done-check: matches prototype screenshot; owner review.
+- [ ] 3.5 More tab + Settings screens (grouped, sample values) and navigation between all screens (R-055). Done-check: every row opens its screen or a clear placeholder.
+- [ ] 3.6 Android SDK + first APK; install on owner's real phone. Done-check: owner opens the app on his phone and confirms. Owner checkpoint: real-device feel.
 
-- [x] Install Flutter tooling and scaffold the project (R-007) — Flutter 3.50.4, org ir.locket, android+windows
-- [x] Persian RTL shell and light theme (R-003, R-004) — five tabs, fa-IR, analyze clean, tests pass
-- [ ] Offline-first, sync-ready, encrypted local data layer (R-006, R-040, R-044, R-048); engine decided: Drift + SQLCipher (D-012); implementation pending
-- [ ] Bundle Iranian bank logos and brand colors for bank cards (R-052); check logo rights before any public release
+## Phase 4: Local data and app lock
+Goal: data stored safely on the device, app locked with PIN/fingerprint. No server yet.
+Exit: create/edit/delete works offline and survives restart; wrong PIN cannot enter; backup file restores data.
+Depends on: Phase 3. Risks: SQLCipher on Windows (fallback noted in D-012); key handling mistakes = data loss, so backup step comes before real data.
 
-### Phase 4: Supabase synchronization
-- Status: Planned
-- Goal: Data syncs through Supabase when online; Android and Windows converge.
-- Exit criteria: Offline changes made on one platform appear on the other after reconnecting; security checklist in SECURITY.md passes.
+- [ ] 4.1 Drift + SQLCipher database skeleton: schema v1, migrations, sync-ready fields (UUID, timestamps, soft delete) (D-012, R-044, R-048). Done-check: unit tests open/close/migrate an encrypted DB.
+- [ ] 4.2 PIN setup and unlock (4 or 6 digits, owner-chosen) with secure storage of the device key (R-019). Done-check: set PIN, restart app, unlock; wrong PIN rejected with delay.
+- [ ] 4.3 Fingerprint unlock + auto-lock timing setting (R-019). Done-check: owner unlocks with fingerprint on his phone.
+- [ ] 4.4 Local backup/export and restore (encrypted file) (R-048). Done-check: export, wipe sample data, restore, data identical.
+- [ ] 4.5 Settings that persist: PIN length, silent notifications, reduce transparency/motion. Done-check: change, restart, values kept.
 
-- [ ] Supabase schema, invite-only email/password authentication, and row-level security per user, with automated RLS tests (R-018, R-039)
-- [ ] Device-side encryption for all modules with recovery key (R-040); server stores only unreadable data
-- [ ] PIN and fingerprint app lock per device (R-019)
-- [ ] Real-time sync while online; idempotent offline queue, retry, and defined conflict handling (R-006, R-020, R-048)
-- [ ] Backup/export of user data (R-048)
-- [ ] Security review before any real data is synced
+## Phase 5: Accounting core (bank SMS)
+Goal: real transactions from bank SMS only, balances always reconciled (R-010 to R-032, R-041 to R-047, R-051, R-052).
+Exit: owner's real bank SMS appear as transactions with correct balances; discrepancies and unknown senders go to review; monthly Jalali report correct.
+Depends on: Phase 4. Risks: SMS permission/background limits on owner's phone; parser gaps for uncovered banks; logo rights (personal use only until checked, R-052).
 
-### Phase 5: Polish, verification, and GitHub
-- Status: Planned
-- Goal: Tested, documented release candidate; repository pushed when the owner asks.
-- Exit criteria: VERIFICATION.md report is READY; owner decides on sharing and GitHub push (R-001, R-005).
+- [ ] 5.1 Spike: SMS parser against sanitized sample templates, unit-tested (R-049). Done-check: all sanitized templates parse to expected fields; failures listed.
+- [ ] 5.2 Spike: background SMS reception + silent notification on owner's real phone (R-028, R-043, R-049). Done-check: test SMS arrives, app records it without opening. Owner checkpoint: permission screens in simple words.
+- [ ] 5.3 Sender approval flow: known/unknown/rejected senders, review section (R-021). Done-check: unknown sender waits for approval; rejected stays separate.
+- [ ] 5.4 Import last 3 months of approved-sender SMS (R-025). Done-check: import count and balances match bank app for one account. Owner checkpoint: compare together.
+- [ ] 5.5 Balance chain + reconciliation window + discrepancy review with owner-confirmed adjustment (R-022, R-041). Done-check: planted mismatch appears in review; confirm fixes balance; reject + undo works.
+- [ ] 5.6 Accounts screen for real: accordion bank cards, full number, eye toggle, refresh, per-card settings; bundle bank logos/colors (R-051, R-052). Done-check: owner's cards look like prototype; owner review.
+- [ ] 5.7 Transaction list + detail; predefined reasons/categories with learning suggestions; internal-transfer detection (R-023, R-024, R-032). Done-check: suggestion improves after owner picks; transfer pair not double-counted.
+- [ ] 5.8 Monthly Jalali report from exact Rial, integer Toman display (R-026, R-029, R-031). Done-check: report totals equal transaction sums for a sample month.
+- [ ] 5.9 Merchant name from OTP SMS without storing the code (R-030); masked account tail only (R-047). Done-check: code never in DB/logs (test + scan).
 
-- [ ] Full verification pass (build, analyze, tests, security, diff)
-- [x] Initial push to private GitHub repo at owner request (R-005, R-059)
+## Phase 6: Notebook
+Goal: notes, reminders, debts/installments/checks (R-014 to R-016, R-033 to R-036, R-045, R-046).
+Exit: owner uses Notebook daily for one week without losing anything; reminders fire on time.
+Depends on: Phase 4 (5.7 linking needs Phase 5). Risks: reminder reliability on Android battery savers.
+
+- [ ] 6.1 Notes + checklists: create/edit/pin/archive/search/trash/restore, minimal (R-033). Done-check: full cycle in tests + owner tries it.
+- [ ] 6.2 Reminders: birthdays with age, appointments, anniversaries, bills, expiry, subscriptions, medication, car service, travel, follow-ups (R-034). Done-check: test reminder fires at set time on owner's phone.
+- [ ] 6.3 Debts, installments, checks: status, remaining, per-person totals (R-035). Done-check: sample installment schedule math verified by tests.
+- [ ] 6.4 Transaction linking always with owner confirmation; near-amount suggestion (R-036). Done-check: suggestion appears, nothing links without tap.
+- [ ] 6.5 Settle without bank link for cash payments (R-046). Done-check: cash-paid installment closes, bank balance untouched.
+
+## Phase 7: Vault
+Goal: passwords, TOTP codes, service tokens, no separate lock (R-017, R-037).
+Exit: owner stores real entries; codes match authenticator apps; copy clears safely.
+Depends on: Phase 4. Risks: clipboard leakage; TOTP clock drift.
+
+- [ ] 7.1 Vault items CRUD: passwords, tokens, notes field, search (R-017). Done-check: create/edit/delete cycle + tests.
+- [ ] 7.2 Password generator + strength hint; reveal with eye; copy with auto-clear. Done-check: generated password meets chosen rules; clipboard cleared after timeout.
+- [ ] 7.3 TOTP: add by secret/QR text, live codes with countdown. Done-check: code matches a known test vector and owner's authenticator for one entry.
+
+## Phase 8: Account and sync (Supabase)
+Goal: invite-only account, encrypted sync across devices (R-006, R-018, R-020, R-039, R-040, R-048).
+Exit: two devices converge after offline edits; server data unreadable; recovery key restores on a new device.
+Depends on: Phases 4-7 data shapes stable. Risks: encryption/recovery mistakes = permanent data loss; free-tier limits; RLS holes. Security review gate before real data.
+
+- [ ] 8.1 Supabase schema + row-level security with automated RLS tests (R-018). Done-check: user A cannot read user B rows in tests.
+- [ ] 8.2 Invite-only email/password registration, verification, reset; profile creation (R-039, R-053). Done-check: uninvited email cannot register; invited can.
+- [ ] 8.3 Device-side encryption for all modules + recovery key at setup (R-040). Done-check: server rows are ciphertext; wrong key cannot decrypt; recovery key restores.
+- [ ] 8.4 Offline queue, retry, conflict rules; real-time sync while online (R-006, R-020, R-048). Done-check: offline edit on phone appears on second device after reconnect, no duplicates.
+- [ ] 8.5 Multi-device management: device list, sign-out everywhere, per-device PIN stays local (R-019, R-020). Done-check: revoked device stops syncing.
+- [ ] 8.6 Security review gate before real data syncs (SECURITY.md). Done-check: review recorded; critical/high findings fixed. Owner checkpoint: go/no-go for real data.
+
+## Phase 9: Windows parity
+Goal: same app on Windows, synced (R-001, R-002).
+Exit: owner uses Locket on Windows with the same data; SMS features clearly phone-only.
+Depends on: Phase 8. Risks: SQLCipher/DPAPI on Windows (D-012 fallback); building Windows needs a Windows machine or CI.
+
+- [ ] 9.1 Windows build pipeline (CI or owner machine) + installer. Done-check: installable build produced.
+- [ ] 9.2 Desktop layout: wider window, keyboard, mouse; same Persian RTL. Done-check: owner review on Windows.
+- [ ] 9.3 Windows lock (PIN + Windows Hello if available) and sync sign-in. Done-check: data matches phone after sync.
+
+## Phase 10: Hardening and release
+Goal: safe daily use, then invite rollout (R-001, R-039, R-048).
+Exit: VERIFICATION.md READY; owner and invited users run it daily; public release only by separate owner decision.
+Depends on: Phases 5-9. Risks: Play SMS-permission policy and bank-logo rights if public (deferred decision).
+
+- [ ] 10.1 Core-logic coverage to 80%+: SMS parsing, balance chain, Jalali dates, money conversion, sync conflicts. Done-check: coverage report.
+- [ ] 10.2 Accessibility + performance pass: large text, contrast on glass, startup time, list scrolling. Done-check: measured results recorded.
+- [ ] 10.3 Real-device beta with owner only, one week, bug-fix steps as needed. Done-check: owner confirms daily use OK.
+- [ ] 10.4 Invite rollout to first users; support/backup routine documented. Done-check: first invited user onboarded with recovery key.
+- [ ] 10.5 Public-release decision (deferred): SMS permission exception, logo rights, store listing. Done-check: owner decision recorded in DECISIONS.md.
+
+---
 
 ## Ideas parking lot
 
@@ -77,4 +138,5 @@ Ideas not approved yet. Do not build these until the owner approves them and the
 
 - Lunar and Gregorian reminder calendars alongside Jalali (deferred by owner, 2026-12-23).
 - Note attachments: image, voice, file (deferred, R-033).
+- Accounting reports beyond the monthly Jalali report (open question).
 - Public release / sharing beyond invite-only (undecided, R-001, R-039); would require SMS-permission and bank-logo rights review.

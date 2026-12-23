@@ -114,6 +114,8 @@ Last updated: 2026-12-23
 
 | R-059 | Owner approved starting the real application build and the initial push to the private GitHub repository (2026-12-23), after the prototype audit. Supabase project Locket already created (eu-central-1). Build proceeds in small verified steps: Flutter scaffold (Android + Windows), Persian RTL light-only shell with five tabs, then module features. | In progress | 2026-12-23 | Flutter app scaffold analyzes and tests pass; initial commit pushed to private repo 001vcproject/locket and verified by readback | Satisfies the R-008 phase gate and the R-005 push condition |
 
+| R-060 | Owner asked for complete end-to-end phasing of the whole project, broken into small steps: every phase split into small numbered steps, each step one sitting with a clear done-check and an owner report/checkpoint after each step. ROADMAP.md is the canonical phase/step list; current step is marked there and in STATUS.md. | In progress | 2026-12-24 | ROADMAP.md lists all phases to release with small numbered steps, done-checks and owner checkpoints; current step marked | Owner instruction 2026-12-24: phase everything, small small steps |
+
 ## 5. General rules and constraints
 
 | ID | Requirement | Status | Date | Acceptance check | Notes |

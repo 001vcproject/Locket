@@ -77,7 +77,7 @@ Latest real results (from `VERIFICATION.md`). Never mark an unrun check as `PASS
 
 ## Next step (one clear action)
 
-Build module features in small verified steps, starting with local storage (Drift + SQLCipher, D-012) and the PIN/fingerprint lock; bundle Vazirmatn font.
+Phase 3 step 3.2 (ROADMAP.md, R-060): bundle Vazirmatn font and apply design tokens as theme; report to owner, then step 3.3 shared components.
 
 ## Active checkpoints
 
@@ -113,6 +113,8 @@ Flutter app in `app/`: `cd app && flutter pub get && flutter test`. Android run 
 ## Session log
 
 Newest first, one short entry per session.
+
+- 2026-12-24 Nox: Owner asked for complete phasing in small steps (R-060). ROADMAP.md rewritten: 10 phases, each split into small numbered steps (one sitting, done-check, owner checkpoint). Phases 1-2 done, Phase 3 in progress, current step 3.2 (Vazirmatn font + theme tokens). Spikes R-049 placed at steps 5.1-5.2.
 
 - 2026-12-24 Nox: Retry approved by owner. Flutter 3.50.4 tool built; scaffold created (org ir.locket, android+windows), staged shell merged, fa-IR localization wired (material_ui/cupertino_ui delegates). dart format applied, flutter analyze clean, flutter test 4/4 pass. Initial commit pushed to private repo 001vcproject/locket and read back. Unverified: Android/Windows builds, Vazirmatn font not bundled yet.
 - 2026-12-23 Nox: Owner approved app build start + initial GitHub push (R-059); local storage decided as Drift/SQLite + SQLCipher (D-012). Starter-kit conformance verified: all 20 template files present with matching sections; only placeholder headings and generic .env examples differ (replaced by Locket content). Flutter stable cloned to workspace/tools/flutter (Dart 3.14.4), but the flutter tool first-build step timed out waiting for an approval card, so scaffold/analyze/test/push are NOT done yet. App shell source staged under app/lib and app/test (PIN placeholder, five Persian RTL tabs, money formatting with tests). Secret scan clean; redesign-candidates/ and prototype-redesign/ excluded from git.
