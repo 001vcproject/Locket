@@ -118,6 +118,10 @@ Last updated: 2026-12-23
 
 | R-061 | Owner final goal: build the complete app end to end following project rules (AGENTS.md / starter kit), phase by phase and small step by small step, and finally publish the Android arm64-v8a release build in GitHub Releases of the private repo. Release signing keystore is created/stored only with owner approval and never committed. | Planned | 2026-12-24 | GitHub Release exists with a verified arm64-v8a APK asset; signing secrets absent from repo | Owner instruction 2026-12-24 |
 
+| R-062 | Owner conditional instruction (2026-12-24): if a billing problem blocks progress anywhere (e.g. GitHub Actions on the private repo), make the project repository public and continue; otherwise keep it private. Secrets and private SMS samples must never be in the repository regardless of visibility, and a secret scan must pass before any visibility change. | In progress | 2026-12-24 | On a real billing blocker: secret scan clean, repo visibility changed to public and verified by API readback, work continues; no secrets/private samples in repo | Owner instruction 2026-12-24; billing blocker occurred in step 3.6 (Actions run not started: account payments/spending limit). Supersedes the private-repo wording in R-059/R-061 only under this condition |
+
+| R-063 | Owner instruction (2026-12-24): after the first built version, the assistant audits it itself with screenshots of all current screens (lock, home, accounts, notebook, vault, more, settings, gallery) at about 390x844, checks RTL/clipping/overlap/tab bar/contrast/Persian text against the design system and prototype, fixes defects found, re-runs analyze/test, rebuilds the APK if fixes changed the app, and delivers screenshots plus a zip. | In progress | 2026-12-24 | Screenshot set + zip delivered; defects found are fixed or honestly reported; analyze/test pass; method and unverified items stated | Owner instruction 2026-12-24 |
+
 ## 5. General rules and constraints
 
 | ID | Requirement | Status | Date | Acceptance check | Notes |
@@ -140,6 +144,7 @@ Things explicitly NOT part of this project right now, so assistants do not build
 Every change of mind goes here, newest first, like this:
 `YYYY-MM-DD: R-XXX (old request) replaced by R-YYY (new request). Reason: ...`
 
+- 2026-12-24: R-059/R-061 private-repository condition amended by R-062: make the repo public only if a billing problem blocks progress. Reason: GitHub Actions run for step 3.6 was not started due to account payments/spending limit.
 - 2026-12-23: R-038 (no additional device-side encryption) replaced by R-040 (device-side encryption for all modules). Reason: owner reconsidered after the trade-off was explained; required it to stay low-friction.
 
 ## Open questions for the owner
