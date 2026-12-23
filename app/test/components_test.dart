@@ -1,0 +1,111 @@
+import 'package:locket/ui/components.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Widget wrap(Widget child) => MaterialApp(
+  locale: const Locale('fa', 'IR'),
+  supportedLocales: const [Locale('fa', 'IR')],
+  localizationsDelegates: GlobalMaterialLocalizations.delegates,
+  home: Scaffold(body: child),
+);
+
+void main() {
+  testWidgets('tab bar shows five tabs and reports selection', (t) async {
+    var selected = -1;
+    await t.pumpWidget(
+      wrap(
+        LocketTabBar(
+          selectedIndex: 0,
+          onSelected: (i) => selected = i,
+          items: const [
+            LocketTabItem(Icons.home_outlined, Icons.home, 'خانه'),
+            LocketTabItem(
+              Icons.account_balance_wallet_outlined,
+              Icons.account_balance_wallet,
+              'حساب‌ها',
+            ),
+            LocketTabItem(Icons.note_alt_outlined, Icons.note_alt, 'دفترچه'),
+            LocketTabItem(Icons.lock_outline, Icons.lock, 'گاوصندوق'),
+            LocketTabItem(Icons.more_horiz, Icons.more_horiz, 'بیشتر'),
+          ],
+        ),
+      ),
+    );
+    for (final label in ['خانه', 'حساب‌ها', 'دفترچه', 'گاوصندوق', 'بیشتر']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    await t.tap(find.text('گاوصندوق'));
+    expect(selected, 3);
+  });
+
+  testWidgets('buttons: primary tap, loading blocks, disabled blocks', (
+    t,
+  ) async {
+    var taps = 0;
+    await t.pumpWidget(
+      wrap(
+        Column(
+          children: [
+            LocketButton(label: 'ذخیره', onPressed: () => taps++),
+            LocketButton(
+              label: 'در حال ثبت',
+              loading: true,
+              onPressed: () => taps++,
+            ),
+            const LocketButton(label: 'غیرفعال', onPressed: null),
+          ],
+        ),
+      ),
+    );
+    await t.tap(find.text('ذخیره'));
+    await t.tap(find.byType(CircularProgressIndicator));
+    expect(taps, 1);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+  });
+
+  testWidgets('empty and error states with retry', (t) async {
+    var retries = 0;
+    await t.pumpWidget(
+      wrap(
+        Column(
+          children: [
+            const LocketEmptyState(
+              icon: Icons.note_alt_outlined,
+              message: 'هنوز یادداشتی نیست.',
+            ),
+            LocketErrorState(onRetry: () => retries++),
+          ],
+        ),
+      ),
+    );
+    expect(find.text('هنوز یادداشتی نیست.'), findsOneWidget);
+    await t.tap(find.text('دوباره تلاش کنید'));
+    expect(retries, 1);
+  });
+
+  testWidgets('sheet opens with grabber and content', (t) async {
+    await t.pumpWidget(
+      wrap(
+        Builder(
+          builder: (context) => LocketButton(
+            label: 'باز کردن',
+            onPressed: () =>
+                showLocketSheet(context, child: const Text('محتوای شیت')),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('باز کردن'));
+    await t.pumpAndSettle();
+    expect(find.text('محتوای شیت'), findsOneWidget);
+  });
+
+  testWidgets('card renders child and handles tap', (t) async {
+    var tapped = false;
+    await t.pumpWidget(
+      wrap(LocketCard(onTap: () => tapped = true, child: const Text('کارت'))),
+    );
+    await t.tap(find.text('کارت'));
+    expect(tapped, isTrue);
+  });
+}

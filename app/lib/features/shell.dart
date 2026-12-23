@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/money.dart';
 import '../core/theme.dart';
+import '../ui/components.dart';
+import 'gallery.dart';
 
 /// Sample data only. Real data arrives with the local database (D-012)
 /// and Supabase sync phases; amounts are exact Rial.
@@ -44,24 +46,19 @@ class _LocketShellState extends State<LocketShell> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(child: _pages[_tab]),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: LocketTabBar(
         selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), label: 'خانه'),
-          NavigationDestination(
-            icon: Icon(Icons.account_balance_wallet_outlined),
-            label: 'حساب‌ها',
+        onSelected: (i) => setState(() => _tab = i),
+        items: const [
+          LocketTabItem(Icons.home_outlined, Icons.home, 'خانه'),
+          LocketTabItem(
+            Icons.account_balance_wallet_outlined,
+            Icons.account_balance_wallet,
+            'حساب‌ها',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.note_alt_outlined),
-            label: 'دفترچه',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.lock_outline),
-            label: 'گاوصندوق',
-          ),
-          NavigationDestination(icon: Icon(Icons.more_horiz), label: 'بیشتر'),
+          LocketTabItem(Icons.note_alt_outlined, Icons.note_alt, 'دفترچه'),
+          LocketTabItem(Icons.lock_outline, Icons.lock, 'گاوصندوق'),
+          LocketTabItem(Icons.more_horiz, Icons.more_horiz, 'بیشتر'),
         ],
       ),
     );
@@ -321,6 +318,7 @@ class _MorePage extends StatelessWidget {
       (Icons.sms_outlined, 'فرستنده‌های پیامک'),
       (Icons.backup_outlined, 'پشتیبان و خروجی'),
       (Icons.lock_outline, 'قفل کردن'),
+      (Icons.widgets_outlined, 'گالری کامپوننت‌ها'),
     ];
     return ListView(
       padding: const EdgeInsets.all(LocketSpace.x4),
@@ -333,6 +331,13 @@ class _MorePage extends StatelessWidget {
                   leading: Icon(icon),
                   title: Text(label),
                   trailing: const Icon(Icons.chevron_left),
+                  onTap: label == 'گالری کامپوننت‌ها'
+                      ? () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const ComponentGalleryPage(),
+                          ),
+                        )
+                      : null,
                 ),
             ],
           ),

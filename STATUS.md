@@ -70,14 +70,14 @@ Latest real results (from `VERIFICATION.md`). Never mark an unrun check as `PASS
 | Build | `NOT RUN` | Scaffold exists; Android build needs Android SDK/Java (absent), Windows build impossible on Linux |
 | Types | `PASS` | flutter analyze: No issues found (Flutter 3.50.4, Dart 3.14.4) |
 | Lint / Format | `PASS` | dart format applied; flutter analyze clean |
-| Tests & Coverage | `PASS` | flutter test: 4/4 passed (money R-031 + shell widget). Coverage not measured yet |
+| Tests & Coverage | `PASS` | flutter test: 10/10 passed (money, shell, theme, components). Coverage not measured yet |
 | Security Scan | `PASS` | Pattern scan over tracked files: no token/key patterns; .env.example blank; redesign dirs and zips excluded |
 | Prototype visual audit | `REPORTED, NOT RE-VERIFIED HERE` | Previous assistant audited all screens and fixed findings on 2026-12-23; latest state evidenced by 23 screenshots. Re-verify after the interactive prototype is rebuilt |
 | Target / Live Acceptance | `NOT APPLICABLE` | Local-only until deployed |
 
 ## Next step (one clear action)
 
-Phase 3 step 3.3 (ROADMAP.md, R-060): shared components (glass tab bar, cards, buttons, sheets, states) with component gallery + widget tests; report to owner after the step.
+Phase 3 step 3.4 (ROADMAP.md, R-060): Home screen with sample data matching prototype; report to owner after the step.
 
 ## Active checkpoints
 
@@ -113,6 +113,8 @@ Flutter app in `app/`: `cd app && flutter pub get && flutter test`. Android run 
 ## Session log
 
 Newest first, one short entry per session.
+
+- 2026-12-24 Nox: Step 3.3 done: shared components in app/lib/ui/components.dart (glass surface, floating glass tab bar wired into shell, card, buttons, sheet, empty/error/skeleton states), component gallery reachable from More tab, 5 new widget tests. dart format applied, flutter analyze clean, flutter test 10/10 pass. Next: step 3.4 Home screen.
 
 - 2026-12-24 Nox: Step 3.2 done: Vazirmatn v33.003 (OFL) bundled locally (Regular/Medium/SemiBold/Bold + OFL.txt), fontFamily wired in theme, theme test added. flutter analyze clean, flutter test 5/5 pass. R-061 recorded (complete app + arm64-v8a GitHub Release; signing only with owner approval). Next: step 3.3 shared components.
 

@@ -1,0 +1,348 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../core/theme.dart';
+
+/// Shared UI components (step 3.3, R-050). Content is opaque,
+/// chrome (tab bar, sheets) is glass. Light theme only, fa-IR RTL.
+
+/// Regular glass surface: blur + white tint + hairline edge.
+class GlassSurface extends StatelessWidget {
+  const GlassSurface({
+    super.key,
+    required this.child,
+    this.radius = 28,
+    this.tintAlpha = 0.80,
+    this.blurSigma = 20,
+  });
+
+  final Widget child;
+  final double radius;
+  final double tintAlpha;
+  final double blurSigma;
+
+  @override
+  Widget build(BuildContext context) {
+    final borderRadius = BorderRadius.circular(radius);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0B1526).withValues(alpha: 0.10),
+            offset: const Offset(0, 8),
+            blurRadius: 24,
+            blurStyle: BlurStyle.outer,
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: tintAlpha),
+              borderRadius: borderRadius,
+              border: Border.all(
+                color: const Color(0xFF14161A).withValues(alpha: 0.08),
+              ),
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class LocketTabItem {
+  const LocketTabItem(this.icon, this.selectedIcon, this.label);
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+}
+
+/// Floating glass tab bar, height 64, 12 from edges (design system §7).
+class LocketTabBar extends StatelessWidget {
+  const LocketTabBar({
+    super.key,
+    required this.items,
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+
+  final List<LocketTabItem> items;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        child: GlassSurface(
+          radius: LocketRadius.full,
+          child: SizedBox(
+            height: 64,
+            child: Row(
+              children: [
+                for (var i = 0; i < items.length; i++)
+                  Expanded(
+                    child: Semantics(
+                      button: true,
+                      selected: i == selectedIndex,
+                      label: items[i].label,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(LocketRadius.full),
+                        onTap: () => onSelected(i),
+                        child: Container(
+                          margin: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: i == selectedIndex
+                                ? LocketColors.accentSoft
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(
+                              LocketRadius.full,
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                i == selectedIndex
+                                    ? items[i].selectedIcon
+                                    : items[i].icon,
+                                size: 24,
+                                color: i == selectedIndex
+                                    ? LocketColors.accent
+                                    : LocketColors.textSecondary,
+                              ),
+                              Text(
+                                items[i].label,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: i == selectedIndex
+                                      ? LocketColors.accent
+                                      : LocketColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Opaque content card, radius lg, hairline separator border.
+class LocketCard extends StatelessWidget {
+  const LocketCard({super.key, required this.child, this.onTap, this.padding});
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry? padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Padding(
+      padding: padding ?? const EdgeInsets.all(LocketSpace.x4),
+      child: child,
+    );
+    return Material(
+      color: LocketColors.surface,
+      borderRadius: BorderRadius.circular(LocketRadius.lg),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(LocketRadius.lg),
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(LocketRadius.lg),
+            border: Border.all(color: LocketColors.separator),
+          ),
+          child: content,
+        ),
+      ),
+    );
+  }
+}
+
+enum LocketButtonKind { primary, secondary, destructive }
+
+/// 52-high button; loading shows a spinner and blocks taps.
+class LocketButton extends StatelessWidget {
+  const LocketButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.kind = LocketButtonKind.primary,
+    this.loading = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final LocketButtonKind kind;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null && !loading;
+    final (bg, fg) = switch (kind) {
+      LocketButtonKind.primary => (LocketColors.accent, Colors.white),
+      LocketButtonKind.secondary => (
+        LocketColors.sunken,
+        LocketColors.textPrimary,
+      ),
+      LocketButtonKind.destructive => (LocketColors.danger, Colors.white),
+    };
+    return SizedBox(
+      height: 52,
+      child: FilledButton(
+        onPressed: enabled ? onPressed : null,
+        style: FilledButton.styleFrom(
+          backgroundColor: bg,
+          foregroundColor: fg,
+          disabledBackgroundColor: LocketColors.sunken,
+          disabledForegroundColor: const Color(0xFF9AA0AB),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(LocketRadius.md),
+          ),
+          textStyle: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            fontFamily: 'Vazirmatn',
+          ),
+        ),
+        child: loading
+            ? SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+              )
+            : Text(label),
+      ),
+    );
+  }
+}
+
+/// Prominent-glass bottom sheet with grabber (design system §7).
+Future<T?> showLocketSheet<T>(BuildContext context, {required Widget child}) {
+  return showModalBottomSheet<T>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    barrierColor: const Color(0xFF0B1526).withValues(alpha: 0.32),
+    isScrollControlled: true,
+    builder: (context) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: GlassSurface(
+        radius: 36,
+        tintAlpha: 0.92,
+        blurSigma: 28,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 36,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF7A818E),
+                    borderRadius: BorderRadius.circular(LocketRadius.full),
+                  ),
+                ),
+                const SizedBox(height: LocketSpace.x4),
+                child,
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class LocketEmptyState extends StatelessWidget {
+  const LocketEmptyState({
+    super.key,
+    required this.icon,
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final IconData icon;
+  final String message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(LocketSpace.x6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 32, color: LocketColors.textSecondary),
+          const SizedBox(height: LocketSpace.x3),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: LocketColors.textSecondary),
+          ),
+          if (actionLabel != null) ...[
+            const SizedBox(height: LocketSpace.x4),
+            LocketButton(label: actionLabel!, onPressed: onAction),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class LocketErrorState extends StatelessWidget {
+  const LocketErrorState({super.key, required this.onRetry, this.message});
+
+  final VoidCallback onRetry;
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) {
+    return LocketEmptyState(
+      icon: Icons.error_outline,
+      message: message ?? 'داده‌ها خوانده نشد.',
+      actionLabel: 'دوباره تلاش کنید',
+      onAction: onRetry,
+    );
+  }
+}
+
+/// Simple skeleton block for loading rows.
+class LocketSkeleton extends StatelessWidget {
+  const LocketSkeleton({super.key, this.height = 64});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: height,
+      decoration: BoxDecoration(
+        color: LocketColors.sunken,
+        borderRadius: BorderRadius.circular(LocketRadius.lg),
+      ),
+    );
+  }
+}
