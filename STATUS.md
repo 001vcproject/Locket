@@ -85,7 +85,7 @@ Optional milestone markers for safe rollback and comparison.
 
 | Name | Date | Commit / Ref | Status |
 |---|---|---|---|
-| [none yet] | | | |
+| Initial scaffold + push | 2026-12-24 | 49bdf9b92f4fe7d2f4cf0344a509eb5f74ed1347 (remote main) | Verified by API readback: 76 files, private |
 
 ## Known problems and risks
 
