@@ -116,6 +116,8 @@ Last updated: 2026-12-23
 
 | R-060 | Owner asked for complete end-to-end phasing of the whole project, broken into small steps: every phase split into small numbered steps, each step one sitting with a clear done-check and an owner report/checkpoint after each step. ROADMAP.md is the canonical phase/step list; current step is marked there and in STATUS.md. | In progress | 2026-12-24 | ROADMAP.md lists all phases to release with small numbered steps, done-checks and owner checkpoints; current step marked | Owner instruction 2026-12-24: phase everything, small small steps |
 
+| R-061 | Owner final goal: build the complete app end to end following project rules (AGENTS.md / starter kit), phase by phase and small step by small step, and finally publish the Android arm64-v8a release build in GitHub Releases of the private repo. Release signing keystore is created/stored only with owner approval and never committed. | Planned | 2026-12-24 | GitHub Release exists with a verified arm64-v8a APK asset; signing secrets absent from repo | Owner instruction 2026-12-24 |
+
 ## 5. General rules and constraints
 
 | ID | Requirement | Status | Date | Acceptance check | Notes |

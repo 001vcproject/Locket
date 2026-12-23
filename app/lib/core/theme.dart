@@ -35,8 +35,9 @@ ThemeData locketTheme() {
     brightness: Brightness.light,
     colorScheme: scheme,
     scaffoldBackgroundColor: LocketColors.canvas,
-    // Vazirmatn is bundled in a later step; until then the platform font
-    // renders Persian. Never fetch fonts at runtime.
+    // Vazirmatn bundled locally (OFL, assets/fonts/OFL.txt).
+    // Never fetch fonts at runtime.
+    fontFamily: 'Vazirmatn',
     cardTheme: CardThemeData(
       color: LocketColors.surface,
       elevation: 0,

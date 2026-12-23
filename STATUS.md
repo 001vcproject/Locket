@@ -77,7 +77,7 @@ Latest real results (from `VERIFICATION.md`). Never mark an unrun check as `PASS
 
 ## Next step (one clear action)
 
-Phase 3 step 3.2 (ROADMAP.md, R-060): bundle Vazirmatn font and apply design tokens as theme; report to owner, then step 3.3 shared components.
+Phase 3 step 3.3 (ROADMAP.md, R-060): shared components (glass tab bar, cards, buttons, sheets, states) with component gallery + widget tests; report to owner after the step.
 
 ## Active checkpoints
 
@@ -113,6 +113,8 @@ Flutter app in `app/`: `cd app && flutter pub get && flutter test`. Android run 
 ## Session log
 
 Newest first, one short entry per session.
+
+- 2026-12-24 Nox: Step 3.2 done: Vazirmatn v33.003 (OFL) bundled locally (Regular/Medium/SemiBold/Bold + OFL.txt), fontFamily wired in theme, theme test added. flutter analyze clean, flutter test 5/5 pass. R-061 recorded (complete app + arm64-v8a GitHub Release; signing only with owner approval). Next: step 3.3 shared components.
 
 - 2026-12-24 Nox: Owner asked for complete phasing in small steps (R-060). ROADMAP.md rewritten: 10 phases, each split into small numbered steps (one sitting, done-check, owner checkpoint). Phases 1-2 done, Phase 3 in progress, current step 3.2 (Vazirmatn font + theme tokens). Spikes R-049 placed at steps 5.1-5.2.
 

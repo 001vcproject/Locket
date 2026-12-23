@@ -46,8 +46,8 @@ Exit: app installs and opens on owner's Android phone; five tabs, Persian RTL, l
 Depends on: Phase 2. Risks: Android SDK setup; font licensing (Vazirmatn is open-licensed).
 
 - [x] 3.1 Flutter scaffold (Android + Windows, org ir.locket), five-tab Persian RTL shell, money formatting; analyze clean, 4/4 tests; initial push verified (R-007, R-031, R-055, R-059).
-- [ ] ▶ 3.2 Bundle Vazirmatn font; apply design tokens (colors, spacing, radius) as the app theme (R-050). Done-check: screenshots of shell with correct font; analyze/tests pass. Owner checkpoint: look and feel.
-- [ ] 3.3 Shared components: glass tab bar, cards, buttons, sheets, empty/loading/error states (R-050, R-051). Done-check: component gallery screen + widget tests.
+- [x] 3.2 Bundle Vazirmatn font; apply design tokens (colors, spacing, radius) as the app theme (R-050). Done-check: screenshots of shell with correct font; analyze/tests pass. Owner checkpoint: look and feel.
+- [ ] ▶ 3.3 Shared components: glass tab bar, cards, buttons, sheets, empty/loading/error states (R-050, R-051). Done-check: component gallery screen + widget tests.
 - [ ] 3.4 Home screen with sample data: profile header, total balance, quick actions, monthly summary (R-053, R-054). Done-check: matches prototype screenshot; owner review.
 - [ ] 3.5 More tab + Settings screens (grouped, sample values) and navigation between all screens (R-055). Done-check: every row opens its screen or a clear placeholder.
 - [ ] 3.6 Android SDK + first APK; install on owner's real phone. Done-check: owner opens the app on his phone and confirms. Owner checkpoint: real-device feel.
@@ -128,7 +128,10 @@ Depends on: Phases 5-9. Risks: Play SMS-permission policy and bank-logo rights i
 - [ ] 10.2 Accessibility + performance pass: large text, contrast on glass, startup time, list scrolling. Done-check: measured results recorded.
 - [ ] 10.3 Real-device beta with owner only, one week, bug-fix steps as needed. Done-check: owner confirms daily use OK.
 - [ ] 10.4 Invite rollout to first users; support/backup routine documented. Done-check: first invited user onboarded with recovery key.
-- [ ] 10.5 Public-release decision (deferred): SMS permission exception, logo rights, store listing. Done-check: owner decision recorded in DECISIONS.md.
+- [ ] 10.5 Android release toolchain: Android SDK + Java setup; release signing decision with owner (keystore created/stored only with owner approval, never committed) (R-061). Done-check: signed release build config ready, secrets absent from repo (scan).
+- [ ] 10.6 Build Android arm64-v8a release APK (`flutter build apk --release --target-platform android-arm64`, split-per-abi) and verify it installs/opens on owner's phone (R-061). Done-check: APK verified on real device.
+- [ ] 10.7 Publish GitHub Release in the private repo with the arm64-v8a APK attached (R-061). Done-check: release page + asset read back via API.
+- [ ] 10.8 Public-release decision (deferred): SMS permission exception, logo rights, store listing. Done-check: owner decision recorded in DECISIONS.md.
 
 ---
 
