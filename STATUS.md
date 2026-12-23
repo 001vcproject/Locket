@@ -67,7 +67,7 @@ Latest real results (from `VERIFICATION.md`). Never mark an unrun check as `PASS
 
 | Check | Status | Notes / evidence |
 |---|---|---|
-| Build | `PASS (CI)` | Debug arm64 APK built by GitHub Actions run 51455819809 after repo made public per R-062 (private-repo Actions billing-blocked); local SDK 36/JDK 21 installed but local Gradle worker daemon cannot connect in this sandbox. Windows build impossible on Linux. Owner phone install pending |
+| Build | `PASS (CI)` | Debug arm64 APK built by GitHub Actions runs 51455819809 and 51458257231 (post-audit rebuild; artifact app-debug.apk 83 MB, arm64-v8a only, ir.locket.locket, minSdk 24) after repo made public per R-062 (private-repo Actions billing-blocked); local SDK 36/JDK 21 installed but local Gradle worker daemon cannot connect in this sandbox. Windows build impossible on Linux. Owner phone install pending |
 | Types | `PASS` | flutter analyze: No issues found (Flutter 3.50.4, Dart 3.14.4) |
 | Lint / Format | `PASS` | dart format applied; flutter analyze clean |
 | Tests & Coverage | `PASS` | flutter test: 15/15 passed (money, shell, theme, components, home, more/settings). Coverage not measured yet |
