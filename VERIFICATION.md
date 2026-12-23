@@ -1,0 +1,99 @@
+# VERIFICATION.md: Quality Gate and Verification Report
+
+Use this checklist before marking meaningful work `Done`, opening a pull request, or handing off to another assistant. Every result must be backed by real command output or direct inspection. Written in English only.
+
+> **Scope note:** Run these checks **only** against files inside this project repository and local/dedicated test resources. Never scan or inspect the assistant's runtime, system folders, home directory, or unrelated projects.
+>
+> **Honesty rule:** A blocked or failed required check means **NOT READY**. Never report an unrun check as `PASS`. Never print real secrets when running scans.
+
+---
+
+## Verification phases
+
+Select the phases that apply to this project's stack (record exact commands in `AGENTS.md`, section 10). Never run automated tests against a live production database or API.
+
+### Phase 1: Build verification
+- Run the project's build command (if it has a build step).
+- Check the real exit code before summarizing output.
+- If the build fails, stop dependent checks and fix or report the failure first.
+
+### Phase 2: Type check
+- Run the project's configured type checker (for example TypeScript `tsc`, Python `mypy`/`pyright`), if applicable.
+- Do not silently download unpinned external tools as a fallback.
+
+### Phase 3: Lint and format check
+- Run the configured linter and formatter check (for example ESLint/Biome/Prettier, Ruff, `gofmt`).
+- Report exit status, errors, and warnings honestly.
+
+### Phase 4: Test suite and coverage
+- Run unit, integration, and critical end-to-end tests against local test resources.
+- Aim for **80%+ coverage** where applicable.
+- Record counts: executed, passed, failed, skipped, and measured coverage.
+- Note any check that was blocked, cached, or found zero tests.
+
+### Phase 5: Security and secret check (project repo only)
+- Review changed files inside this project repository for hardcoded credentials, unsafe logging, and risky permission changes.
+- Run a local secret scanner if installed (for example `gitleaks` or `trufflehog`) in redacted/summary mode.
+- **If checking manually, report only filenames and line numbers -- never copy matching secret text into chat or logs.**
+- Check for leftover debug statements (`console.log`, temporary `print`, commented-out credentials).
+- Also review `SECURITY.md` checklist items affected by the change.
+
+### Phase 6: Diff review
+- Review `git diff` (staged and unstaged) against the intended goal.
+- Confirm no unintended files, stray edits, missing error handling, or unapproved changes crept in.
+- Confirm every edited project file is in **English only** (except owner-approved user-facing text recorded in `REQUIREMENTS.md`).
+- If the change includes Persian (`fa-IR`) or RTL user-facing text, UI, localization, or documents, also complete the pre-delivery checklist in `docs/templates/PERSIAN_RTL.md` (section 9).
+
+---
+
+## Target acceptance (separate from local checks)
+
+Passing local tests does NOT prove a deployed or live environment works. When a task involves deployment, staging, or a user device:
+- Report target acceptance separately as `VERIFIED`, `FAILED`, `NOT PERFORMED`, or `NOT APPLICABLE`.
+- Do not touch production or external services without owner approval.
+
+---
+
+## Anti-rationalization check
+
+Before concluding, pause and check that you did NOT rely on shortcuts such as:
+- "Skip tests for now, add them later"
+- "That failure is probably pre-existing" (record it honestly in `STATUS.md` instead)
+- "It looks right, no need to run it"
+- "Small change, security check not needed"
+
+---
+
+## Standard verification report template
+
+Copy and fill this report into your handoff notes or pull request:
+
+```text
+VERIFICATION REPORT
+===================
+
+Date / scope: [YYYY-MM-DD / feature or commit]
+
+Build:     [PASS / FAIL / BLOCKED / NOT APPLICABLE]
+Types:     [PASS / FAIL / BLOCKED / NOT APPLICABLE] (X errors)
+Lint:      [PASS / FAIL / BLOCKED / NOT APPLICABLE] (X warnings)
+Tests:     [PASS / FAIL / BLOCKED / NOT APPLICABLE] (X/Y passed, Z skipped, N% coverage)
+Security:  [PASS / FAIL / BLOCKED / NOT APPLICABLE] (X issues; redacted check)
+Diff:      [X files changed; English-only verified: YES / NO]
+
+Overall:   [READY / NOT READY]
+Target:    [VERIFIED / FAILED / NOT PERFORMED / NOT APPLICABLE] (env/version, evidence)
+Next permitted step: [exact action or owner approval needed]
+
+Issues to fix:
+1. [none]
+```
+
+
+## Latest run (2026-12-24)
+
+- Build: BLOCKED (no Android SDK/Java; Windows build impossible on Linux)
+- Types: PASS (flutter analyze, no issues)
+- Lint: PASS (dart format applied)
+- Tests: PASS (4/4; coverage not measured)
+- Security: PASS (pattern scan over tracked files, no secrets; excluded dirs verified)

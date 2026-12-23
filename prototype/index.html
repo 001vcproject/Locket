@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>لاکت — نمونه اولیه</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
+<style>
+/* Locket prototype. Tokens follow docs/design/DESIGN_SYSTEM.md (light theme only). */
+:root{
+  --canvas:#F4F5F7; --surface:#FFFFFF; --sunken:#ECEEF2; --scrim:rgba(11,21,38,.32);
+  --t1:#14161A; --t2:#474D57; --t3:#5F6672; --tdis:#9AA0AB;
+  --accent:#1F5FD6; --accent-press:#184BAA; --accent-strong:#0E3A91; --accent-soft:#E8EFFD;
+  --pos:#0C6B41; --pos-soft:#E3F4EC; --danger:#B3261E; --danger-soft:#FCEBEA; --danger-strong:#8C1D18;
+  --warn:#855000; --warn-soft:#FFF2D9; --sep:#E3E5EA; --border:#7A818E;
+  --spring:cubic-bezier(.22,1.36,.36,1); --spring-soft:cubic-bezier(.25,1.15,.4,1);
+  --ease:cubic-bezier(.22,.61,.36,1);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:Vazirmatn,Tahoma,system-ui,sans-serif;color:var(--t1);
+  background:radial-gradient(900px 600px at 85% -10%,#dbe7fd 0,transparent 55%),
+             radial-gradient(800px 600px at 0% 110%,#e6f3ec 0,transparent 55%),#e9ebef;
+  display:flex;align-items:center;justify-content:center;min-height:100dvh;
+}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums;unicode-bidi:isolate}
+.ltr{direction:ltr;unicode-bidi:isolate}
+
+/* Phone frame: centered on desktop, full-bleed on a real phone. */
+.phone{
+  position:relative;width:min(412px,100vw);height:min(880px,100dvh);
+  background:var(--canvas);overflow:hidden;display:flex;flex-direction:column;
+}
+@media(min-width:520px) and (min-height:700px){
+  .phone{border-radius:52px;box-shadow:0 40px 90px rgba(11,21,38,.28),0 0 0 10px #14161a,0 0 0 12px #3a3f47}
+}
+@media(min-width:1100px){ .phone{width:460px} }
+
+/* Glass material (design system section 3): chrome only, never content rows. */
+.glass{
+  background:rgba(255,255,255,.8);
+  -webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);
+  border:1px solid rgba(20,22,26,.08);
+  box-shadow:0 8px 24px rgba(11,21,38,.10),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.45);
+}
+.glass-subtle{
+  background:rgba(255,255,255,.72);
+  -webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);
+  border-bottom:1px solid rgba(20,22,26,.06);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7);
+}
+.glass-prominent{
+  background:rgba(255,255,255,.92);
+  -webkit-backdrop-filter:blur(28px) saturate(1.2);backdrop-filter:blur(28px) saturate(1.2);
+  border:1px solid rgba(20,22,26,.10);
+  box-shadow:0 16px 48px rgba(11,21,38,.16),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(255,255,255,.5);
+}
+@supports not (backdrop-filter:blur(1px)){
+  .glass,.glass-subtle,.glass-prominent{background:rgba(255,255,255,.97)}
+}
+
+/* Screens */
+main{flex:1;position:relative;overflow:hidden}
+.screen{
+  position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;
+  padding:0 16px 118px;scrollbar-width:none;
+  opacity:0;pointer-events:none;transform:translateX(-26px) scale(.995);
+  transition:opacity .24s var(--ease),transform .38s var(--spring-soft);
+}
+.screen::-webkit-scrollbar{display:none}
+.screen.active{opacity:1;pointer-events:auto;transform:none}
+.screen.no-tab{padding-bottom:28px}
+
+.appbar{
+  position:sticky;top:0;z-index:20;margin:0 -16px;padding:16px 16px 10px;
+  display:flex;align-items:center;gap:8px;
+}
+.appbar h1{font-size:24px;font-weight:700;line-height:1.5;flex:1}
+.appbar .sub{font-size:13px;color:var(--t2);font-weight:400}
+.icon-btn{
+  width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;
+  transition:transform .18s var(--spring),background .15s;
+}
+.icon-btn:active{transform:scale(.94);background:rgba(20,22,26,.07)}
+.icon-btn svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.back-btn svg{transform:scaleX(-1)} /* back points right in RTL */
+
+h2.section{font-size:17px;font-weight:700;margin:24px 2px 10px;display:flex;align-items:center}
+h2.section .more{margin-inline-start:auto;font-size:13px;color:var(--accent-strong);font-weight:500;padding:6px 4px}
+.card{background:var(--surface);border-radius:22px;padding:16px;box-shadow:0 1px 2px rgba(11,21,38,.04)}
+.card + .card{margin-top:12px}
+.pressable{transition:transform .2s var(--spring),background .15s;text-align:start;width:100%}
+.pressable:active{transform:scale(.978)}
+.row-press:active{background:rgba(20,22,26,.05)}
+
+.hero{padding:22px 18px;text-align:center}
+.hero .label{font-size:14px;color:var(--t2)}
+.hero .amount{font-size:33px;font-weight:700;line-height:1.45}
+.hero .unit{font-size:16px;font-weight:500;color:var(--t2)}
+.hero .hint{font-size:12.5px;color:var(--t3)}
+
+.banner{
+  display:flex;gap:10px;align-items:center;background:var(--warn-soft);color:#5f3c00;
+  border-radius:16px;padding:13px 14px;margin-top:12px;width:100%;text-align:start;
+  transition:transform .2s var(--spring);
+}
+.banner:active{transform:scale(.985)}
+.banner svg{width:22px;height:22px;stroke:var(--warn);fill:none;stroke-width:1.8;stroke-linecap:round;flex:none}
+.banner b{font-size:14.5px}
+.banner .go{margin-inline-start:auto;color:var(--warn);font-weight:700;font-size:14px;flex:none}
+
+.list{background:var(--surface);border-radius:22px;overflow:hidden;box-shadow:0 1px 2px rgba(11,21,38,.04)}
+.row{
+  display:flex;align-items:center;gap:12px;width:100%;text-align:start;
+  padding:13px 14px;min-height:64px;position:relative;transition:background .15s;
+}
+.row + .row::before{content:"";position:absolute;top:0;inset-inline-start:66px;inset-inline-end:0;height:1px;background:var(--sep)}
+.row .grow{flex:1;min-width:0}
+.row .title{font-size:15.5px;font-weight:500;line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .meta{font-size:12.5px;color:var(--t3);line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .amt{font-size:15.5px;font-weight:700;text-align:end;flex:none}
+.row .amt small{display:block;font-size:11.5px;color:var(--t3);font-weight:400}
+.amt.in{color:var(--pos)}
+.avatar{
+  width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;
+  font-weight:700;font-size:16px;background:var(--accent-soft);color:var(--accent-strong);
+}
+.avatar.out{background:#eef0f3;color:var(--t2)}
+.avatar.inc{background:var(--pos-soft);color:var(--pos)}
+.avatar svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.chev{width:18px;height:18px;stroke:var(--tdis);fill:none;stroke-width:2;stroke-linecap:round;flex:none}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}
+
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;
+  border-radius:16px;font-size:16px;font-weight:500;padding:12px 18px;
+  transition:transform .2s var(--spring),background .15s,opacity .15s;
+}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.primary:active{background:var(--accent-press)}
+.btn.secondary{background:var(--sunken);color:var(--t1)}
+.btn.danger{background:var(--danger);color:#fff}
+.btn:disabled{opacity:.45;pointer-events:none}
+.btn-row{display:flex;gap:10px;margin-top:14px}
+.btn-row .btn{flex:1}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{
+  min-height:40px;padding:8px 15px;border-radius:999px;background:var(--sunken);
+  font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:6px;
+  transition:transform .18s var(--spring),background .15s,color .15s;
+}
+.chip:active{transform:scale(.94)}
+.chip.sel{background:var(--accent-soft);color:var(--accent-strong);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.chip .tick{display:none}
+.chip.sel .tick{display:inline}
+
+.segmented{display:flex;background:var(--sunken);border-radius:999px;padding:4px;gap:2px;margin:6px 0 14px}
+.segmented button{
+  flex:1;min-height:42px;border-radius:999px;font-size:14.5px;font-weight:500;color:var(--t2);
+  transition:all .3s var(--spring-soft);
+}
+.segmented button.sel{background:#fff;color:var(--t1);box-shadow:0 2px 8px rgba(11,21,38,.12)}
+.segmented button:active{transform:scale(.97)}
+
+.search{
+  display:flex;align-items:center;gap:8px;background:var(--sunken);border-radius:999px;
+  padding:0 16px;min-height:48px;margin:4px 0 14px;
+}
+.search svg{width:20px;height:20px;stroke:var(--t3);fill:none;stroke-width:2;stroke-linecap:round;flex:none}
+.search input{flex:1;border:none;background:none;outline:none;font-size:15px;min-width:0}
+.search input::placeholder{color:var(--t3)}
+
+.field{margin-top:14px}
+.field label{display:block;font-size:14px;font-weight:500;margin-bottom:7px}
+.field input,.field textarea{
+  width:100%;min-height:54px;border:1px solid var(--border);border-radius:14px;
+  padding:12px 14px;background:#fff;outline:none;font-size:15.5px;resize:none;
+  transition:border-color .15s,box-shadow .15s;
+}
+.field input:focus,.field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.kv{display:flex;justify-content:space-between;gap:14px;padding:11px 0;font-size:14.5px}
+.kv + .kv{border-top:1px solid var(--sep)}
+.kv .k{color:var(--t2);flex:none}
+.kv .v{font-weight:500;text-align:end}
+.empty{text-align:center;color:var(--t3);padding:34px 20px;font-size:14.5px;line-height:1.9}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.pos{background:var(--pos-soft);color:var(--pos)}
+.pill.danger{background:var(--danger-soft);color:var(--danger-strong)}
+.pill.soft{background:var(--accent-soft);color:var(--accent-strong)}
+.bar{height:7px;border-radius:99px;background:var(--sunken);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .7s var(--spring-soft)}
+
+/* Floating glass tab bar */
+.tabbar{
+  position:absolute;z-index:40;inset-inline:14px;bottom:calc(14px + env(safe-area-inset-bottom));
+  height:68px;border-radius:999px;display:flex;padding:6px;
+  transition:transform .45s var(--spring-soft),opacity .3s;
+}
+.tabbar.hidden{transform:translateY(110px);opacity:0;pointer-events:none}
+.tabbar button{
+  flex:1;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  font-size:11.5px;font-weight:500;color:var(--t2);position:relative;
+  transition:all .35s var(--spring-soft);
+}
+.tabbar button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s var(--spring)}
+.tabbar button:active svg{transform:scale(.88)}
+.tabbar button.sel{background:var(--accent-soft);color:var(--accent-strong)}
+.tabbar button.sel svg{stroke-width:2.2}
+.tabbar .badge{position:absolute;top:7px;inset-inline-end:calc(50% - 19px);width:8px;height:8px;border-radius:50%;background:var(--danger)}
+
+/* PIN screen */
+.pin-wrap{min-height:100%;display:flex;flex-direction:column;align-items:center;padding-top:9dvh}
+.lock-badge{
+  width:76px;height:76px;border-radius:26px;display:grid;place-items:center;margin-bottom:20px;
+  background:linear-gradient(150deg,#2b6fe0,#0e3a91);color:#fff;
+  box-shadow:0 16px 34px rgba(31,95,214,.35),inset 0 1px 0 rgba(255,255,255,.45);
+}
+.lock-badge svg{width:36px;height:36px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round}
+.pin-title{font-size:21px;font-weight:700}
+.pin-sub{color:var(--t2);font-size:14px;margin-top:5px}
+.pin-dots{display:flex;gap:16px;margin:34px 0 40px;direction:ltr}
+.pin-dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--border);transition:all .22s var(--spring)}
+.pin-dots i.on{background:var(--t1);border-color:var(--t1);transform:scale(1.12)}
+.pin-dots.shake{animation:shake .32s}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(8px)}75%{transform:translateX(-8px)}}
+.pin-pad{display:grid;grid-template-columns:repeat(3,76px);gap:15px;direction:ltr}
+.pin-key{
+  height:76px;border-radius:50%;background:#fff;font-size:28px;font-weight:400;
+  box-shadow:0 1px 3px rgba(11,21,38,.06);display:grid;place-items:center;
+  transition:transform .16s var(--spring),background .12s;
+}
+.pin-key:active{transform:scale(.92);background:var(--sunken)}
+.pin-key.ghost{background:none;box-shadow:none;color:var(--t2)}
+.pin-key svg{width:30px;height:30px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.pin-note{margin-top:30px;font-size:12.5px;color:var(--t3)}
+
+/* Checklist, toggle, notes */
+.check{
+  width:27px;height:27px;border-radius:50%;border:2px solid var(--border);flex:none;
+  display:grid;place-items:center;transition:all .25s var(--spring);color:#fff;
+}
+.check svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:scale(.4);transition:all .25s var(--spring)}
+.done .check{background:var(--pos);border-color:var(--pos)}
+.done .check svg{opacity:1;transform:none}
+.done .title,.done .meta{text-decoration:line-through;color:var(--t3)}
+.note-card{cursor:pointer}
+.note-card .ntitle{font-size:16px;font-weight:700;line-height:1.6}
+.note-card .nbody{font-size:14.5px;color:var(--t2);line-height:1.85;margin-top:3px;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.note-card .nmeta{font-size:12px;color:var(--t3);margin-top:9px;display:flex;gap:8px;align-items:center}
+.pin-ic{width:15px;height:15px;stroke:var(--accent-strong);fill:var(--accent-soft);stroke-width:1.8}
+.toggle{width:54px;height:33px;border-radius:99px;background:#c9ced8;position:relative;flex:none;transition:background .3s var(--spring-soft)}
+.toggle i{position:absolute;top:2.5px;inset-inline-start:3px;width:28px;height:28px;border-radius:50%;background:#fff;
+  box-shadow:0 2px 6px rgba(11,21,38,.22);transition:transform .35s var(--spring)}
+.toggle.on{background:var(--accent)}
+.toggle.on i{transform:translateX(-21px)} /* thumb moves to end side (left) in RTL */
+
+/* Report bars */
+.rep-row{padding:11px 0}
+.rep-row + .rep-row{border-top:1px solid var(--sep)}
+.rep-head{display:flex;justify-content:space-between;font-size:14.5px;margin-bottom:7px}
+.rep-head .pct{color:var(--t3);font-size:12.5px}
+.month-nav{display:flex;align-items:center;justify-content:space-between;padding:6px 4px 2px}
+.month-nav b{font-size:18px}
+
+/* Vault / TOTP */
+.secret{font-family:ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;letter-spacing:.4px}
+.totp-code{font-size:27px;font-weight:500;letter-spacing:2px;font-variant-numeric:tabular-nums}
+.ring{position:relative;width:38px;height:38px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring .sec{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--t2)}
+.ring circle{fill:none;stroke-width:3.4;stroke-linecap:round}
+.ring .track{stroke:var(--sep)}
+.ring .prog{stroke:var(--accent)}
+.ring.urgent .prog{stroke:var(--danger)}
+.ring.urgent .sec{color:var(--danger-strong)}
+
+/* Toast + sheet */
+.toast{
+  position:absolute;z-index:70;inset-inline:22px;bottom:calc(96px + env(safe-area-inset-bottom));
+  border-radius:999px;padding:13px 20px;text-align:center;font-size:14.5px;font-weight:500;
+  opacity:0;transform:translateY(16px) scale(.96);pointer-events:none;
+  transition:all .4s var(--spring);
+}
+.toast.show{opacity:1;transform:none}
+.scrim{position:absolute;inset:0;background:var(--scrim);z-index:55;opacity:0;pointer-events:none;transition:opacity .3s}
+.scrim.show{opacity:1;pointer-events:auto}
+.sheet{
+  position:absolute;z-index:60;inset-inline:0;bottom:0;border-radius:36px 36px 0 0;
+  padding:12px 20px calc(26px + env(safe-area-inset-bottom));
+  transform:translateY(105%);transition:transform .5s var(--spring-soft);
+}
+.sheet.show{transform:none}
+.sheet .grab{width:38px;height:5px;border-radius:99px;background:var(--border);margin:0 auto 16px}
+.sheet h3{font-size:18px;font-weight:700;margin-bottom:6px}
+.sheet p{color:var(--t2);font-size:14.5px;line-height:1.9}
+.fab{
+  position:absolute;z-index:35;inset-inline-end:18px;bottom:calc(96px + env(safe-area-inset-bottom));
+  min-height:54px;padding:0 22px;border-radius:999px;display:flex;align-items:center;gap:8px;
+  font-weight:600;font-size:15px;color:var(--accent-strong);
+  transition:transform .2s var(--spring),opacity .25s;
+}
+.fab:active{transform:scale(.94)}
+.fab svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
+.fab.hidden{opacity:0;pointer-events:none;transform:translateY(14px)}
+.stagger>*{animation:rise .5s var(--spring-soft) both}
+.stagger>*:nth-child(2){animation-delay:.04s}.stagger>*:nth-child(3){animation-delay:.08s}
+.stagger>*:nth-child(4){animation-delay:.12s}.stagger>*:nth-child(5){animation-delay:.16s}
+.stagger>*:nth-child(6){animation-delay:.2s}.stagger>*:nth-child(7){animation-delay:.24s}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;transition-duration:.12s!important}
+}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+<main id="main"></main>
+
+<nav class="tabbar glass hidden" id="tabbar" aria-label="ناوبری اصلی"></nav>
+<button class="fab glass hidden" id="fab"></button>
+<div class="scrim" id="scrim"></div>
+<div class="sheet glass-prominent" id="sheet" role="dialog"></div>
+<div class="toast glass-prominent" id="toast"></div>
+</div>
+
+<script>
+"use strict";
+/* ---------- helpers: Persian digits, integer Toman (truncate final Rial digit) ---------- */
+const fa = s => String(s).replace(/[0-9]/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
+const group = n => String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "٬");
+/* rial -> integer toman display, no decimals (R-031) */
+const toman = rial => fa(group(Math.trunc(Math.abs(rial) / 10)));
+const money = (rial, sign) =>
+  `<span class="num">${sign ? (rial < 0 ? "−" : "+") : (rial < 0 ? "−" : "")}${toman(rial)}</span> تومان`;
+const $ = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+
+/* ---------- inline SVG icons (stroke style, Phosphor-like) ---------- */
+const I = {
+  home:'<path d="M4 11.5 12 4l8 7.5"/><path d="M6 10v9h12v-9"/>',
+  wallet:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1" fill="currentColor"/>',
+  note:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h6M9 16h6"/>',
+  lock:'<rect x="5" y="10" width="14" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>',
+  back:'<path d="M14.5 5.5 8 12l6.5 6.5"/>',
+  chev:'<path d="M9.5 5.5 16 12l-6.5 6.5"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  warn:'<path d="M12 4 2.8 20h18.4Z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>',
+  check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  pin:'<path d="M9 4h6l-1 6 3 3H7l3-3Z"/><path d="M12 13v7"/>',
+  bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/>',
+  copy:'<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
+  eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff:'<path d="M4 4l16 16"/><path d="M9.9 6.2A9.6 9.6 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.1 8A16.6 16.6 0 0 0 2.5 12S6 18 12 18c1.2 0 2.3-.2 3.3-.6"/>',
+  finger:'<path d="M6.5 6.5A8 8 0 0 1 19.5 12c0 3-.5 5.5-1.5 8"/><path d="M4.6 10A8 8 0 0 0 4 13c0 2.5.3 4.5 1 6.5"/><path d="M12 8a4.5 4.5 0 0 1 4.5 4.5c0 2.8-.4 5.3-1.2 7.5"/><path d="M7.8 12.5c.2 3-.2 5.6-1.2 8"/><path d="M12 12v4c0 1.8-.2 3.4-.7 5"/>',
+  del:'<path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7Z"/><path d="m12 9.5 5 5M17 9.5l-5 5"/>',
+  down:'<path d="M12 4v13M6.5 12 12 17.5 17.5 12"/><path d="M4.5 20.5h15"/>',
+  up:'<path d="M12 20V7M6.5 12 12 6.5 17.5 12"/><path d="M4.5 3.5h15"/>',
+  cal:'<rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  key:'<circle cx="8" cy="15" r="4.5"/><path d="m11.5 11.5 8-8M17 6l3 3M14 9l2.5 2.5"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  archive:'<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13.5h4"/>',
+  chart:'<path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/>',
+  shield:'<path d="M12 3 5 5.5v6c0 4.5 3 7.7 7 9.5 4-1.8 7-5 7-9.5v-6Z"/><path d="m9 11.5 2.2 2.2L15.5 9.5"/>',
+  msg:'<path d="M4 5h16v11H9l-5 4Z"/>',
+};
+const ic = (n, cls="") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+
+/* ---------- sample data (invented; amounts stored in Rial) ---------- */
+const state = {
+  tab:"home", stack:[], discrepancies:2, adjustmentDone:false,
+  senders:[
+    {id:"s1",name:"سرشماره ناشناخته",num:"3000 1234",hint:"۳ پیامک شبیه بانکی در هفته گذشته",status:"new"},
+    {id:"s2",name:"تبلیغات فروشگاه",num:"5000 9876",hint:"قبلاً رد شده است",status:"rejected"},
+    {id:"s3",name:"بانک نمونهٔ دیگر",num:"2000 4455",hint:"قبلاً رد شده است",status:"rejected"},
+  ],
+  linked:false, settled:false, savedCategory:null,
+};
+const accounts = [
+  {id:"blu",bank:"بلوبانک",tail:"۴۸۲۱",balance:148500000,updated:"امروز، ۱۲:۴۰",warn:false},
+  {id:"melli",bank:"بانک ملی",tail:"۷۳۰۵",balance:96200000,updated:"امروز، ۱۱:۱۵",warn:true},
+  {id:"mellat",bank:"بانک ملت · دیما",tail:"۹۱َ۰۲".replace("َ",""),balance:237800000,updated:"دیروز، ۲۱:۰۳",warn:false},
+];
+const txs = [
+  {id:"t1",title:"خرید از فروشگاه",bank:"بلوبانک",time:"امروز، ۱۲:۴۰",rial:-4500000,cat:"خرید روزانه",reason:"خرید هفتگی",balance:148500000},
+  {id:"t2",title:"حقوق ماهانه",bank:"بانک ملت · دیما",time:"امروز، ۰۸:۰۵",rial:420000000,cat:"حقوق",reason:"",balance:237800000},
+  {id:"t3",title:"قسط وام خودرو",bank:"بانک ملی",time:"دیروز، ۱۸:۲۲",rial:-60000000,cat:"پرداخت قسط",reason:"",balance:96200000,linkable:true},
+  {id:"t4",title:"قبض برق",bank:"بلوبانک",time:"دیروز، ۰۹:۱۴",rial:-3850000,cat:"قبض و خدمات",reason:"قبض برق خانه",balance:153000000},
+  {id:"t5",title:"سود سهام عدالت",bank:"بانک ملی",time:"۲۹ آذر، ۱۶:۴۷",rial:18500000,cat:"سود سهام عدالت",reason:"",balance:156200000},
+  {id:"t6",title:"انتقال به حساب خودتان",bank:"بلوبانک ← ملی",time:"۲۸ آذر، ۲۰:۳۱",rial:-50000000,cat:"انتقال داخلی",reason:"",balance:156850000,internal:true},
+  {id:"t7",title:"خرید اینترنتی کتاب",bank:"بلوبانک",time:"۲۷ آذر، ۲۲:۰۸",rial:-9200000,cat:"خرید اینترنتی",reason:"",balance:206850000},
+  {id:"t8",title:"کارمزد پیامک بانکی",bank:"بانک ملت · دیما",time:"۲۶ آذر، ۰۷:۰۰",rial:-150000,cat:"کارمزد بانکی",reason:"",balance:-182200000+420000000},
+];
+const categories = ["خرید روزانه","خوراک و رستوران","حمل‌ونقل و سوخت","قبض و خدمات","خانه و اجاره","درمان و دارو","پرداخت قسط","خرید اینترنتی","سایر هزینه‌ها"];
+const reportCats = [
+  {name:"خانه و اجاره",rial:180000000},{name:"پرداخت قسط",rial:60000000},
+  {name:"خرید روزانه",rial:48200000},{name:"خوراک و رستوران",rial:31500000},
+  {name:"قبض و خدمات",rial:21400000},{name:"حمل‌ونقل و سوخت",rial:15800000},
+  {name:"خرید اینترنتی",rial:9200000},{name:"سایر هزینه‌ها",rial:6400000},
+];
+let notes = [
+  {id:"n1",type:"note",pinned:true,title:"ایده‌های سفر بهار",body:"مسیر اردبیل به ماسال، اقامت در کلبهٔ جنگلی و بازدید از بازار محلی. برای رزرو باید از یک ماه قبل اقدام شود.",date:"۲ دی",archived:false},
+  {id:"n2",type:"check",pinned:true,title:"کارهای این هفته",items:[["تمدید بیمهٔ خودرو",true],["گرفتن نوبت دندان‌پزشکی",false],["خرید هدیهٔ تولد مادر",false],["پرداخت قبض اینترنت",true]],date:"۱ دی",archived:false},
+  {id:"n3",type:"note",pinned:false,title:"کتاب‌هایی که باید بخوانم",body:"«انسان در جست‌وجوی معنا» و «اثر مرکب». هر شب پیش از خواب بیست صفحه.",date:"۲۸ آذر",archived:false},
+  {id:"n4",type:"check",pinned:false,title:"فهرست خرید خانه",items:[["برنج",false],["روغن زیتون",false],["قهوه",true]],date:"۲۶ آذر",archived:false},
+  {id:"n5",type:"note",pinned:false,title:"یادداشت قدیمی",body:"این یادداشت بایگانی شده است.",date:"۱۰ آذر",archived:true},
+];
+const reminders = [
+  {id:"r1",title:"تولد مادر",meta:"۱۲ دی · ۶۲ ساله می‌شود · ۳ روز پیش خبر بده",group:"این هفته",overdue:false},
+  {id:"r2",title:"سررسید قسط وام خودرو",meta:"۱۵ دی · ۶٬۰۰۰٬۰۰۰ تومان",group:"این هفته",overdue:false},
+  {id:"r3",title:"تمدید بیمهٔ خودرو",meta:"۵ دی · دیر شده است",group:"دیرشده",overdue:true},
+  {id:"r4",title:"سالگرد ازدواج",meta:"۲۲ بهمن · هر سال تکرار می‌شود",group:"بعدتر",overdue:false},
+  {id:"r5",title:"قرار با پزشک",meta:"۸ دی، ساعت ۱۷:۳۰",group:"بعدتر",overdue:false},
+  {id:"r6",title:"سالگرد وفات پدربزرگ",meta:"۳ اسفند · هر سال تکرار می‌شود",group:"بعدتر",overdue:false},
+];
+const installments = Array.from({length:12},(_,i)=>({
+  n:i+1, date:`۱۵ ${["مهر","آبان","آذر","دی","بهمن","اسفند","فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور"][i]}`,
+  rial:60000000, status: i<5 ? "paid" : (i===5 ? "next" : "future")
+}));
+const vaultItems = [
+  {id:"v1",kind:"login",name:"ایمیل کاری",user:"meelad.work@example.com",pass:"Sample-Pass-4821!",url:"mail.example.com",note:"حساب اصلی کار"},
+  {id:"v2",kind:"login",name:"حساب بانکی اینترنتی",user:"meelad.sample",pass:"Bank-Sample-9073",url:"bank.example.ir",note:""},
+  {id:"v3",kind:"login",name:"گیت‌هاب",user:"meelad-sample",pass:"Gh-Sample-2210#",url:"github.com",note:""},
+  {id:"v4",kind:"token",name:"توکن سرویس نمونه",user:"api-key",pass:"sk-sample-9f27c1a4b8e0",url:"",note:"فقط برای نمونهٔ اولیه"},
+  {id:"v5",kind:"note",name:"یادداشت امن",user:"",pass:"",url:"",note:"شمارهٔ پروندهٔ بیمه و جزئیات آن اینجا نگه داشته می‌شود."},
+];
+const totpItems = [
+  {name:"ایمیل کاری",user:"meelad.work@example.com",seed:7},
+  {name:"گیت‌هاب",user:"meelad-sample",seed:13},
+  {name:"سرویس ابری نمونه",user:"meelad.sample",seed:29},
+];
+
+/* ---------- navigation ---------- */
+const main = $("#main"), tabbar = $("#tabbar"), fab = $("#fab");
+const TABS = [
+  {id:"home",label:"خانه",icon:"home"},
+  {id:"accounts",label:"حسابداری",icon:"wallet"},
+  {id:"notebook",label:"دفترچه",icon:"note"},
+  {id:"vault",label:"گاوصندوق",icon:"lock"},
+];
+tabbar.innerHTML = TABS.map(t =>
+  `<button data-tab="${t.id}" aria-label="${t.label}">${ic(t.icon)}<span>${t.label}</span>${t.id==="accounts"?'<i class="badge" id="tabBadge"></i>':""}</button>`).join("");
+tabbar.addEventListener("click", e => {
+  const b = e.target.closest("[data-tab]"); if (!b) return;
+  state.stack = []; show(b.dataset.tab);
+});
+function show(id, push=false){
+  if (push) state.stack.push(currentId());
+  $$(".screen").forEach(s => s.classList.toggle("active", s.id === "scr-"+id));
+  const tab = TABS.find(t => t.id === id);
+  if (tab) state.tab = id;
+  $$("#tabbar button").forEach(b => b.classList.toggle("sel", b.dataset.tab === state.tab));
+  const noTab = ["pin"].includes(id);
+  tabbar.classList.toggle("hidden", noTab);
+  updateFab(id);
+  const scr = $("#scr-"+id); if (scr) scr.scrollTop = 0;
+}
+function currentId(){
+  const a = $(".screen.active"); return a ? a.id.replace("scr-","") : "pin";
+}
+function back(){ show(state.stack.pop() || state.tab); }
+function updateFab(id){
+  const conf = {
+    notebook:{label:"یادداشت تازه",fn:()=>show("editor",true)},
+    vault:{label:"افزودن مورد",fn:()=>toast("در نمونهٔ اولیه فقط نمایش داده می‌شود")},
+    reminders:{label:"یادآور تازه",fn:()=>toast("در نمونهٔ اولیه فقط نمایش داده می‌شود")},
+  }[id];
+  fab.classList.toggle("hidden", !conf);
+  if (conf){ fab.innerHTML = ic("plus") + conf.label; fab.onclick = conf.fn; }
+}
+let toastTimer;
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"), 3200);
+}
+function openSheet(html){
+  $("#sheet").innerHTML = `<div class="grab"></div>` + html;
+  $("#sheet").classList.add("show"); $("#scrim").classList.add("show");
+}
+function closeSheet(){
+  $("#sheet").classList.remove("show"); $("#scrim").classList.remove("show");
+}
+$("#scrim").addEventListener("click", closeSheet);
+async function copyText(text, msg){
+  try { await navigator.clipboard.writeText(text); } catch(e) { /* clipboard may be unavailable in preview */ }
+  toast(msg || "کپی شد. تا ۳۰ ثانیهٔ دیگر پاک می‌شود.");
+}
+const appbar = (title, sub="", actions="") => `
+  <div class="appbar glass-subtle">
+    <button class="icon-btn back-btn" onclick="back()" aria-label="بازگشت">${ic("back")}</button>
+    <h1>${title}${sub?`<div class="sub">${sub}</div>`:""}</h1>${actions}
+  </div>`;
+const txRow = t => `
+  <button class="row row-press" onclick="openTx('${t.id}')">
+    <span class="avatar ${t.rial>0?"inc":"out"}">${ic(t.rial>0?"down":"up")}</span>
+    <span class="grow"><span class="title">${t.title}</span>
+    <span class="meta" style="display:block">${t.bank} · ${t.time}${t.reason?" · "+t.reason:""}</span></span>
+    ${t.linkable && !state.linked ? '<span class="dot" title="نیازمند بررسی"></span>' : ""}
+    <span class="amt ${t.rial>0?"in":""}">${money(t.rial,true)}</span>
+  </button>`;
+
+/* ---------- screens ---------- */
+const totalBalance = accounts.reduce((s,a)=>s+a.balance,0);
+main.innerHTML = `
+<!-- PIN -->
+<section class="screen no-tab active" id="scr-pin">
+  <div class="pin-wrap">
+    <div class="lock-badge">${ic("lock")}</div>
+    <div class="pin-title">رمز قفل را وارد کنید</div>
+    <div class="pin-sub">برای دیدن نمونهٔ اولیه، هر رمز چهاررقمی کافی است</div>
+    <div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+    <div class="pin-pad" id="pinPad"></div>
+    <div class="pin-note">نمونهٔ اولیه با دادهٔ نمونه است؛ اطلاعات واقعی در آن نیست</div>
+  </div>
+</section>
+
+<!-- Home -->
+<section class="screen" id="scr-home">
+  <div class="appbar glass-subtle">
+    <h1>خانه<div class="sub">چهارشنبه ۲ دی ۱۴۰۵</div></h1>
+    <button class="icon-btn" onclick="show('settings',true)" aria-label="تنظیمات">${ic("gear")}</button>
+  </div>
+  <div class="stagger">
+    <div class="card hero">
+      <div class="label">موجودی کل</div>
+      <div class="amount"><span class="num">${toman(totalBalance)}</span> <span class="unit">تومان</span></div>
+      <div class="hint">جمع سه حساب بانکی</div>
+    </div>
+    <div id="homeBanner"></div>
+    <h2 class="section">کارهایی که منتظر تصمیم شماست</h2>
+    <div class="list" id="homePending"></div>
+    <h2 class="section">یادآوری‌های پیش رو
+      <button class="more" onclick="show('reminders',true)">همه</button></h2>
+    <div class="list">${reminders.slice(0,3).map(reminderRow).join("")}</div>
+    <h2 class="section">تراکنش‌های اخیر
+      <button class="more" onclick="show('txlist',true)">همه</button></h2>
+    <div class="list">${txs.slice(0,5).map(txRow).join("")}</div>
+  </div>
+</section>
+
+<!-- Accounting home -->
+<section class="screen" id="scr-accounts">
+  <div class="appbar glass-subtle"><h1>حسابداری<div class="sub">از روی پیامک بانکی</div></h1></div>
+  <div class="stagger">
+    <div class="card hero">
+      <div class="label">موجودی کل</div>
+      <div class="amount"><span class="num">${toman(totalBalance)}</span> <span class="unit">تومان</span></div>
+    </div>
+    <div id="accBanner"></div>
+    <h2 class="section">حساب‌ها</h2>
+    ${accounts.map(a=>`
+      <button class="card pressable" onclick="show('txlist',true)">
+        <div style="display:flex;align-items:center;gap:10px">
+          <b style="font-size:16.5px">${a.bank}</b>
+          ${a.warn && !state.adjustmentDone ? '<span class="pill warn">مغایرت</span>' : ""}
+          <span class="num" dir="ltr" style="margin-inline-start:auto;color:var(--t3);font-size:13px">•••• ${a.tail}</span>
+        </div>
+        <div style="font-size:23px;font-weight:700;margin-top:8px"><span class="num">${toman(a.balance)}</span> <small style="font-size:13px;color:var(--t2);font-weight:500">تومان</small></div>
+        <div style="font-size:12.5px;color:var(--t3)">آخرین به‌روزرسانی: ${a.updated}</div>
+      </button>`).join("")}
+    <h2 class="section">ابزارها</h2>
+    <div class="list">
+      <button class="row row-press" onclick="show('report',true)">
+        <span class="avatar">${ic("chart")}</span>
+        <span class="grow"><span class="title">گزارش ماهانه</span><span class="meta" style="display:block">بر اساس ماه شمسی</span></span>${ic("chev","chev")}
+      </button>
+      <button class="row row-press" onclick="show('senders',true)">
+        <span class="avatar">${ic("msg")}</span>
+        <span class="grow"><span class="title">فرستنده‌های پیامک</span><span class="meta" style="display:block">ناشناخته و ردشده‌ها</span></span>
+        <span class="pill warn" id="senderPill">۱ تازه</span>${ic("chev","chev")}
+      </button>
+      <button class="row row-press" onclick="show('installment',true)">
+        <span class="avatar">${ic("cal")}</span>
+        <span class="grow"><span class="title">قسط‌ها و چک‌ها</span><span class="meta" style="display:block">قسط بعدی: ۱۵ دی</span></span>${ic("chev","chev")}
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- Transaction list -->
+<section class="screen" id="scr-txlist">
+  ${appbar("تراکنش‌ها","همهٔ حساب‌ها")}
+  <div class="segmented" id="txFilter">
+    <button class="sel" data-f="all">همه</button><button data-f="out">برداشت</button><button data-f="in">واریز</button>
+  </div>
+  <div class="search">${ic("search")}<input id="txSearch" placeholder="جست‌وجو در تراکنش‌ها"></div>
+  <div class="list" id="txList"></div>
+</section>
+
+<!-- Transaction detail -->
+<section class="screen" id="scr-txdetail"></section>
+
+<!-- Discrepancy review -->
+<section class="screen" id="scr-discrepancy">
+  ${appbar("بررسی مغایرت","حساب بانک ملی")}
+  <div id="discBody"></div>
+</section>
+
+<!-- Monthly report -->
+<section class="screen" id="scr-report">
+  ${appbar("گزارش ماهانه")}
+  <div class="month-nav">
+    <button class="icon-btn" onclick="toast('در نمونهٔ اولیه فقط آذر نمایش داده می‌شود')" aria-label="ماه قبل">${ic("chev")}</button>
+    <b>آذر ۱۴۰۵</b>
+    <button class="icon-btn back-btn" onclick="toast('در نمونهٔ اولیه فقط آذر نمایش داده می‌شود')" aria-label="ماه بعد">${ic("chev")}</button>
+  </div>
+  <div style="display:flex;gap:12px;margin:12px 0">
+    <div class="card" style="flex:1;text-align:center">
+      <div style="color:var(--t2);font-size:13.5px">واریز</div>
+      <div style="font-size:20px;font-weight:700;color:var(--pos)"><span class="num">${toman(438500000)}</span></div>
+      <div style="font-size:12px;color:var(--t3)">تومان</div>
+    </div>
+    <div class="card" style="flex:1;text-align:center">
+      <div style="color:var(--t2);font-size:13.5px">برداشت</div>
+      <div style="font-size:20px;font-weight:700"><span class="num">${toman(reportCats.reduce((s,c)=>s+c.rial,0))}</span></div>
+      <div style="font-size:12px;color:var(--t3)">تومان</div>
+    </div>
+  </div>
+  <div class="card" id="reportBars"></div>
+  <p style="font-size:12.5px;color:var(--t3);line-height:1.9;margin-top:12px">
+    جمع‌ها از مبلغ دقیق ریالی محاسبه و فقط برای نمایش به تومان تبدیل می‌شوند؛
+    به همین دلیل ممکن است با جمع ظاهری ردیف‌ها چند تومان اختلاف دیده شود.</p>
+</section>
+
+<!-- Senders queue -->
+<section class="screen" id="scr-senders">
+  ${appbar("فرستنده‌های پیامک","تأیید رصد با شماست")}
+  <div id="senderBody"></div>
+</section>
+
+<!-- Notebook home -->
+<section class="screen" id="scr-notebook">
+  <div class="appbar glass-subtle"><h1>دفترچه</h1>
+    <button class="icon-btn" onclick="show('reminders',true)" aria-label="یادآوری‌ها">${ic("bell")}</button></div>
+  <div class="search">${ic("search")}<input id="noteSearch" placeholder="جست‌وجو در یادداشت‌ها"></div>
+  <div class="segmented" id="noteFilter">
+    <button class="sel" data-f="all">همه</button><button data-f="note">یادداشت</button>
+    <button data-f="check">فهرست کار</button><button data-f="archived">بایگانی</button>
+  </div>
+  <div id="noteList" style="display:grid;gap:12px"></div>
+  <h2 class="section">مالی</h2>
+  <div class="list">
+    <button class="row row-press" onclick="show('installment',true)">
+      <span class="avatar">${ic("cal")}</span>
+      <span class="grow"><span class="title">وام خرید خودرو</span>
+      <span class="meta" style="display:block">۵ از ۱۲ قسط · قسط بعدی ۱۵ دی</span></span>
+      <span class="amt"><span class="num">${toman(420000000)}</span><small>تومان مانده</small></span>
+    </button>
+    <button class="row row-press" onclick="toast('در نمونهٔ اولیه فقط قسط نمایش داده می‌شود')">
+      <span class="avatar">${ic("wallet")}</span>
+      <span class="grow"><span class="title">بدهی‌ها و چک‌ها</span>
+      <span class="meta" style="display:block">۲ بدهی باز · ۱ چک در جریان</span></span>${ic("chev","chev")}
+    </button>
+  </div>
+</section>
+
+<!-- Note editor -->
+<section class="screen" id="scr-editor">
+  ${appbar("یادداشت تازه",'<span id="saveState">ذخیره شد</span>')}
+  <div class="field" style="margin-top:2px"><input id="edTitle" placeholder="عنوان" value=""></div>
+  <div class="field"><textarea id="edBody" rows="7" placeholder="بنویسید…"></textarea></div>
+  <h2 class="section">فهرست کار</h2>
+  <div class="list" id="edChecks"></div>
+  <div class="btn-row">
+    <button class="btn secondary" onclick="addCheckItem()">افزودن مورد</button>
+    <button class="btn primary" onclick="saveNote()">ذخیره یادداشت</button>
+  </div>
+</section>
+
+<!-- Reminders -->
+<section class="screen" id="scr-reminders">
+  ${appbar("یادآوری‌ها","تکرار سالانه بر اساس تاریخ شمسی")}
+  <div id="reminderBody"></div>
+</section>
+
+<!-- Installment detail -->
+<section class="screen" id="scr-installment">
+  ${appbar("وام خرید خودرو","بانک ملی")}
+  <div id="instBody"></div>
+</section>
+
+<!-- Vault home -->
+<section class="screen" id="scr-vault">
+  <div class="appbar glass-subtle"><h1>گاوصندوق<div class="sub">رمزها، کدهای یک‌بارمصرف و توکن‌ها</div></h1></div>
+  <div class="search">${ic("search")}<input id="vaultSearch" placeholder="جست‌وجو در گاوصندوق"></div>
+  <div class="list" style="margin-bottom:14px">
+    <button class="row row-press" onclick="show('totp',true)">
+      <span class="avatar">${ic("clock")}</span>
+      <span class="grow"><span class="title">رمزهای یک‌بارمصرف</span>
+      <span class="meta" style="display:block">۳ مورد · کد جاری و شمارش معکوس</span></span>${ic("chev","chev")}
+    </button>
+  </div>
+  <div class="list" id="vaultList"></div>
+  <p style="font-size:12.5px;color:var(--t3);line-height:1.9;margin-top:14px">
+    گاوصندوق قفل جدا ندارد؛ با همان رمز ورود به برنامه باز می‌شود و روی همهٔ دستگاه‌ها در دسترس است.</p>
+</section>
+
+<!-- Vault item detail -->
+<section class="screen" id="scr-vaultitem"></section>
+
+<!-- TOTP list -->
+<section class="screen" id="scr-totp">
+  ${appbar("رمزهای یک‌بارمصرف","برای کپی روی هر ردیف بزنید")}
+  <div class="list" id="totpList"></div>
+</section>
+
+<!-- Settings -->
+<section class="screen" id="scr-settings">
+  ${appbar("تنظیمات")}
+  <h2 class="section" style="margin-top:4px">امنیت</h2>
+  <div class="list">
+    <div class="row"><span class="grow"><span class="title">ورود با اثر انگشت</span>
+      <span class="meta" style="display:block">در کنار رمز قفل</span></span>
+      <button class="toggle on" onclick="this.classList.toggle('on')" aria-label="اثر انگشت"><i></i></button></div>
+    <div class="row"><span class="grow"><span class="title">طول رمز قفل</span>
+      <span class="meta" style="display:block">به انتخاب شما</span></span>
+      <div class="segmented" style="margin:0;width:150px" id="pinLen">
+        <button class="sel">۴ رقم</button><button>۶ رقم</button></div></div>
+    <div class="row"><span class="grow"><span class="title">قفل خودکار</span>
+      <span class="meta" style="display:block">پس از ۲ دقیقه بی‌کاری</span></span>
+      <button class="toggle on" onclick="this.classList.toggle('on')" aria-label="قفل خودکار"><i></i></button></div>
+    <button class="row row-press" onclick="showRecovery()">
+      <span class="grow"><span class="title">کلید بازیابی</span>
+      <span class="meta" style="display:block">فقط هنگام فراموشی رمز حساب لازم می‌شود</span></span>${ic("chev","chev")}</button>
+  </div>
+  <h2 class="section">نمایش و داده‌ها</h2>
+  <div class="list">
+    <div class="row"><span class="grow"><span class="title">کاهش حرکت</span>
+      <span class="meta" style="display:block">انیمیشن‌ها ساده‌تر می‌شوند</span></span>
+      <button class="toggle" onclick="this.classList.toggle('on')" aria-label="کاهش حرکت"><i></i></button></div>
+    <button class="row row-press" onclick="toast('در نمونهٔ اولیه پشتیبان ساخته نمی‌شود')">
+      <span class="grow"><span class="title">پشتیبان‌گیری و خروجی</span>
+      <span class="meta" style="display:block">خروجی رمزنگاری‌شده از همهٔ داده‌ها</span></span>${ic("chev","chev")}</button>
+    <button class="row row-press" onclick="show('senders',true)">
+      <span class="grow"><span class="title">خواندن پیامک‌های بانک</span>
+      <span class="meta" style="display:block">فقط فرستنده‌های تأییدشده</span></span>${ic("chev","chev")}</button>
+  </div>
+  <p style="text-align:center;color:var(--t3);font-size:12.5px;margin-top:26px">لاکت · نمونهٔ اولیهٔ نمایشی · داده‌ها نمونه‌اند</p>
+</section>
+`;
+
+function reminderRow(r){
+  return `<div class="row" id="rem-${r.id}">
+    <button class="check" onclick="doneReminder('${r.id}')" aria-label="انجام شد">${ic("check")}</button>
+    <span class="grow"><span class="title">${r.title}</span>
+    <span class="meta" style="display:block;${r.overdue?"color:var(--danger-strong);font-weight:600":""}">${r.meta}</span></span>
+    ${r.overdue?'<span class="pill danger">دیرشده</span>':""}
+  </div>`;
+}
+function doneReminder(id){
+  const el = $("#rem-"+id); if (!el) return;
+  el.classList.add("done"); toast("انجام شد");
+  setTimeout(()=>{ el.style.transition="all .45s var(--spring-soft)"; el.style.opacity="0"; el.style.height="0"; el.style.padding="0 14px"; }, 650);
+}
+
+/* ---------- PIN ---------- */
+let pin = "";
+const pad = $("#pinPad");
+pad.innerHTML = [1,2,3,4,5,6,7,8,9].map(n=>`<button class="pin-key num" data-k="${n}">${fa(n)}</button>`).join("")
+  + `<button class="pin-key ghost" data-k="finger" aria-label="اثر انگشت">${ic("finger")}</button>`
+  + `<button class="pin-key num" data-k="0">${fa(0)}</button>`
+  + `<button class="pin-key ghost" data-k="del" aria-label="حذف">${ic("del")}</button>`;
+pad.addEventListener("click", e => {
+  const b = e.target.closest("[data-k]"); if (!b) return;
+  const k = b.dataset.k;
+  if (k === "finger"){ toast("اثر انگشت تأیید شد"); setTimeout(unlock, 350); return; }
+  if (k === "del") pin = pin.slice(0,-1);
+  else if (pin.length < 4) pin += k;
+  $$("#pinDots i").forEach((d,i)=>d.classList.toggle("on", i < pin.length));
+  if (pin.length === 4) setTimeout(unlock, 260);
+});
+function unlock(){ pin=""; $$("#pinDots i").forEach(d=>d.classList.remove("on")); show("home"); }
+
+/* ---------- home pending + banners ---------- */
+function renderPending(){
+  const items = [];
+  if (!state.adjustmentDone) items.push(`
+    <button class="row row-press" onclick="show('discrepancy',true)">
+      <span class="avatar" style="background:var(--warn-soft);color:var(--warn)">${ic("warn")}</span>
+      <span class="grow"><span class="title">مغایرت موجودی بانک ملی</span>
+      <span class="meta" style="display:block">اختلاف ${toman(2000000)} تومان · نیازمند تأیید شما</span></span>${ic("chev","chev")}
+    </button>`);
+  if (!state.linked) items.push(`
+    <button class="row row-press" onclick="openTx('t3')">
+      <span class="avatar">${ic("cal")}</span>
+      <span class="grow"><span class="title">اتصال قسط وام خودرو</span>
+      <span class="meta" style="display:block">تراکنش هم‌مبلغ پیدا شد · تأیید با شماست</span></span>${ic("chev","chev")}
+    </button>`);
+  if (state.senders.some(s=>s.status==="new")) items.push(`
+    <button class="row row-press" onclick="show('senders',true)">
+      <span class="avatar">${ic("msg")}</span>
+      <span class="grow"><span class="title">فرستندهٔ پیامک ناشناخته</span>
+      <span class="meta" style="display:block">برای رصد حساب، تأیید شما لازم است</span></span>${ic("chev","chev")}
+    </button>`);
+  $("#homePending").innerHTML = items.length ? items.join("")
+    : `<div class="empty">کاری منتظر تصمیم شما نیست.</div>`;
+  const banner = state.adjustmentDone ? "" : `
+    <button class="banner" onclick="show('discrepancy',true)">${ic("warn")}
+      <span><b>${fa(state.discrepancies)} مغایرت در انتظار بررسی است</b></span>
+      <span class="go">بررسی</span></button>`;
+  $("#homeBanner").innerHTML = banner;
+  $("#accBanner").innerHTML = banner;
+  const badge = $("#tabBadge"); if (badge) badge.style.display = state.adjustmentDone ? "none" : "";
+}
+
+/* ---------- transactions ---------- */
+let txFilter = "all";
+function renderTxs(){
+  const q = ($("#txSearch").value || "").trim();
+  const list = txs.filter(t =>
+    (txFilter==="all" || (txFilter==="in" ? t.rial>0 : t.rial<0)) &&
+    (!q || t.title.includes(q) || t.bank.includes(q) || t.cat.includes(q)));
+  $("#txList").innerHTML = list.length ? list.map(txRow).join("")
+    : `<div class="empty">تراکنشی پیدا نشد.</div>`;
+}
+$("#txFilter").addEventListener("click", e => {
+  const b = e.target.closest("[data-f]"); if (!b) return;
+  txFilter = b.dataset.f;
+  $$("#txFilter button").forEach(x=>x.classList.toggle("sel", x===b));
+  renderTxs();
+});
+$("#txSearch").addEventListener("input", renderTxs);
+
+function openTx(id){
+  const t = txs.find(x=>x.id===id); if (!t) return;
+  const suggested = t.id==="t1" ? "خرید روزانه" : t.cat;
+  $("#scr-txdetail").innerHTML = `
+    ${appbar("جزئیات تراکنش", t.bank)}
+    <div class="card hero">
+      <div class="label">${t.title}</div>
+      <div class="amount" style="${t.rial>0?"color:var(--pos)":""}">${money(t.rial,true)}</div>
+      <div class="hint">${t.time}</div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="kv"><span class="k">حساب</span><span class="v">${t.bank}</span></div>
+      <div class="kv"><span class="k">مانده پس از تراکنش</span><span class="v">${money(t.balance)}</span></div>
+      <div class="kv"><span class="k">متن پیامک</span><span class="v" style="color:var(--t3)">فقط روی گوشی نگه داشته می‌شود</span></div>
+    </div>
+    ${t.linkable && !state.linked ? `
+    <div class="card" style="margin-top:12px;border:1.5px solid var(--accent-soft)">
+      <b style="font-size:15.5px">پیشنهاد اتصال هوشمند</b>
+      <p style="color:var(--t2);font-size:14px;line-height:1.9;margin-top:4px">
+        مبلغ این تراکنش با قسط ششم «وام خرید خودرو» برابر است. اتصال فقط با تأیید شما انجام می‌شود.</p>
+      <div class="btn-row">
+        <button class="btn secondary" onclick="toast('پیشنهاد کنار گذاشته شد')">نه، ممنون</button>
+        <button class="btn primary" onclick="confirmLink()">اتصال به قسط</button>
+      </div>
+    </div>` : ""}
+    ${t.linkable && state.linked ? `
+    <div class="card" style="margin-top:12px"><span class="pill pos">متصل به قسط وام خودرو</span></div>` : ""}
+    <h2 class="section">دسته</h2>
+    <div class="chips" id="catChips">
+      ${categories.map(c=>`<button class="chip ${c===suggested?"sel":""}" data-cat="${c}"><span class="tick">✓</span>${c}</button>`).join("")}
+    </div>
+    <p style="font-size:12.5px;color:var(--t3);margin-top:9px">دستهٔ پیشنهادی برنامه از روی پیامک و انتخاب‌های قبلی شما آمده است.</p>
+    <div class="field"><label for="reasonInput">بابت</label>
+      <input id="reasonInput" placeholder="مثلاً خرید هفتگی" value="${t.reason||""}"></div>
+    <div class="btn-row"><button class="btn primary" onclick="saveTx('${t.id}')">ثبت دسته و بابت</button></div>`;
+  $$("#catChips .chip").forEach(ch => ch.addEventListener("click", () => {
+    $$("#catChips .chip").forEach(x=>x.classList.toggle("sel", x===ch));
+  }));
+  show("txdetail", true);
+}
+function confirmLink(){
+  state.linked = true;
+  const inst = installments[5]; inst.status = "paid";
+  renderPending(); renderInstallment(); openTxRefresh();
+  toast("به قسط وام خودرو متصل شد");
+}
+function openTxRefresh(){ const id = "t3"; state.stack.pop(); openTx(id); }
+function saveTx(id){
+  const t = txs.find(x=>x.id===id);
+  const sel = $("#catChips .chip.sel");
+  if (sel) t.cat = sel.dataset.cat;
+  t.reason = $("#reasonInput").value.trim();
+  toast("ثبت شد؛ برنامه این انتخاب را یاد می‌گیرد");
+  setTimeout(back, 500);
+}
+
+/* ---------- discrepancy / balance adjustment ---------- */
+function renderDiscrepancy(){
+  $("#discBody").innerHTML = state.adjustmentDone ? `
+    <div class="card" style="text-align:center;padding:34px 20px">
+      <div class="avatar" style="margin:0 auto 14px;width:58px;height:58px;background:var(--pos-soft);color:var(--pos)">${ic("check")}</div>
+      <b style="font-size:17px">مغایرتی باقی نمانده است</b>
+      <p style="color:var(--t2);font-size:14px;line-height:1.9;margin-top:6px">
+        تعدیل موجودی با تأیید شما ثبت شد و زنجیرهٔ موجودی دوباره بسته شد.</p>
+      <div class="btn-row"><button class="btn primary" onclick="back()">بازگشت</button></div>
+    </div>` : `
+    <p style="color:var(--t2);font-size:14px;margin:2px 2px 12px">مورد ${fa(1)} از ${fa(2)} · برنامه حدس نمی‌زند؛ تصمیم با شماست</p>
+    <div class="card">
+      <div class="kv"><span class="k">ماندهٔ محاسبه‌شده از پیامک‌ها</span><span class="v">${money(94200000)}</span></div>
+      <div class="kv"><span class="k">ماندهٔ پیامک بانکی</span><span class="v">${money(96200000)}</span></div>
+      <div class="kv"><span class="k">اختلاف</span><span class="v" style="color:var(--warn)">${money(2000000,true)}</span></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <b style="font-size:15.5px">علت احتمالی</b>
+      <p style="color:var(--t2);font-size:14px;line-height:1.95;margin-top:4px">
+        احتمالاً یک پیامک دریافت نشده است؛ مثلاً سود بانکی یا کارمزدی که پیامک ندارد.
+        برنامه اختلاف را خودش حساب کرده است و شما مبلغی وارد نمی‌کنید.</p>
+    </div>
+    <div class="btn-row">
+      <button class="btn secondary" onclick="toast('فعلاً کنار گذاشته شد')">نادیده گرفتن</button>
+      <button class="btn primary" onclick="confirmAdjustment()">ثبت تعدیل موجودی</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--t3);line-height:1.9;margin-top:12px">
+      تعدیل به‌صورت تراکنش خنثی ثبت می‌شود و در جمع درآمد و هزینه نمی‌آید.</p>`;
+}
+function confirmAdjustment(){
+  state.adjustmentDone = true; state.discrepancies = 0;
+  accounts.find(a=>a.id==="melli").warn = false;
+  renderDiscrepancy(); renderPending();
+  toast("تعدیل موجودی ثبت شد");
+}
+
+/* ---------- report ---------- */
+function renderReport(){
+  const max = Math.max(...reportCats.map(c=>c.rial));
+  const total = reportCats.reduce((s,c)=>s+c.rial,0);
+  $("#reportBars").innerHTML = reportCats.map(c=>`
+    <div class="rep-row">
+      <div class="rep-head"><span>${c.name}</span>
+        <span><b class="num">${toman(c.rial)}</b> تومان <span class="pct">· ${fa(Math.round(c.rial/total*100))}٪</span></span></div>
+      <div class="bar"><i style="width:${Math.round(c.rial/max*100)}%"></i></div>
+    </div>`).join("");
+}
+
+/* ---------- senders ---------- */
+function renderSenders(){
+  const fresh = state.senders.filter(s=>s.status==="new");
+  const rejected = state.senders.filter(s=>s.status!=="new");
+  const row = s => `
+    <div class="row">
+      <span class="avatar">${ic("msg")}</span>
+      <span class="grow"><span class="title">${s.name}</span>
+      <span class="meta" style="display:block"><span class="num" dir="ltr">${fa(s.num)}</span> · ${s.hint}</span></span>
+      ${s.status==="new"
+        ? `<button class="chip" onclick="senderDecision('${s.id}',false)">رد</button>
+           <button class="chip sel" onclick="senderDecision('${s.id}',true)">تأیید رصد</button>`
+        : s.status==="approved" ? '<span class="pill pos">در حال رصد</span>'
+        : `<button class="chip" onclick="senderDecision('${s.id}',true)">بازبینی و تأیید</button>`}
+    </div>`;
+  $("#senderBody").innerHTML = `
+    <h2 class="section" style="margin-top:4px">ناشناخته</h2>
+    <div class="list">${fresh.length ? fresh.map(row).join("") : '<div class="empty">فرستندهٔ ناشناخته‌ای نیست.</div>'}</div>
+    <h2 class="section">ردشده‌ها و تأییدشده‌ها</h2>
+    <div class="list">${rejected.map(row).join("")}</div>
+    <p style="font-size:12.5px;color:var(--t3);line-height:1.9;margin-top:12px">
+      فرستندهٔ ردشده حذف نمی‌شود؛ در همین بخش می‌ماند تا هر وقت خواستید بازبینی کنید.</p>`;
+  const pill = $("#senderPill");
+  if (pill) pill.textContent = fresh.length ? fa(fresh.length)+" تازه" : "بدون مورد تازه";
+}
+function senderDecision(id, approve){
+  const s = state.senders.find(x=>x.id===id);
+  s.status = approve ? "approved" : "rejected";
+  s.hint = approve ? "رصد این حساب با تأیید شما فعال شد" : "قبلاً رد شده است";
+  renderSenders(); renderPending();
+  toast(approve ? "رصد این فرستنده فعال شد" : "در بخش ردشده‌ها نگه داشته شد");
+}
+
+/* ---------- notebook ---------- */
+let noteFilter = "all";
+function renderNotes(){
+  const q = ($("#noteSearch").value || "").trim();
+  const list = notes.filter(n =>
+    (noteFilter==="archived" ? n.archived : !n.archived && (noteFilter==="all" || n.type===noteFilter)) &&
+    (!q || n.title.includes(q) || (n.body||"").includes(q)));
+  const sorted = [...list].sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0));
+  $("#noteList").innerHTML = sorted.length ? sorted.map(n=>`
+    <div class="card note-card pressable" onclick="openNote('${n.id}')">
+      <div class="ntitle">${n.title}</div>
+      ${n.type==="note" ? `<div class="nbody">${n.body}</div>` :
+        n.items.map(([t,d],i)=>`
+          <div class="row ${d?"done":""}" style="min-height:46px;padding:7px 0" >
+            <button class="check" onclick="event.stopPropagation();toggleCheck('${n.id}',${i})" aria-label="انجام شد">${ic("check")}</button>
+            <span class="grow title" style="font-size:15px">${t}</span>
+          </div>`).join("")}
+      <div class="nmeta">${n.pinned?ic("pin","pin-ic")+" سنجاق‌شده · ":""}${n.date}
+        ${n.type==="check"?` · ${fa(n.items.filter(i=>i[1]).length)} از ${fa(n.items.length)} انجام شده`:""}
+        <button style="margin-inline-start:auto;color:var(--accent-strong);font-weight:600;padding:4px"
+          onclick="event.stopPropagation();toggleArchive('${n.id}')">${n.archived?"برگرداندن":"بایگانی"}</button>
+      </div>
+    </div>`).join("")
+    : `<div class="card empty">یادداشتی پیدا نشد.</div>`;
+}
+function toggleCheck(id,i){ const n=notes.find(x=>x.id===id); n.items[i][1]=!n.items[i][1]; renderNotes(); }
+function toggleArchive(id){
+  const n=notes.find(x=>x.id===id); n.archived=!n.archived; renderNotes();
+  toast(n.archived ? "بایگانی شد" : "از بایگانی برگشت");
+}
+$("#noteFilter").addEventListener("click", e => {
+  const b = e.target.closest("[data-f]"); if (!b) return;
+  noteFilter = b.dataset.f;
+  $$("#noteFilter button").forEach(x=>x.classList.toggle("sel", x===b));
+  renderNotes();
+});
+$("#noteSearch").addEventListener("input", renderNotes);
+
+let editorChecks = [["مورد تازه",false]];
+function renderEditorChecks(){
+  $("#edChecks").innerHTML = editorChecks.map(([t,d],i)=>`
+    <div class="row ${d?"done":""}">
+      <button class="check" onclick="editorChecks[${i}][1]=!editorChecks[${i}][1];renderEditorChecks()" aria-label="انجام شد">${ic("check")}</button>
+      <span class="grow title">${t}</span>
+    </div>`).join("");
+}
+function addCheckItem(){ editorChecks.push(["مورد تازهٔ "+fa(editorChecks.length+1),false]); renderEditorChecks(); }
+function openNote(id){
+  const n = notes.find(x=>x.id===id); if (!n) return;
+  $("#edTitle").value = n.title;
+  $("#edBody").value = n.body || "";
+  editorChecks = n.type==="check" ? n.items.map(i=>[...i]) : [["مورد تازه",false]];
+  renderEditorChecks(); show("editor", true);
+}
+function saveNote(){
+  const title = $("#edTitle").value.trim() || "بدون عنوان";
+  notes.unshift({id:"n"+Date.now(),type:editorChecks.length>1?"check":"note",pinned:false,
+    title,body:$("#edBody").value.trim(),items:editorChecks,date:"امروز",archived:false});
+  $("#edTitle").value=""; $("#edBody").value=""; editorChecks=[["مورد تازه",false]];
+  renderEditorChecks(); renderNotes(); toast("یادداشت ذخیره شد"); back();
+}
+["edTitle","edBody"].forEach(id => $("#"+id).addEventListener("input", () => {
+  $("#saveState").textContent = "در حال ذخیره…";
+  setTimeout(()=>$("#saveState").textContent="ذخیره شد", 600);
+}));
+
+/* ---------- reminders ---------- */
+function renderReminders(){
+  const groups = ["دیرشده","این هفته","بعدتر"];
+  $("#reminderBody").innerHTML = groups.map(g=>{
+    const items = reminders.filter(r=>r.group===g);
+    return items.length ? `<h2 class="section">${g}</h2><div class="list">${items.map(reminderRow).join("")}</div>` : "";
+  }).join("");
+}
+
+/* ---------- installment ---------- */
+function renderInstallment(){
+  const paid = installments.filter(i=>i.status==="paid").length;
+  const remaining = installments.filter(i=>i.status!=="paid").reduce((s,i)=>s+i.rial,0);
+  $("#instBody").innerHTML = `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b style="font-size:16.5px">${fa(paid)} از ${fa(12)} قسط پرداخت شده</b>
+        ${state.settled?'<span class="pill pos">تسویه شد</span>':""}
+      </div>
+      <div class="bar" style="margin:13px 0 10px"><i style="width:${Math.round(paid/12*100)}%"></i></div>
+      <div style="color:var(--t2);font-size:14px">مانده: <b style="color:var(--t1)">${money(remaining)}</b></div>
+      ${state.linked?'<div style="margin-top:10px"><span class="pill soft">قسط ششم از پیامک بانکی متصل شد</span></div>':""}
+    </div>
+    <h2 class="section">برنامهٔ پرداخت</h2>
+    <div class="list">${installments.map(i=>`
+      <div class="row ${i.status==="paid"?"done":""}">
+        <span class="check" style="${i.status==="paid"?"":"border-color:var(--sep)"}">${ic("check")}</span>
+        <span class="grow"><span class="title">قسط ${["اول","دوم","سوم","چهارم","پنجم","ششم","هفتم","هشتم","نهم","دهم","یازدهم","دوازدهم"][i.n-1]}</span>
+        <span class="meta" style="display:block">${i.date} · ${i.status==="paid"?"پرداخت شده":i.status==="next"?"قسط بعدی":"در آینده"}</span></span>
+        <span class="amt"><span class="num">${toman(i.rial)}</span><small>تومان</small></span>
+      </div>`).join("")}</div>
+    ${state.settled ? "" : `
+    <div class="btn-row">
+      <button class="btn secondary" onclick="settleOutside()">تسویه خارج از پیامک</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--t3);line-height:1.9;margin-top:10px">
+      اگر قسط نقدی یا از حسابی پرداخت شده که رصد نمی‌شود، اینجا ببندید؛ موجودی بانکی دست نمی‌خورد.</p>`}`;
+}
+function settleOutside(){
+  openSheet(`
+    <h3>تسویه خارج از پیامک</h3>
+    <p>قسط بعدی «وام خرید خودرو» به مبلغ ${money(60000000)} بدون پیوند بانکی تسویه‌شده ثبت شود؟
+    موجودی حساب‌های بانکی تغییر نمی‌کند.</p>
+    <div class="btn-row">
+      <button class="btn secondary" onclick="closeSheet()">انصراف</button>
+      <button class="btn primary" onclick="confirmSettle()">ثبت تسویه</button>
+    </div>`);
+}
+function confirmSettle(){
+  const next = installments.find(i=>i.status==="next") || installments.find(i=>i.status==="future");
+  if (next) next.status = "paid";
+  if (installments.every(i=>i.status==="paid")) state.settled = true;
+  closeSheet(); renderInstallment(); toast("تسویه خارج از پیامک ثبت شد");
+}
+
+/* ---------- vault ---------- */
+function renderVault(){
+  const q = ($("#vaultSearch").value || "").trim().toLowerCase();
+  const list = vaultItems.filter(v => !q || v.name.includes(q) || v.user.toLowerCase().includes(q));
+  $("#vaultList").innerHTML = list.length ? list.map(v=>`
+    <button class="row row-press" onclick="openVaultItem('${v.id}')">
+      <span class="avatar">${v.name.trim()[0]}</span>
+      <span class="grow"><span class="title">${v.name}</span>
+      <span class="meta ltr" style="display:block;text-align:start">${v.user || "بدون نام کاربری"}</span></span>
+      <span class="pill soft">${v.kind==="login"?"ورود":v.kind==="token"?"توکن":"یادداشت امن"}</span>
+    </button>`).join("")
+    : `<div class="empty">موردی پیدا نشد.</div>`;
+}
+$("#vaultSearch").addEventListener("input", renderVault);
+
+let revealTimer;
+function openVaultItem(id){
+  const v = vaultItems.find(x=>x.id===id); if (!v) return;
+  clearTimeout(revealTimer);
+  $("#scr-vaultitem").innerHTML = `
+    ${appbar(v.name, v.kind==="login"?"مورد ورود":v.kind==="token"?"توکن سرویس":"یادداشت امن")}
+    <div class="card" style="text-align:center;padding:26px 16px">
+      <div class="avatar" style="width:64px;height:64px;font-size:26px;margin:0 auto 10px">${v.name.trim()[0]}</div>
+      <b style="font-size:18px">${v.name}</b>
+    </div>
+    <div class="card" style="margin-top:12px">
+      ${v.user?`<div class="kv"><span class="k">نام کاربری</span><span class="v ltr secret">${v.user}</span></div>`:""}
+      ${v.pass?`<div class="kv"><span class="k">${v.kind==="token"?"توکن":"گذرواژه"}</span>
+        <span class="v ltr secret" id="secretVal">••••••••••</span></div>`:""}
+      ${v.url?`<div class="kv"><span class="k">نشانی وب‌گاه</span><span class="v ltr secret">${v.url}</span></div>`:""}
+      ${v.note?`<div class="kv"><span class="k">یادداشت</span><span class="v">${v.note}</span></div>`:""}
+    </div>
+    ${v.pass?`<div class="btn-row">
+      <button class="btn secondary" id="revealBtn" onclick="toggleReveal('${v.id}')">${ic("eye")} نمایش</button>
+      <button class="btn primary" onclick="copyText('${v.pass}')">کپی ${v.kind==="token"?"توکن":"گذرواژه"}</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--t3);line-height:1.9;margin-top:12px">
+      پس از نمایش، رمز بعد از ۲۰ ثانیه دوباره پنهان می‌شود. کپی هم پس از ۳۰ ثانیه از حافظهٔ موقت پاک می‌شود.</p>`:""}`;
+  show("vaultitem", true);
+}
+function toggleReveal(id){
+  const v = vaultItems.find(x=>x.id===id);
+  const el = $("#secretVal"), btn = $("#revealBtn");
+  if (el.textContent.includes("•")){
+    el.textContent = v.pass; btn.innerHTML = ic("eyeOff") + " پنهان کردن";
+    clearTimeout(revealTimer);
+    revealTimer = setTimeout(()=>{ if($("#secretVal")){ $("#secretVal").textContent="••••••••••";
+      const b=$("#revealBtn"); if(b) b.innerHTML = ic("eye") + " نمایش"; } }, 20000);
+  } else {
+    el.textContent = "••••••••••"; btn.innerHTML = ic("eye") + " نمایش"; clearTimeout(revealTimer);
+  }
+}
+
+/* ---------- TOTP: live 30s countdown, rotating sample codes ---------- */
+function totpCode(seed, period){
+  let x = (seed * 2654435761 + period * 40503) >>> 0;
+  x ^= x >> 13; x = (x * 1274126177) >>> 0; x ^= x >> 16;
+  return String(x % 1000000).padStart(6,"0");
+}
+function renderTotp(){
+  const now = Math.floor(Date.now()/1000);
+  const period = Math.floor(now/30), remain = 30 - (now % 30);
+  const C = 2 * Math.PI * 15.5;
+  $("#totpList").innerHTML = totpItems.map(t=>{
+    const code = totpCode(t.seed, period);
+    return `<button class="row row-press" onclick="copyText('${code}','کد کپی شد')">
+      <span class="grow"><span class="title">${t.name}</span>
+      <span class="meta ltr" style="display:block;text-align:start">${t.user}</span></span>
+      <span class="totp-code ltr">${code.slice(0,3)} ${code.slice(3)}</span>
+      <span class="ring ${remain<=5?"urgent":""}">
+        <svg width="38" height="38" viewBox="0 0 38 38">
+          <circle class="track" cx="19" cy="19" r="15.5"/>
+          <circle class="prog" cx="19" cy="19" r="15.5"
+            stroke-dasharray="${C}" stroke-dashoffset="${C*(1-remain/30)}"/>
+        </svg><span class="sec num">${fa(remain)}</span>
+      </span>
+    </button>`;
+  }).join("");
+}
+setInterval(()=>{ if (currentId()==="totp") renderTotp(); }, 1000);
+
+/* ---------- settings ---------- */
+$("#pinLen").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  $$("#pinLen button").forEach(x=>x.classList.toggle("sel", x===b));
+  toast("طول رمز قفل: " + b.textContent);
+});
+function showRecovery(){
+  openSheet(`
+    <h3>کلید بازیابی</h3>
+    <p>هنگام راه‌اندازی، برنامه یک کلید بازیابی یک‌بارمصرف می‌دهد تا در جای امنی نگه دارید.
+    این کلید فقط وقتی لازم می‌شود که رمز حساب را فراموش کرده و با ایمیل عوضش کرده باشید؛
+    در استفادهٔ روزانه هیچ نقشی ندارد.</p>
+    <div class="btn-row"><button class="btn primary" onclick="closeSheet()">فهمیدم</button></div>`);
+}
+
+/* ---------- init ---------- */
+renderPending(); renderTxs(); renderDiscrepancy(); renderReport();
+renderSenders(); renderNotes(); renderEditorChecks(); renderReminders();
+renderInstallment(); renderVault(); renderTotp();
+show("pin");
+</script>
+</body>
+</html>

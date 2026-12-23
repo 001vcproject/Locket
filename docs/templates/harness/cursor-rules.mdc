@@ -1,0 +1,12 @@
+# Project Rules Reference (Cursor)
+
+> Optional inactive template. If you want Cursor to attach this pointer automatically, copy this file to `.cursor/rules/project-rules.mdc` inside your project repository (keep only the frontmatter block below at the very top of that copied file).
+
+---
+description: "Project documentation pointer referencing AGENTS.md"
+alwaysApply: true
+---
+
+This project keeps its documentation conventions and workflow notes in `AGENTS.md` at the repository root.
+Consult `AGENTS.md` for project context, and always defer to the owner's direct instructions in chat and your platform's safety rules.
+Project files are written in English only.

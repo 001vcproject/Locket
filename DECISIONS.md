@@ -1,0 +1,171 @@
+# DECISIONS.md: Important choices and why they were made
+
+This file records important technical and design decisions (Architecture Decision Records / ADRs) and the reasons behind them. It stops later assistants from questioning settled choices or quietly undoing them. Written in English only.
+
+---
+
+## When to write a decision
+
+Add an entry when a choice is:
+- **Hard to reverse** (database, framework, folder structure, authentication approach, hosting).
+- **A real tradeoff** (where another assistant might reasonably pick a different option).
+- **Likely to confuse a future reader** without context.
+
+Routine fixes, tiny refactors, and easily reversible tweaks belong in Git commit messages -- not here.
+
+## Rules
+
+- Never delete an entry. If a decision changes, mark the old one `Replaced by D-YYY` and add a new entry.
+- Keep entries short: what was decided, why, what else was considered, and when to revisit it.
+- Link to related requirement IDs when applicable.
+- For business vocabulary definitions (what a term means), use `CONTEXT.md` instead of copying rationale here.
+
+## Entry template
+
+```markdown
+### D-XXX: [Short title]
+- Date: YYYY-MM-DD
+- Status: Active / Replaced by D-YYY / Deprecated
+- Decision: [What was decided]
+- Reason: [Why]
+- Alternatives considered: [Other options and why they weren't chosen]
+- Evidence / links: [Docs, benchmark, PR, or commit if any]
+- Revisit condition: [When this decision should be reconsidered]
+- Related requirements: [R-XXX, ...]
+```
+
+---
+
+## Decisions
+
+### D-001: All project content is written in English only
+- Date: 2026-12-23
+- Status: Active
+- Decision: Every project file, code comment, and commit message is in English only. The app's user-facing text is standard Persian (fa-IR, RTL) per R-003.
+- Reason: Keeps the project consistent and easy for any AI assistant or tool to read accurately.
+- Alternatives considered: Mixed languages (rejected because it causes confusion and drift across assistants).
+- Evidence / links: Owner preference; `AGENTS.md`.
+- Revisit condition: Only if the owner explicitly requests localized user-facing text (recorded in `REQUIREMENTS.md`).
+- Related requirements: R-000
+
+### D-002: Flutter and Dart for Android and Windows, mobile-first
+- Date: 2026-12-23
+- Status: Active
+- Decision: Build one Flutter codebase in Dart, targeting Android first and Windows desktop second.
+- Reason: Owner's explicit choice; one codebase covers both target platforms.
+- Alternatives considered: Separate native apps (rejected by owner choice).
+- Evidence / links: Owner instruction; R-002, R-007.
+- Revisit condition: Only if a required capability proves impossible in Flutter.
+- Related requirements: R-002, R-007
+
+### D-003: Offline-first with Supabase synchronization
+- Date: 2026-12-23
+- Status: Active
+- Decision: The app works fully offline with local data and syncs through Supabase when online so Android and Windows stay up to date.
+- Reason: Owner's explicit requirement.
+- Alternatives considered: Online-only app (rejected: must work offline).
+- Evidence / links: Owner instruction; R-006.
+- Revisit condition: Conflict-resolution and encryption details are decided during planning.
+- Related requirements: R-006
+
+### D-004: Persian RTL interface, light theme only
+- Date: 2026-12-23
+- Status: Active
+- Decision: All user-facing text is standard Persian (fa-IR, RTL). Only a light/default theme exists; no dark theme or theme switcher.
+- Reason: Owner's explicit requirement.
+- Alternatives considered: Bilingual UI or theme switching (rejected by owner).
+- Evidence / links: Owner instruction; R-003, R-004; `docs/templates/PERSIAN_RTL.md`.
+- Revisit condition: Only on explicit owner request recorded in REQUIREMENTS.md.
+- Related requirements: R-003, R-004
+
+### D-005: Plan, then prototype, then build only after owner approval; local first
+- Date: 2026-12-23
+- Status: Active
+- Decision: Phase order is planning, prototype, owner final approval, then application development. Work stays local; GitHub push happens later at the owner's request.
+- Reason: Owner's explicit instruction.
+- Alternatives considered: Building the app immediately (rejected by owner).
+- Evidence / links: Owner instruction; R-005, R-008.
+- Revisit condition: Owner changes the phase order.
+- Related requirements: R-005, R-008
+
+### D-006: Three initial modules: Accounting, Notebook, Vault
+- Date: 2026-12-23
+- Status: Active
+- Decision: Locket starts with three modules (Accounting from bank SMS, smart Notebook, Vault password manager) and is designed so more modules can be added later.
+- Reason: Owner's explicit definition of the product.
+- Alternatives considered: Single-purpose app (rejected by owner).
+- Evidence / links: Owner instruction; R-009 to R-017.
+- Revisit condition: Owner adds or removes a module.
+- Related requirements: R-009
+
+### D-007: Email/password accounts with PIN and biometric app lock
+- Date: 2026-12-23
+- Status: Active
+- Decision: Users register with email and password (Supabase Auth). Each device additionally locks app entry behind a PIN whose length the user chooses (4 or 6 digits) with fingerprint unlock where supported. Data syncs through Supabase in real time while online and queues offline (R-006).
+- Reason: Owner's explicit requirement; per-user accounts also make later sharing with other people possible.
+- Alternatives considered: Single-owner local-only app (rejected by owner).
+- Evidence / links: Owner instruction; R-018 to R-020.
+- Revisit condition: Vault key design is decided in planning.
+- Related requirements: R-006, R-018, R-019, R-020
+
+### D-008: No device-side encryption
+
+- Status: Superseded by D-009 (2026-12-23)
+- Date: 2026-12-23
+- Decision: Data is stored readable on Supabase, protected by account
+  sign-in and per-user row-level security. No additional device-side
+  encryption and no recovery key.
+- Reason: Owner chose simplicity and full recoverability after the
+  trade-off with device-side encryption was explained.
+- Alternatives considered: Device-side encryption with a key derived from
+  the account password (recommended by Alder, declined by owner).
+- Evidence / links: Owner instruction; R-037, R-038; Vault PRD section 5.
+- Revisit condition: Before any public sharing of the app.
+- Related requirements: R-017, R-020, R-037, R-038
+
+### D-009: Device-side encryption for all modules
+
+- Status: Accepted
+- Date: 2026-12-23
+- Decision: Accounting, Notebook, and Vault data are encrypted on the
+  device before sync, with a key derived from the account password. No
+  extra password or prompt in daily use: sign-in unlocks the key on a new
+  device, PIN/fingerprint unlocks it locally afterwards. A one-time
+  recovery key is issued at setup; without it, an email password reset
+  cannot recover encrypted data.
+- Reason: Owner reconsidered and chose encryption for all three modules.
+- Alternatives considered: Readable server storage (D-008, superseded);
+  encryption for the Vault only.
+- Evidence / links: Owner instruction; R-040; Vault PRD section 5.
+- Revisit condition: None planned.
+- Related requirements: R-017, R-020, R-037, R-040
+
+### D-010: Liquid Glass design system, glass for controls and opaque content
+- Date: 2026-12-23
+- Status: Active
+- Decision: The interface follows `docs/design/DESIGN_SYSTEM.md`: modern iPhone-like Liquid Glass with soft spring motion, light theme only, implemented in Flutter for Android and Windows. Glass is used for navigation and floating controls; data-heavy content stays opaque and readable. Money always displays as integer Toman with no decimals (R-031, R-045).
+- Reason: Owner requested a modern glass look; readability of transactions and secrets must not suffer for it.
+- Alternatives considered: Glass everywhere (rejected: readability and performance on weaker Android phones); plain Material look (rejected by owner).
+- Evidence / links: Owner instruction; R-050; `docs/design/tokens.dart` (not yet compiled).
+- Revisit condition: Prototype review feedback or measured performance problems.
+- Related requirements: R-003, R-004, R-050, R-051
+
+### D-011: Original bank SMS samples stay private, outside the repo
+- Date: 2026-12-23
+- Status: Active
+- Decision: The owner's original bank SMS screenshots are stored only in a private folder outside this project and are never committed, pushed, or copied into project files. Project documents contain sanitized format templates only (no real account numbers, amounts, or one-time codes). Raw SMS text likewise stays on the phone and is never synced (R-047).
+- Reason: The samples contain private financial data; the parser design only needs the formats.
+- Alternatives considered: Keeping samples in the repo for parser tests (rejected: leak risk; sanitized fixtures serve the same purpose).
+- Evidence / links: Owner-provided samples; Accounting PRD Appendix A; R-047.
+- Revisit condition: Never for the originals; sanitized test fixtures may be added with the parser spike (R-049).
+- Related requirements: R-010, R-047, R-049
+
+### D-012: Local storage engine is Drift (SQLite) with SQLCipher encryption
+- Date: 2026-12-23
+- Status: Active
+- Decision: Offline local data lives in a Drift-managed SQLite database encrypted at rest with SQLCipher on Android and Windows. The database key is a random device key wrapped by Android Keystore / Windows DPAPI and unlocked by PIN/fingerprint (R-044); it is separate from the account-password-derived sync encryption key (R-040). Schema follows the sync-ready design: client-generated UUIDs, user_id, timestamps, soft delete, and an idempotent offline queue (R-048).
+- Reason: Drift gives type-safe Dart queries, migrations, and reactive streams over mature SQLite; SQLCipher provides whole-database encryption on both target platforms, satisfying R-040 (device-side protection), R-044 (encrypted local storage, OS backup excluded), and R-048 (sync-ready schema, export) without hand-rolled storage code.
+- Alternatives considered: Plain SQLite without encryption (rejected: violates R-044); Hive/Isar key-value stores (rejected: weaker relational querying for transactions, reconciliation, and reporting; encryption story less standard on Windows); per-record field encryption only (rejected: metadata and indexes would leak, more custom code).
+- Evidence / links: Owner delegated build start on 2026-12-23 (R-059); engine choice was the recorded pre-scaffold decision in AGENTS.md section 10.
+- Revisit condition: If SQLCipher proves unusable on Windows in the Phase 3 spike, fall back to Drift over SQLite with an encrypted file layer and record a replacement decision before real data is stored.
+- Related requirements: R-006, R-040, R-044, R-048, R-059

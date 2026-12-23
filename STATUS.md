@@ -1,0 +1,148 @@
+# STATUS.md: Where the project is right now
+
+This is the live snapshot of the project. Anyone who reads it -- human or AI -- should immediately understand what works (with evidence), what failed (do not retry), what was intentionally removed (do not recreate), and the exact next step. Update this file at the end of every work session. Written in English only.
+
+Last updated: 2026-12-24
+Updated by: Nox (restored and reconciled from the owner-provided project zip, chat transcript, and SMS samples)
+
+---
+
+## In one line
+
+"Owner approved the build start (R-059). Flutter 3.50.4 scaffold (Android + Windows) with Persian RTL light-only five-tab shell analyzes clean and all 4 tests pass; initial push to private repo 001vcproject/locket."
+
+## Current phase
+
+Phase 3: Application foundation (see ROADMAP.md). Planning and prototype phases are complete.
+
+## Done (what worked, with evidence)
+
+List only items confirmed working. State HOW you know (test passed, command output, browser check, owner confirmation). Move unverified items to "In progress" or "What has NOT been tried yet".
+
+- Project documentation system created locally from the owner's starter kit and filled with the first confirmed requirements (R-000 to R-008). Evidence: files exist in the local project folder on 2026-12-23.
+- Planning decisions completed for all three modules: Accounting (R-010 to R-032), Notebook (R-033 to R-036), Vault (R-037), invite-only registration (R-039), and low-friction device-side encryption for all modules (R-040, superseding R-038). Evidence: REQUIREMENTS.md and the module PRDs in `docs/specs/`.
+- 21 owner-provided bank SMS screenshots (Blu, Melli, Tejarat, Sepah, Refah, Mellat, Dima) were analyzed and recorded as sanitized templates only (no real account numbers, amounts, or codes) in the Accounting PRD. Evidence: PRD Appendix A. The original images are private, stored outside this project folder, and must never be committed or pushed.
+- Three external AI reviews of the planning summary were received and reconciled; the owner approved the adopted fixes as R-041 to R-049 and confirmed Supabase is reachable from Iran on his network. Evidence: REQUIREMENTS.md; owner confirmation in chat on 2026-12-23.
+- Design system recorded (R-050): modern iPhone-like Liquid Glass, light theme only, glass for navigation/floating controls and opaque readable content. Evidence: `docs/design/DESIGN_SYSTEM.md` and `docs/design/tokens.dart`. The Dart tokens have not been compiled yet (Flutter is not installed).
+- A clickable Persian RTL sample-data prototype was built following the design system (no real SMS, Supabase, or auth), then audited across its screens and iterated with the owner: real-looking accordion bank cards with full card number (R-051), profile, new Home layout with quick actions and monthly summary (R-053, R-054), a More tab holding full grouped Settings (R-055), and no repeated section titles. Evidence: owner review rounds in chat on 2026-12-23 and 23 screenshots of the latest state, kept outside the repo with the owner's local files.
+- Workspace check in the restored workspace: Git 2.43.0 is available; Flutter and Dart are not installed yet; this folder is not a Git repository yet. Evidence: command output on 2026-12-23. Installation is deferred until the build phase needs it.
+- Project restored in the current workspace from the owner's zip on 2026-12-23: 37 files extracted and verified (zip integrity check passed), plus the 21 SMS samples restored separately outside the project folder.
+
+## In progress
+
+- Application foundation: shell only (PIN placeholder, five tabs, sample data). Module features, Drift/SQLCipher storage (D-012), and Supabase sync are next.
+- Prototype rebuilt as an interactive Space from the owner-provided Liquid Glass redesign basis (R-056), covering lock, Home, accordion accounts, transactions, discrepancy and SMS-sender review, monthly report, Notebook, Vault with live TOTP, More, and full Settings. Builder audit passed (no console errors or mobile overflow; main flows driven at mobile width). Awaiting owner review rounds; `prototype/index.html` remains the earlier single-file version.
+- Technical spikes agreed alongside the prototype (R-049): SMS parser tested on the sanitized samples, and background SMS/notification behavior tested on the owner's real phone. Neither has run yet.
+
+## What did NOT work (do not retry)
+
+Record every failed approach with the exact reason or error message. This prevents the next assistant from wasting time repeating the same dead end.
+
+- [none yet]
+
+## What has NOT been tried yet
+
+Promising options or ideas worth exploring later (do not treat as approved requirements).
+
+- SMS parser spike on the sanitized sample corpus (R-049).
+- Background SMS reception and silent-notification behavior on the owner's real Android phone (R-028, R-043, R-049).
+- Supabase project creation, schema, row-level security tests, and device-side encryption prototype (R-040, R-048). Whether a Supabase project already exists is still unconfirmed.
+- Flutter installation and `dart analyze` on `docs/design/tokens.dart` (R-050).
+
+## Delete-zone (intentionally removed -- do not recreate)
+
+Track files, features, or approaches removed on purpose so future assistants do not accidentally rebuild them.
+
+| Path or concept | Why removed | Replacement | Revisit condition |
+|---|---|---|---|
+| Dark theme and theme switcher | Owner wants light theme only (R-004) | Light/default theme | Only on explicit owner request |
+| Manual transactions and cash accounts | Accounting is SMS-only (R-027); the only exception is the system-computed balance adjustment (R-041) and Notebook settle-without-bank-link (R-046) | SMS-derived transactions | Only on explicit owner request |
+| Readable server-side storage of user data | Replaced by device-side encryption for all modules (R-040) | Encrypted sync with recovery key | None planned |
+| Raw SMS text and full account numbers on the server | Privacy decision (R-047) | Raw SMS stays on the phone; only a masked account tail syncs | None planned |
+| Original bank SMS screenshots inside the repo | They contain private financial data | Sanitized templates in the Accounting PRD; originals private, outside the repo | Never | |
+
+## Verification snapshot
+
+Latest real results (from `VERIFICATION.md`). Never mark an unrun check as `PASS`.
+
+| Check | Status | Notes / evidence |
+|---|---|---|
+| Build | `NOT RUN` | Scaffold exists; Android build needs Android SDK/Java (absent), Windows build impossible on Linux |
+| Types | `PASS` | flutter analyze: No issues found (Flutter 3.50.4, Dart 3.14.4) |
+| Lint / Format | `PASS` | dart format applied; flutter analyze clean |
+| Tests & Coverage | `PASS` | flutter test: 4/4 passed (money R-031 + shell widget). Coverage not measured yet |
+| Security Scan | `PASS` | Pattern scan over tracked files: no token/key patterns; .env.example blank; redesign dirs and zips excluded |
+| Prototype visual audit | `REPORTED, NOT RE-VERIFIED HERE` | Previous assistant audited all screens and fixed findings on 2026-12-23; latest state evidenced by 23 screenshots. Re-verify after the interactive prototype is rebuilt |
+| Target / Live Acceptance | `NOT APPLICABLE` | Local-only until deployed |
+
+## Next step (one clear action)
+
+Build module features in small verified steps, starting with local storage (Drift + SQLCipher, D-012) and the PIN/fingerprint lock; bundle Vazirmatn font.
+
+## Active checkpoints
+
+Optional milestone markers for safe rollback and comparison.
+
+| Name | Date | Commit / Ref | Status |
+|---|---|---|---|
+| [none yet] | | | |
+
+## Known problems and risks
+
+| Problem | Impact | Related requirement |
+|---|---|---|
+| Flutter/Dart not installed in workspace | Build phase will need installation first; tokens.dart cannot be checked until then | R-007, R-050 |
+| Latest interactive prototype source is missing (only screenshots + older index.html) | Further iteration needs a rebuild first; screenshots and R-051 to R-055 are the reference | R-008, R-051 to R-055 |
+| Bank logo usage rights | Bundling every Iranian bank logo (R-052) is fine for personal use; public release needs a rights check | R-052 |
+| Highly sensitive data (bank transactions, passwords, TOTP, tokens) | Device-side encryption for all modules (R-040) protects server data; recovery-key handling at setup is critical, since an email password reset without it cannot recover encrypted data | R-006, R-017, R-040 |
+| SMS access is Android-only and permission-sensitive | Windows depends on sync; if published on Google Play later, a declared SMS-permission exception is required ("SMS-based money management" is an eligible category, subject to review) | R-001, R-010 |
+
+## Waiting on the owner
+
+Questions or approvals needed before work can continue.
+
+- (none blocking; prototype approved 2026-12-23, R-059)
+- Supabase project Locket created 2026-12-23 (eu-central-1); schema/RLS in sync phase.
+- Accounting details deferred to prototype review: reports beyond the monthly Jalali report. Unresolved-discrepancy presentation now has an agreed direction (review queue plus system balance adjustment, R-041) and is shown in the prototype.
+- Deferred by owner choice, not blockers: lunar/Gregorian reminder calendars, note attachments (image/voice/file), and any public release.
+
+## How to run / test right now
+
+Flutter app in `app/`: `cd app && flutter pub get && flutter test`. Android run needs Android SDK; Windows build needs a Windows machine. Earlier prototype at `prototype/index.html`.
+
+## Session log
+
+Newest first, one short entry per session.
+
+- 2026-12-24 Nox: Retry approved by owner. Flutter 3.50.4 tool built; scaffold created (org ir.locket, android+windows), staged shell merged, fa-IR localization wired (material_ui/cupertino_ui delegates). dart format applied, flutter analyze clean, flutter test 4/4 pass. Initial commit pushed to private repo 001vcproject/locket and read back. Unverified: Android/Windows builds, Vazirmatn font not bundled yet.
+- 2026-12-23 Nox: Owner approved app build start + initial GitHub push (R-059); local storage decided as Drift/SQLite + SQLCipher (D-012). Starter-kit conformance verified: all 20 template files present with matching sections; only placeholder headings and generic .env examples differ (replaced by Locket content). Flutter stable cloned to workspace/tools/flutter (Dart 3.14.4), but the flutter tool first-build step timed out waiting for an approval card, so scaffold/analyze/test/push are NOT done yet. App shell source staged under app/lib and app/test (PIN placeholder, five Persian RTL tabs, money formatting with tests). Secret scan clean; redesign-candidates/ and prototype-redesign/ excluded from git.
+- 2026-12-23 Nox: Supabase connected via secure card; project "Locket" created (ref ocnkmgpdicnhcrbuakbc, eu-central-1, free plan, ACTIVE_HEALTHY). GitHub token connected via secure card; private repo 001vcproject/locket created (empty, nothing pushed yet).
+- 2026-12-23 Nox: Full prototype audit at owner request: 45 screens screenshot-reviewed at 390x844, 13 defects found and fixed, 75 flow checks driven and passed (including discrepancy, senders, sign-out/in, note/vault creation, copy, export). Final screenshots saved outside repo (v3, 45 PNGs + zip). Unverified: real phone/touch, Safari/Firefox, animation feel on device.
+- 2026-12-23 Nox: Prototype preview redesigned by synthesizing both candidates (R-058): candidate A interaction depth, candidate B palette/typography/glass tokens. Audit passed; main tabs and unlock driven at 390px width, deeper flows inherited from candidate A smoke-tested code. Awaiting owner review.
+- 2026-12-23 Nox: Owner provided two external redesign candidates (liquid-glass and premium, extracted to `redesign-candidates/`) and directed that the prototype preview be redesigned using them; recorded as R-058.
+- 2026-12-23 Nox: Interactive prototype rebuilt from the redesign basis (R-056) and delivered to the owner for review; builder audit passed with main flows driven at mobile width, secondary forms wired but not each individually clicked.
+- 2026-12-23 Nox: Owner provided a complete Liquid Glass redesign (React/Vite source, extracted to `prototype-redesign/`, zip integrity verified) and directed that the interactive prototype be built using it as the basis; recorded as R-056.
+- 2026-12-23 Nox: Owner chose to tidy the project status first. Reconciled STATUS.md, ROADMAP.md, README.md, REQUIREMENTS.md, DECISIONS.md, CONTEXT.md, and AGENTS.md with the actual state (planning complete through R-055, prototype iterated but not finally approved, prototype source gap recorded). No requirements were added, removed, or renumbered.
+- 2026-12-23 Nox: Restored the project from the owner's zip (37 files, integrity verified) and the 21 bank SMS samples into a private folder outside the repo. Read the full prior chat transcript; noted that STATUS.md was stale and `prototype/index.html` predates the latest Space prototype, whose state survives only as 23 screenshots.
+- 2026-12-23 Alder: Prototype iterated with the owner (accordion bank cards with full card number, profile, new Home with quick actions and monthly summary, More tab with full grouped Settings; R-051 to R-055 recorded) and 23 screenshots of all screens delivered as a zip. Owner then received all local files as a zip plus the full chat transcript.
+- 2026-12-23 Alder: Full prototype audit: all screens screenshot-checked against the design system and Persian RTL rules; findings fixed (settings gear icon, RTL arrow/sign direction, installment dates, balance consistency, vault reveal button size, touch targets, discrepancy handling, previously decorative controls made functional).
+- 2026-12-23 Alder: Prototype rebuilt as an interactive Space at the owner's request so changes could be applied live, screen by screen.
+- 2026-12-23 Alder: Planning summary sent to the owner as a standalone Persian file for external AI review; STATUS snapshot corrected to match completed planning decisions. Awaiting review feedback before the prototype.
+- 2026-12-23 Alder: Owner started the Notebook brainstorming session; drafted `docs/specs/notebook.prd.md` proposals and asked five open questions, all answered later the same day (R-033 to R-036).
+- 2026-12-23 Alder: Researched existing Iranian bank SMS parsers; recorded the `bank-sms-ir` candidate (MIT, 31 banks, shared test corpus, no Dart version) and the Google Play SMS-permission exception category in the Accounting PRD as proposals. Owner sample SMS are now only needed for uncovered banks.
+- 2026-12-23 Alder: Owner gave go-ahead; prototype build started (clickable Persian RTL sample-data prototype following docs/design/DESIGN_SYSTEM.md; no real SMS/Supabase/auth). App build still gated on his final prototype approval (R-008).
+- 2026-12-23 Alder: Design system by Claude reviewed and recorded (R-050, docs/design/); formatToman corrected to integer-toman truncation with no decimals per owner. tokens.dart not yet compiled (Flutter not installed).
+- 2026-12-23 Alder: Owner approved the external-review proposals (R-041 to R-049) and confirmed Supabase is reachable from Iran (tested by owner). Not adopted: column encryption instead of device-side encryption, separating TOTP from Vault, shrinking the prototype, lunar/Gregorian reminder calendars (deferred).
+- 2026-12-23 Alder: Owner reversed the no-encryption choice and chose device-side encryption for all three modules (R-040, D-009; R-038/D-008 superseded); planning review summary updated.
+- 2026-12-23 Alder: Owner chose invite-only registration with email verification and reset (R-039). Planning phase decisions are complete; next is the prototype, pending owner go-ahead.
+- 2026-12-23 Alder: Owner chose no additional device-side encryption (R-038, D-008); mitigations recorded in Vault PRD.
+- 2026-12-23 Alder: Owner directed no separate Vault lock beyond app-entry PIN and full cross-device Vault access (R-037); Vault PRD draft created with server-readable vs device-encrypted options awaiting his decision.
+- 2026-12-23 Alder: Notebook brainstorm round recorded: text-only notes for now, broad life-event reminders, confirmation-only transaction linking with near-amount suggestions, minimal organization (R-033 to R-036; Notebook PRD draft created).
+- 2026-12-23 Alder: Owner approved the default Accounting category list and seeded suggestion rules (R-032, PRD Appendix B).
+- 2026-12-23 Alder: Owner approved merchant-name enrichment from OTP SMS without storing codes (R-030) and Toman display by truncating the final Rial digit (R-031); Dima identified from public sources as Bank Mellat's digital branch.
+- 2026-12-23 Alder: Analyzed 21 owner-provided bank SMS screenshots (Blu, Melli, Tejarat, Sepah, Refah, Mellat, Dima); recorded sanitized format templates and parsing rules in PRD Appendix A without real account numbers, amounts, or codes.
+- 2026-12-23 Alder: Owner answered Accounting design questions; recorded R-021 to R-029 (rejected-sender section, last-5 reconciliation, predefined linked reasons, 3-month import, SMS-only, silent notification, Jalali/Tehran/Toman) and updated the PRD.
+- 2026-12-23 Alder: Owner chose to design Accounting first; drafted `docs/specs/accounting.prd.md` (proposals marked as such) for owner review.
+- 2026-12-23 Alder: Owner added account requirements (email/password registration, PIN + fingerprint app lock, real-time Supabase sync across devices); recorded R-018 to R-020.
+- 2026-12-23 Alder: Owner defined the three modules (Accounting, Notebook, Vault); recorded R-009 to R-017 and updated README, ROADMAP, DECISIONS, and CONTEXT.
+- 2026-12-23 Alder: Reviewed the starter kit, recorded R-000 to R-008 from the owner's answers, created the local documentation system, and checked the workspace (Git present, Flutter/Dart not installed).
