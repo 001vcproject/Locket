@@ -70,14 +70,14 @@ Latest real results (from `VERIFICATION.md`). Never mark an unrun check as `PASS
 | Build | `NOT RUN` | Scaffold exists; Android build needs Android SDK/Java (absent), Windows build impossible on Linux |
 | Types | `PASS` | flutter analyze: No issues found (Flutter 3.50.4, Dart 3.14.4) |
 | Lint / Format | `PASS` | dart format applied; flutter analyze clean |
-| Tests & Coverage | `PASS` | flutter test: 12/12 passed (money, shell, theme, components, home). Coverage not measured yet |
+| Tests & Coverage | `PASS` | flutter test: 15/15 passed (money, shell, theme, components, home, more/settings). Coverage not measured yet |
 | Security Scan | `PASS` | Pattern scan over tracked files: no token/key patterns; .env.example blank; redesign dirs and zips excluded |
 | Prototype visual audit | `REPORTED, NOT RE-VERIFIED HERE` | Previous assistant audited all screens and fixed findings on 2026-12-23; latest state evidenced by 23 screenshots. Re-verify after the interactive prototype is rebuilt |
 | Target / Live Acceptance | `NOT APPLICABLE` | Local-only until deployed |
 
 ## Next step (one clear action)
 
-Phase 3 step 3.5 (ROADMAP.md, R-060): More tab + Settings screens (grouped, sample values) and navigation; report to owner after the step.
+Phase 3 step 3.6 (ROADMAP.md, R-060): Android SDK + first APK on owner's real phone; owner checkpoint.
 
 ## Active checkpoints
 
@@ -114,6 +114,7 @@ Flutter app in `app/`: `cd app && flutter pub get && flutter test`. Android run 
 
 Newest first, one short entry per session.
 
+- 2026-12-24 Nox: Step 3.5 done: More tab + grouped Settings (app/lib/features/more.dart) per R-055/prototype screenshots, sample values with working toggles, every row navigates (screen or clear placeholder), lock returns to PIN page, home search/notifications wired. 3 widget tests, analyze clean, 15/15 tests. Next: step 3.6 Android SDK + first APK.
 - 2026-12-24 Nox: Step 3.4 done: Home screen (app/lib/features/home.dart) per R-053/R-054 with sample data: profile header top-right, search+notifications top-left, total balance, quick actions wired to tabs, attention, monthly summary, recent transactions; shared components + Vazirmatn. 2 widget tests, analyze clean, 12/12 tests. Next: step 3.5 More + Settings.
 - 2026-12-24 Nox: Step 3.3 done: shared components in app/lib/ui/components.dart (glass surface, floating glass tab bar wired into shell, card, buttons, sheet, empty/error/skeleton states), component gallery reachable from More tab, 5 new widget tests. dart format applied, flutter analyze clean, flutter test 10/10 pass. Next: step 3.4 Home screen.
 

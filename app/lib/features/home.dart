@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/money.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
+import 'more.dart';
 
 /// Home screen with sample data (step 3.4, R-053, R-054).
 /// Layout: profile top-right (RTL start), search + notifications
@@ -18,12 +19,6 @@ class HomePage extends StatelessWidget {
 
   static const _monthIncomeRial = 185000000;
   static const _monthExpenseRial = 64200000;
-
-  void _soon(BuildContext context, String label) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('$label در مرحله بعد کامل می‌شود.')));
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +59,7 @@ class HomePage extends StatelessWidget {
             IconButton(
               tooltip: 'جست‌وجو',
               icon: const Icon(Icons.search),
-              onPressed: () => _soon(context, 'جست‌وجوی سراسری'),
+              onPressed: () => openPlaceholder(context, 'جست‌وجوی سراسری'),
             ),
             IconButton(
               tooltip: 'اعلان‌ها',
@@ -72,7 +67,7 @@ class HomePage extends StatelessWidget {
                 label: Text('۲'),
                 child: Icon(Icons.notifications_outlined),
               ),
-              onPressed: () => _soon(context, 'مرکز اعلان‌ها'),
+              onPressed: () => openPlaceholder(context, 'اعلان‌ها'),
             ),
           ],
         ),

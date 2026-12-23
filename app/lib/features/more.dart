@@ -1,0 +1,455 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../core/theme.dart';
+import '../ui/components.dart';
+import 'gallery.dart';
+
+/// More tab + grouped Settings with sample values (step 3.5, R-055).
+/// Every row opens its screen or a clear placeholder; real settings
+/// persistence lands in step 4.5, account/sync in Phase 8.
+
+class PlaceholderPage extends StatelessWidget {
+  const PlaceholderPage({super.key, required this.title, this.message});
+  final String title;
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: Center(
+        child: LocketEmptyState(
+          icon: Icons.construction_outlined,
+          message: message ?? '$title با داده نمونه؛ در فاز مربوط کامل می‌شود.',
+        ),
+      ),
+    );
+  }
+}
+
+void openPlaceholder(BuildContext context, String title) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => PlaceholderPage(title: title)),
+  );
+}
+
+class _Row {
+  const _Row(this.icon, this.title, {this.subtitle, this.badge, this.page});
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final String? badge;
+  final Widget? page;
+}
+
+class MorePage extends StatelessWidget {
+  const MorePage({super.key, this.onLock});
+  final VoidCallback? onLock;
+
+  @override
+  Widget build(BuildContext context) {
+    final groups = <List<_Row>>[
+      [
+        const _Row(
+          Icons.settings_outlined,
+          'تنظیمات',
+          subtitle: 'همه تنظیمات برنامه',
+          page: SettingsPage(),
+        ),
+        const _Row(Icons.notifications_outlined, 'اعلان‌ها', badge: '۳ تازه'),
+        const _Row(Icons.search, 'جست‌وجوی سراسری'),
+        const _Row(
+          Icons.bar_chart_outlined,
+          'گزارش ماهانه',
+          subtitle: 'بر اساس ماه شمسی',
+        ),
+      ],
+      [
+        const _Row(
+          Icons.sms_outlined,
+          'فرستنده‌های پیامک',
+          subtitle: 'تأیید و رد فرستنده‌های بانکی',
+          badge: '۲ در انتظار',
+        ),
+        const _Row(
+          Icons.info_outline,
+          'بازبینی مغایرت‌ها',
+          subtitle: 'اصلاح موجودی با تأیید شما',
+          badge: '۲',
+        ),
+        const _Row(Icons.alarm_outlined, 'یادآوری‌ها'),
+        const _Row(
+          Icons.people_outline,
+          'بدهی‌ها و چک‌ها',
+          subtitle: 'اقساط، بدهی، طلب و چک',
+        ),
+      ],
+      [
+        const _Row(Icons.cloud_outlined, 'پشتیبان‌گیری و خروجی'),
+        const _Row(Icons.key_outlined, 'کلید بازیابی'),
+        const _Row(
+          Icons.smartphone_outlined,
+          'دستگاه‌ها و نشست‌ها',
+          subtitle: '۳ دستگاه فعال',
+        ),
+        const _Row(
+          Icons.widgets_outlined,
+          'گالری کامپوننت‌ها',
+          page: ComponentGalleryPage(),
+        ),
+      ],
+    ];
+    return ListView(
+      padding: const EdgeInsets.all(LocketSpace.x4),
+      children: [
+        LocketCard(
+          onTap: () => openPlaceholder(context, 'پروفایل'),
+          child: const Row(
+            children: [
+              CircleAvatar(
+                radius: 26,
+                backgroundColor: LocketColors.accent,
+                child: Text(
+                  'م',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              SizedBox(width: LocketSpace.x3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'میلاد',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      'meelad@example.com',
+                      style: TextStyle(color: LocketColors.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_left),
+            ],
+          ),
+        ),
+        for (final group in groups) ...[
+          const SizedBox(height: LocketSpace.x4),
+          LocketCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (var i = 0; i < group.length; i++) ...[
+                  ListTile(
+                    leading: Icon(group[i].icon, color: LocketColors.accent),
+                    title: Text(group[i].title),
+                    subtitle: group[i].subtitle == null
+                        ? null
+                        : Text(group[i].subtitle!),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (group[i].badge != null)
+                          Chip(
+                            label: Text(group[i].badge!),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        const Icon(Icons.chevron_left),
+                      ],
+                    ),
+                    onTap: () => group[i].page != null
+                        ? Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => group[i].page!,
+                            ),
+                          )
+                        : openPlaceholder(context, group[i].title),
+                  ),
+                  if (i < group.length - 1)
+                    const Divider(height: 1, indent: 56),
+                ],
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: LocketSpace.x4),
+        LocketCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.lock_outline),
+                title: const Text('قفل کردن'),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: onLock,
+              ),
+              const Divider(height: 1, indent: 56),
+              ListTile(
+                leading: const Icon(
+                  Icons.logout_outlined,
+                  color: LocketColors.danger,
+                ),
+                title: const Text(
+                  'خروج از حساب',
+                  style: TextStyle(color: LocketColors.danger),
+                ),
+                onTap: () => openPlaceholder(context, 'خروج از حساب'),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class SettingsPage extends StatefulWidget {
+  const SettingsPage({super.key});
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  // Sample values only; persistence is step 4.5.
+  final _toggles = <String, bool>{
+    'fingerprint': true,
+    'categorySuggest': true,
+    'transferDetect': true,
+    'silentNotif': true,
+    'autoSync': true,
+    'wifiOnly': false,
+    'offlineSim': false,
+    'reduceTransparency': false,
+    'reduceMotion': false,
+  };
+  int _pinLength = 4;
+  int _textScale = 100;
+
+  Widget _group(String title, List<Widget> rows) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(
+            top: LocketSpace.x5,
+            bottom: LocketSpace.x2,
+          ),
+          child: Text(
+            title,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          ),
+        ),
+        LocketCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              for (var i = 0; i < rows.length; i++) ...[
+                rows[i],
+                if (i < rows.length - 1) const Divider(height: 1, indent: 56),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _nav(IconData icon, String title, {String? subtitle, String? value}) {
+    return ListTile(
+      leading: Icon(icon, color: LocketColors.accent),
+      title: Text(title),
+      subtitle: subtitle == null ? null : Text(subtitle),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (value != null)
+            Text(value, style: const TextStyle(color: LocketColors.accent)),
+          const Icon(Icons.chevron_left),
+        ],
+      ),
+      onTap: () => openPlaceholder(context, title),
+    );
+  }
+
+  Widget _toggle(String key, IconData icon, String title, {String? subtitle}) {
+    return SwitchListTile(
+      secondary: Icon(icon, color: LocketColors.accent),
+      title: Text(title),
+      subtitle: subtitle == null ? null : Text(subtitle),
+      value: _toggles[key]!,
+      onChanged: (v) => setState(() => _toggles[key] = v),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('تنظیمات'),
+            Text(
+              'همه تنظیمات برنامه',
+              style: TextStyle(fontSize: 12, color: LocketColors.textSecondary),
+            ),
+          ],
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+        children: [
+          _group('حساب', [
+            _nav(
+              Icons.person_outline,
+              'پروفایل',
+              subtitle: 'میلاد • meelad@example.com',
+            ),
+            _nav(
+              Icons.smartphone_outlined,
+              'دستگاه‌ها و نشست‌ها',
+              subtitle: '۳ دستگاه فعال',
+            ),
+          ]),
+          _group('امنیت و قفل', [
+            _toggle(
+              'fingerprint',
+              Icons.fingerprint,
+              'ورود با اثر انگشت',
+              subtitle: 'در کنار رمز قفل',
+            ),
+            ListTile(
+              leading: const Icon(
+                Icons.lock_outline,
+                color: LocketColors.accent,
+              ),
+              title: const Text('طول رمز قفل'),
+              subtitle: const Text('به انتخاب شما'),
+              trailing: SegmentedButton<int>(
+                segments: const [
+                  ButtonSegment(value: 4, label: Text('۴ رقم')),
+                  ButtonSegment(value: 6, label: Text('۶ رقم')),
+                ],
+                selected: {_pinLength},
+                onSelectionChanged: (s) => setState(() => _pinLength = s.first),
+              ),
+            ),
+            _nav(Icons.schedule_outlined, 'قفل خودکار', value: '۵ دقیقه'),
+            _nav(
+              Icons.content_paste_off_outlined,
+              'پاک‌سازی کلیپ‌بورد',
+              value: '۳۰ ثانیه',
+            ),
+            _nav(
+              Icons.key_outlined,
+              'کلید بازیابی',
+              subtitle: 'مشاهده فقط با تأیید شما',
+            ),
+          ]),
+          _group('حسابداری', [
+            _toggle(
+              'categorySuggest',
+              Icons.sell_outlined,
+              'پیشنهاد خودکار دسته',
+              subtitle: 'یادگیری از انتخاب‌های قبلی',
+            ),
+            _toggle(
+              'transferDetect',
+              Icons.swap_horiz,
+              'شناسایی انتقال بین حساب‌ها',
+              subtitle: 'بر اساس مبلغ و زمان',
+            ),
+            _nav(Icons.sms_outlined, 'فرستنده‌های پیامک', value: '۲ تازه'),
+          ]),
+          _group('اعلان‌ها', [
+            _toggle(
+              'silentNotif',
+              Icons.notifications_off_outlined,
+              'اعلان بی‌صدا برای تراکنش‌ها',
+            ),
+            _nav(
+              Icons.nightlight_outlined,
+              'ساعت سکوت',
+              value: '۲۳:۰۰ تا ۰۷:۰۰',
+            ),
+          ]),
+          _group('همگام‌سازی و پشتیبان', [
+            _toggle(
+              'autoSync',
+              Icons.cloud_outlined,
+              'همگام‌سازی خودکار',
+              subtitle: 'با Supabase',
+            ),
+            _toggle('wifiOnly', Icons.bolt_outlined, 'فقط با وای‌فای'),
+            _toggle(
+              'offlineSim',
+              Icons.wifi_off_outlined,
+              'شبیه‌سازی آفلاین',
+              subtitle: 'برای آزمودن حالت بدون اینترنت',
+            ),
+            _nav(
+              Icons.download_outlined,
+              'پشتیبان‌گیری و خروجی',
+              subtitle: 'آخرین: ۱۴ دی ۱۴۰۵، ۰۲:۰۰',
+            ),
+          ]),
+          _group('ظاهر و دسترسی‌پذیری', [
+            _toggle(
+              'reduceTransparency',
+              Icons.tune_outlined,
+              'کاهش شفافیت',
+              subtitle: 'سطح‌های شیشه‌ای کدر می‌شوند',
+            ),
+            _toggle(
+              'reduceMotion',
+              Icons.accessibility_new_outlined,
+              'کاهش حرکت',
+              subtitle: 'فقط محو شدن ساده',
+            ),
+            ListTile(
+              leading: const Icon(
+                Icons.text_fields_outlined,
+                color: LocketColors.accent,
+              ),
+              title: const Text('اندازه متن'),
+              subtitle: const Text('تا ۲۰۰٪'),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: SegmentedButton<int>(
+                segments: const [
+                  ButtonSegment(value: 100, label: Text('۱۰۰٪')),
+                  ButtonSegment(value: 130, label: Text('۱۳۰٪')),
+                  ButtonSegment(value: 160, label: Text('۱۶۰٪')),
+                  ButtonSegment(value: 200, label: Text('۲۰۰٪')),
+                ],
+                selected: {_textScale},
+                onSelectionChanged: (s) => setState(() => _textScale = s.first),
+              ),
+            ),
+          ]),
+          _group('درباره', [
+            const ListTile(
+              leading: Icon(Icons.info_outline, color: LocketColors.accent),
+              title: Text('نسخه'),
+              trailing: Text('1.0.0 (نمایشی)'),
+            ),
+            _nav(
+              Icons.shield_outlined,
+              'حریم خصوصی و داده‌ها',
+              subtitle: 'داده‌ها روی دستگاه رمزنگاری می‌شوند',
+            ),
+          ]),
+        ],
+      ),
+    );
+  }
+}

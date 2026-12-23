@@ -3,8 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../core/money.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
-import 'gallery.dart';
 import 'home.dart';
+import 'lock.dart';
+import 'more.dart';
 
 /// Sample data only. Real data arrives with the local database (D-012)
 /// and Supabase sync phases; amounts are exact Rial.
@@ -43,7 +44,11 @@ class _LocketShellState extends State<LocketShell> {
     const _AccountsPage(),
     const _NotebookPage(),
     const _VaultPage(),
-    const _MorePage(),
+    MorePage(
+      onLock: () => Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => const PinLockPage()),
+      ),
+    ),
   ];
 
   @override
@@ -166,10 +171,11 @@ class _NotebookPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.all(LocketSpace.x4),
-      children: const [
+      children: [
         Card(
           child: ListTile(
-            leading: Icon(Icons.push_pin_outlined),
+            onTap: () => openPlaceholder(context, 'یادداشت‌ها'),
+            leading: const Icon(Icons.push_pin_outlined),
             title: Text('یادداشت نمونه'),
             subtitle: Text('یادداشت‌ها و چک‌لیست‌ها اینجا می‌آیند.'),
           ),
@@ -201,10 +207,11 @@ class _VaultPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.all(LocketSpace.x4),
-      children: const [
+      children: [
         Card(
           child: ListTile(
-            leading: Icon(Icons.key_outlined),
+            onTap: () => openPlaceholder(context, 'رمزها'),
+            leading: const Icon(Icons.key_outlined),
             title: Text('رمز نمونه'),
             subtitle: Text('••••••••'),
             trailing: Icon(Icons.copy_outlined),
@@ -217,47 +224,6 @@ class _VaultPage extends StatelessWidget {
             title: Text('کد یک‌بارمصرف'),
             subtitle: Text('••• •••'),
             trailing: Icon(Icons.copy_outlined),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _MorePage extends StatelessWidget {
-  const _MorePage();
-  @override
-  Widget build(BuildContext context) {
-    const items = [
-      (Icons.person_outline, 'پروفایل'),
-      (Icons.settings_outlined, 'تنظیمات'),
-      (Icons.notifications_outlined, 'اعلان‌ها'),
-      (Icons.bar_chart_outlined, 'گزارش ماهانه'),
-      (Icons.sms_outlined, 'فرستنده‌های پیامک'),
-      (Icons.backup_outlined, 'پشتیبان و خروجی'),
-      (Icons.lock_outline, 'قفل کردن'),
-      (Icons.widgets_outlined, 'گالری کامپوننت‌ها'),
-    ];
-    return ListView(
-      padding: const EdgeInsets.all(LocketSpace.x4),
-      children: [
-        Card(
-          child: Column(
-            children: [
-              for (final (icon, label) in items)
-                ListTile(
-                  leading: Icon(icon),
-                  title: Text(label),
-                  trailing: const Icon(Icons.chevron_left),
-                  onTap: label == 'گالری کامپوننت‌ها'
-                      ? () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const ComponentGalleryPage(),
-                          ),
-                        )
-                      : null,
-                ),
-            ],
           ),
         ),
       ],
