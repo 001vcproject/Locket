@@ -86,11 +86,15 @@ class _AccountsPageState extends State<_AccountsPage> {
 
   @override
   Widget build(BuildContext context) {
+    // At large text scales the collapsed balance moves below the bank
+    // name instead of overflowing the row (design system section 12).
+    final largeText = MediaQuery.textScalerOf(context).scale(14) / 14 >= 1.3;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
       children: [
         Row(
           children: [
+            const _ScreenTitle('حساب‌ها'),
             const Spacer(),
             IconButton(
               tooltip: _hidden ? 'نمایش مبالغ' : 'پنهان کردن مبالغ',
@@ -99,6 +103,7 @@ class _AccountsPageState extends State<_AccountsPage> {
             ),
           ],
         ),
+        const SizedBox(height: LocketSpace.x3),
         for (var i = 0; i < sampleAccounts.length; i++)
           Padding(
             padding: const EdgeInsets.only(bottom: LocketSpace.x3),
@@ -129,7 +134,7 @@ class _AccountsPageState extends State<_AccountsPage> {
                             ),
                           ),
                           const Spacer(),
-                          if (_open != i) ...[
+                          if (_open != i && !largeText) ...[
                             Text(
                               _hidden
                                   ? '•••••• تومان'
@@ -146,6 +151,18 @@ class _AccountsPageState extends State<_AccountsPage> {
                           ),
                         ],
                       ),
+                      if (_open != i && largeText) ...[
+                        const SizedBox(height: LocketSpace.x2),
+                        Text(
+                          _hidden
+                              ? '•••••• تومان'
+                              : '${formatToman(sampleAccounts[i].balanceRial)} تومان',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                       if (_open == i) ...[
                         const SizedBox(height: LocketSpace.x4),
                         // Card numbers read left-to-right even in RTL.
@@ -184,6 +201,18 @@ class _AccountsPageState extends State<_AccountsPage> {
   }
 }
 
+/// Screen title (design system titleLarge); the accounts, notebook,
+/// and vault tabs had no heading at all (audit).
+class _ScreenTitle extends StatelessWidget {
+  const _ScreenTitle(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+  );
+}
+
 class _NotebookPage extends StatelessWidget {
   const _NotebookPage();
   @override
@@ -191,12 +220,15 @@ class _NotebookPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
       children: [
+        const _ScreenTitle('دفترچه'),
+        const SizedBox(height: LocketSpace.x4),
         Card(
           child: ListTile(
             onTap: () => openPlaceholder(context, 'یادداشت‌ها'),
             leading: const Icon(Icons.push_pin_outlined),
-            title: Text('یادداشت نمونه'),
-            subtitle: Text('یادداشت‌ها و چک‌لیست‌ها اینجا می‌آیند.'),
+            title: const Text('یادداشت نمونه'),
+            subtitle: const Text('یادداشت‌ها و چک‌لیست‌ها اینجا می‌آیند.'),
+            trailing: const Icon(Icons.chevron_right),
           ),
         ),
         const SizedBox(height: LocketSpace.x3),
@@ -206,6 +238,7 @@ class _NotebookPage extends StatelessWidget {
             leading: const Icon(Icons.alarm_outlined),
             title: const Text('یادآوری نمونه'),
             subtitle: const Text('سررسید قسط، تولد و بقیه یادآوری‌ها.'),
+            trailing: const Icon(Icons.chevron_right),
           ),
         ),
         const SizedBox(height: LocketSpace.x3),
@@ -215,6 +248,7 @@ class _NotebookPage extends StatelessWidget {
             leading: const Icon(Icons.receipt_long_outlined),
             title: const Text('بدهی و چک'),
             subtitle: const Text('وضعیت و مانده هر مورد.'),
+            trailing: const Icon(Icons.chevron_right),
           ),
         ),
       ],
@@ -229,6 +263,8 @@ class _VaultPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
       children: [
+        const _ScreenTitle('گاوصندوق'),
+        const SizedBox(height: LocketSpace.x4),
         Card(
           child: ListTile(
             onTap: () => openPlaceholder(context, 'رمزها'),

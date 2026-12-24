@@ -13,18 +13,22 @@ class GlassSurface extends StatelessWidget {
     super.key,
     required this.child,
     this.radius = 28,
+    this.borderRadius,
     this.tintAlpha = 0.80,
     this.blurSigma = 20,
   });
 
   final Widget child;
   final double radius;
+
+  /// Overrides [radius] when corners differ (sheet: top corners only).
+  final BorderRadius? borderRadius;
   final double tintAlpha;
   final double blurSigma;
 
   @override
   Widget build(BuildContext context) {
-    final borderRadius = BorderRadius.circular(radius);
+    final borderRadius = this.borderRadius ?? BorderRadius.circular(radius);
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: borderRadius,
@@ -120,14 +124,24 @@ class LocketTabBar extends StatelessWidget {
                                     ? LocketColors.accent
                                     : LocketColors.textSecondary,
                               ),
-                              Text(
-                                items[i].label,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: i == selectedIndex
-                                      ? LocketColors.accent
-                                      : LocketColors.textSecondary,
+                              // Tab labels cap at 1.3x text scale and use
+                              // the tabLabel line height (design system
+                              // sections 4.1 and 12); the natural
+                              // Vazirmatn line box overflowed the
+                              // 64-high bar even at 100% (audit).
+                              MediaQuery.withClampedTextScaling(
+                                maxScaleFactor: 1.3,
+                                child: Text(
+                                  items[i].label,
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    height: 1.55,
+                                    fontWeight: FontWeight.w600,
+                                    color: i == selectedIndex
+                                        ? LocketColors.accent
+                                        : LocketColors.textSecondary,
+                                  ),
                                 ),
                               ),
                             ],
@@ -244,28 +258,37 @@ Future<T?> showLocketSheet<T>(BuildContext context, {required Widget child}) {
     isScrollControlled: true,
     builder: (context) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: GlassSurface(
-        radius: 36,
-        tintAlpha: 0.92,
-        blurSigma: 28,
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 36,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF7A818E),
-                    borderRadius: BorderRadius.circular(LocketRadius.full),
+      // Full-width sheet with top corners only (design system section
+      // 7); without the width the sheet shrink-wrapped its content
+      // into a floating pill (audit).
+      child: SizedBox(
+        width: double.infinity,
+        child: GlassSurface(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
+          tintAlpha: 0.92,
+          blurSigma: 28,
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 36,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF7A818E),
+                        borderRadius: BorderRadius.circular(LocketRadius.full),
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(height: LocketSpace.x4),
-                child,
-              ],
+                  const SizedBox(height: LocketSpace.x4),
+                  child,
+                ],
+              ),
             ),
           ),
         ),

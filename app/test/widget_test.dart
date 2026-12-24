@@ -48,6 +48,8 @@ void main() {
 
     await tester.tap(find.text('گاوصندوق').last);
     await tester.pumpAndSettle();
+    // Tab screen titles exist besides the tab labels (audit).
+    expect(find.text('گاوصندوق'), findsNWidgets(2));
     await tester.tap(find.text('کد یک‌بارمصرف'));
     await tester.pumpAndSettle();
     expect(find.textContaining('داده نمونه'), findsWidgets);

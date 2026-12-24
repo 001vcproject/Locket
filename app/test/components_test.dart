@@ -2,6 +2,8 @@ import 'package:locket/ui/components.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+void _ignore(int _) {}
+
 Widget wrap(Widget child) => MaterialApp(
   locale: const Locale('fa', 'IR'),
   supportedLocales: const [Locale('fa', 'IR')],
@@ -84,6 +86,9 @@ void main() {
   });
 
   testWidgets('sheet opens with grabber and content', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1.0;
+    addTearDown(t.view.reset);
     await t.pumpWidget(
       wrap(
         Builder(
@@ -98,6 +103,33 @@ void main() {
     await t.tap(find.text('باز کردن'));
     await t.pumpAndSettle();
     expect(find.text('محتوای شیت'), findsOneWidget);
+    // Sheet spans the full width, not a shrink-wrapped pill (audit).
+    expect(t.getSize(find.byType(GlassSurface)).width, 390);
+  });
+
+  testWidgets('tab bar does not overflow at 200% text scale', (t) async {
+    t.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    await t.pumpWidget(
+      wrap(
+        const LocketTabBar(
+          selectedIndex: 0,
+          onSelected: _ignore,
+          items: [
+            LocketTabItem(Icons.home_outlined, Icons.home, 'خانه'),
+            LocketTabItem(
+              Icons.account_balance_wallet_outlined,
+              Icons.account_balance_wallet,
+              'حساب‌ها',
+            ),
+            LocketTabItem(Icons.note_alt_outlined, Icons.note_alt, 'دفترچه'),
+            LocketTabItem(Icons.lock_outline, Icons.lock, 'گاوصندوق'),
+            LocketTabItem(Icons.more_horiz, Icons.more_horiz, 'بیشتر'),
+          ],
+        ),
+      ),
+    );
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('card renders child and handles tap', (t) async {

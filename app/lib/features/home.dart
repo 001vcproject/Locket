@@ -47,7 +47,7 @@ class HomePage extends StatelessWidget {
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                 ),
                 Text(
-                  'پنجشنبه ۴ دی',
+                  'پنجشنبه ۳ دی',
                   style: TextStyle(
                     fontSize: 13,
                     color: LocketColors.textSecondary,
@@ -98,29 +98,43 @@ class HomePage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: LocketSpace.x4),
-        Row(
-          children: [
-            _QuickAction(
-              icon: Icons.note_add_outlined,
-              label: 'یادداشت جدید',
-              onTap: () => onGoToTab(2),
-            ),
-            _QuickAction(
-              icon: Icons.alarm_add_outlined,
-              label: 'یادآوری',
-              onTap: () => onGoToTab(2),
-            ),
-            _QuickAction(
-              icon: Icons.key_outlined,
-              label: 'رمز جدید',
-              onTap: () => onGoToTab(3),
-            ),
-            _QuickAction(
-              icon: Icons.bar_chart_outlined,
-              label: 'گزارش ماهانه',
-              onTap: () => onGoToTab(1),
-            ),
-          ],
+        // Quick actions reflow to 2x2 at large text scales instead of
+        // breaking labels mid-word (design system section 12, audit).
+        Builder(
+          builder: (context) {
+            final actions = [
+              _QuickAction(
+                icon: Icons.note_add_outlined,
+                label: 'یادداشت جدید',
+                onTap: () => onGoToTab(2),
+              ),
+              _QuickAction(
+                icon: Icons.alarm_add_outlined,
+                label: 'یادآوری',
+                onTap: () => onGoToTab(2),
+              ),
+              _QuickAction(
+                icon: Icons.key_outlined,
+                label: 'رمز جدید',
+                onTap: () => onGoToTab(3),
+              ),
+              _QuickAction(
+                icon: Icons.bar_chart_outlined,
+                label: 'گزارش ماهانه',
+                onTap: () => onGoToTab(1),
+              ),
+            ];
+            final largeText =
+                MediaQuery.textScalerOf(context).scale(12) / 12 >= 1.3;
+            if (!largeText) return Row(children: actions);
+            return Column(
+              children: [
+                Row(children: actions.sublist(0, 2)),
+                const SizedBox(height: LocketSpace.x2),
+                Row(children: actions.sublist(2)),
+              ],
+            );
+          },
         ),
         const _Title('نیازمند توجه'),
         LocketCard(

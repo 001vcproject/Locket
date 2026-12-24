@@ -130,9 +130,17 @@ class MorePage extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    Text(
-                      'meelad@example.com',
-                      style: TextStyle(color: LocketColors.textSecondary),
+                    // Email is an LTR identifier: one line, ellipsis
+                    // instead of breaking mid-token at large text
+                    // scales (audit).
+                    Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Text(
+                        'meelad@example.com',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: LocketColors.textSecondary),
+                      ),
                     ),
                   ],
                 ),
@@ -266,7 +274,9 @@ class _SettingsPageState extends State<SettingsPage> {
     return ListTile(
       leading: Icon(icon, color: LocketColors.accent),
       title: Text(title),
-      subtitle: subtitle == null ? null : Text(subtitle),
+      subtitle: subtitle == null
+          ? null
+          : Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -311,7 +321,8 @@ class _SettingsPageState extends State<SettingsPage> {
             _nav(
               Icons.person_outline,
               'پروفایل',
-              subtitle: 'میلاد • meelad@example.com',
+              // LTR isolate keeps the email one unbroken token.
+              subtitle: 'میلاد • \u2066meelad@example.com\u2069',
             ),
             _nav(
               Icons.smartphone_outlined,
