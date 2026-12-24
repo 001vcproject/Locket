@@ -1,0 +1,345 @@
+/// Background SMS inbox (step 5.2, R-028/R-043/R-047/R-049).
+///
+/// Android reality: a bank SMS can arrive while the app is locked or
+/// killed, when the encrypted database key is unavailable. The
+/// native receiver therefore encrypts the raw message with an
+/// Android Keystore key (AES-256-GCM, never auth-bound, separate
+/// from the PIN/biometric slots) into an on-device inbox file and
+/// posts a silent, amount-free notification. Raw SMS text is never
+/// stored in plaintext and never leaves the phone (R-047).
+///
+/// After the next unlock, [SmsInboxProcessor] drains the inbox:
+/// each message is parsed by the step 5.1 parser and stored in the
+/// encrypted database as a pending-review item. Sender approval is
+/// step 5.3, so nothing here creates a transaction yet; unknown
+/// senders in particular only ever queue for review (R-021). The
+/// raw body is discarded after parsing; only parsed fields, the
+/// masked tail and a one-way fingerprint (R-043 dedupe) persist.
+/// OTP codes have no field to live in (R-030).
+library;
+
+import 'dart:convert';
+
+import 'package:cryptography/cryptography.dart';
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter/services.dart';
+
+import '../../core/db/database.dart';
+import '../../core/money.dart';
+import 'sms_parser.dart';
+
+/// One raw SMS as delivered by the platform (already assembled
+/// from multipart segments). Lives in memory / the encrypted
+/// background inbox only; never persisted as-is.
+class RawSms {
+  const RawSms({
+    required this.sender,
+    required this.body,
+    required this.receivedAt,
+  });
+
+  final String sender;
+  final String body;
+  final DateTime receivedAt;
+
+  Map<String, Object?> toJson() => {
+    'sender': sender,
+    'body': body,
+    'receivedAt': receivedAt.toUtc().millisecondsSinceEpoch,
+  };
+
+  factory RawSms.fromJson(Map<String, Object?> json) => RawSms(
+    sender: json['sender'] as String? ?? '',
+    body: json['body'] as String? ?? '',
+    receivedAt: DateTime.fromMillisecondsSinceEpoch(
+      (json['receivedAt'] as num?)?.toInt() ?? 0,
+      isUtc: true,
+    ),
+  );
+}
+
+/// One segment of a multipart SMS as Android delivers it.
+class SmsSegment {
+  const SmsSegment({
+    required this.sender,
+    required this.body,
+    required this.receivedAt,
+  });
+
+  final String sender;
+  final String body;
+  final DateTime receivedAt;
+}
+
+/// Assembles multipart segments: consecutive segments from the same
+/// sender concatenate in arrival order into one message stamped
+/// with the first segment's time. A sender change starts a new
+/// message. Empty segments are dropped.
+List<RawSms> assembleMultipart(List<SmsSegment> segments) {
+  final result = <RawSms>[];
+  String? sender;
+  DateTime? receivedAt;
+  final body = StringBuffer();
+
+  void flush() {
+    if (sender != null && body.isNotEmpty) {
+      result.add(
+        RawSms(sender: sender, body: body.toString(), receivedAt: receivedAt!),
+      );
+    }
+    body.clear();
+  }
+
+  for (final segment in segments) {
+    if (segment.body.isEmpty) continue;
+    if (sender != null && segment.sender != sender) flush();
+    if (body.isEmpty) {
+      sender = segment.sender;
+      receivedAt = segment.receivedAt;
+    }
+    body.write(segment.body);
+  }
+  flush();
+  return result;
+}
+
+/// Stable one-way fingerprint for dedupe (R-043): sender, arrival
+/// minute and body. The body itself is never stored.
+Future<String> smsFingerprint(RawSms sms) async {
+  final minute =
+      sms.receivedAt.toUtc().millisecondsSinceEpoch ~/
+      Duration.millisecondsPerMinute;
+  final hash = await Sha256().hash(
+    utf8.encode('${sms.sender}|$minute|${sms.body}'),
+  );
+  return hash.bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+}
+
+/// AES-256-GCM envelope for one background-inbox entry. The native
+/// receiver implements the same format with a Keystore key; this
+/// Dart implementation covers the catch-up path and is the tested
+/// reference for the format. Output is `nonce.ciphertext.mac`,
+/// base64 parts, and contains no plaintext.
+class SmsInboxCrypto {
+  SmsInboxCrypto(List<int> keyBytes)
+    : _key = SecretKey(keyBytes),
+      assert(keyBytes.length == 32, 'inbox key must be 32 bytes');
+
+  final SecretKey _key;
+  final _algorithm = AesGcm.with256bits();
+
+  Future<String> encrypt(RawSms sms) async {
+    final box = await _algorithm.encrypt(
+      utf8.encode(jsonEncode(sms.toJson())),
+      secretKey: _key,
+    );
+    String part(List<int> bytes) => base64Encode(bytes);
+    return '${part(box.nonce)}.${part(box.cipherText)}.${part(box.mac.bytes)}';
+  }
+
+  Future<RawSms> decrypt(String envelope) async {
+    final parts = envelope.split('.');
+    if (parts.length != 3) {
+      throw const FormatException('bad inbox envelope');
+    }
+    final clear = await _algorithm.decrypt(
+      SecretBox(
+        base64Decode(parts[1]),
+        nonce: base64Decode(parts[0]),
+        mac: Mac(base64Decode(parts[2])),
+      ),
+      secretKey: _key,
+    );
+    return RawSms.fromJson(
+      (jsonDecode(utf8.decode(clear)) as Map).cast<String, Object?>(),
+    );
+  }
+}
+
+/// Silent-notification rules (R-028). The background notification
+/// is always amount-free because parsing happens after unlock;
+/// [content] is the foreground/parsed variant and still hides the
+/// amount when hide-amounts is on.
+class SmsNotificationPolicy {
+  const SmsNotificationPolicy({
+    required this.silentEnabled,
+    required this.hideAmounts,
+    this.quietStartHour = 23,
+    this.quietEndHour = 7,
+  });
+
+  final bool silentEnabled;
+  final bool hideAmounts;
+  final int quietStartHour;
+  final int quietEndHour;
+
+  bool inQuietHours(DateTime now) {
+    final hour = now.hour;
+    if (quietStartHour <= quietEndHour) {
+      return hour >= quietStartHour && hour < quietEndHour;
+    }
+    return hour >= quietStartHour || hour < quietEndHour;
+  }
+
+  bool shouldNotify(DateTime now) => silentEnabled && !inQuietHours(now);
+
+  /// (title, body) for a parsed transaction. No amount, balance or
+  /// account tail leaks when [hideAmounts] is on.
+  (String, String) content(ParsedSms parsed) {
+    if (hideAmounts || parsed.signedAmountRial == null) {
+      return ('تراکنش تازه', 'برای بررسی و ثبت دلیل، لاکت را باز کنید');
+    }
+    final amount = formatToman(parsed.signedAmountRial!, showPlus: true);
+    return ('تراکنش تازه', '$amount تومان');
+  }
+
+  /// Background variant: the message is not parsed yet, so the
+  /// text stays generic regardless of settings.
+  (String, String) get backgroundContent =>
+      ('پیامک بانکی تازه', 'برای بررسی، لاکت را باز کنید');
+}
+
+/// Outcome counts from one inbox drain.
+class SmsDrainResult {
+  const SmsDrainResult({
+    required this.pendingReview,
+    required this.ignored,
+    required this.duplicates,
+  });
+
+  final int pendingReview;
+  final int ignored;
+  final int duplicates;
+}
+
+/// Parses drained messages into pending-review rows. Nothing here
+/// creates a transaction: sender approval (5.3) and reconciliation
+/// (5.5) own that. Non-transaction messages are kept as ignored so
+/// misclassification stays visible (PRD 5.2).
+class SmsInboxProcessor {
+  SmsInboxProcessor(this._db);
+
+  final LocketDatabase _db;
+
+  Future<SmsDrainResult> process(List<RawSms> messages) async {
+    var pending = 0;
+    var ignored = 0;
+    var duplicates = 0;
+    for (final sms in messages) {
+      final fingerprint = await smsFingerprint(sms);
+      final existing = await (_db.select(
+        _db.smsInboxItems,
+      )..where((t) => t.fingerprint.equals(fingerprint))).getSingleOrNull();
+      if (existing != null) {
+        duplicates++;
+        continue;
+      }
+      final parsed = parseBankSms(sms.body, sender: sms.sender);
+      final isPending = parsed.kind != SmsKind.nonTransaction;
+      final now = DateTime.now().toUtc();
+      await _db
+          .into(_db.smsInboxItems)
+          .insert(
+            SmsInboxItemsCompanion.insert(
+              id: 'sms:$fingerprint',
+              createdAt: now,
+              updatedAt: now,
+              sender: sms.sender,
+              bank: parsed.bank.name,
+              kind: parsed.kind.name,
+              fingerprint: fingerprint,
+              receivedAt: sms.receivedAt.toUtc(),
+              status: isPending ? 'pendingReview' : 'ignored',
+              direction: Value(parsed.direction?.name),
+              amountRial: Value(parsed.amountRial),
+              balanceRial: Value(parsed.balanceRial),
+              feeRial: Value(parsed.feeRial),
+              accountTail: Value(parsed.accountTail),
+              typeHint: Value(parsed.typeHint.name),
+              merchant: Value(parsed.merchant),
+              description: Value(parsed.description),
+              issues: Value(parsed.issues.join('; ')),
+            ),
+          );
+      if (isPending) {
+        pending++;
+      } else {
+        ignored++;
+      }
+    }
+    return SmsDrainResult(
+      pendingReview: pending,
+      ignored: ignored,
+      duplicates: duplicates,
+    );
+  }
+}
+
+/// Platform bridge to the Android receiver/permissions. Every call
+/// fails soft (unsupported platform, e.g. Windows) so the app never
+/// blocks on SMS plumbing.
+class SmsPlatform {
+  SmsPlatform([MethodChannel? channel])
+    : _channel = channel ?? const MethodChannel('ir.locket.locket/sms');
+
+  final MethodChannel _channel;
+
+  Future<bool> hasPermission() async {
+    try {
+      return await _channel.invokeMethod<bool>('hasPermission') ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  /// Requests RECEIVE_SMS + READ_SMS (+ POST_NOTIFICATIONS). Only
+  /// ever called from the explanation page after the user taps
+  /// enable; never on cold start.
+  Future<bool> requestPermission() async {
+    try {
+      return await _channel.invokeMethod<bool>('requestPermission') ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  /// Mirrors the flags the native receiver needs while the
+  /// database is locked (tracking on/off, silent notifications,
+  /// quiet hours). No amounts or message data cross here.
+  Future<void> setReceiverPrefs({
+    required bool trackingEnabled,
+    required bool silentNotifications,
+  }) async {
+    try {
+      await _channel.invokeMethod<void>('setReceiverPrefs', {
+        'trackingEnabled': trackingEnabled,
+        'silentNotifications': silentNotifications,
+      });
+    } on MissingPluginException {
+      // Windows / tests: no receiver to configure.
+    } on PlatformException {
+      // Best effort; the next unlock retries.
+    }
+  }
+
+  /// Decrypts and clears the native background inbox. Returns an
+  /// empty list when there is nothing (or no platform support).
+  Future<List<RawSms>> drainInbox() async {
+    try {
+      final raw = await _channel.invokeListMethod<Object?>('drainInbox');
+      if (raw == null) return const [];
+      return [
+        for (final entry in raw)
+          if (entry is Map) RawSms.fromJson(entry.cast<String, Object?>()),
+      ];
+    } on MissingPluginException {
+      return const [];
+    } on PlatformException {
+      return const [];
+    }
+  }
+}

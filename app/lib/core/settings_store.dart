@@ -53,6 +53,7 @@ class SettingsPersistence {
     'category_suggest': _bool(categorySuggestSetting),
     'transfer_detect': _bool(transferDetectSetting),
     'silent_notifications': _bool(silentNotificationsSetting),
+    'sms_tracking': _bool(smsTrackingSetting),
     'auto_sync': _bool(autoSyncSetting),
     'wifi_only': _bool(wifiOnlySetting),
     'offline_simulation': _bool(offlineSimulationSetting),

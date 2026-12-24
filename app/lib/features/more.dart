@@ -8,6 +8,7 @@ import '../core/sample_state.dart';
 import '../core/settings.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
+import 'accounting/sms_tracking_page.dart';
 import 'backup.dart';
 import 'gallery.dart';
 import 'sample_pages.dart';
@@ -708,6 +709,16 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ]),
               _group('حسابداری', [
+                ValueListenableBuilder<bool>(
+                  valueListenable: smsTrackingSetting,
+                  builder: (context, on, _) => _nav(
+                    Icons.mark_chat_read_outlined,
+                    'پیامک‌های بانکی',
+                    subtitle: 'ثبت خودکار تراکنش از پیامک بانک',
+                    value: on ? 'روشن' : 'خاموش',
+                    page: const SmsTrackingPage(),
+                  ),
+                ),
                 _sharedToggle(
                   categorySuggestSetting,
                   Icons.sell_outlined,

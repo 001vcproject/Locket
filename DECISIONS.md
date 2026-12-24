@@ -199,3 +199,13 @@ Routine fixes, tiny refactors, and easily reversible tweaks belong in Git commit
 - Evidence / links: Step 4.4 implementation app/lib/core/backup.dart + app/lib/features/backup.dart, tests app/test/backup_test.dart (export/wipe/restore identical, wrong passphrase, tamper, corruption/version, weak passphrase, widget flow).
 - Revisit condition: If table export grows too large for memory (large attachments are out of scope, R-033) or schema migrations need cross-version restore transforms, add streaming/transforms and bump the format version.
 - Related requirements: R-040, R-044, R-048, D-012, D-013
+
+### D-016: Background SMS inbox uses a dedicated Keystore key, drained after unlock
+- Date: 2026-12-24
+- Status: Active
+- Decision: Step 5.2 Android receiver encrypts each assembled raw SMS with a dedicated non-auth-bound Android Keystore AES-256-GCM key into an on-device inbox directory while the app is locked/killed (the database key is unavailable then, D-013). Raw text is never stored in plaintext and never leaves the phone (R-047). After the next unlock Dart drains the inbox, parses with the 5.1 parser, and stores only parsed fields + masked tail + one-way fingerprint in schema v3 `sms_inbox_items` as pending-review (sender approval 5.3; unknown senders never create transactions). The background notification is silent and amount-free (parsing happens after unlock), respecting the silent-notification setting and quiet hours 23:00-07:00 mirrored to receiver prefs. SMS permission is requested only from the Persian explanation page, never on cold start.
+- Reason: Background delivery must work without weakening the PIN/biometric key slots; a separate Keystore key keeps raw SMS encrypted at rest while still allowing unattended capture, and amount-free notifications cannot leak balances on a lock screen.
+- Alternatives considered: Plaintext inbox file (rejected: raw bank SMS at rest); auth-bound key (rejected: cannot encrypt/decrypt in background); parsing in Kotlin for amount notifications (rejected: duplicate parser, amount leak risk); foreground service (rejected: battery/policy cost, catch-up scan 5.4 is the safety net).
+- Evidence / links: app/android/.../SmsInbox.kt, app/lib/features/accounting/sms_inbox.dart, tests app/test/sms_inbox_test.dart. Real-device arrival/notification deferred to end per R-071.
+- Revisit condition: If Xiaomi background limits drop broadcasts in final device testing, lean harder on the 5.4 catch-up scan and revisit receiver priority/foreground options with the owner.
+- Related requirements: R-021, R-028, R-043, R-047, R-049, D-013

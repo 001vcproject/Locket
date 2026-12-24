@@ -9,10 +9,12 @@ import '../core/app_lock.dart';
 import '../core/biometric.dart';
 import '../core/db/database.dart';
 import '../core/money.dart';
+import '../core/settings.dart';
 import '../core/settings_store.dart';
 import '../core/secure_window.dart';
 import '../core/theme.dart';
 import '../ui/components.dart' show LocketFocusRing;
+import 'accounting/sms_inbox.dart';
 import 'shell.dart';
 
 /// Real PIN setup and unlock (R-019, step 4.2). First run chooses a
@@ -238,6 +240,25 @@ class _PinLockPageState extends State<PinLockPage>
       await database.schemaVersionQuery();
       // Persisted settings load before the shell shows (step 4.5).
       await SettingsPersistence.attach(database);
+      // Step 5.2: drain the encrypted background SMS inbox now that
+      // the database is open; items queue for sender review (5.3).
+      // Best effort: SMS plumbing must never block unlocking.
+      // Not awaited: unlocking must never wait on SMS plumbing.
+      unawaited(() async {
+        try {
+          final platform = SmsPlatform();
+          await platform.setReceiverPrefs(
+            trackingEnabled: smsTrackingSetting.value,
+            silentNotifications: silentNotificationsSetting.value,
+          );
+          final drained = await platform.drainInbox();
+          if (drained.isNotEmpty) {
+            await SmsInboxProcessor(database).process(drained);
+          }
+        } catch (_) {
+          // Retried on the next unlock; inbox files stay encrypted.
+        }
+      }());
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(

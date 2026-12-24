@@ -1389,12 +1389,1128 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   }
 }
 
+class $SmsInboxItemsTable extends SmsInboxItems
+    with TableInfo<$SmsInboxItemsTable, SmsInboxItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SmsInboxItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _senderMeta = const VerificationMeta('sender');
+  @override
+  late final GeneratedColumn<String> sender = GeneratedColumn<String>(
+    'sender',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bankMeta = const VerificationMeta('bank');
+  @override
+  late final GeneratedColumn<String> bank = GeneratedColumn<String>(
+    'bank',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fingerprintMeta = const VerificationMeta(
+    'fingerprint',
+  );
+  @override
+  late final GeneratedColumn<String> fingerprint = GeneratedColumn<String>(
+    'fingerprint',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _receivedAtMeta = const VerificationMeta(
+    'receivedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> receivedAt = GeneratedColumn<DateTime>(
+    'received_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _directionMeta = const VerificationMeta(
+    'direction',
+  );
+  @override
+  late final GeneratedColumn<String> direction = GeneratedColumn<String>(
+    'direction',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _amountRialMeta = const VerificationMeta(
+    'amountRial',
+  );
+  @override
+  late final GeneratedColumn<int> amountRial = GeneratedColumn<int>(
+    'amount_rial',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _balanceRialMeta = const VerificationMeta(
+    'balanceRial',
+  );
+  @override
+  late final GeneratedColumn<int> balanceRial = GeneratedColumn<int>(
+    'balance_rial',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _feeRialMeta = const VerificationMeta(
+    'feeRial',
+  );
+  @override
+  late final GeneratedColumn<int> feeRial = GeneratedColumn<int>(
+    'fee_rial',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _accountTailMeta = const VerificationMeta(
+    'accountTail',
+  );
+  @override
+  late final GeneratedColumn<String> accountTail = GeneratedColumn<String>(
+    'account_tail',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _typeHintMeta = const VerificationMeta(
+    'typeHint',
+  );
+  @override
+  late final GeneratedColumn<String> typeHint = GeneratedColumn<String>(
+    'type_hint',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _merchantMeta = const VerificationMeta(
+    'merchant',
+  );
+  @override
+  late final GeneratedColumn<String> merchant = GeneratedColumn<String>(
+    'merchant',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _issuesMeta = const VerificationMeta('issues');
+  @override
+  late final GeneratedColumn<String> issues = GeneratedColumn<String>(
+    'issues',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    sender,
+    bank,
+    kind,
+    fingerprint,
+    receivedAt,
+    status,
+    direction,
+    amountRial,
+    balanceRial,
+    feeRial,
+    accountTail,
+    typeHint,
+    merchant,
+    description,
+    issues,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sms_inbox_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SmsInboxItem> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('sender')) {
+      context.handle(
+        _senderMeta,
+        sender.isAcceptableOrUnknown(data['sender']!, _senderMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_senderMeta);
+    }
+    if (data.containsKey('bank')) {
+      context.handle(
+        _bankMeta,
+        bank.isAcceptableOrUnknown(data['bank']!, _bankMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bankMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('fingerprint')) {
+      context.handle(
+        _fingerprintMeta,
+        fingerprint.isAcceptableOrUnknown(
+          data['fingerprint']!,
+          _fingerprintMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_fingerprintMeta);
+    }
+    if (data.containsKey('received_at')) {
+      context.handle(
+        _receivedAtMeta,
+        receivedAt.isAcceptableOrUnknown(data['received_at']!, _receivedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_receivedAtMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('direction')) {
+      context.handle(
+        _directionMeta,
+        direction.isAcceptableOrUnknown(data['direction']!, _directionMeta),
+      );
+    }
+    if (data.containsKey('amount_rial')) {
+      context.handle(
+        _amountRialMeta,
+        amountRial.isAcceptableOrUnknown(data['amount_rial']!, _amountRialMeta),
+      );
+    }
+    if (data.containsKey('balance_rial')) {
+      context.handle(
+        _balanceRialMeta,
+        balanceRial.isAcceptableOrUnknown(
+          data['balance_rial']!,
+          _balanceRialMeta,
+        ),
+      );
+    }
+    if (data.containsKey('fee_rial')) {
+      context.handle(
+        _feeRialMeta,
+        feeRial.isAcceptableOrUnknown(data['fee_rial']!, _feeRialMeta),
+      );
+    }
+    if (data.containsKey('account_tail')) {
+      context.handle(
+        _accountTailMeta,
+        accountTail.isAcceptableOrUnknown(
+          data['account_tail']!,
+          _accountTailMeta,
+        ),
+      );
+    }
+    if (data.containsKey('type_hint')) {
+      context.handle(
+        _typeHintMeta,
+        typeHint.isAcceptableOrUnknown(data['type_hint']!, _typeHintMeta),
+      );
+    }
+    if (data.containsKey('merchant')) {
+      context.handle(
+        _merchantMeta,
+        merchant.isAcceptableOrUnknown(data['merchant']!, _merchantMeta),
+      );
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('issues')) {
+      context.handle(
+        _issuesMeta,
+        issues.isAcceptableOrUnknown(data['issues']!, _issuesMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {fingerprint},
+  ];
+  @override
+  SmsInboxItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SmsInboxItem(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      sender: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sender'],
+      )!,
+      bank: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bank'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      fingerprint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fingerprint'],
+      )!,
+      receivedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}received_at'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      direction: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}direction'],
+      ),
+      amountRial: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_rial'],
+      ),
+      balanceRial: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}balance_rial'],
+      ),
+      feeRial: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fee_rial'],
+      ),
+      accountTail: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_tail'],
+      ),
+      typeHint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type_hint'],
+      ),
+      merchant: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}merchant'],
+      ),
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      ),
+      issues: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}issues'],
+      ),
+    );
+  }
+
+  @override
+  $SmsInboxItemsTable createAlias(String alias) {
+    return $SmsInboxItemsTable(attachedDatabase, alias);
+  }
+}
+
+class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
+  final String id;
+  final String? userId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String sender;
+  final String bank;
+  final String kind;
+  final String fingerprint;
+  final DateTime receivedAt;
+  final String status;
+  final String? direction;
+  final int? amountRial;
+  final int? balanceRial;
+  final int? feeRial;
+  final String? accountTail;
+  final String? typeHint;
+  final String? merchant;
+  final String? description;
+  final String? issues;
+  const SmsInboxItem({
+    required this.id,
+    this.userId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.sender,
+    required this.bank,
+    required this.kind,
+    required this.fingerprint,
+    required this.receivedAt,
+    required this.status,
+    this.direction,
+    this.amountRial,
+    this.balanceRial,
+    this.feeRial,
+    this.accountTail,
+    this.typeHint,
+    this.merchant,
+    this.description,
+    this.issues,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || userId != null) {
+      map['user_id'] = Variable<String>(userId);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['sender'] = Variable<String>(sender);
+    map['bank'] = Variable<String>(bank);
+    map['kind'] = Variable<String>(kind);
+    map['fingerprint'] = Variable<String>(fingerprint);
+    map['received_at'] = Variable<DateTime>(receivedAt);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || direction != null) {
+      map['direction'] = Variable<String>(direction);
+    }
+    if (!nullToAbsent || amountRial != null) {
+      map['amount_rial'] = Variable<int>(amountRial);
+    }
+    if (!nullToAbsent || balanceRial != null) {
+      map['balance_rial'] = Variable<int>(balanceRial);
+    }
+    if (!nullToAbsent || feeRial != null) {
+      map['fee_rial'] = Variable<int>(feeRial);
+    }
+    if (!nullToAbsent || accountTail != null) {
+      map['account_tail'] = Variable<String>(accountTail);
+    }
+    if (!nullToAbsent || typeHint != null) {
+      map['type_hint'] = Variable<String>(typeHint);
+    }
+    if (!nullToAbsent || merchant != null) {
+      map['merchant'] = Variable<String>(merchant);
+    }
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
+    if (!nullToAbsent || issues != null) {
+      map['issues'] = Variable<String>(issues);
+    }
+    return map;
+  }
+
+  SmsInboxItemsCompanion toCompanion(bool nullToAbsent) {
+    return SmsInboxItemsCompanion(
+      id: Value(id),
+      userId: userId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(userId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      sender: Value(sender),
+      bank: Value(bank),
+      kind: Value(kind),
+      fingerprint: Value(fingerprint),
+      receivedAt: Value(receivedAt),
+      status: Value(status),
+      direction: direction == null && nullToAbsent
+          ? const Value.absent()
+          : Value(direction),
+      amountRial: amountRial == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amountRial),
+      balanceRial: balanceRial == null && nullToAbsent
+          ? const Value.absent()
+          : Value(balanceRial),
+      feeRial: feeRial == null && nullToAbsent
+          ? const Value.absent()
+          : Value(feeRial),
+      accountTail: accountTail == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountTail),
+      typeHint: typeHint == null && nullToAbsent
+          ? const Value.absent()
+          : Value(typeHint),
+      merchant: merchant == null && nullToAbsent
+          ? const Value.absent()
+          : Value(merchant),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
+      issues: issues == null && nullToAbsent
+          ? const Value.absent()
+          : Value(issues),
+    );
+  }
+
+  factory SmsInboxItem.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SmsInboxItem(
+      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String?>(json['userId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      sender: serializer.fromJson<String>(json['sender']),
+      bank: serializer.fromJson<String>(json['bank']),
+      kind: serializer.fromJson<String>(json['kind']),
+      fingerprint: serializer.fromJson<String>(json['fingerprint']),
+      receivedAt: serializer.fromJson<DateTime>(json['receivedAt']),
+      status: serializer.fromJson<String>(json['status']),
+      direction: serializer.fromJson<String?>(json['direction']),
+      amountRial: serializer.fromJson<int?>(json['amountRial']),
+      balanceRial: serializer.fromJson<int?>(json['balanceRial']),
+      feeRial: serializer.fromJson<int?>(json['feeRial']),
+      accountTail: serializer.fromJson<String?>(json['accountTail']),
+      typeHint: serializer.fromJson<String?>(json['typeHint']),
+      merchant: serializer.fromJson<String?>(json['merchant']),
+      description: serializer.fromJson<String?>(json['description']),
+      issues: serializer.fromJson<String?>(json['issues']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String?>(userId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'sender': serializer.toJson<String>(sender),
+      'bank': serializer.toJson<String>(bank),
+      'kind': serializer.toJson<String>(kind),
+      'fingerprint': serializer.toJson<String>(fingerprint),
+      'receivedAt': serializer.toJson<DateTime>(receivedAt),
+      'status': serializer.toJson<String>(status),
+      'direction': serializer.toJson<String?>(direction),
+      'amountRial': serializer.toJson<int?>(amountRial),
+      'balanceRial': serializer.toJson<int?>(balanceRial),
+      'feeRial': serializer.toJson<int?>(feeRial),
+      'accountTail': serializer.toJson<String?>(accountTail),
+      'typeHint': serializer.toJson<String?>(typeHint),
+      'merchant': serializer.toJson<String?>(merchant),
+      'description': serializer.toJson<String?>(description),
+      'issues': serializer.toJson<String?>(issues),
+    };
+  }
+
+  SmsInboxItem copyWith({
+    String? id,
+    Value<String?> userId = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? sender,
+    String? bank,
+    String? kind,
+    String? fingerprint,
+    DateTime? receivedAt,
+    String? status,
+    Value<String?> direction = const Value.absent(),
+    Value<int?> amountRial = const Value.absent(),
+    Value<int?> balanceRial = const Value.absent(),
+    Value<int?> feeRial = const Value.absent(),
+    Value<String?> accountTail = const Value.absent(),
+    Value<String?> typeHint = const Value.absent(),
+    Value<String?> merchant = const Value.absent(),
+    Value<String?> description = const Value.absent(),
+    Value<String?> issues = const Value.absent(),
+  }) => SmsInboxItem(
+    id: id ?? this.id,
+    userId: userId.present ? userId.value : this.userId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    sender: sender ?? this.sender,
+    bank: bank ?? this.bank,
+    kind: kind ?? this.kind,
+    fingerprint: fingerprint ?? this.fingerprint,
+    receivedAt: receivedAt ?? this.receivedAt,
+    status: status ?? this.status,
+    direction: direction.present ? direction.value : this.direction,
+    amountRial: amountRial.present ? amountRial.value : this.amountRial,
+    balanceRial: balanceRial.present ? balanceRial.value : this.balanceRial,
+    feeRial: feeRial.present ? feeRial.value : this.feeRial,
+    accountTail: accountTail.present ? accountTail.value : this.accountTail,
+    typeHint: typeHint.present ? typeHint.value : this.typeHint,
+    merchant: merchant.present ? merchant.value : this.merchant,
+    description: description.present ? description.value : this.description,
+    issues: issues.present ? issues.value : this.issues,
+  );
+  SmsInboxItem copyWithCompanion(SmsInboxItemsCompanion data) {
+    return SmsInboxItem(
+      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      sender: data.sender.present ? data.sender.value : this.sender,
+      bank: data.bank.present ? data.bank.value : this.bank,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      fingerprint: data.fingerprint.present
+          ? data.fingerprint.value
+          : this.fingerprint,
+      receivedAt: data.receivedAt.present
+          ? data.receivedAt.value
+          : this.receivedAt,
+      status: data.status.present ? data.status.value : this.status,
+      direction: data.direction.present ? data.direction.value : this.direction,
+      amountRial: data.amountRial.present
+          ? data.amountRial.value
+          : this.amountRial,
+      balanceRial: data.balanceRial.present
+          ? data.balanceRial.value
+          : this.balanceRial,
+      feeRial: data.feeRial.present ? data.feeRial.value : this.feeRial,
+      accountTail: data.accountTail.present
+          ? data.accountTail.value
+          : this.accountTail,
+      typeHint: data.typeHint.present ? data.typeHint.value : this.typeHint,
+      merchant: data.merchant.present ? data.merchant.value : this.merchant,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      issues: data.issues.present ? data.issues.value : this.issues,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SmsInboxItem(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('sender: $sender, ')
+          ..write('bank: $bank, ')
+          ..write('kind: $kind, ')
+          ..write('fingerprint: $fingerprint, ')
+          ..write('receivedAt: $receivedAt, ')
+          ..write('status: $status, ')
+          ..write('direction: $direction, ')
+          ..write('amountRial: $amountRial, ')
+          ..write('balanceRial: $balanceRial, ')
+          ..write('feeRial: $feeRial, ')
+          ..write('accountTail: $accountTail, ')
+          ..write('typeHint: $typeHint, ')
+          ..write('merchant: $merchant, ')
+          ..write('description: $description, ')
+          ..write('issues: $issues')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    userId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    sender,
+    bank,
+    kind,
+    fingerprint,
+    receivedAt,
+    status,
+    direction,
+    amountRial,
+    balanceRial,
+    feeRial,
+    accountTail,
+    typeHint,
+    merchant,
+    description,
+    issues,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SmsInboxItem &&
+          other.id == this.id &&
+          other.userId == this.userId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.sender == this.sender &&
+          other.bank == this.bank &&
+          other.kind == this.kind &&
+          other.fingerprint == this.fingerprint &&
+          other.receivedAt == this.receivedAt &&
+          other.status == this.status &&
+          other.direction == this.direction &&
+          other.amountRial == this.amountRial &&
+          other.balanceRial == this.balanceRial &&
+          other.feeRial == this.feeRial &&
+          other.accountTail == this.accountTail &&
+          other.typeHint == this.typeHint &&
+          other.merchant == this.merchant &&
+          other.description == this.description &&
+          other.issues == this.issues);
+}
+
+class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
+  final Value<String> id;
+  final Value<String?> userId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> sender;
+  final Value<String> bank;
+  final Value<String> kind;
+  final Value<String> fingerprint;
+  final Value<DateTime> receivedAt;
+  final Value<String> status;
+  final Value<String?> direction;
+  final Value<int?> amountRial;
+  final Value<int?> balanceRial;
+  final Value<int?> feeRial;
+  final Value<String?> accountTail;
+  final Value<String?> typeHint;
+  final Value<String?> merchant;
+  final Value<String?> description;
+  final Value<String?> issues;
+  final Value<int> rowid;
+  const SmsInboxItemsCompanion({
+    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.sender = const Value.absent(),
+    this.bank = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.fingerprint = const Value.absent(),
+    this.receivedAt = const Value.absent(),
+    this.status = const Value.absent(),
+    this.direction = const Value.absent(),
+    this.amountRial = const Value.absent(),
+    this.balanceRial = const Value.absent(),
+    this.feeRial = const Value.absent(),
+    this.accountTail = const Value.absent(),
+    this.typeHint = const Value.absent(),
+    this.merchant = const Value.absent(),
+    this.description = const Value.absent(),
+    this.issues = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SmsInboxItemsCompanion.insert({
+    required String id,
+    this.userId = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String sender,
+    required String bank,
+    required String kind,
+    required String fingerprint,
+    required DateTime receivedAt,
+    required String status,
+    this.direction = const Value.absent(),
+    this.amountRial = const Value.absent(),
+    this.balanceRial = const Value.absent(),
+    this.feeRial = const Value.absent(),
+    this.accountTail = const Value.absent(),
+    this.typeHint = const Value.absent(),
+    this.merchant = const Value.absent(),
+    this.description = const Value.absent(),
+    this.issues = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       sender = Value(sender),
+       bank = Value(bank),
+       kind = Value(kind),
+       fingerprint = Value(fingerprint),
+       receivedAt = Value(receivedAt),
+       status = Value(status);
+  static Insertable<SmsInboxItem> custom({
+    Expression<String>? id,
+    Expression<String>? userId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? sender,
+    Expression<String>? bank,
+    Expression<String>? kind,
+    Expression<String>? fingerprint,
+    Expression<DateTime>? receivedAt,
+    Expression<String>? status,
+    Expression<String>? direction,
+    Expression<int>? amountRial,
+    Expression<int>? balanceRial,
+    Expression<int>? feeRial,
+    Expression<String>? accountTail,
+    Expression<String>? typeHint,
+    Expression<String>? merchant,
+    Expression<String>? description,
+    Expression<String>? issues,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (sender != null) 'sender': sender,
+      if (bank != null) 'bank': bank,
+      if (kind != null) 'kind': kind,
+      if (fingerprint != null) 'fingerprint': fingerprint,
+      if (receivedAt != null) 'received_at': receivedAt,
+      if (status != null) 'status': status,
+      if (direction != null) 'direction': direction,
+      if (amountRial != null) 'amount_rial': amountRial,
+      if (balanceRial != null) 'balance_rial': balanceRial,
+      if (feeRial != null) 'fee_rial': feeRial,
+      if (accountTail != null) 'account_tail': accountTail,
+      if (typeHint != null) 'type_hint': typeHint,
+      if (merchant != null) 'merchant': merchant,
+      if (description != null) 'description': description,
+      if (issues != null) 'issues': issues,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SmsInboxItemsCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? userId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? sender,
+    Value<String>? bank,
+    Value<String>? kind,
+    Value<String>? fingerprint,
+    Value<DateTime>? receivedAt,
+    Value<String>? status,
+    Value<String?>? direction,
+    Value<int?>? amountRial,
+    Value<int?>? balanceRial,
+    Value<int?>? feeRial,
+    Value<String?>? accountTail,
+    Value<String?>? typeHint,
+    Value<String?>? merchant,
+    Value<String?>? description,
+    Value<String?>? issues,
+    Value<int>? rowid,
+  }) {
+    return SmsInboxItemsCompanion(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      sender: sender ?? this.sender,
+      bank: bank ?? this.bank,
+      kind: kind ?? this.kind,
+      fingerprint: fingerprint ?? this.fingerprint,
+      receivedAt: receivedAt ?? this.receivedAt,
+      status: status ?? this.status,
+      direction: direction ?? this.direction,
+      amountRial: amountRial ?? this.amountRial,
+      balanceRial: balanceRial ?? this.balanceRial,
+      feeRial: feeRial ?? this.feeRial,
+      accountTail: accountTail ?? this.accountTail,
+      typeHint: typeHint ?? this.typeHint,
+      merchant: merchant ?? this.merchant,
+      description: description ?? this.description,
+      issues: issues ?? this.issues,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (sender.present) {
+      map['sender'] = Variable<String>(sender.value);
+    }
+    if (bank.present) {
+      map['bank'] = Variable<String>(bank.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (fingerprint.present) {
+      map['fingerprint'] = Variable<String>(fingerprint.value);
+    }
+    if (receivedAt.present) {
+      map['received_at'] = Variable<DateTime>(receivedAt.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (direction.present) {
+      map['direction'] = Variable<String>(direction.value);
+    }
+    if (amountRial.present) {
+      map['amount_rial'] = Variable<int>(amountRial.value);
+    }
+    if (balanceRial.present) {
+      map['balance_rial'] = Variable<int>(balanceRial.value);
+    }
+    if (feeRial.present) {
+      map['fee_rial'] = Variable<int>(feeRial.value);
+    }
+    if (accountTail.present) {
+      map['account_tail'] = Variable<String>(accountTail.value);
+    }
+    if (typeHint.present) {
+      map['type_hint'] = Variable<String>(typeHint.value);
+    }
+    if (merchant.present) {
+      map['merchant'] = Variable<String>(merchant.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (issues.present) {
+      map['issues'] = Variable<String>(issues.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SmsInboxItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('sender: $sender, ')
+          ..write('bank: $bank, ')
+          ..write('kind: $kind, ')
+          ..write('fingerprint: $fingerprint, ')
+          ..write('receivedAt: $receivedAt, ')
+          ..write('status: $status, ')
+          ..write('direction: $direction, ')
+          ..write('amountRial: $amountRial, ')
+          ..write('balanceRial: $balanceRial, ')
+          ..write('feeRial: $feeRial, ')
+          ..write('accountTail: $accountTail, ')
+          ..write('typeHint: $typeHint, ')
+          ..write('merchant: $merchant, ')
+          ..write('description: $description, ')
+          ..write('issues: $issues, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LocketDatabase extends GeneratedDatabase {
   _$LocketDatabase(QueryExecutor e) : super(e);
   $LocketDatabaseManager get managers => $LocketDatabaseManager(this);
   late final $AppMetaTable appMeta = $AppMetaTable(this);
   late final $SyncOutboxTable syncOutbox = $SyncOutboxTable(this);
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
+  late final $SmsInboxItemsTable smsInboxItems = $SmsInboxItemsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1403,6 +2519,7 @@ abstract class _$LocketDatabase extends GeneratedDatabase {
     appMeta,
     syncOutbox,
     appSettings,
+    smsInboxItems,
   ];
 }
 
@@ -2147,6 +3264,514 @@ typedef $$AppSettingsTableProcessedTableManager =
       AppSetting,
       PrefetchHooks Function()
     >;
+typedef $$SmsInboxItemsTableCreateCompanionBuilder =
+    SmsInboxItemsCompanion Function({
+      required String id,
+      Value<String?> userId,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      required String sender,
+      required String bank,
+      required String kind,
+      required String fingerprint,
+      required DateTime receivedAt,
+      required String status,
+      Value<String?> direction,
+      Value<int?> amountRial,
+      Value<int?> balanceRial,
+      Value<int?> feeRial,
+      Value<String?> accountTail,
+      Value<String?> typeHint,
+      Value<String?> merchant,
+      Value<String?> description,
+      Value<String?> issues,
+      Value<int> rowid,
+    });
+typedef $$SmsInboxItemsTableUpdateCompanionBuilder =
+    SmsInboxItemsCompanion Function({
+      Value<String> id,
+      Value<String?> userId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> sender,
+      Value<String> bank,
+      Value<String> kind,
+      Value<String> fingerprint,
+      Value<DateTime> receivedAt,
+      Value<String> status,
+      Value<String?> direction,
+      Value<int?> amountRial,
+      Value<int?> balanceRial,
+      Value<int?> feeRial,
+      Value<String?> accountTail,
+      Value<String?> typeHint,
+      Value<String?> merchant,
+      Value<String?> description,
+      Value<String?> issues,
+      Value<int> rowid,
+    });
+
+class $$SmsInboxItemsTableFilterComposer
+    extends Composer<_$LocketDatabase, $SmsInboxItemsTable> {
+  $$SmsInboxItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sender => $composableBuilder(
+    column: $table.sender,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bank => $composableBuilder(
+    column: $table.bank,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get receivedAt => $composableBuilder(
+    column: $table.receivedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountRial => $composableBuilder(
+    column: $table.amountRial,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get balanceRial => $composableBuilder(
+    column: $table.balanceRial,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get feeRial => $composableBuilder(
+    column: $table.feeRial,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountTail => $composableBuilder(
+    column: $table.accountTail,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get typeHint => $composableBuilder(
+    column: $table.typeHint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get merchant => $composableBuilder(
+    column: $table.merchant,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get issues => $composableBuilder(
+    column: $table.issues,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SmsInboxItemsTableOrderingComposer
+    extends Composer<_$LocketDatabase, $SmsInboxItemsTable> {
+  $$SmsInboxItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sender => $composableBuilder(
+    column: $table.sender,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get bank => $composableBuilder(
+    column: $table.bank,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get receivedAt => $composableBuilder(
+    column: $table.receivedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountRial => $composableBuilder(
+    column: $table.amountRial,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get balanceRial => $composableBuilder(
+    column: $table.balanceRial,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get feeRial => $composableBuilder(
+    column: $table.feeRial,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountTail => $composableBuilder(
+    column: $table.accountTail,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get typeHint => $composableBuilder(
+    column: $table.typeHint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get merchant => $composableBuilder(
+    column: $table.merchant,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get issues => $composableBuilder(
+    column: $table.issues,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SmsInboxItemsTableAnnotationComposer
+    extends Composer<_$LocketDatabase, $SmsInboxItemsTable> {
+  $$SmsInboxItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get sender =>
+      $composableBuilder(column: $table.sender, builder: (column) => column);
+
+  GeneratedColumn<String> get bank =>
+      $composableBuilder(column: $table.bank, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get receivedAt => $composableBuilder(
+    column: $table.receivedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get direction =>
+      $composableBuilder(column: $table.direction, builder: (column) => column);
+
+  GeneratedColumn<int> get amountRial => $composableBuilder(
+    column: $table.amountRial,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get balanceRial => $composableBuilder(
+    column: $table.balanceRial,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get feeRial =>
+      $composableBuilder(column: $table.feeRial, builder: (column) => column);
+
+  GeneratedColumn<String> get accountTail => $composableBuilder(
+    column: $table.accountTail,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get typeHint =>
+      $composableBuilder(column: $table.typeHint, builder: (column) => column);
+
+  GeneratedColumn<String> get merchant =>
+      $composableBuilder(column: $table.merchant, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get issues =>
+      $composableBuilder(column: $table.issues, builder: (column) => column);
+}
+
+class $$SmsInboxItemsTableTableManager
+    extends
+        RootTableManager<
+          _$LocketDatabase,
+          $SmsInboxItemsTable,
+          SmsInboxItem,
+          $$SmsInboxItemsTableFilterComposer,
+          $$SmsInboxItemsTableOrderingComposer,
+          $$SmsInboxItemsTableAnnotationComposer,
+          $$SmsInboxItemsTableCreateCompanionBuilder,
+          $$SmsInboxItemsTableUpdateCompanionBuilder,
+          (
+            SmsInboxItem,
+            BaseReferences<_$LocketDatabase, $SmsInboxItemsTable, SmsInboxItem>,
+          ),
+          SmsInboxItem,
+          PrefetchHooks Function()
+        > {
+  $$SmsInboxItemsTableTableManager(
+    _$LocketDatabase db,
+    $SmsInboxItemsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SmsInboxItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SmsInboxItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SmsInboxItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> userId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> sender = const Value.absent(),
+                Value<String> bank = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> fingerprint = const Value.absent(),
+                Value<DateTime> receivedAt = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> direction = const Value.absent(),
+                Value<int?> amountRial = const Value.absent(),
+                Value<int?> balanceRial = const Value.absent(),
+                Value<int?> feeRial = const Value.absent(),
+                Value<String?> accountTail = const Value.absent(),
+                Value<String?> typeHint = const Value.absent(),
+                Value<String?> merchant = const Value.absent(),
+                Value<String?> description = const Value.absent(),
+                Value<String?> issues = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SmsInboxItemsCompanion(
+                id: id,
+                userId: userId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                sender: sender,
+                bank: bank,
+                kind: kind,
+                fingerprint: fingerprint,
+                receivedAt: receivedAt,
+                status: status,
+                direction: direction,
+                amountRial: amountRial,
+                balanceRial: balanceRial,
+                feeRial: feeRial,
+                accountTail: accountTail,
+                typeHint: typeHint,
+                merchant: merchant,
+                description: description,
+                issues: issues,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> userId = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String sender,
+                required String bank,
+                required String kind,
+                required String fingerprint,
+                required DateTime receivedAt,
+                required String status,
+                Value<String?> direction = const Value.absent(),
+                Value<int?> amountRial = const Value.absent(),
+                Value<int?> balanceRial = const Value.absent(),
+                Value<int?> feeRial = const Value.absent(),
+                Value<String?> accountTail = const Value.absent(),
+                Value<String?> typeHint = const Value.absent(),
+                Value<String?> merchant = const Value.absent(),
+                Value<String?> description = const Value.absent(),
+                Value<String?> issues = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SmsInboxItemsCompanion.insert(
+                id: id,
+                userId: userId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                sender: sender,
+                bank: bank,
+                kind: kind,
+                fingerprint: fingerprint,
+                receivedAt: receivedAt,
+                status: status,
+                direction: direction,
+                amountRial: amountRial,
+                balanceRial: balanceRial,
+                feeRial: feeRial,
+                accountTail: accountTail,
+                typeHint: typeHint,
+                merchant: merchant,
+                description: description,
+                issues: issues,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SmsInboxItemsTable, SmsInboxItem>(table),
+                  BaseReferences<
+                    _$LocketDatabase,
+                    $SmsInboxItemsTable,
+                    SmsInboxItem
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SmsInboxItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocketDatabase,
+      $SmsInboxItemsTable,
+      SmsInboxItem,
+      $$SmsInboxItemsTableFilterComposer,
+      $$SmsInboxItemsTableOrderingComposer,
+      $$SmsInboxItemsTableAnnotationComposer,
+      $$SmsInboxItemsTableCreateCompanionBuilder,
+      $$SmsInboxItemsTableUpdateCompanionBuilder,
+      (
+        SmsInboxItem,
+        BaseReferences<_$LocketDatabase, $SmsInboxItemsTable, SmsInboxItem>,
+      ),
+      SmsInboxItem,
+      PrefetchHooks Function()
+    >;
 
 class $LocketDatabaseManager {
   final _$LocketDatabase _db;
@@ -2157,4 +3782,6 @@ class $LocketDatabaseManager {
       $$SyncOutboxTableTableManager(_db, _db.syncOutbox);
   $$AppSettingsTableTableManager get appSettings =>
       $$AppSettingsTableTableManager(_db, _db.appSettings);
+  $$SmsInboxItemsTableTableManager get smsInboxItems =>
+      $$SmsInboxItemsTableTableManager(_db, _db.smsInboxItems);
 }

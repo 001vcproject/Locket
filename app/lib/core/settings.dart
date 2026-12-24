@@ -31,6 +31,11 @@ final transferDetectSetting = ValueNotifier<bool>(true);
 /// Silent transaction notifications (R-028, phase 5).
 final silentNotificationsSetting = ValueNotifier<bool>(true);
 
+/// Bank-SMS tracking opt-in (step 5.2). Off until the owner enables
+/// it on the explanation page and grants the Android permission;
+/// never requested on cold start.
+final smsTrackingSetting = ValueNotifier<bool>(false);
+
 /// Sync preferences (phase 8 reads them). Offline simulation is a
 /// testing aid kept from the prototype settings.
 final autoSyncSetting = ValueNotifier<bool>(true);

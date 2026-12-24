@@ -46,7 +46,7 @@ void main() {
             updatedAt: DateTime.utc(2026, 12, 24),
           ),
         );
-    expect(await db.schemaVersionQuery(), 2);
+    expect(await db.schemaVersionQuery(), 3);
     await db.close();
 
     // The file on disk must not be a plain SQLite database and must not
@@ -92,7 +92,7 @@ void main() {
     expect(() => encryptedExecutor(dbFile, ''), throwsArgumentError);
   });
 
-  test('migrates an empty encrypted v0 file to schema v2', () async {
+  test('migrates an empty encrypted v0 file to schema v3', () async {
     // Create an encrypted file with user_version 0 and no tables, as a
     // pre-schema database would look, then let Drift migrate it.
     final raw = sqlite.sqlite3.open(dbFile.path);
@@ -101,14 +101,19 @@ void main() {
     raw.close();
 
     final db = LocketDatabase(encryptedExecutor(dbFile, passphrase));
-    expect(await db.schemaVersionQuery(), 2);
+    expect(await db.schemaVersionQuery(), 3);
     final tables = await db
         .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
         .get();
     final names = tables.map((r) => r.read<String>('name')).toSet();
     expect(
       names,
-      containsAll(<String>['app_meta', 'sync_outbox', 'app_settings']),
+      containsAll(<String>[
+        'app_meta',
+        'sync_outbox',
+        'app_settings',
+        'sms_inbox_items',
+      ]),
     );
     await db.close();
   });

@@ -62,7 +62,35 @@ class AppSettings extends Table with SyncColumns {
   ];
 }
 
-@DriftDatabase(tables: [AppMeta, SyncOutbox, AppSettings])
+/// Parsed bank-SMS items awaiting sender approval / reconciliation
+/// (step 5.2). Raw SMS text is never stored (R-047): only parsed
+/// fields, the masked tail and a one-way fingerprint for dedupe
+/// (R-043). Status: pendingReview | ignored (non-transaction).
+/// Sync-ready like module tables; raw text never syncs.
+class SmsInboxItems extends Table with SyncColumns {
+  TextColumn get sender => text()();
+  TextColumn get bank => text()();
+  TextColumn get kind => text()();
+  TextColumn get fingerprint => text()();
+  DateTimeColumn get receivedAt => dateTime()();
+  TextColumn get status => text()();
+  TextColumn get direction => text().nullable()();
+  IntColumn get amountRial => integer().nullable()();
+  IntColumn get balanceRial => integer().nullable()();
+  IntColumn get feeRial => integer().nullable()();
+  TextColumn get accountTail => text().nullable()();
+  TextColumn get typeHint => text().nullable()();
+  TextColumn get merchant => text().nullable()();
+  TextColumn get description => text().nullable()();
+  TextColumn get issues => text().nullable()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {fingerprint},
+  ];
+}
+
+@DriftDatabase(tables: [AppMeta, SyncOutbox, AppSettings, SmsInboxItems])
 class LocketDatabase extends _$LocketDatabase {
   LocketDatabase(super.executor);
 
@@ -70,7 +98,7 @@ class LocketDatabase extends _$LocketDatabase {
   LocketDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -79,9 +107,15 @@ class LocketDatabase extends _$LocketDatabase {
       // Step-by-step migrations; never drop user data.
       if (from < 1) {
         await m.createAll();
-      } else if (from < 2) {
-        // Step 4.5: persisted settings table.
-        await m.createTable(appSettings);
+      } else {
+        if (from < 2) {
+          // Step 4.5: persisted settings table.
+          await m.createTable(appSettings);
+        }
+        if (from < 3) {
+          // Step 5.2: parsed SMS inbox / pending-review items.
+          await m.createTable(smsInboxItems);
+        }
       }
     },
     beforeOpen: (details) async {
