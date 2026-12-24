@@ -9,4 +9,17 @@ void main() {
     expect(theme.textTheme.bodyMedium?.fontFamily, 'Vazirmatn');
     expect(theme.scaffoldBackgroundColor, LocketColors.canvas);
   });
+
+  test('audit: app bar on canvas, 48 icon targets, visible off switch', () {
+    final theme = locketTheme();
+    expect(theme.appBarTheme.backgroundColor, LocketColors.canvas);
+    expect(theme.appBarTheme.centerTitle, isFalse);
+    final minSize = theme.iconButtonTheme.style?.minimumSize?.resolve({});
+    expect(minSize, const Size(48, 48));
+    final offTrack = theme.switchTheme.trackColor?.resolve({});
+    expect(offTrack, isNot(LocketColors.sunken));
+    final selectedSegment = theme.segmentedButtonTheme.style?.backgroundColor
+        ?.resolve({WidgetState.selected});
+    expect(selectedSegment, LocketColors.surface);
+  });
 }

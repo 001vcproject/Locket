@@ -8,6 +8,7 @@ abstract final class LocketColors {
   static const sunken = Color(0xFFECEEF4);
   static const textPrimary = Color(0xFF14161A);
   static const textSecondary = Color(0xFF474D57);
+  static const textDisabled = Color(0xFF9AA0AB);
   static const accent = Color(0xFF2B3FD6);
   static const accentSoft = Color(0xFFE7EAFC);
   static const positive = Color(0xFF0C6B41);
@@ -40,6 +41,31 @@ ThemeData locketTheme() {
     // Vazirmatn bundled locally (OFL, assets/fonts/OFL.txt).
     // Never fetch fonts at runtime.
     fontFamily: 'Vazirmatn',
+    // App bar sits on the canvas, not a white/lavender band, with the
+    // title at the start edge (design system section 7; audit). The
+    // default Material bar showed a distinct strip above the canvas
+    // and a hard edge once content scrolled under it.
+    appBarTheme: const AppBarThemeData(
+      backgroundColor: LocketColors.canvas,
+      foregroundColor: LocketColors.textPrimary,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+      titleTextStyle: TextStyle(
+        fontFamily: 'Vazirmatn',
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        height: 1.55,
+        color: LocketColors.textPrimary,
+      ),
+    ),
+    // Icon-only buttons are 48x48 touch targets (design system
+    // sections 5 and 12); the Material default measured 40x40 in the
+    // audit (search, notifications, eye, copy, back).
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+    ),
     cardTheme: CardThemeData(
       color: LocketColors.surface,
       elevation: 0,
@@ -49,34 +75,48 @@ ThemeData locketTheme() {
       ),
     ),
     // Switches use the accent token, not the seed-derived slate the
-    // screenshot audit found (prototype toggles are accent blue).
+    // screenshot audit found (prototype toggles are accent blue). The
+    // off track is a clearly visible grey like the prototype; sunken
+    // on white with a separator outline was almost invisible (audit).
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.all(Colors.white),
       trackColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
             ? LocketColors.accent
-            : LocketColors.sunken,
+            : const Color(0xFFD6DAE4),
       ),
       trackOutlineColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
             ? LocketColors.accent
-            : LocketColors.separator,
+            : const Color(0xFFC3C9D6),
       ),
     ),
+    // Segmented control: sunken track with a white selected thumb,
+    // as in the prototype and design system section 7. It was a white
+    // track with an accent-soft segment and a check icon eating label
+    // width at large text scales (audit).
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? LocketColors.accentSoft
-              : LocketColors.surface,
+              ? LocketColors.surface
+              : LocketColors.sunken,
         ),
         foregroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? LocketColors.accent
+              ? LocketColors.textPrimary
               : LocketColors.textSecondary,
         ),
+        textStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            fontFamily: 'Vazirmatn',
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w600
+                : FontWeight.w500,
+          ),
+        ),
         side: WidgetStateProperty.all(
-          const BorderSide(color: LocketColors.separator),
+          const BorderSide(color: LocketColors.sunken),
         ),
       ),
     ),

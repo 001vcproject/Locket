@@ -1,3 +1,4 @@
+import 'package:locket/core/theme.dart';
 import 'package:locket/ui/components.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -130,6 +131,53 @@ void main() {
       ),
     );
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('audit: icon buttons are 48 and long button grows at 200%', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1.0;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: locketTheme(),
+        locale: const Locale('fa', 'IR'),
+        supportedLocales: const [Locale('fa', 'IR')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              IconButton(
+                tooltip: 'جست‌وجو',
+                icon: const Icon(Icons.search),
+                onPressed: () {},
+              ),
+              LocketButton(
+                label: 'ثبت دسته‌بندی تراکنش بانکی',
+                onPressed: () {},
+              ),
+              LocketErrorState(onRetry: () {}),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(t.takeException(), isNull);
+    final iconSize = t.getSize(find.byTooltip('جست‌وجو'));
+    expect(iconSize.width, greaterThanOrEqualTo(48));
+    expect(iconSize.height, greaterThanOrEqualTo(48));
+    // Label wraps instead of clipping: the button grows past 52.
+    expect(t.getSize(find.byType(LocketButton).first).height, greaterThan(52));
+    // Empty-state action is full width within its padding (358 - 48),
+    // not shrink-wrapped to the label.
+    expect(t.getSize(find.byType(LocketButton).last).width, 310);
   });
 
   testWidgets('card renders child and handles tap', (t) async {

@@ -120,8 +120,12 @@ class _PinLockPageState extends State<PinLockPage> {
                                                     LocketColors.textPrimary,
                                                 disabledBackgroundColor:
                                                     LocketColors.surface,
+                                                // textDisabled, not the
+                                                // separator colour: the
+                                                // disabled backspace was
+                                                // almost invisible (audit).
                                                 disabledForegroundColor:
-                                                    LocketColors.separator,
+                                                    LocketColors.textDisabled,
                                               ),
                                             )
                                           : TextButton(

@@ -219,8 +219,11 @@ class LocketButton extends StatelessWidget {
       ),
       LocketButtonKind.destructive => (LocketColors.danger, Colors.white),
     };
-    return SizedBox(
-      height: 52,
+    // 52 is a minimum height, never fixed: at 200% text a long label
+    // was clipped mid-phrase inside the fixed height (design system
+    // section 12, audit). The label wraps and the button grows.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 52),
       child: FilledButton(
         onPressed: enabled ? onPressed : null,
         style: FilledButton.styleFrom(
@@ -228,6 +231,8 @@ class LocketButton extends StatelessWidget {
           foregroundColor: fg,
           disabledBackgroundColor: loading ? bg : LocketColors.sunken,
           disabledForegroundColor: LocketColors.textSecondary,
+          minimumSize: const Size(0, 52),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(LocketRadius.md),
           ),
@@ -243,7 +248,7 @@ class LocketButton extends StatelessWidget {
                 height: 20,
                 child: CircularProgressIndicator(strokeWidth: 2, color: fg),
               )
-            : Text(label),
+            : Text(label, textAlign: TextAlign.center),
       ),
     );
   }
@@ -327,7 +332,12 @@ class LocketEmptyState extends StatelessWidget {
           ),
           if (actionLabel != null) ...[
             const SizedBox(height: LocketSpace.x4),
-            LocketButton(label: actionLabel!, onPressed: onAction),
+            // Full-width action like every other primary button; it
+            // shrink-wrapped to its label (audit).
+            SizedBox(
+              width: double.infinity,
+              child: LocketButton(label: actionLabel!, onPressed: onAction),
+            ),
           ],
         ],
       ),

@@ -385,6 +385,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                     child: SegmentedButton<int>(
+                      showSelectedIcon: false,
                       segments: const [
                         ButtonSegment(value: 4, label: Text('۴ رقم')),
                         ButtonSegment(value: 6, label: Text('۶ رقم')),
@@ -405,6 +406,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 title: const Text('طول رمز قفل'),
                 subtitle: const Text('به انتخاب شما'),
                 trailing: SegmentedButton<int>(
+                  showSelectedIcon: false,
                   segments: const [
                     ButtonSegment(value: 4, label: Text('۴ رقم')),
                     ButtonSegment(value: 6, label: Text('۶ رقم')),
@@ -497,6 +499,7 @@ class _SettingsPageState extends State<SettingsPage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: SegmentedButton<int>(
+                showSelectedIcon: false,
                 segments: const [
                   ButtonSegment(value: 100, label: Text('۱۰۰٪')),
                   ButtonSegment(value: 130, label: Text('۱۳۰٪')),
