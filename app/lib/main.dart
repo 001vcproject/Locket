@@ -8,6 +8,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'core/sample_settings.dart';
 import 'core/theme.dart';
 import 'features/lock.dart';
+import 'ui/components.dart';
 
 void main() => runApp(const LocketApp());
 
@@ -76,7 +77,7 @@ class _LocketAppState extends State<LocketApp> {
                     },
                   ),
                 },
-                child: child!,
+                child: AmbientBackground(child: child!),
               ),
             ),
           );

@@ -7,7 +7,8 @@ import 'package:locket/features/lock.dart' show pinDigitForKeyLabel;
 import 'package:locket/main.dart';
 import 'package:locket/ui/components.dart' show LocketCard;
 
-import 'package:material_ui/material_ui.dart' show Icons, MediaQuery, Size;
+import 'package:material_ui/material_ui.dart'
+    show Icons, ListView, MediaQuery, Offset, Size;
 
 void main() {
   testWidgets('PIN lock opens the five-tab shell', (tester) async {
@@ -152,6 +153,10 @@ void main() {
     await tester.tap(find.text('حساب‌ها').last);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+    // Taller prototype header pushes the number below the fold at
+    // 320dp/200%; scroll to it like a user would (R-064).
+    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
     final number = find.textContaining('۶۲۱۹');
     expect(number, findsOneWidget);
     // One scaled-down line, not a wrapped last group.

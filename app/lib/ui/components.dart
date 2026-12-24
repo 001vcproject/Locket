@@ -8,6 +8,104 @@ import '../core/theme.dart';
 /// Shared UI components (step 3.3, R-050). Content is opaque,
 /// chrome (tab bar, sheets) is glass. Light theme only, fa-IR RTL.
 
+/// Ambient gradient mesh behind every screen (prototype, R-064):
+/// peach glow top-left, periwinkle/indigo top-right, pale lavender
+/// base. Without it the glass surfaces had nothing to refract and
+/// the shell read as flat white cards on grey.
+class AmbientBackground extends StatelessWidget {
+  const AmbientBackground({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      const RepaintBoundary(child: CustomPaint(painter: _AmbientPainter())),
+      child,
+    ],
+  );
+}
+
+class _AmbientPainter extends CustomPainter {
+  const _AmbientPainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFEEF0FB), Color(0xFFF6F5FA), Color(0xFFF2F3F8)],
+        ).createShader(rect),
+    );
+    void glow(Offset center, double radius, Color color, double alpha) {
+      canvas.drawCircle(
+        center,
+        radius,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              color.withValues(alpha: alpha),
+              color.withValues(alpha: 0),
+            ],
+          ).createShader(Rect.fromCircle(center: center, radius: radius)),
+      );
+    }
+
+    glow(
+      Offset(size.width * 0.02, -size.height * 0.04),
+      size.width * 0.95,
+      const Color(0xFFF6C9B8),
+      0.55,
+    );
+    glow(
+      Offset(size.width * 1.02, -size.height * 0.06),
+      size.width * 1.05,
+      const Color(0xFFB9C4F7),
+      0.65,
+    );
+    glow(
+      Offset(size.width * 0.85, size.height * 0.42),
+      size.width * 0.8,
+      const Color(0xFFD9CFF5),
+      0.35,
+    );
+    glow(
+      Offset(size.width * 0.05, size.height * 0.78),
+      size.width * 0.75,
+      const Color(0xFFC9E4DC),
+      0.28,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_AmbientPainter old) => false;
+}
+
+/// Tinted squircle icon chip (prototype): soft fill, saturated icon.
+class LocketIconChip extends StatelessWidget {
+  const LocketIconChip({
+    super.key,
+    required this.icon,
+    this.color = LocketColors.accent,
+    this.size = 42,
+  });
+  final IconData icon;
+  final Color color;
+  final double size;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.13),
+      borderRadius: BorderRadius.circular(size * 0.32),
+    ),
+    child: Icon(icon, size: size * 0.55, color: color),
+  );
+}
+
 /// Regular glass surface: blur + white tint + hairline edge.
 class GlassSurface extends StatelessWidget {
   const GlassSurface({
@@ -15,7 +113,7 @@ class GlassSurface extends StatelessWidget {
     required this.child,
     this.radius = 28,
     this.borderRadius,
-    this.tintAlpha = 0.80,
+    this.tintAlpha = 0.66,
     this.blurSigma = 20,
   });
 
@@ -49,9 +147,7 @@ class GlassSurface extends StatelessWidget {
           alpha: reduceTransparency ? 1 : tintAlpha,
         ),
         borderRadius: borderRadius,
-        border: Border.all(
-          color: const Color(0xFF14161A).withValues(alpha: 0.08),
-        ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.75)),
       ),
       child: child,
     );
@@ -260,20 +356,32 @@ class LocketCard extends StatelessWidget {
     );
     final card = LocketFocusRing(
       radius: LocketRadius.lg,
-      child: Material(
-        color: LocketColors.surface,
-        borderRadius: BorderRadius.circular(LocketRadius.lg),
-        child: InkWell(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(LocketRadius.lg),
-          focusColor: LocketColors.accent.withValues(alpha: 0.16),
-          hoverColor: LocketColors.accent.withValues(alpha: 0.08),
-          onTap: onTap,
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(LocketRadius.lg),
-              border: Border.all(color: LocketColors.separator),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF2B3FD6).withValues(alpha: 0.07),
+              offset: const Offset(0, 6),
+              blurRadius: 20,
             ),
-            child: content,
+          ],
+        ),
+        child: Material(
+          color: Colors.white.withValues(alpha: 0.78),
+          borderRadius: BorderRadius.circular(LocketRadius.lg),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(LocketRadius.lg),
+            focusColor: LocketColors.accent.withValues(alpha: 0.16),
+            hoverColor: LocketColors.accent.withValues(alpha: 0.08),
+            onTap: onTap,
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(LocketRadius.lg),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.7)),
+              ),
+              child: content,
+            ),
           ),
         ),
       ),
@@ -512,13 +620,10 @@ class LocketWideCap extends StatelessWidget {
   // Canvas behind the column too: without it the area outside
   // 720 showed the route's white background against the canvas
   // column (audit screenshot).
-  Widget build(BuildContext context) => ColoredBox(
-    color: LocketColors.canvas,
-    child: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 720),
-        child: child,
-      ),
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 720),
+      child: child,
     ),
   );
 }

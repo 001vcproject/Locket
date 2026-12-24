@@ -153,16 +153,29 @@ class MorePage extends StatelessWidget {
       children: [
         LocketCard(
           onTap: () => openPlaceholder(context, 'پروفایل'),
-          child: const Row(
+          child: Row(
             children: [
-              CircleAvatar(
-                radius: 26,
-                backgroundColor: LocketColors.accent,
+              Container(
+                width: 56,
+                height: 56,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    begin: Alignment.topRight,
+                    end: Alignment.bottomLeft,
+                    colors: [
+                      Color(0xFF4A5FE8),
+                      Color(0xFF2B3FD6),
+                      Color(0xFF1B2A9E),
+                    ],
+                  ),
+                ),
+                alignment: Alignment.center,
                 child: Text(
                   'م',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 20,
+                    fontSize: 22,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -206,7 +219,7 @@ class MorePage extends StatelessWidget {
               children: [
                 for (var i = 0; i < group.length; i++) ...[
                   ListTile(
-                    leading: Icon(group[i].icon, color: LocketColors.accent),
+                    leading: LocketIconChip(icon: group[i].icon),
                     title: Text(group[i].title),
                     // At large text scales the badge moves under the
                     // title; trailing, it squeezed the title into
@@ -255,15 +268,18 @@ class MorePage extends StatelessWidget {
           child: Column(
             children: [
               ListTile(
-                leading: const Icon(Icons.lock_outline),
+                leading: const LocketIconChip(
+                  icon: Icons.lock_outline,
+                  color: LocketColors.textSecondary,
+                ),
                 title: const Text('قفل کردن'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: onLock,
               ),
               const Divider(height: 1, indent: 56),
               ListTile(
-                leading: const Icon(
-                  Icons.logout_outlined,
+                leading: const LocketIconChip(
+                  icon: Icons.logout_outlined,
                   color: LocketColors.danger,
                 ),
                 title: const Text(
@@ -355,7 +371,7 @@ class _SettingsPageState extends State<SettingsPage> {
         ? (subtitle == null ? value : '$subtitle • $value')
         : subtitle;
     return ListTile(
-      leading: Icon(icon, color: LocketColors.accent),
+      leading: LocketIconChip(icon: icon),
       title: Text(title),
       subtitle: effectiveSubtitle == null
           ? null
@@ -390,7 +406,7 @@ class _SettingsPageState extends State<SettingsPage> {
     return ValueListenableBuilder<bool>(
       valueListenable: setting,
       builder: (context, value, _) => SwitchListTile(
-        secondary: Icon(icon, color: LocketColors.accent),
+        secondary: LocketIconChip(icon: icon),
         title: Text(title),
         subtitle: subtitle == null ? null : Text(subtitle),
         value: value,
@@ -486,10 +502,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   )
                 else
                   ListTile(
-                    leading: const Icon(
-                      Icons.lock_outline,
-                      color: LocketColors.accent,
-                    ),
+                    leading: const LocketIconChip(icon: Icons.lock_outline),
                     title: const Text('طول رمز قفل'),
                     subtitle: const Text('به انتخاب شما'),
                     trailing: SegmentedButton<int>(
@@ -582,9 +595,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   subtitle: 'فقط محو شدن ساده',
                 ),
                 ListTile(
-                  leading: const Icon(
-                    Icons.text_fields_outlined,
-                    color: LocketColors.accent,
+                  leading: const LocketIconChip(
+                    icon: Icons.text_fields_outlined,
                   ),
                   title: const Text('اندازه متن'),
                   subtitle: const Text('تا ۲۰۰٪'),
@@ -609,7 +621,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ]),
               _group('درباره', [
                 const ListTile(
-                  leading: Icon(Icons.info_outline, color: LocketColors.accent),
+                  leading: LocketIconChip(icon: Icons.info_outline),
                   title: Text('نسخه'),
                   trailing: Text('۱٫۰٫۰ (نمایشی)'),
                 ),

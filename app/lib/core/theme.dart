@@ -37,7 +37,9 @@ ThemeData locketTheme() {
     useMaterial3: true,
     brightness: Brightness.light,
     colorScheme: scheme,
-    scaffoldBackgroundColor: LocketColors.canvas,
+    // Transparent: the ambient gradient mesh (prototype) paints
+    // behind every route; a flat canvas hid it (R-064).
+    scaffoldBackgroundColor: Colors.transparent,
     // Keyboard focus and mouse hover must be visible (design
     // system 7/10/12): the Material defaults measured ~4% alpha
     // and Tab/hover screenshots were pixel-identical to rest
@@ -54,7 +56,7 @@ ThemeData locketTheme() {
     // default Material bar showed a distinct strip above the canvas
     // and a hard edge once content scrolled under it.
     appBarTheme: const AppBarThemeData(
-      backgroundColor: LocketColors.canvas,
+      backgroundColor: Colors.transparent,
       foregroundColor: LocketColors.textPrimary,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
@@ -87,7 +89,9 @@ ThemeData locketTheme() {
       ),
     ),
     cardTheme: CardThemeData(
-      color: LocketColors.surface,
+      // Translucent white over the ambient mesh = the prototype
+      // glass card; opaque white read as flat Material (R-064).
+      color: Colors.white.withValues(alpha: 0.78),
       elevation: 0,
       // No default 4dp margin: account/notebook/vault cards sat 4dp
       // inside the screen padding and misaligned with their titles
@@ -95,7 +99,7 @@ ThemeData locketTheme() {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(LocketRadius.lg),
-        side: const BorderSide(color: LocketColors.separator),
+        side: BorderSide(color: Colors.white.withValues(alpha: 0.65)),
       ),
     ),
     // Switches use the accent token, not the seed-derived slate the

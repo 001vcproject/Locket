@@ -40,7 +40,7 @@ void main() {
     expect(find.textContaining('داده نمونه'), findsWidgets);
     await tester.tap(find.byIcon(Icons.arrow_back));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('تراکنش‌های اخیر'), 200);
+    await tester.scrollUntilVisible(find.text('واریز حقوق'), 200);
     expect(find.text('واریز حقوق'), findsOneWidget);
   });
 

@@ -43,15 +43,30 @@ class HomePage extends StatelessWidget {
                       child: InkWell(
                         borderRadius: BorderRadius.circular(LocketRadius.md),
                         onTap: () => openPlaceholder(context, 'پروفایل'),
-                        child: const Row(
+                        child: Row(
                           children: [
-                            CircleAvatar(
-                              radius: 22,
-                              backgroundColor: LocketColors.accentSoft,
+                            // Gradient avatar like the prototype.
+                            Container(
+                              width: 52,
+                              height: 52,
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: LinearGradient(
+                                  begin: Alignment.topRight,
+                                  end: Alignment.bottomLeft,
+                                  colors: [
+                                    Color(0xFF4A5FE8),
+                                    Color(0xFF2B3FD6),
+                                    Color(0xFF1B2A9E),
+                                  ],
+                                ),
+                              ),
+                              alignment: Alignment.center,
                               child: Text(
                                 'م',
                                 style: TextStyle(
-                                  color: LocketColors.accent,
+                                  color: Colors.white,
+                                  fontSize: 20,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -61,18 +76,24 @@ class HomePage extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
+                                  // Prototype: greeting+date small
+                                  // above the name.
                                   Text(
-                                    'سلام، میلاد',
+                                    'پنجشنبه ۳ دی ۱۴۰۵',
                                     style: TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w700,
+                                      fontSize: 12.5,
+                                      color: LocketColors.textSecondary,
                                     ),
                                   ),
-                                  Text(
-                                    'پنجشنبه ۳ دی',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      color: LocketColors.textSecondary,
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: AlignmentDirectional.centerStart,
+                                    child: Text(
+                                      'سلام، میلاد',
+                                      style: TextStyle(
+                                        fontSize: 19,
+                                        fontWeight: FontWeight.w800,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -88,6 +109,12 @@ class HomePage extends StatelessWidget {
               LocketFocusRing(
                 radius: LocketRadius.full,
                 child: IconButton(
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.white.withValues(alpha: 0.72),
+                    side: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.8),
+                    ),
+                  ),
                   tooltip: 'جست‌وجو',
                   icon: const Icon(Icons.search),
                   onPressed: () => openPlaceholder(context, 'جست‌وجوی سراسری'),
@@ -96,6 +123,12 @@ class HomePage extends StatelessWidget {
               LocketFocusRing(
                 radius: LocketRadius.full,
                 child: IconButton(
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.white.withValues(alpha: 0.72),
+                    side: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.8),
+                    ),
+                  ),
                   // Count in the label: the badge alone was announced
                   // as a bare «۳» with no context (audit).
                   tooltip: 'اعلان‌ها، ۳ تازه',
@@ -110,33 +143,80 @@ class HomePage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: LocketSpace.x5),
-          LocketCard(
-            padding: const EdgeInsets.all(LocketSpace.x5),
+          // Hero balance sits directly on the ambient mesh like
+          // the prototype; a white card here was the biggest
+          // fidelity gap (R-064).
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'موجودی کل',
-                  style: TextStyle(color: LocketColors.textSecondary),
+                Row(
+                  children: [
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.65),
+                            borderRadius: BorderRadius.circular(
+                              LocketRadius.full,
+                            ),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.8),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                hidden
+                                    ? Icons.visibility_off_outlined
+                                    : Icons.visibility_outlined,
+                                size: 18,
+                                color: LocketColors.textSecondary,
+                              ),
+                              const SizedBox(width: 6),
+                              const Text(
+                                'موجودی کل',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: LocketColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: LocketSpace.x2),
-                // Amount and unit stay on one line at large text scales
-                // instead of the unit wrapping alone (audit).
+                const SizedBox(height: LocketSpace.x3),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(
                     hidden ? '•••••• تومان' : '${formatToman(totalRial)} تومان',
                     style: const TextStyle(
-                      fontSize: 30,
+                      fontSize: 40,
                       fontWeight: FontWeight.w800,
+                      letterSpacing: -0.5,
                     ),
                   ),
                 ),
                 const SizedBox(height: LocketSpace.x2),
                 const Text(
-                  'مجموع ۳ حساب • داده نمونه',
-                  style: TextStyle(color: LocketColors.textSecondary),
+                  'مجموع ۳ حساب بانکی • داده نمونه',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: LocketColors.textSecondary,
+                  ),
                 ),
               ],
             ),
@@ -186,10 +266,10 @@ class HomePage extends StatelessWidget {
           const _Title('نیازمند توجه'),
           LocketCard(
             onTap: () => onGoToTab(1),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(
-                  Icons.mark_email_unread_outlined,
+                LocketIconChip(
+                  icon: Icons.mark_email_unread_outlined,
                   color: LocketColors.warning,
                 ),
                 SizedBox(width: LocketSpace.x3),
@@ -215,9 +295,9 @@ class HomePage extends StatelessWidget {
           const SizedBox(height: LocketSpace.x3),
           LocketCard(
             onTap: () => onGoToTab(2),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(Icons.event_outlined, color: LocketColors.accent),
+                LocketIconChip(icon: Icons.event_outlined),
                 SizedBox(width: LocketSpace.x3),
                 Expanded(
                   child: Column(
@@ -280,9 +360,9 @@ class HomePage extends StatelessWidget {
                 ]) ...[
                   Row(
                     children: [
-                      Icon(
-                        tx.$4 ? Icons.arrow_downward : Icons.arrow_upward,
-                        size: 20,
+                      LocketIconChip(
+                        icon: tx.$4 ? Icons.arrow_downward : Icons.arrow_upward,
+                        size: 38,
                         color: tx.$4
                             ? LocketColors.positive
                             : LocketColors.textSecondary,
@@ -365,10 +445,10 @@ class _QuickAction extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: LocketCard(
           onTap: onTap,
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 4),
           child: Column(
             children: [
-              Icon(icon, color: LocketColors.accent),
+              LocketIconChip(icon: icon, size: 46),
               const SizedBox(height: LocketSpace.x2),
               Text(
                 label,

@@ -122,6 +122,8 @@ Last updated: 2026-12-23
 
 | R-063 | Owner instruction (2026-12-24): after the first built version, the assistant audits it itself with screenshots of all current screens (lock, home, accounts, notebook, vault, more, settings, gallery) at about 390x844, checks RTL/clipping/overlap/tab bar/contrast/Persian text against the design system and prototype, fixes defects found, re-runs analyze/test, rebuilds the APK if fixes changed the app, and delivers screenshots plus a zip. | In progress | 2026-12-24 | Screenshot set + zip delivered; defects found are fixed or honestly reported; analyze/test pass; method and unverified items stated | Owner instruction 2026-12-24 |
 
+| R-064 | Owner installed the first APK on his real phone (step 3.6 checkpoint confirmed, 2026-12-24) and reported the app does not resemble the approved prototype. The shell must be brought to prototype design fidelity: ambient gradient background, visible glass surfaces, hero balance like the prototype, colored bank cards resembling real bank cards, tinted icon chips, refined type/spacing, floating glass tab bar. | In progress | 2026-12-24 | Before/after screenshots at 390x844 visually match prototype home/accounts/notebook/more/lock character; tests pass; rebuilt arm64 APK delivered | Owner feedback with phone screenshots 2026-12-24 |
+
 ## 5. General rules and constraints
 
 | ID | Requirement | Status | Date | Acceptance check | Notes |

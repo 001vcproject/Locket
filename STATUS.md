@@ -3,13 +3,13 @@
 This is the live snapshot of the project. Anyone who reads it -- human or AI -- should immediately understand what works (with evidence), what failed (do not retry), what was intentionally removed (do not recreate), and the exact next step. Update this file at the end of every work session. Written in English only.
 
 Last updated: 2026-12-24
-Updated by: Nox (restored and reconciled from the owner-provided project zip, chat transcript, and SMS samples)
+Updated by: Nox (design-fidelity step 3.7, R-064)
 
 ---
 
 ## In one line
 
-"Owner approved the build start (R-059). Flutter 3.50.4 scaffold (Android + Windows) with Persian RTL light-only five-tab shell analyzes clean and all 4 tests pass; initial push to private repo 001vcproject/locket."
+"Phase 3 foundation is complete: owner installed the first debug APK on his real phone (2026-12-24, step 3.6), hourly screenshot audits ran overnight and were stopped at his request, and the shell was then brought to prototype design fidelity (R-064, step 3.7). Analyze clean, 53/53 tests pass. Next step is 4.1 Drift + SQLCipher skeleton. Repo 001vcproject/locket is public under the R-062 billing condition; no secrets or private SMS samples are in it."
 
 ## Current phase
 
@@ -23,14 +23,14 @@ List only items confirmed working. State HOW you know (test passed, command outp
 - Planning decisions completed for all three modules: Accounting (R-010 to R-032), Notebook (R-033 to R-036), Vault (R-037), invite-only registration (R-039), and low-friction device-side encryption for all modules (R-040, superseding R-038). Evidence: REQUIREMENTS.md and the module PRDs in `docs/specs/`.
 - 21 owner-provided bank SMS screenshots (Blu, Melli, Tejarat, Sepah, Refah, Mellat, Dima) were analyzed and recorded as sanitized templates only (no real account numbers, amounts, or codes) in the Accounting PRD. Evidence: PRD Appendix A. The original images are private, stored outside this project folder, and must never be committed or pushed.
 - Three external AI reviews of the planning summary were received and reconciled; the owner approved the adopted fixes as R-041 to R-049 and confirmed Supabase is reachable from Iran on his network. Evidence: REQUIREMENTS.md; owner confirmation in chat on 2026-12-23.
-- Design system recorded (R-050): modern iPhone-like Liquid Glass, light theme only, glass for navigation/floating controls and opaque readable content. Evidence: `docs/design/DESIGN_SYSTEM.md` and `docs/design/tokens.dart`. The Dart tokens have not been compiled yet (Flutter is not installed).
+- Design system recorded (R-050): modern iPhone-like Liquid Glass, light theme only, glass for navigation/floating controls and opaque readable content. Evidence: `docs/design/DESIGN_SYSTEM.md` and `docs/design/tokens.dart`. Tokens are implemented in app/lib/core/theme.dart and compiled.
 - A clickable Persian RTL sample-data prototype was built following the design system (no real SMS, Supabase, or auth), then audited across its screens and iterated with the owner: real-looking accordion bank cards with full card number (R-051), profile, new Home layout with quick actions and monthly summary (R-053, R-054), a More tab holding full grouped Settings (R-055), and no repeated section titles. Evidence: owner review rounds in chat on 2026-12-23 and 23 screenshots of the latest state, kept outside the repo with the owner's local files.
-- Workspace check in the restored workspace: Git 2.43.0 is available; Flutter and Dart are not installed yet; this folder is not a Git repository yet. Evidence: command output on 2026-12-23. Installation is deferred until the build phase needs it.
+- Flutter 3.50.4 / Dart 3.14.4 installed under workspace/tools; Android debug arm64 APKs are built by GitHub Actions CI (local Gradle compile is blocked in the sandbox). Evidence: CI runs through 51556521816 and later; owner installed the APK on his phone on 2026-12-24.
 - Project restored in the current workspace from the owner's zip on 2026-12-23: 37 files extracted and verified (zip integrity check passed), plus the 21 SMS samples restored separately outside the project folder.
 
 ## In progress
 
-- Application foundation: shell only (PIN placeholder, five tabs, sample data). Module features, Drift/SQLCipher storage (D-012), and Supabase sync are next.
+- Application foundation complete (steps 3.1-3.7): PIN placeholder lock, five tabs, sample data, prototype-fidelity visuals. Next: 4.1 Drift + SQLCipher storage (D-012), then PIN/fingerprint, module features, Supabase sync.
 - Prototype rebuilt as an interactive Space from the owner-provided Liquid Glass redesign basis (R-056), covering lock, Home, accordion accounts, transactions, discrepancy and SMS-sender review, monthly report, Notebook, Vault with live TOTP, More, and full Settings. Builder audit passed (no console errors or mobile overflow; main flows driven at mobile width). Awaiting owner review rounds; `prototype/index.html` remains the earlier single-file version.
 - Technical spikes agreed alongside the prototype (R-049): SMS parser tested on the sanitized samples, and background SMS/notification behavior tested on the owner's real phone. Neither has run yet.
 
@@ -38,7 +38,8 @@ List only items confirmed working. State HOW you know (test passed, command outp
 
 Record every failed approach with the exact reason or error message. This prevents the next assistant from wasting time repeating the same dead end.
 
-- [none yet]
+- Local Gradle/Android compile in the sandbox: worker daemon cannot connect on localhost and sdkmanager proxy tunneling fails. Do not retry; GitHub Actions CI is the Android build route.
+- GitHub Actions on the private repo was billing-blocked (payments failed / spending limit); per R-062 the repo was made public after a clean secret scan.
 
 ## What has NOT been tried yet
 
@@ -46,8 +47,8 @@ Promising options or ideas worth exploring later (do not treat as approved requi
 
 - SMS parser spike on the sanitized sample corpus (R-049).
 - Background SMS reception and silent-notification behavior on the owner's real Android phone (R-028, R-043, R-049).
-- Supabase project creation, schema, row-level security tests, and device-side encryption prototype (R-040, R-048). Whether a Supabase project already exists is still unconfirmed.
-- Flutter installation and `dart analyze` on `docs/design/tokens.dart` (R-050).
+- Supabase schema, row-level security tests, and device-side encryption prototype (R-040, R-048). The Supabase project itself exists (eu-central-1, free plan); schema work is phase 8.
+- Windows build/run (no Windows machine available); real-device animation feel; screenshot-block behavior on the owner's phone.
 
 ## Delete-zone (intentionally removed -- do not recreate)
 
