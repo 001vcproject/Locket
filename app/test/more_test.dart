@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:locket/core/sample_settings.dart';
 import 'package:locket/features/lock.dart';
+import 'package:locket/core/theme.dart';
 import 'package:locket/features/more.dart';
 
 Widget wrap(Widget child) => MaterialApp(
@@ -53,10 +54,12 @@ void main() {
     final dividers = tester.widgetList<Divider>(find.byType(Divider));
     expect(dividers, isNotEmpty);
     for (final d in dividers) {
-      // Divider.indent is physical-left; in RTL the icon side is the
-      // right, so the inset belongs in endIndent (audit).
-      expect(d.endIndent, 56);
-      expect(d.indent ?? 0, 0);
+      // Divider.indent is the start edge, which is the icon (right)
+      // side in RTL; endIndent put the gap on the chevron side and
+      // ran the line under the icon to the card edge (audit,
+      // prototype grouped lists inset from the leading edge).
+      expect(d.indent, 56);
+      expect(d.endIndent ?? 0, 0);
     }
   });
 
@@ -133,5 +136,19 @@ void main() {
       tester.getBottomLeft(find.text('همه تنظیمات برنامه')).dy,
       lessThanOrEqualTo(tester.getBottomLeft(find.byType(AppBar)).dy),
     );
+  });
+
+  testWidgets('badges are soft pills, not grey chips (audit)', (tester) async {
+    await tester.pumpWidget(wrap(const MorePage()));
+    expect(find.byType(Chip), findsNothing);
+    final badge = tester.widget<Text>(find.text('۳ تازه'));
+    expect(badge.style?.color, LocketColors.danger);
+    await tester.scrollUntilVisible(find.text('۲ در انتظار'), 300);
+    final attention = tester.widget<Text>(find.text('۲ در انتظار'));
+    expect(attention.style?.color, LocketColors.warning);
+  });
+
+  test('card theme has no default margin (audit)', () {
+    expect(locketTheme().cardTheme.margin, EdgeInsets.zero);
   });
 }

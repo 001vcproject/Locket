@@ -69,6 +69,10 @@ ThemeData locketTheme() {
     cardTheme: CardThemeData(
       color: LocketColors.surface,
       elevation: 0,
+      // No default 4dp margin: account/notebook/vault cards sat 4dp
+      // inside the screen padding and misaligned with their titles
+      // and with LocketCard (audit).
+      margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(LocketRadius.lg),
         side: const BorderSide(color: LocketColors.separator),

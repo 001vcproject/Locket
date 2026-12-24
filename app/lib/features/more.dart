@@ -35,12 +35,48 @@ void openPlaceholder(BuildContext context, String title) {
 }
 
 class _Row {
-  const _Row(this.icon, this.title, {this.subtitle, this.badge, this.page});
+  const _Row(
+    this.icon,
+    this.title, {
+    this.subtitle,
+    this.badge,
+    this.badgeDanger = false,
+    this.page,
+  });
   final IconData icon;
   final String title;
   final String? subtitle;
   final String? badge;
+
+  /// Notifications badge is danger-toned, attention badges warning
+  /// (prototype); a grey outlined chip read as a disabled control.
+  final bool badgeDanger;
   final Widget? page;
+}
+
+/// Soft filled badge pill (prototype / design system soft fills).
+class _Badge extends StatelessWidget {
+  const _Badge(this.text, {this.danger = false});
+  final String text;
+  final bool danger;
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: danger ? LocketColors.dangerSoft : LocketColors.warningSoft,
+        borderRadius: BorderRadius.circular(LocketRadius.full),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: danger ? LocketColors.danger : LocketColors.warning,
+        ),
+      ),
+    );
+  }
 }
 
 /// Large-text reflow threshold (design system section 12).
@@ -61,7 +97,12 @@ class MorePage extends StatelessWidget {
           subtitle: 'همه تنظیمات برنامه',
           page: SettingsPage(),
         ),
-        const _Row(Icons.notifications_outlined, 'اعلان‌ها', badge: '۳ تازه'),
+        const _Row(
+          Icons.notifications_outlined,
+          'اعلان‌ها',
+          badge: '۳ تازه',
+          badgeDanger: true,
+        ),
         const _Row(Icons.search, 'جست‌وجوی سراسری'),
         const _Row(
           Icons.bar_chart_outlined,
@@ -173,9 +214,9 @@ class MorePage extends StatelessWidget {
                             children: [
                               if (group[i].subtitle != null)
                                 Text(group[i].subtitle!),
-                              Chip(
-                                label: Text(group[i].badge!),
-                                visualDensity: VisualDensity.compact,
+                              _Badge(
+                                group[i].badge!,
+                                danger: group[i].badgeDanger,
                               ),
                             ],
                           )
@@ -186,10 +227,7 @@ class MorePage extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (group[i].badge != null && !_largeText(context))
-                          Chip(
-                            label: Text(group[i].badge!),
-                            visualDensity: VisualDensity.compact,
-                          ),
+                          _Badge(group[i].badge!, danger: group[i].badgeDanger),
                         const Icon(Icons.chevron_right),
                       ],
                     ),
@@ -202,7 +240,7 @@ class MorePage extends StatelessWidget {
                         : openPlaceholder(context, group[i].title),
                   ),
                   if (i < group.length - 1)
-                    const Divider(height: 1, endIndent: 56),
+                    const Divider(height: 1, indent: 56),
                 ],
               ],
             ),
@@ -219,7 +257,7 @@ class MorePage extends StatelessWidget {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: onLock,
               ),
-              const Divider(height: 1, endIndent: 56),
+              const Divider(height: 1, indent: 56),
               ListTile(
                 leading: const Icon(
                   Icons.logout_outlined,
@@ -229,6 +267,7 @@ class MorePage extends StatelessWidget {
                   'خروج از حساب',
                   style: TextStyle(color: LocketColors.danger),
                 ),
+                trailing: const Icon(Icons.chevron_right),
                 onTap: () => openPlaceholder(context, 'خروج از حساب'),
               ),
             ],
@@ -304,8 +343,7 @@ class _SettingsPageState extends State<SettingsPage> {
             children: [
               for (var i = 0; i < rows.length; i++) ...[
                 rows[i],
-                if (i < rows.length - 1)
-                  const Divider(height: 1, endIndent: 56),
+                if (i < rows.length - 1) const Divider(height: 1, indent: 56),
               ],
             ],
           ),
