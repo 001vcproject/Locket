@@ -354,7 +354,7 @@ void main() {
     final reopened = await ObligationsService(fileDb, clock: () => now).list();
     expect(reopened.single.obligation.title, 'ماندگار');
     expect(reopened.single.remainingRial, 7500000);
-    expect(await fileDb.schemaVersionQuery(), 12);
+    expect(await fileDb.schemaVersionQuery(), 13);
 
     final migFile = File(p.join(dir.path, 'v10.db'));
     final raw = sqlite.sqlite3.open(migFile.path);
@@ -370,7 +370,7 @@ void main() {
     raw.close();
     final migrated = LocketDatabase(NativeDatabase(migFile));
     addTearDown(migrated.close);
-    expect(await migrated.schemaVersionQuery(), 12);
+    expect(await migrated.schemaVersionQuery(), 13);
     expect(
       (await migrated.select(migrated.appMeta).get()).single.value,
       'synthetic',
@@ -409,15 +409,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('بدهی به علی'));
     await tester.pumpAndSettle();
-    expect(find.text('ثبت پرداخت'), findsOneWidget);
-    await tester.tap(find.text('ثبت پرداخت'));
+    expect(find.text('تسویه نقدی'), findsOneWidget);
+    await tester.tap(find.text('تسویه نقدی'));
     await tester.pumpAndSettle();
     // Default amount is the next due (full remaining); pay half.
     await tester.enterText(
       find.widgetWithText(TextField, 'مبلغ پرداختی به تومان'),
       '۵۰۰٬۰۰۰',
     );
-    await tester.tap(find.text('ثبت پرداخت').last);
+    await tester.tap(find.text('ثبت تسویه نقدی'));
     await tester.pumpAndSettle();
     final after = await obligations.get(entry.obligation.id);
     expect(after!.remainingRial, 5000000);

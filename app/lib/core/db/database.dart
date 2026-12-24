@@ -351,6 +351,14 @@ class Reminders extends Table with SyncColumns {
   /// occurrence to a new transaction. Never set automatically.
   TextColumn get linkedTransactionId => text().nullable()();
   IntColumn get linkedOccurrenceIndex => integer().nullable()();
+
+  /// Cash settlement without a bank link (step 6.5, R-046):
+  /// when the owner settled an occurrence in cash, and which
+  /// occurrence it was, so a repeating reminder's next
+  /// occurrence can still be suggested/linked normally and the
+  /// cash-settled one is never suggested again.
+  DateTimeColumn get cashSettledAt => dateTime().nullable()();
+  IntColumn get cashSettledOccurrenceIndex => integer().nullable()();
 }
 
 /// Notebook financial items (step 6.3): debts, installment
@@ -396,9 +404,10 @@ class Obligations extends Table with SyncColumns {
 
 /// One recorded payment against an obligation (step 6.3):
 /// partial payments keep the remainder open. [settleKind] is
-/// 'manual' now; step 6.5 adds cash settlement without a bank
-/// link (R-046) and step 6.4 fills [linkedTransactionId] only
-/// after owner confirmation (R-035), never automatically.
+/// 'cash' for settlement without a bank link (step 6.5, R-046;
+/// legacy 'manual' rows mean the same), and 'bank' when step 6.4
+/// fills [linkedTransactionId] after owner confirmation
+/// (R-035), never automatically.
 /// [installmentIndex] records which installment the payment was
 /// aimed at when known; remaining math is FIFO over the plan.
 class ObligationPayments extends Table with SyncColumns {
@@ -454,7 +463,7 @@ class LocketDatabase extends _$LocketDatabase {
   LocketDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -576,6 +585,24 @@ class LocketDatabase extends _$LocketDatabase {
             }
           }
           await m.createTable(linkRejections);
+        }
+        if (from < 13) {
+          // Step 6.5: cash settlement stamp on reminders (R-046).
+          // A pre-v10 upgrade created reminders above with the
+          // new columns already present.
+          if (from >= 10) {
+            final hasReminders = await customSelect(
+              "SELECT name FROM sqlite_master "
+              "WHERE type = 'table' AND name = 'reminders'",
+            ).get();
+            if (hasReminders.isNotEmpty) {
+              await m.addColumn(reminders, reminders.cashSettledAt);
+              await m.addColumn(
+                reminders,
+                reminders.cashSettledOccurrenceIndex,
+              );
+            }
+          }
         }
       }
     },

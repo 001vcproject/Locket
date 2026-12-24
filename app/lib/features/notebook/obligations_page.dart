@@ -416,64 +416,105 @@ class _ObligationDetailPageState extends State<ObligationDetailPage> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  /// Cash settlement (step 6.5, R-046): full or partial, with
+  /// a Jalali payment date and optional note. Clearly labelled
+  /// نقدی; no bank transaction is created.
   Future<void> _recordPayment(ObligationEntry entry) async {
-    final controller = TextEditingController(
+    final amountController = TextEditingController(
       text: '${rialToToman(entry.nextDueRial)}',
     );
-    final amount = await showModalBottomSheet<int>(
+    final noteController = TextEditingController();
+    var paidDate = jalaliMonthOf(entry.nowUtc);
+    final confirmed = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            16,
-            16,
-            24 + MediaQuery.viewInsetsOf(context).bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'ثبت پرداخت',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: LocketSpace.x2),
-              Text(
-                'مانده: ${formatToman(entry.remainingRial)} تومان. '
-                'پرداخت جزئی هم می‌شود؛ مانده باز می‌ماند.',
-                style: const TextStyle(color: LocketColors.textSecondary),
-              ),
-              const SizedBox(height: LocketSpace.x3),
-              TextField(
-                controller: controller,
-                keyboardType: TextInputType.number,
-                autofocus: true,
-                decoration: const InputDecoration(
-                  labelText: 'مبلغ پرداختی به تومان',
-                  border: OutlineInputBorder(),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setSheetState) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              16,
+              16,
+              24 + MediaQuery.viewInsetsOf(context).bottom,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'تسویه نقدی',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                 ),
-              ),
-              const SizedBox(height: LocketSpace.x4),
-              LocketButton(
-                label: 'ثبت پرداخت',
-                onPressed: () =>
-                    Navigator.of(context)
-                        .pop(parsePersianNumber(controller.text)),
-              ),
-            ],
+                const SizedBox(height: LocketSpace.x2),
+                Text(
+                  'مانده: ${formatToman(entry.remainingRial)} تومان. '
+                  'پرداخت جزئی هم می‌شود؛ مانده باز می‌ماند. '
+                  'بدون تراکنش بانکی ثبت می‌شود و موجودی بانک‌ها '
+                  'تغییر نمی‌کند.',
+                  style: const TextStyle(color: LocketColors.textSecondary),
+                ),
+                const SizedBox(height: LocketSpace.x3),
+                TextField(
+                  controller: amountController,
+                  keyboardType: TextInputType.number,
+                  autofocus: true,
+                  decoration: const InputDecoration(
+                    labelText: 'مبلغ پرداختی به تومان',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: LocketSpace.x3),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.calendar_month_outlined),
+                  label: Text(
+                    'تاریخ پرداخت: '
+                    '${toPersianDigits('${paidDate.day}')} '
+                    '${paidDate.monthName} '
+                    '${toPersianDigits('${paidDate.year}')}',
+                  ),
+                  onPressed: () async {
+                    final picked = await showJalaliDateSheet(context, paidDate);
+                    if (picked != null) {
+                      setSheetState(() => paidDate = picked);
+                    }
+                  },
+                ),
+                const SizedBox(height: LocketSpace.x3),
+                TextField(
+                  controller: noteController,
+                  decoration: const InputDecoration(
+                    labelText: 'توضیح (اختیاری)',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: LocketSpace.x4),
+                LocketButton(
+                  label: 'ثبت تسویه نقدی',
+                  onPressed: () => Navigator.of(context).pop(true),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
-    if (amount == null) return;
+    if (confirmed != true) return;
+    final amount = parsePersianNumber(amountController.text);
+    if (amount == null) {
+      if (mounted) _snack('مبلغ را درست وارد کن');
+      return;
+    }
     try {
-      await widget.service.recordPayment(
+      await widget.service.recordCashPayment(
         entry.obligation.id,
         amountToman: amount,
+        // Noon Tehran on the picked Jalali day.
+        paidAt: gregorianFromJalali(paidDate)
+            .add(const Duration(hours: 12))
+            .subtract(tehranOffset),
+        note: noteController.text,
       );
-      if (mounted) _snack('پرداخت ثبت شد');
+      if (mounted) _snack('تسویه نقدی ثبت شد');
     } on ArgumentError {
       if (mounted) {
         _snack('مبلغ باید مثبت و حداکثر به اندازه مانده باشد');
@@ -674,7 +715,7 @@ class _ObligationDetailPageState extends State<ObligationDetailPage> {
                 if (!entry.isSettled && !entry.isReturned) ...[
                   const SizedBox(height: LocketSpace.x4),
                   LocketButton(
-                    label: 'ثبت پرداخت',
+                    label: 'تسویه نقدی',
                     onPressed: () => _recordPayment(entry),
                   ),
                   const SizedBox(height: LocketSpace.x3),
@@ -846,8 +887,9 @@ class _ObligationDetailPageState extends State<ObligationDetailPage> {
                 ),
                 Text(
                   '\u200f${toPersianDigits('${j.day}')} ${j.monthName} '
-                  '${toPersianDigits('${j.year}')}'
-                  '${payment.linkedTransactionId != null ? '، تراکنش بانکی' : ''}',
+                  '${toPersianDigits('${j.year}')}، '
+                  '${payment.settleKind == 'bank' ? 'بانکی' : 'نقدی'}'
+                  '${payment.note != null ? '، ${payment.note}' : ''}',
                   style: const TextStyle(
                     fontSize: 12,
                     color: LocketColors.textSecondary,
@@ -891,6 +933,97 @@ int? parsePersianNumber(String text) {
     return '${ar.indexOf(m.group(0)!)}';
   });
   return int.tryParse(s);
+}
+
+/// Jalali date picker sheet (year stepper, month/day grids),
+/// shared by the obligation editor and the cash-settlement
+/// sheet (step 6.5).
+Future<JalaliDate?> showJalaliDateSheet(
+  BuildContext context,
+  JalaliDate initial,
+) {
+  var year = initial.year;
+  var month = initial.month;
+  var day = initial.day;
+  return showModalBottomSheet<JalaliDate>(
+    context: context,
+    isScrollControlled: true,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setSheetState) {
+        final days = jalaliMonthDays(year, month);
+        if (day > days) day = days;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'تاریخ شمسی',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: LocketSpace.x3),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconButton(
+                      tooltip: 'سال قبل',
+                      icon: const Icon(Icons.chevron_right),
+                      onPressed: () => setSheetState(() => year--),
+                    ),
+                    Text(
+                      toPersianDigits('$year'),
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'سال بعد',
+                      icon: const Icon(Icons.chevron_left),
+                      onPressed: () => setSheetState(() => year++),
+                    ),
+                  ],
+                ),
+                Wrap(
+                  spacing: LocketSpace.x2,
+                  runSpacing: LocketSpace.x2,
+                  children: [
+                    for (var m = 1; m <= 12; m++)
+                      ChoiceChip(
+                        label: Text(JalaliDate.monthNames[m - 1]),
+                        selected: month == m,
+                        onSelected: (_) => setSheetState(() => month = m),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: LocketSpace.x3),
+                Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: [
+                    for (var d = 1; d <= days; d++)
+                      ChoiceChip(
+                        label: Text(toPersianDigits('$d')),
+                        selected: day == d,
+                        onSelected: (_) => setSheetState(() => day = d),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: LocketSpace.x4),
+                LocketButton(
+                  label: 'تأیید تاریخ',
+                  onPressed: () =>
+                      Navigator.of(context).pop(JalaliDate(year, month, day)),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
 }
 
 /// Create/edit one obligation. The five type chips map to
@@ -1038,87 +1171,9 @@ class _ObligationEditorPageState extends State<ObligationEditorPage> {
   }
 
   Future<void> _pickDate() async {
-    var year = _year;
-    var month = _month;
-    var day = _day;
-    final picked = await showModalBottomSheet<JalaliDate>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setSheetState) {
-          final days = jalaliMonthDays(year, month);
-          if (day > days) day = days;
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text(
-                    'تاریخ شمسی',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: LocketSpace.x3),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      IconButton(
-                        tooltip: 'سال قبل',
-                        icon: const Icon(Icons.chevron_right),
-                        onPressed: () => setSheetState(() => year--),
-                      ),
-                      Text(
-                        toPersianDigits('$year'),
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'سال بعد',
-                        icon: const Icon(Icons.chevron_left),
-                        onPressed: () => setSheetState(() => year++),
-                      ),
-                    ],
-                  ),
-                  Wrap(
-                    spacing: LocketSpace.x2,
-                    runSpacing: LocketSpace.x2,
-                    children: [
-                      for (var m = 1; m <= 12; m++)
-                        ChoiceChip(
-                          label: Text(JalaliDate.monthNames[m - 1]),
-                          selected: month == m,
-                          onSelected: (_) => setSheetState(() => month = m),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: LocketSpace.x3),
-                  Wrap(
-                    spacing: 4,
-                    runSpacing: 4,
-                    children: [
-                      for (var d = 1; d <= days; d++)
-                        ChoiceChip(
-                          label: Text(toPersianDigits('$d')),
-                          selected: day == d,
-                          onSelected: (_) => setSheetState(() => day = d),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: LocketSpace.x4),
-                  LocketButton(
-                    label: 'تأیید تاریخ',
-                    onPressed: () =>
-                        Navigator.of(context).pop(JalaliDate(year, month, day)),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
+    final picked = await showJalaliDateSheet(
+      context,
+      JalaliDate(_year, _month, _day),
     );
     if (picked != null && mounted) {
       setState(() {

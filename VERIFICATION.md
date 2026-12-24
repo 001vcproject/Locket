@@ -243,3 +243,11 @@ Issues to fix:
 - Security: PASS (pattern scan over diff, no secrets, no 13+ digit numbers; linking only ever writes after owner confirmation, rejected pairs and links live only in the encrypted database and its encrypted backups)
 - Build: NOT RUN this step (per R-071 no per-step release)
 - Target acceptance: DEFERRED per R-071 (owner confirming real transaction links on his phone at final testing)
+
+## Latest run (2026-12-25, step 6.5 cash settlement without bank link)
+- Analyze: PASS (flutter analyze, no issues; dart format applied, format check clean)
+- Tests: PASS (285/285, including 9 new cash-settlement tests: full cash settle closes a debt with zero bank transactions and clears its due-date reminder, partial cash keeps exact remaining + per-person net with overpay/non-positive rejected and undo restoring, cash installment closes its slot while the plan stays open, cash absent from the monthly bank report, no link suggestion after cash-settling the suggested amount, amount-reminder cash settle stamps and reopen clears, schema v12->v13 migration keeping reminders, widget detail cash sheet with نقدی history label + note, widget reminders row-menu cash settle; schema expectations updated to v13)
+- Screenshots: PASS (obligation detail with partial cash payment and the cash-settlement sheet at 390x844, real Vazirmatn font reviewed, icon glyphs absent in harness font; outside repo in locket-step65)
+- Security: PASS (pattern scan over diff, no secrets, no 13+ digit numbers; cash payments live only in the encrypted database and its encrypted backups, no Accounting entry created)
+- Build: NOT RUN this step (per R-071 no per-step release)
+- Target acceptance: DEFERRED per R-071 (owner cash-settling on his phone at final testing)

@@ -302,6 +302,9 @@ class _RemindersPageState extends State<RemindersPage> {
               tooltip: 'گزینه‌های یادآوری',
               onSelected: (action) async {
                 switch (action) {
+                  case 'cash':
+                    await service.settleCash(entry.reminder.id);
+                    if (mounted) _snack('نقدی پرداخت شد');
                   case 'snooze1h':
                     await service.snooze(
                       entry.reminder.id,
@@ -323,8 +326,16 @@ class _RemindersPageState extends State<RemindersPage> {
                 }
                 await _reload();
               },
-              itemBuilder: (context) => const [
-                PopupMenuItem(value: 'snooze1h', child: Text('تعویق یک ساعت')),
+              itemBuilder: (context) => [
+                if (entry.reminder.amountToman != null)
+                  const PopupMenuItem(
+                    value: 'cash',
+                    child: Text('پرداخت نقدی'),
+                  ),
+                const PopupMenuItem(
+                  value: 'snooze1h',
+                  child: Text('تعویق یک ساعت'),
+                ),
                 PopupMenuItem(value: 'snooze3h', child: Text('تعویق سه ساعت')),
                 PopupMenuItem(value: 'edit', child: Text('ویرایش')),
                 PopupMenuItem(value: 'delete', child: Text('حذف')),

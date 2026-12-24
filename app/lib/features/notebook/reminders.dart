@@ -567,12 +567,31 @@ class RemindersService {
     return get(id);
   }
 
+  /// Settles the pending occurrence in cash, without a bank
+  /// link (step 6.5, R-046): marks it done exactly like
+  /// [markDone] and stamps when/which occurrence was cash-paid,
+  /// so no Accounting entry exists and the link-suggestion
+  /// engine never offers a bank transaction for it afterwards.
+  Future<ReminderEntry?> settleCash(String id) async {
+    final entry = await get(id);
+    if (entry == null || entry.isDone) return entry;
+    await (db.update(db.reminders)..where((t) => t.id.equals(id))).write(
+      RemindersCompanion(
+        cashSettledAt: Value(_clock()),
+        cashSettledOccurrenceIndex: Value(entry.pendingIndex),
+      ),
+    );
+    return markDone(id);
+  }
+
   /// Reopens a done one-time reminder (undo).
   Future<ReminderEntry?> reopen(String id) async {
     await (db.update(db.reminders)..where((t) => t.id.equals(id))).write(
       RemindersCompanion(
         status: const Value('active'),
         lastDoneAt: const Value(null),
+        cashSettledAt: const Value(null),
+        cashSettledOccurrenceIndex: const Value(null),
         updatedAt: Value(_clock()),
       ),
     );

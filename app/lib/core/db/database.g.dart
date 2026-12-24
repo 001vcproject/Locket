@@ -9209,6 +9209,29 @@ class $RemindersTable extends Reminders
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _cashSettledAtMeta = const VerificationMeta(
+    'cashSettledAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> cashSettledAt =
+      GeneratedColumn<DateTime>(
+        'cash_settled_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _cashSettledOccurrenceIndexMeta =
+      const VerificationMeta('cashSettledOccurrenceIndex');
+  @override
+  late final GeneratedColumn<int> cashSettledOccurrenceIndex =
+      GeneratedColumn<int>(
+        'cash_settled_occurrence_index',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -9234,6 +9257,8 @@ class $RemindersTable extends Reminders
     snoozedUntil,
     linkedTransactionId,
     linkedOccurrenceIndex,
+    cashSettledAt,
+    cashSettledOccurrenceIndex,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -9414,6 +9439,24 @@ class $RemindersTable extends Reminders
         ),
       );
     }
+    if (data.containsKey('cash_settled_at')) {
+      context.handle(
+        _cashSettledAtMeta,
+        cashSettledAt.isAcceptableOrUnknown(
+          data['cash_settled_at']!,
+          _cashSettledAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cash_settled_occurrence_index')) {
+      context.handle(
+        _cashSettledOccurrenceIndexMeta,
+        cashSettledOccurrenceIndex.isAcceptableOrUnknown(
+          data['cash_settled_occurrence_index']!,
+          _cashSettledOccurrenceIndexMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -9515,6 +9558,14 @@ class $RemindersTable extends Reminders
         DriftSqlType.int,
         data['${effectivePrefix}linked_occurrence_index'],
       ),
+      cashSettledAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}cash_settled_at'],
+      ),
+      cashSettledOccurrenceIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cash_settled_occurrence_index'],
+      ),
     );
   }
 
@@ -9559,6 +9610,14 @@ class Reminder extends DataClass implements Insertable<Reminder> {
   /// occurrence to a new transaction. Never set automatically.
   final String? linkedTransactionId;
   final int? linkedOccurrenceIndex;
+
+  /// Cash settlement without a bank link (step 6.5, R-046):
+  /// when the owner settled an occurrence in cash, and which
+  /// occurrence it was, so a repeating reminder's next
+  /// occurrence can still be suggested/linked normally and the
+  /// cash-settled one is never suggested again.
+  final DateTime? cashSettledAt;
+  final int? cashSettledOccurrenceIndex;
   const Reminder({
     required this.id,
     this.userId,
@@ -9583,6 +9642,8 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     this.snoozedUntil,
     this.linkedTransactionId,
     this.linkedOccurrenceIndex,
+    this.cashSettledAt,
+    this.cashSettledOccurrenceIndex,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -9630,6 +9691,14 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     if (!nullToAbsent || linkedOccurrenceIndex != null) {
       map['linked_occurrence_index'] = Variable<int>(linkedOccurrenceIndex);
     }
+    if (!nullToAbsent || cashSettledAt != null) {
+      map['cash_settled_at'] = Variable<DateTime>(cashSettledAt);
+    }
+    if (!nullToAbsent || cashSettledOccurrenceIndex != null) {
+      map['cash_settled_occurrence_index'] = Variable<int>(
+        cashSettledOccurrenceIndex,
+      );
+    }
     return map;
   }
 
@@ -9676,6 +9745,13 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       linkedOccurrenceIndex: linkedOccurrenceIndex == null && nullToAbsent
           ? const Value.absent()
           : Value(linkedOccurrenceIndex),
+      cashSettledAt: cashSettledAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cashSettledAt),
+      cashSettledOccurrenceIndex:
+          cashSettledOccurrenceIndex == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cashSettledOccurrenceIndex),
     );
   }
 
@@ -9712,6 +9788,10 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       linkedOccurrenceIndex: serializer.fromJson<int?>(
         json['linkedOccurrenceIndex'],
       ),
+      cashSettledAt: serializer.fromJson<DateTime?>(json['cashSettledAt']),
+      cashSettledOccurrenceIndex: serializer.fromJson<int?>(
+        json['cashSettledOccurrenceIndex'],
+      ),
     );
   }
   @override
@@ -9741,6 +9821,10 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       'snoozedUntil': serializer.toJson<DateTime?>(snoozedUntil),
       'linkedTransactionId': serializer.toJson<String?>(linkedTransactionId),
       'linkedOccurrenceIndex': serializer.toJson<int?>(linkedOccurrenceIndex),
+      'cashSettledAt': serializer.toJson<DateTime?>(cashSettledAt),
+      'cashSettledOccurrenceIndex': serializer.toJson<int?>(
+        cashSettledOccurrenceIndex,
+      ),
     };
   }
 
@@ -9768,6 +9852,8 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     Value<DateTime?> snoozedUntil = const Value.absent(),
     Value<String?> linkedTransactionId = const Value.absent(),
     Value<int?> linkedOccurrenceIndex = const Value.absent(),
+    Value<DateTime?> cashSettledAt = const Value.absent(),
+    Value<int?> cashSettledOccurrenceIndex = const Value.absent(),
   }) => Reminder(
     id: id ?? this.id,
     userId: userId.present ? userId.value : this.userId,
@@ -9796,6 +9882,12 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     linkedOccurrenceIndex: linkedOccurrenceIndex.present
         ? linkedOccurrenceIndex.value
         : this.linkedOccurrenceIndex,
+    cashSettledAt: cashSettledAt.present
+        ? cashSettledAt.value
+        : this.cashSettledAt,
+    cashSettledOccurrenceIndex: cashSettledOccurrenceIndex.present
+        ? cashSettledOccurrenceIndex.value
+        : this.cashSettledOccurrenceIndex,
   );
   Reminder copyWithCompanion(RemindersCompanion data) {
     return Reminder(
@@ -9836,6 +9928,12 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       linkedOccurrenceIndex: data.linkedOccurrenceIndex.present
           ? data.linkedOccurrenceIndex.value
           : this.linkedOccurrenceIndex,
+      cashSettledAt: data.cashSettledAt.present
+          ? data.cashSettledAt.value
+          : this.cashSettledAt,
+      cashSettledOccurrenceIndex: data.cashSettledOccurrenceIndex.present
+          ? data.cashSettledOccurrenceIndex.value
+          : this.cashSettledOccurrenceIndex,
     );
   }
 
@@ -9864,7 +9962,9 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           ..write('lastDoneAt: $lastDoneAt, ')
           ..write('snoozedUntil: $snoozedUntil, ')
           ..write('linkedTransactionId: $linkedTransactionId, ')
-          ..write('linkedOccurrenceIndex: $linkedOccurrenceIndex')
+          ..write('linkedOccurrenceIndex: $linkedOccurrenceIndex, ')
+          ..write('cashSettledAt: $cashSettledAt, ')
+          ..write('cashSettledOccurrenceIndex: $cashSettledOccurrenceIndex')
           ..write(')'))
         .toString();
   }
@@ -9894,6 +9994,8 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     snoozedUntil,
     linkedTransactionId,
     linkedOccurrenceIndex,
+    cashSettledAt,
+    cashSettledOccurrenceIndex,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -9921,7 +10023,9 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           other.lastDoneAt == this.lastDoneAt &&
           other.snoozedUntil == this.snoozedUntil &&
           other.linkedTransactionId == this.linkedTransactionId &&
-          other.linkedOccurrenceIndex == this.linkedOccurrenceIndex);
+          other.linkedOccurrenceIndex == this.linkedOccurrenceIndex &&
+          other.cashSettledAt == this.cashSettledAt &&
+          other.cashSettledOccurrenceIndex == this.cashSettledOccurrenceIndex);
 }
 
 class RemindersCompanion extends UpdateCompanion<Reminder> {
@@ -9948,6 +10052,8 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
   final Value<DateTime?> snoozedUntil;
   final Value<String?> linkedTransactionId;
   final Value<int?> linkedOccurrenceIndex;
+  final Value<DateTime?> cashSettledAt;
+  final Value<int?> cashSettledOccurrenceIndex;
   final Value<int> rowid;
   const RemindersCompanion({
     this.id = const Value.absent(),
@@ -9973,6 +10079,8 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     this.snoozedUntil = const Value.absent(),
     this.linkedTransactionId = const Value.absent(),
     this.linkedOccurrenceIndex = const Value.absent(),
+    this.cashSettledAt = const Value.absent(),
+    this.cashSettledOccurrenceIndex = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RemindersCompanion.insert({
@@ -9999,6 +10107,8 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     this.snoozedUntil = const Value.absent(),
     this.linkedTransactionId = const Value.absent(),
     this.linkedOccurrenceIndex = const Value.absent(),
+    this.cashSettledAt = const Value.absent(),
+    this.cashSettledOccurrenceIndex = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -10031,6 +10141,8 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     Expression<DateTime>? snoozedUntil,
     Expression<String>? linkedTransactionId,
     Expression<int>? linkedOccurrenceIndex,
+    Expression<DateTime>? cashSettledAt,
+    Expression<int>? cashSettledOccurrenceIndex,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -10059,6 +10171,9 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
         'linked_transaction_id': linkedTransactionId,
       if (linkedOccurrenceIndex != null)
         'linked_occurrence_index': linkedOccurrenceIndex,
+      if (cashSettledAt != null) 'cash_settled_at': cashSettledAt,
+      if (cashSettledOccurrenceIndex != null)
+        'cash_settled_occurrence_index': cashSettledOccurrenceIndex,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -10087,6 +10202,8 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     Value<DateTime?>? snoozedUntil,
     Value<String?>? linkedTransactionId,
     Value<int?>? linkedOccurrenceIndex,
+    Value<DateTime?>? cashSettledAt,
+    Value<int?>? cashSettledOccurrenceIndex,
     Value<int>? rowid,
   }) {
     return RemindersCompanion(
@@ -10114,6 +10231,9 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       linkedTransactionId: linkedTransactionId ?? this.linkedTransactionId,
       linkedOccurrenceIndex:
           linkedOccurrenceIndex ?? this.linkedOccurrenceIndex,
+      cashSettledAt: cashSettledAt ?? this.cashSettledAt,
+      cashSettledOccurrenceIndex:
+          cashSettledOccurrenceIndex ?? this.cashSettledOccurrenceIndex,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -10194,6 +10314,14 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
         linkedOccurrenceIndex.value,
       );
     }
+    if (cashSettledAt.present) {
+      map['cash_settled_at'] = Variable<DateTime>(cashSettledAt.value);
+    }
+    if (cashSettledOccurrenceIndex.present) {
+      map['cash_settled_occurrence_index'] = Variable<int>(
+        cashSettledOccurrenceIndex.value,
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -10226,6 +10354,8 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
           ..write('snoozedUntil: $snoozedUntil, ')
           ..write('linkedTransactionId: $linkedTransactionId, ')
           ..write('linkedOccurrenceIndex: $linkedOccurrenceIndex, ')
+          ..write('cashSettledAt: $cashSettledAt, ')
+          ..write('cashSettledOccurrenceIndex: $cashSettledOccurrenceIndex, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -17005,6 +17135,8 @@ typedef $$RemindersTableCreateCompanionBuilder = RemindersCompanion Function({
   Value<DateTime?> snoozedUntil,
   Value<String?> linkedTransactionId,
   Value<int?> linkedOccurrenceIndex,
+  Value<DateTime?> cashSettledAt,
+  Value<int?> cashSettledOccurrenceIndex,
   Value<int> rowid,
 });
 typedef $$RemindersTableUpdateCompanionBuilder = RemindersCompanion Function({
@@ -17031,6 +17163,8 @@ typedef $$RemindersTableUpdateCompanionBuilder = RemindersCompanion Function({
   Value<DateTime?> snoozedUntil,
   Value<String?> linkedTransactionId,
   Value<int?> linkedOccurrenceIndex,
+  Value<DateTime?> cashSettledAt,
+  Value<int?> cashSettledOccurrenceIndex,
   Value<int> rowid,
 });
 
@@ -17155,6 +17289,16 @@ class $$RemindersTableFilterComposer
 
   ColumnFilters<int> get linkedOccurrenceIndex => $composableBuilder(
     column: $table.linkedOccurrenceIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get cashSettledAt => $composableBuilder(
+    column: $table.cashSettledAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cashSettledOccurrenceIndex => $composableBuilder(
+    column: $table.cashSettledOccurrenceIndex,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -17282,6 +17426,16 @@ class $$RemindersTableOrderingComposer
     column: $table.linkedOccurrenceIndex,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get cashSettledAt => $composableBuilder(
+    column: $table.cashSettledAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cashSettledOccurrenceIndex => $composableBuilder(
+    column: $table.cashSettledOccurrenceIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$RemindersTableAnnotationComposer
@@ -17375,6 +17529,16 @@ class $$RemindersTableAnnotationComposer
     column: $table.linkedOccurrenceIndex,
     builder: (column) => column,
   );
+
+  GeneratedColumn<DateTime> get cashSettledAt => $composableBuilder(
+    column: $table.cashSettledAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get cashSettledOccurrenceIndex => $composableBuilder(
+    column: $table.cashSettledOccurrenceIndex,
+    builder: (column) => column,
+  );
 }
 
 class $$RemindersTableTableManager
@@ -17431,6 +17595,8 @@ class $$RemindersTableTableManager
                 Value<DateTime?> snoozedUntil = const Value.absent(),
                 Value<String?> linkedTransactionId = const Value.absent(),
                 Value<int?> linkedOccurrenceIndex = const Value.absent(),
+                Value<DateTime?> cashSettledAt = const Value.absent(),
+                Value<int?> cashSettledOccurrenceIndex = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RemindersCompanion(
                 id: id,
@@ -17456,6 +17622,8 @@ class $$RemindersTableTableManager
                 snoozedUntil: snoozedUntil,
                 linkedTransactionId: linkedTransactionId,
                 linkedOccurrenceIndex: linkedOccurrenceIndex,
+                cashSettledAt: cashSettledAt,
+                cashSettledOccurrenceIndex: cashSettledOccurrenceIndex,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -17483,6 +17651,8 @@ class $$RemindersTableTableManager
                 Value<DateTime?> snoozedUntil = const Value.absent(),
                 Value<String?> linkedTransactionId = const Value.absent(),
                 Value<int?> linkedOccurrenceIndex = const Value.absent(),
+                Value<DateTime?> cashSettledAt = const Value.absent(),
+                Value<int?> cashSettledOccurrenceIndex = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RemindersCompanion.insert(
                 id: id,
@@ -17508,6 +17678,8 @@ class $$RemindersTableTableManager
                 snoozedUntil: snoozedUntil,
                 linkedTransactionId: linkedTransactionId,
                 linkedOccurrenceIndex: linkedOccurrenceIndex,
+                cashSettledAt: cashSettledAt,
+                cashSettledOccurrenceIndex: cashSettledOccurrenceIndex,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

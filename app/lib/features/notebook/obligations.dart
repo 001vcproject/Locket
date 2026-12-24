@@ -538,10 +538,15 @@ class ObligationsService {
     await refreshBadge();
   }
 
-  /// Records a payment of [amountToman] integer Toman. Overpaying
-  /// the remaining amount is rejected instead of silently
-  /// clamping, so remaining math stays exact and honest.
-  Future<ObligationEntry?> recordPayment(
+  /// Records a cash payment of [amountToman] integer Toman,
+  /// settled outside bank SMS (step 6.5, R-046): no Accounting
+  /// transaction is created and bank balances never move, so
+  /// the monthly bank report cannot double-count it. Full or
+  /// partial; overpaying the remaining amount is rejected
+  /// instead of silently clamping, so remaining math stays
+  /// exact and honest. [paidAt] is the Jalali payment date the
+  /// owner picked (defaults to now).
+  Future<ObligationEntry?> recordCashPayment(
     String id, {
     required int amountToman,
     DateTime? paidAt,
@@ -571,6 +576,7 @@ class ObligationsService {
             obligationId: id,
             amountRial: amountToman * 10,
             paidAt: paidAt ?? now,
+            settleKind: const Value('cash'),
             installmentIndex: Value(installmentIndex),
             note: Value(_blankToNull(note)),
           ),
@@ -578,6 +584,22 @@ class ObligationsService {
     await _afterChange(id);
     return get(id);
   }
+
+  /// Older name for [recordCashPayment]: a manually recorded
+  /// payment was always money settled outside bank SMS.
+  Future<ObligationEntry?> recordPayment(
+    String id, {
+    required int amountToman,
+    DateTime? paidAt,
+    String? note,
+    int? installmentIndex,
+  }) => recordCashPayment(
+    id,
+    amountToman: amountToman,
+    paidAt: paidAt,
+    note: note,
+    installmentIndex: installmentIndex,
+  );
 
   /// Records a payment settled by a bank transaction the owner
   /// confirmed as linked (step 6.4, R-035). [amountRial] is exact

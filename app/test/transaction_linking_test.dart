@@ -386,7 +386,7 @@ void main() {
     raw.close();
     final migrated = LocketDatabase(NativeDatabase(migFile));
     addTearDown(migrated.close);
-    expect(await migrated.schemaVersionQuery(), 12);
+    expect(await migrated.schemaVersionQuery(), 13);
     expect(
       (await migrated.select(migrated.appMeta).get()).single.value,
       'synthetic',
