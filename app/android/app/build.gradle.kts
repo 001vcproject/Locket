@@ -57,6 +57,17 @@ android {
             }
         }
     }
+    packaging {
+        jniLibs {
+            // arm64-v8a only (R-061/R-066): abiFilters does not strip
+            // plugin AAR libs such as libdartjni.so for other ABIs.
+            excludes += listOf(
+                "lib/armeabi-v7a/**",
+                "lib/x86/**",
+                "lib/x86_64/**",
+            )
+        }
+    }
     buildTypes {
         release {
             signingConfig = if (keystorePropertiesFile.exists()) {
