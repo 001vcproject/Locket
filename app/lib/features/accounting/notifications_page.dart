@@ -21,6 +21,8 @@ import 'reconciliation.dart';
 import 'sender_approval.dart';
 import 'senders_page.dart';
 import 'transactions.dart';
+import '../notebook/obligations.dart';
+import '../notebook/obligations_page.dart';
 import '../notebook/reminders.dart';
 import '../notebook/reminders_page.dart';
 import 'transactions_page.dart';
@@ -39,6 +41,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
   List<SenderReview> _pending = const [];
   List<DiscrepancyReview> _openDiscrepancies = const [];
   List<ReminderEntry> _dueReminders = const [];
+  List<ObligationEntry> _dueObligations = const [];
   List<TxRow> _recent = const [];
   bool _loaded = false;
 
@@ -59,6 +62,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
     final recent = await TransactionsService(db)
         .page(const TxFilter(), limit: 10, suggest: false);
     final reminderGroups = await RemindersService(db).grouped();
+    final obligations = await ObligationsService(db).list();
+    final linkedReminderIds = {
+      for (final item in obligations) item.obligation.reminderId,
+    };
     if (!mounted) return;
     setState(() {
       _pending = review[SenderStatus.pending] ?? const [];
@@ -70,6 +77,14 @@ class _NotificationsPageState extends State<NotificationsPage> {
       _dueReminders = [
         ...?reminderGroups[ReminderGroup.overdue],
         ...?reminderGroups[ReminderGroup.today],
+      ].where((e) => !linkedReminderIds.contains(e.reminder.id)).toList();
+      _dueObligations = [
+        for (final item in obligations)
+          if (!item.isSettled &&
+              !item.isReturned &&
+              (item.isBounced ||
+                  (item.daysUntilDue != null && item.daysUntilDue! <= 7)))
+            item,
       ];
       _loaded = true;
     });
@@ -84,7 +99,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
   @override
   Widget build(BuildContext context) {
     final alerts =
-        _pending.length + _openDiscrepancies.length + _dueReminders.length;
+        _pending.length +
+        _openDiscrepancies.length +
+        _dueReminders.length +
+        _dueObligations.length;
     return LocketWideCap(
       child: Scaffold(
         appBar: AppBar(
@@ -112,6 +130,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   if (_pending.isEmpty &&
                       _openDiscrepancies.isEmpty &&
                       _dueReminders.isEmpty &&
+                      _dueObligations.isEmpty &&
                       _recent.isEmpty)
                     const LocketEmptyState(
                       icon: Icons.notifications_none_outlined,
@@ -122,7 +141,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     ),
                   if (_pending.isNotEmpty ||
                       _openDiscrepancies.isNotEmpty ||
-                      _dueReminders.isNotEmpty) ...[
+                      _dueReminders.isNotEmpty ||
+                      _dueObligations.isNotEmpty) ...[
                     _sectionTitle('نیازمند توجه'),
                     LocketCard(
                       padding: EdgeInsets.zero,
@@ -194,6 +214,28 @@ class _NotificationsPageState extends State<NotificationsPage> {
                               trailing: const Icon(Icons.chevron_right),
                               onTap: () => _open(
                                 RemindersPage(database: widget.database),
+                              ),
+                            ),
+                          for (final item in _dueObligations)
+                            ListTile(
+                              leading: LocketIconChip(
+                                icon: obligationKindIcon(item.kind),
+                                color: LocketColors.warning,
+                              ),
+                              title: Text(
+                                item.obligation.title,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              subtitle: Text(
+                                hideAmountsSetting.value
+                                    ? item.subtitleWithoutAmount
+                                    : item.subtitle,
+                              ),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () => _open(
+                                ObligationsPage(database: widget.database),
                               ),
                             ),
                         ],

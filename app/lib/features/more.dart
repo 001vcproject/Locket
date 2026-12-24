@@ -17,6 +17,7 @@ import 'accounting/sms_tracking_page.dart';
 import 'backup.dart';
 import 'gallery.dart';
 import 'sample_pages.dart';
+import 'notebook/obligations_page.dart';
 import 'notebook/reminders_page.dart';
 
 /// More tab + grouped Settings (step 3.5, R-055). Every row opens
@@ -163,10 +164,14 @@ class MorePage extends StatelessWidget {
               ? null
               : '${toPersianDigits('${dueReminders.value}')} سررسید',
         ),
-        const _Row(
+        _Row(
           Icons.people_outline,
           'بدهی‌ها و چک‌ها',
           subtitle: 'اقساط، بدهی، طلب و چک',
+          page: ObligationsPage(database: database),
+          badge: dueObligations.value == 0
+              ? null
+              : '${toPersianDigits('${dueObligations.value}')} سررسید',
         ),
       ],
       [

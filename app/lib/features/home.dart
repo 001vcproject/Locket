@@ -14,6 +14,7 @@ import 'accounting/monthly_report_page.dart';
 import 'accounting/notifications_page.dart';
 import 'accounting/senders_page.dart';
 import 'notebook/reminders.dart';
+import 'notebook/obligations_page.dart';
 import 'notebook/reminders_page.dart';
 import 'sample_pages.dart';
 
@@ -165,6 +166,8 @@ class HomePage extends StatelessWidget {
                         pendingSmsSenders,
                         openDiscrepancies,
                         dueReminders,
+                        dueObligations,
+                        dueObligations,
                       ]),
                       builder: (context, _) => IconButton(
                         style: IconButton.styleFrom(
@@ -362,12 +365,17 @@ class HomePage extends StatelessWidget {
                   pendingSmsSenders,
                   openDiscrepancies,
                   dueReminders,
+                  dueObligations,
                 ]),
                 builder: (context, _) {
                   final pending = pendingSmsSenders.value;
                   final discrepancies = openDiscrepancies.value;
                   final due = dueReminders.value;
-                  if (pending == 0 && discrepancies == 0 && due == 0) {
+                  final dueObligationCount = dueObligations.value;
+                  if (pending == 0 &&
+                      discrepancies == 0 &&
+                      due == 0 &&
+                      dueObligationCount == 0) {
                     return const SizedBox.shrink();
                   }
                   return Column(
@@ -481,6 +489,47 @@ class HomePage extends StatelessWidget {
                                     Text(
                                       '${toPersianDigits('$due')} '
                                       'یادآوری امروز یا عقب‌افتاده داری',
+                                      style: const TextStyle(
+                                        color: LocketColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const Icon(Icons.chevron_right),
+                            ],
+                          ),
+                        ),
+                      ],
+                      if (dueObligationCount > 0) ...[
+                        const SizedBox(height: LocketSpace.x3),
+                        LocketCard(
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  ObligationsPage(database: database),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const LocketIconChip(
+                                icon: Icons.receipt_long_outlined,
+                                color: LocketColors.warning,
+                              ),
+                              const SizedBox(width: LocketSpace.x3),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'سررسید بدهی و چک',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    Text(
+                                      '${toPersianDigits('$dueObligationCount')} '
+                                      'مورد عقب‌افتاده یا نزدیک سررسید داری',
                                       style: const TextStyle(
                                         color: LocketColors.textSecondary,
                                       ),

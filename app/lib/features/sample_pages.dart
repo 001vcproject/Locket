@@ -11,6 +11,8 @@ import 'accounting/notifications_page.dart';
 import 'accounting/senders_page.dart';
 import 'notebook/notebook_page.dart';
 import 'notebook/notes.dart';
+import 'notebook/obligations.dart';
+import 'notebook/obligations_page.dart';
 import 'notebook/reminders.dart';
 import 'notebook/reminders_page.dart';
 
@@ -463,7 +465,8 @@ Widget profilePage() => const SampleListPage(
 class SearchPage extends StatefulWidget {
   const SearchPage({super.key, this.database});
 
-  /// Real notes (6.1) and reminders (6.2) join global search;
+  /// Real notes (6.1), reminders (6.2) and obligations (6.3)
+  /// join global search;
   /// other modules keep their sample rows until their phases land.
   final LocketDatabase? database;
   @override
@@ -474,6 +477,7 @@ class _SearchPageState extends State<SearchPage> {
   String _query = '';
   List<NoteEntry> _notes = const [];
   List<ReminderEntry> _reminders = const [];
+  List<ObligationEntry> _obligations = const [];
 
   @override
   void initState() {
@@ -482,6 +486,9 @@ class _SearchPageState extends State<SearchPage> {
     if (db != null) {
       NotesService(db).list().then((notes) {
         if (mounted) setState(() => _notes = notes);
+      });
+      ObligationsService(db).list().then((items) {
+        if (mounted) setState(() => _obligations = items);
       });
       RemindersService(db).grouped().then((groups) {
         if (mounted) {
@@ -529,6 +536,20 @@ class _SearchPageState extends State<SearchPage> {
         () => Navigator.of(context).push(
           MaterialPageRoute<void>(
             builder: (_) => RemindersPage(database: widget.database),
+          ),
+        ),
+      ),
+    for (final entry in _obligations)
+      (
+        obligationKindIcon(entry.kind),
+        entry.obligation.title,
+        'بدهی‌ها و چک‌ها، ${entry.kindLabel}',
+        () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => ObligationDetailPage(
+              service: ObligationsService(widget.database!),
+              obligationId: entry.obligation.id,
+            ),
           ),
         ),
       ),
@@ -739,21 +760,7 @@ Widget samplePageFor(String title) => switch (title) {
   'بازبینی مغایرت‌ها' => const DiscrepancyPage(),
   'پروفایل' => profilePage(),
   'یادآوری‌ها' => const RemindersPage(),
-  'بدهی‌ها و چک‌ها' => const SampleListPage(
-    title: 'بدهی‌ها و چک‌ها',
-    sections: {
-      'اقساط': [
-        SampleRow(
-          Icons.receipt_long_outlined,
-          'وام خودرو',
-          'قسط ششم از دوازده',
-        ),
-      ],
-      'چک‌ها': [
-        SampleRow(Icons.description_outlined, 'چک نمونه', 'در انتظار سررسید'),
-      ],
-    },
-  ),
+  'بدهی‌ها و چک‌ها' => const ObligationsPage(),
   'پشتیبان‌گیری و خروجی' || 'پشتیبان‌گیری' => const SampleListPage(
     title: 'پشتیبان‌گیری و خروجی',
     sections: {

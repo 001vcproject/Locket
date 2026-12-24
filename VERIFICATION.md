@@ -227,3 +227,11 @@ Issues to fix:
 - Security: PASS (pattern scan over diff, no secrets, no 13+ digit numbers; reminder titles mirrored to native storage only encrypted under a Keystore key, D-017)
 - Build: NOT RUN this step (per R-071 no per-step release); Kotlin reminder bridge compiles via CI at next release
 - Target acceptance: DEFERRED per R-071 (reminder firing at set Jalali time on owner's phone, exact-alarm grant, Xiaomi battery-saver behavior at final testing)
+
+## Latest run (2026-12-25, step 6.3 debts/installments/checks)
+- Analyze: PASS (flutter analyze, no issues; dart format applied)
+- Tests: PASS (264/264, including 9 new obligations tests: Jalali installment schedule clamping 31->30/Esfand 29 and back with exact-Rial split and last-installment remainder, partial payments with exact remaining + overpay/non-positive rejection + settle + payment undo, FIFO allocation across installments with next-due amount, per-person net totals across debt/claim/check with returned excluded and bounced counted, overdue-first ordering + filters + due badge, auto due-date reminder follows next due after payment and clears on settle, persistence across reopen, schema v10->v11 migration keeping data, widget list/person-net/detail record-payment, widget editor installment plan; schema expectations updated to v11)
+- Screenshots: PASS (obligations list with summary/filters/cards/per-person totals and installment detail with schedule at 390x844, real Vazirmatn/MaterialIcons fonts reviewed; duplicate تومان unit, bidi slot dates and redundant overdue label fixed from screenshot review; outside repo in locket-step63)
+- Security: PASS (pattern scan over changed files, no secrets, no 13+ digit numbers; check serial tail only, obligations live only in the encrypted database and its encrypted backups, nothing links to transactions automatically)
+- Build: NOT RUN this step (per R-071 no per-step release)
+- Target acceptance: DEFERRED per R-071 (owner using debts/installments/checks on his phone at final testing)

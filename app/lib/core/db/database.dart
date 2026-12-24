@@ -346,6 +346,64 @@ class Reminders extends Table with SyncColumns {
   DateTimeColumn get snoozedUntil => dateTime().nullable()();
 }
 
+/// Notebook financial items (step 6.3): debts, installment
+/// plans and checks. [kind] is 'debt' | 'installment' | 'check';
+/// [direction] is 'owe' (I must pay: my debt, my installment
+/// plan, a check I issued) or 'owed' (owed to me: a claim, a
+/// check I received). Money is exact Rial (R-029/R-031); the
+/// owner enters integer Toman. The due date is stored as Jalali
+/// fields (Tehran): for installment plans it anchors the first
+/// installment and later ones step [intervalMonths] Jalali
+/// months, clamping to short months. [manualStatus] is only for
+/// checks the owner marked 'bounced' or 'returned'; every other
+/// status (open/partial/settled/overdue) is computed from
+/// payments and the due date, never stored stale. [reminderId]
+/// links the auto-created due-date reminder (step 6.2 reuse).
+/// Only the check serial tail is kept, never a full serial.
+class Obligations extends Table with SyncColumns {
+  TextColumn get kind => text()();
+  TextColumn get direction => text()();
+  TextColumn get title => text()();
+  TextColumn get personName => text().nullable()();
+  IntColumn get totalRial => integer()();
+  IntColumn get dueYear => integer()();
+  IntColumn get dueMonth => integer()();
+  IntColumn get dueDay => integer()();
+
+  /// Installment plans only: number of installments and the
+  /// Jalali-month interval between them.
+  IntColumn get installmentCount => integer().nullable()();
+  IntColumn get intervalMonths => integer().withDefault(const Constant(1))();
+
+  /// Check bank or installment lender, free text (optional).
+  TextColumn get bankName => text().nullable()();
+
+  /// Last digits of the check serial (optional, tail only).
+  TextColumn get serialTail => text().nullable()();
+  TextColumn get note => text().nullable()();
+
+  /// Checks only: 'bounced' | 'returned', owner-marked.
+  TextColumn get manualStatus => text().nullable()();
+  TextColumn get reminderId => text().nullable()();
+}
+
+/// One recorded payment against an obligation (step 6.3):
+/// partial payments keep the remainder open. [settleKind] is
+/// 'manual' now; step 6.5 adds cash settlement without a bank
+/// link (R-046) and step 6.4 fills [linkedTransactionId] only
+/// after owner confirmation (R-035), never automatically.
+/// [installmentIndex] records which installment the payment was
+/// aimed at when known; remaining math is FIFO over the plan.
+class ObligationPayments extends Table with SyncColumns {
+  TextColumn get obligationId => text()();
+  IntColumn get amountRial => integer()();
+  DateTimeColumn get paidAt => dateTime()();
+  TextColumn get settleKind => text().withDefault(const Constant('manual'))();
+  TextColumn get linkedTransactionId => text().nullable()();
+  IntColumn get installmentIndex => integer().nullable()();
+  TextColumn get note => text().nullable()();
+}
+
 @DriftDatabase(
   tables: [
     AppMeta,
@@ -361,6 +419,8 @@ class Reminders extends Table with SyncColumns {
     Notes,
     NoteChecklistItems,
     Reminders,
+    Obligations,
+    ObligationPayments,
   ],
 )
 class LocketDatabase extends _$LocketDatabase {
@@ -370,7 +430,7 @@ class LocketDatabase extends _$LocketDatabase {
   LocketDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -470,6 +530,11 @@ class LocketDatabase extends _$LocketDatabase {
         if (from < 10) {
           // Step 6.2: notebook reminders (R-034).
           await m.createTable(reminders);
+        }
+        if (from < 11) {
+          // Step 6.3: debts, installments, checks + payments.
+          await m.createTable(obligations);
+          await m.createTable(obligationPayments);
         }
       }
     },

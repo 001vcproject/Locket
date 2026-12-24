@@ -10105,6 +10105,1849 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
   }
 }
 
+class $ObligationsTable extends Obligations
+    with TableInfo<$ObligationsTable, Obligation> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ObligationsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _directionMeta = const VerificationMeta(
+    'direction',
+  );
+  @override
+  late final GeneratedColumn<String> direction = GeneratedColumn<String>(
+    'direction',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _personNameMeta = const VerificationMeta(
+    'personName',
+  );
+  @override
+  late final GeneratedColumn<String> personName = GeneratedColumn<String>(
+    'person_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _totalRialMeta = const VerificationMeta(
+    'totalRial',
+  );
+  @override
+  late final GeneratedColumn<int> totalRial = GeneratedColumn<int>(
+    'total_rial',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dueYearMeta = const VerificationMeta(
+    'dueYear',
+  );
+  @override
+  late final GeneratedColumn<int> dueYear = GeneratedColumn<int>(
+    'due_year',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dueMonthMeta = const VerificationMeta(
+    'dueMonth',
+  );
+  @override
+  late final GeneratedColumn<int> dueMonth = GeneratedColumn<int>(
+    'due_month',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dueDayMeta = const VerificationMeta('dueDay');
+  @override
+  late final GeneratedColumn<int> dueDay = GeneratedColumn<int>(
+    'due_day',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _installmentCountMeta = const VerificationMeta(
+    'installmentCount',
+  );
+  @override
+  late final GeneratedColumn<int> installmentCount = GeneratedColumn<int>(
+    'installment_count',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _intervalMonthsMeta = const VerificationMeta(
+    'intervalMonths',
+  );
+  @override
+  late final GeneratedColumn<int> intervalMonths = GeneratedColumn<int>(
+    'interval_months',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _bankNameMeta = const VerificationMeta(
+    'bankName',
+  );
+  @override
+  late final GeneratedColumn<String> bankName = GeneratedColumn<String>(
+    'bank_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _serialTailMeta = const VerificationMeta(
+    'serialTail',
+  );
+  @override
+  late final GeneratedColumn<String> serialTail = GeneratedColumn<String>(
+    'serial_tail',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _manualStatusMeta = const VerificationMeta(
+    'manualStatus',
+  );
+  @override
+  late final GeneratedColumn<String> manualStatus = GeneratedColumn<String>(
+    'manual_status',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _reminderIdMeta = const VerificationMeta(
+    'reminderId',
+  );
+  @override
+  late final GeneratedColumn<String> reminderId = GeneratedColumn<String>(
+    'reminder_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    kind,
+    direction,
+    title,
+    personName,
+    totalRial,
+    dueYear,
+    dueMonth,
+    dueDay,
+    installmentCount,
+    intervalMonths,
+    bankName,
+    serialTail,
+    note,
+    manualStatus,
+    reminderId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'obligations';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Obligation> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('direction')) {
+      context.handle(
+        _directionMeta,
+        direction.isAcceptableOrUnknown(data['direction']!, _directionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_directionMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('person_name')) {
+      context.handle(
+        _personNameMeta,
+        personName.isAcceptableOrUnknown(data['person_name']!, _personNameMeta),
+      );
+    }
+    if (data.containsKey('total_rial')) {
+      context.handle(
+        _totalRialMeta,
+        totalRial.isAcceptableOrUnknown(data['total_rial']!, _totalRialMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_totalRialMeta);
+    }
+    if (data.containsKey('due_year')) {
+      context.handle(
+        _dueYearMeta,
+        dueYear.isAcceptableOrUnknown(data['due_year']!, _dueYearMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dueYearMeta);
+    }
+    if (data.containsKey('due_month')) {
+      context.handle(
+        _dueMonthMeta,
+        dueMonth.isAcceptableOrUnknown(data['due_month']!, _dueMonthMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dueMonthMeta);
+    }
+    if (data.containsKey('due_day')) {
+      context.handle(
+        _dueDayMeta,
+        dueDay.isAcceptableOrUnknown(data['due_day']!, _dueDayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dueDayMeta);
+    }
+    if (data.containsKey('installment_count')) {
+      context.handle(
+        _installmentCountMeta,
+        installmentCount.isAcceptableOrUnknown(
+          data['installment_count']!,
+          _installmentCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('interval_months')) {
+      context.handle(
+        _intervalMonthsMeta,
+        intervalMonths.isAcceptableOrUnknown(
+          data['interval_months']!,
+          _intervalMonthsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('bank_name')) {
+      context.handle(
+        _bankNameMeta,
+        bankName.isAcceptableOrUnknown(data['bank_name']!, _bankNameMeta),
+      );
+    }
+    if (data.containsKey('serial_tail')) {
+      context.handle(
+        _serialTailMeta,
+        serialTail.isAcceptableOrUnknown(data['serial_tail']!, _serialTailMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('manual_status')) {
+      context.handle(
+        _manualStatusMeta,
+        manualStatus.isAcceptableOrUnknown(
+          data['manual_status']!,
+          _manualStatusMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reminder_id')) {
+      context.handle(
+        _reminderIdMeta,
+        reminderId.isAcceptableOrUnknown(data['reminder_id']!, _reminderIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Obligation map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Obligation(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      direction: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}direction'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      personName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}person_name'],
+      ),
+      totalRial: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_rial'],
+      )!,
+      dueYear: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}due_year'],
+      )!,
+      dueMonth: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}due_month'],
+      )!,
+      dueDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}due_day'],
+      )!,
+      installmentCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}installment_count'],
+      ),
+      intervalMonths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}interval_months'],
+      )!,
+      bankName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bank_name'],
+      ),
+      serialTail: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}serial_tail'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      manualStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}manual_status'],
+      ),
+      reminderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reminder_id'],
+      ),
+    );
+  }
+
+  @override
+  $ObligationsTable createAlias(String alias) {
+    return $ObligationsTable(attachedDatabase, alias);
+  }
+}
+
+class Obligation extends DataClass implements Insertable<Obligation> {
+  final String id;
+  final String? userId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String kind;
+  final String direction;
+  final String title;
+  final String? personName;
+  final int totalRial;
+  final int dueYear;
+  final int dueMonth;
+  final int dueDay;
+
+  /// Installment plans only: number of installments and the
+  /// Jalali-month interval between them.
+  final int? installmentCount;
+  final int intervalMonths;
+
+  /// Check bank or installment lender, free text (optional).
+  final String? bankName;
+
+  /// Last digits of the check serial (optional, tail only).
+  final String? serialTail;
+  final String? note;
+
+  /// Checks only: 'bounced' | 'returned', owner-marked.
+  final String? manualStatus;
+  final String? reminderId;
+  const Obligation({
+    required this.id,
+    this.userId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.kind,
+    required this.direction,
+    required this.title,
+    this.personName,
+    required this.totalRial,
+    required this.dueYear,
+    required this.dueMonth,
+    required this.dueDay,
+    this.installmentCount,
+    required this.intervalMonths,
+    this.bankName,
+    this.serialTail,
+    this.note,
+    this.manualStatus,
+    this.reminderId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || userId != null) {
+      map['user_id'] = Variable<String>(userId);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['kind'] = Variable<String>(kind);
+    map['direction'] = Variable<String>(direction);
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || personName != null) {
+      map['person_name'] = Variable<String>(personName);
+    }
+    map['total_rial'] = Variable<int>(totalRial);
+    map['due_year'] = Variable<int>(dueYear);
+    map['due_month'] = Variable<int>(dueMonth);
+    map['due_day'] = Variable<int>(dueDay);
+    if (!nullToAbsent || installmentCount != null) {
+      map['installment_count'] = Variable<int>(installmentCount);
+    }
+    map['interval_months'] = Variable<int>(intervalMonths);
+    if (!nullToAbsent || bankName != null) {
+      map['bank_name'] = Variable<String>(bankName);
+    }
+    if (!nullToAbsent || serialTail != null) {
+      map['serial_tail'] = Variable<String>(serialTail);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    if (!nullToAbsent || manualStatus != null) {
+      map['manual_status'] = Variable<String>(manualStatus);
+    }
+    if (!nullToAbsent || reminderId != null) {
+      map['reminder_id'] = Variable<String>(reminderId);
+    }
+    return map;
+  }
+
+  ObligationsCompanion toCompanion(bool nullToAbsent) {
+    return ObligationsCompanion(
+      id: Value(id),
+      userId: userId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(userId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      kind: Value(kind),
+      direction: Value(direction),
+      title: Value(title),
+      personName: personName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(personName),
+      totalRial: Value(totalRial),
+      dueYear: Value(dueYear),
+      dueMonth: Value(dueMonth),
+      dueDay: Value(dueDay),
+      installmentCount: installmentCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(installmentCount),
+      intervalMonths: Value(intervalMonths),
+      bankName: bankName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bankName),
+      serialTail: serialTail == null && nullToAbsent
+          ? const Value.absent()
+          : Value(serialTail),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      manualStatus: manualStatus == null && nullToAbsent
+          ? const Value.absent()
+          : Value(manualStatus),
+      reminderId: reminderId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reminderId),
+    );
+  }
+
+  factory Obligation.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Obligation(
+      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String?>(json['userId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      kind: serializer.fromJson<String>(json['kind']),
+      direction: serializer.fromJson<String>(json['direction']),
+      title: serializer.fromJson<String>(json['title']),
+      personName: serializer.fromJson<String?>(json['personName']),
+      totalRial: serializer.fromJson<int>(json['totalRial']),
+      dueYear: serializer.fromJson<int>(json['dueYear']),
+      dueMonth: serializer.fromJson<int>(json['dueMonth']),
+      dueDay: serializer.fromJson<int>(json['dueDay']),
+      installmentCount: serializer.fromJson<int?>(json['installmentCount']),
+      intervalMonths: serializer.fromJson<int>(json['intervalMonths']),
+      bankName: serializer.fromJson<String?>(json['bankName']),
+      serialTail: serializer.fromJson<String?>(json['serialTail']),
+      note: serializer.fromJson<String?>(json['note']),
+      manualStatus: serializer.fromJson<String?>(json['manualStatus']),
+      reminderId: serializer.fromJson<String?>(json['reminderId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String?>(userId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'kind': serializer.toJson<String>(kind),
+      'direction': serializer.toJson<String>(direction),
+      'title': serializer.toJson<String>(title),
+      'personName': serializer.toJson<String?>(personName),
+      'totalRial': serializer.toJson<int>(totalRial),
+      'dueYear': serializer.toJson<int>(dueYear),
+      'dueMonth': serializer.toJson<int>(dueMonth),
+      'dueDay': serializer.toJson<int>(dueDay),
+      'installmentCount': serializer.toJson<int?>(installmentCount),
+      'intervalMonths': serializer.toJson<int>(intervalMonths),
+      'bankName': serializer.toJson<String?>(bankName),
+      'serialTail': serializer.toJson<String?>(serialTail),
+      'note': serializer.toJson<String?>(note),
+      'manualStatus': serializer.toJson<String?>(manualStatus),
+      'reminderId': serializer.toJson<String?>(reminderId),
+    };
+  }
+
+  Obligation copyWith({
+    String? id,
+    Value<String?> userId = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? kind,
+    String? direction,
+    String? title,
+    Value<String?> personName = const Value.absent(),
+    int? totalRial,
+    int? dueYear,
+    int? dueMonth,
+    int? dueDay,
+    Value<int?> installmentCount = const Value.absent(),
+    int? intervalMonths,
+    Value<String?> bankName = const Value.absent(),
+    Value<String?> serialTail = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+    Value<String?> manualStatus = const Value.absent(),
+    Value<String?> reminderId = const Value.absent(),
+  }) => Obligation(
+    id: id ?? this.id,
+    userId: userId.present ? userId.value : this.userId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    kind: kind ?? this.kind,
+    direction: direction ?? this.direction,
+    title: title ?? this.title,
+    personName: personName.present ? personName.value : this.personName,
+    totalRial: totalRial ?? this.totalRial,
+    dueYear: dueYear ?? this.dueYear,
+    dueMonth: dueMonth ?? this.dueMonth,
+    dueDay: dueDay ?? this.dueDay,
+    installmentCount: installmentCount.present
+        ? installmentCount.value
+        : this.installmentCount,
+    intervalMonths: intervalMonths ?? this.intervalMonths,
+    bankName: bankName.present ? bankName.value : this.bankName,
+    serialTail: serialTail.present ? serialTail.value : this.serialTail,
+    note: note.present ? note.value : this.note,
+    manualStatus: manualStatus.present ? manualStatus.value : this.manualStatus,
+    reminderId: reminderId.present ? reminderId.value : this.reminderId,
+  );
+  Obligation copyWithCompanion(ObligationsCompanion data) {
+    return Obligation(
+      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      direction: data.direction.present ? data.direction.value : this.direction,
+      title: data.title.present ? data.title.value : this.title,
+      personName: data.personName.present
+          ? data.personName.value
+          : this.personName,
+      totalRial: data.totalRial.present ? data.totalRial.value : this.totalRial,
+      dueYear: data.dueYear.present ? data.dueYear.value : this.dueYear,
+      dueMonth: data.dueMonth.present ? data.dueMonth.value : this.dueMonth,
+      dueDay: data.dueDay.present ? data.dueDay.value : this.dueDay,
+      installmentCount: data.installmentCount.present
+          ? data.installmentCount.value
+          : this.installmentCount,
+      intervalMonths: data.intervalMonths.present
+          ? data.intervalMonths.value
+          : this.intervalMonths,
+      bankName: data.bankName.present ? data.bankName.value : this.bankName,
+      serialTail: data.serialTail.present
+          ? data.serialTail.value
+          : this.serialTail,
+      note: data.note.present ? data.note.value : this.note,
+      manualStatus: data.manualStatus.present
+          ? data.manualStatus.value
+          : this.manualStatus,
+      reminderId: data.reminderId.present
+          ? data.reminderId.value
+          : this.reminderId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Obligation(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('kind: $kind, ')
+          ..write('direction: $direction, ')
+          ..write('title: $title, ')
+          ..write('personName: $personName, ')
+          ..write('totalRial: $totalRial, ')
+          ..write('dueYear: $dueYear, ')
+          ..write('dueMonth: $dueMonth, ')
+          ..write('dueDay: $dueDay, ')
+          ..write('installmentCount: $installmentCount, ')
+          ..write('intervalMonths: $intervalMonths, ')
+          ..write('bankName: $bankName, ')
+          ..write('serialTail: $serialTail, ')
+          ..write('note: $note, ')
+          ..write('manualStatus: $manualStatus, ')
+          ..write('reminderId: $reminderId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    userId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    kind,
+    direction,
+    title,
+    personName,
+    totalRial,
+    dueYear,
+    dueMonth,
+    dueDay,
+    installmentCount,
+    intervalMonths,
+    bankName,
+    serialTail,
+    note,
+    manualStatus,
+    reminderId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Obligation &&
+          other.id == this.id &&
+          other.userId == this.userId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.kind == this.kind &&
+          other.direction == this.direction &&
+          other.title == this.title &&
+          other.personName == this.personName &&
+          other.totalRial == this.totalRial &&
+          other.dueYear == this.dueYear &&
+          other.dueMonth == this.dueMonth &&
+          other.dueDay == this.dueDay &&
+          other.installmentCount == this.installmentCount &&
+          other.intervalMonths == this.intervalMonths &&
+          other.bankName == this.bankName &&
+          other.serialTail == this.serialTail &&
+          other.note == this.note &&
+          other.manualStatus == this.manualStatus &&
+          other.reminderId == this.reminderId);
+}
+
+class ObligationsCompanion extends UpdateCompanion<Obligation> {
+  final Value<String> id;
+  final Value<String?> userId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> kind;
+  final Value<String> direction;
+  final Value<String> title;
+  final Value<String?> personName;
+  final Value<int> totalRial;
+  final Value<int> dueYear;
+  final Value<int> dueMonth;
+  final Value<int> dueDay;
+  final Value<int?> installmentCount;
+  final Value<int> intervalMonths;
+  final Value<String?> bankName;
+  final Value<String?> serialTail;
+  final Value<String?> note;
+  final Value<String?> manualStatus;
+  final Value<String?> reminderId;
+  final Value<int> rowid;
+  const ObligationsCompanion({
+    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.direction = const Value.absent(),
+    this.title = const Value.absent(),
+    this.personName = const Value.absent(),
+    this.totalRial = const Value.absent(),
+    this.dueYear = const Value.absent(),
+    this.dueMonth = const Value.absent(),
+    this.dueDay = const Value.absent(),
+    this.installmentCount = const Value.absent(),
+    this.intervalMonths = const Value.absent(),
+    this.bankName = const Value.absent(),
+    this.serialTail = const Value.absent(),
+    this.note = const Value.absent(),
+    this.manualStatus = const Value.absent(),
+    this.reminderId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ObligationsCompanion.insert({
+    required String id,
+    this.userId = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String kind,
+    required String direction,
+    required String title,
+    this.personName = const Value.absent(),
+    required int totalRial,
+    required int dueYear,
+    required int dueMonth,
+    required int dueDay,
+    this.installmentCount = const Value.absent(),
+    this.intervalMonths = const Value.absent(),
+    this.bankName = const Value.absent(),
+    this.serialTail = const Value.absent(),
+    this.note = const Value.absent(),
+    this.manualStatus = const Value.absent(),
+    this.reminderId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       kind = Value(kind),
+       direction = Value(direction),
+       title = Value(title),
+       totalRial = Value(totalRial),
+       dueYear = Value(dueYear),
+       dueMonth = Value(dueMonth),
+       dueDay = Value(dueDay);
+  static Insertable<Obligation> custom({
+    Expression<String>? id,
+    Expression<String>? userId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? kind,
+    Expression<String>? direction,
+    Expression<String>? title,
+    Expression<String>? personName,
+    Expression<int>? totalRial,
+    Expression<int>? dueYear,
+    Expression<int>? dueMonth,
+    Expression<int>? dueDay,
+    Expression<int>? installmentCount,
+    Expression<int>? intervalMonths,
+    Expression<String>? bankName,
+    Expression<String>? serialTail,
+    Expression<String>? note,
+    Expression<String>? manualStatus,
+    Expression<String>? reminderId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (kind != null) 'kind': kind,
+      if (direction != null) 'direction': direction,
+      if (title != null) 'title': title,
+      if (personName != null) 'person_name': personName,
+      if (totalRial != null) 'total_rial': totalRial,
+      if (dueYear != null) 'due_year': dueYear,
+      if (dueMonth != null) 'due_month': dueMonth,
+      if (dueDay != null) 'due_day': dueDay,
+      if (installmentCount != null) 'installment_count': installmentCount,
+      if (intervalMonths != null) 'interval_months': intervalMonths,
+      if (bankName != null) 'bank_name': bankName,
+      if (serialTail != null) 'serial_tail': serialTail,
+      if (note != null) 'note': note,
+      if (manualStatus != null) 'manual_status': manualStatus,
+      if (reminderId != null) 'reminder_id': reminderId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ObligationsCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? userId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? kind,
+    Value<String>? direction,
+    Value<String>? title,
+    Value<String?>? personName,
+    Value<int>? totalRial,
+    Value<int>? dueYear,
+    Value<int>? dueMonth,
+    Value<int>? dueDay,
+    Value<int?>? installmentCount,
+    Value<int>? intervalMonths,
+    Value<String?>? bankName,
+    Value<String?>? serialTail,
+    Value<String?>? note,
+    Value<String?>? manualStatus,
+    Value<String?>? reminderId,
+    Value<int>? rowid,
+  }) {
+    return ObligationsCompanion(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      kind: kind ?? this.kind,
+      direction: direction ?? this.direction,
+      title: title ?? this.title,
+      personName: personName ?? this.personName,
+      totalRial: totalRial ?? this.totalRial,
+      dueYear: dueYear ?? this.dueYear,
+      dueMonth: dueMonth ?? this.dueMonth,
+      dueDay: dueDay ?? this.dueDay,
+      installmentCount: installmentCount ?? this.installmentCount,
+      intervalMonths: intervalMonths ?? this.intervalMonths,
+      bankName: bankName ?? this.bankName,
+      serialTail: serialTail ?? this.serialTail,
+      note: note ?? this.note,
+      manualStatus: manualStatus ?? this.manualStatus,
+      reminderId: reminderId ?? this.reminderId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (direction.present) {
+      map['direction'] = Variable<String>(direction.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (personName.present) {
+      map['person_name'] = Variable<String>(personName.value);
+    }
+    if (totalRial.present) {
+      map['total_rial'] = Variable<int>(totalRial.value);
+    }
+    if (dueYear.present) {
+      map['due_year'] = Variable<int>(dueYear.value);
+    }
+    if (dueMonth.present) {
+      map['due_month'] = Variable<int>(dueMonth.value);
+    }
+    if (dueDay.present) {
+      map['due_day'] = Variable<int>(dueDay.value);
+    }
+    if (installmentCount.present) {
+      map['installment_count'] = Variable<int>(installmentCount.value);
+    }
+    if (intervalMonths.present) {
+      map['interval_months'] = Variable<int>(intervalMonths.value);
+    }
+    if (bankName.present) {
+      map['bank_name'] = Variable<String>(bankName.value);
+    }
+    if (serialTail.present) {
+      map['serial_tail'] = Variable<String>(serialTail.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (manualStatus.present) {
+      map['manual_status'] = Variable<String>(manualStatus.value);
+    }
+    if (reminderId.present) {
+      map['reminder_id'] = Variable<String>(reminderId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ObligationsCompanion(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('kind: $kind, ')
+          ..write('direction: $direction, ')
+          ..write('title: $title, ')
+          ..write('personName: $personName, ')
+          ..write('totalRial: $totalRial, ')
+          ..write('dueYear: $dueYear, ')
+          ..write('dueMonth: $dueMonth, ')
+          ..write('dueDay: $dueDay, ')
+          ..write('installmentCount: $installmentCount, ')
+          ..write('intervalMonths: $intervalMonths, ')
+          ..write('bankName: $bankName, ')
+          ..write('serialTail: $serialTail, ')
+          ..write('note: $note, ')
+          ..write('manualStatus: $manualStatus, ')
+          ..write('reminderId: $reminderId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ObligationPaymentsTable extends ObligationPayments
+    with TableInfo<$ObligationPaymentsTable, ObligationPayment> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ObligationPaymentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _obligationIdMeta = const VerificationMeta(
+    'obligationId',
+  );
+  @override
+  late final GeneratedColumn<String> obligationId = GeneratedColumn<String>(
+    'obligation_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountRialMeta = const VerificationMeta(
+    'amountRial',
+  );
+  @override
+  late final GeneratedColumn<int> amountRial = GeneratedColumn<int>(
+    'amount_rial',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _paidAtMeta = const VerificationMeta('paidAt');
+  @override
+  late final GeneratedColumn<DateTime> paidAt = GeneratedColumn<DateTime>(
+    'paid_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _settleKindMeta = const VerificationMeta(
+    'settleKind',
+  );
+  @override
+  late final GeneratedColumn<String> settleKind = GeneratedColumn<String>(
+    'settle_kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('manual'),
+  );
+  static const VerificationMeta _linkedTransactionIdMeta =
+      const VerificationMeta('linkedTransactionId');
+  @override
+  late final GeneratedColumn<String> linkedTransactionId =
+      GeneratedColumn<String>(
+        'linked_transaction_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _installmentIndexMeta = const VerificationMeta(
+    'installmentIndex',
+  );
+  @override
+  late final GeneratedColumn<int> installmentIndex = GeneratedColumn<int>(
+    'installment_index',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    obligationId,
+    amountRial,
+    paidAt,
+    settleKind,
+    linkedTransactionId,
+    installmentIndex,
+    note,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'obligation_payments';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ObligationPayment> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('obligation_id')) {
+      context.handle(
+        _obligationIdMeta,
+        obligationId.isAcceptableOrUnknown(
+          data['obligation_id']!,
+          _obligationIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_obligationIdMeta);
+    }
+    if (data.containsKey('amount_rial')) {
+      context.handle(
+        _amountRialMeta,
+        amountRial.isAcceptableOrUnknown(data['amount_rial']!, _amountRialMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountRialMeta);
+    }
+    if (data.containsKey('paid_at')) {
+      context.handle(
+        _paidAtMeta,
+        paidAt.isAcceptableOrUnknown(data['paid_at']!, _paidAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_paidAtMeta);
+    }
+    if (data.containsKey('settle_kind')) {
+      context.handle(
+        _settleKindMeta,
+        settleKind.isAcceptableOrUnknown(data['settle_kind']!, _settleKindMeta),
+      );
+    }
+    if (data.containsKey('linked_transaction_id')) {
+      context.handle(
+        _linkedTransactionIdMeta,
+        linkedTransactionId.isAcceptableOrUnknown(
+          data['linked_transaction_id']!,
+          _linkedTransactionIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('installment_index')) {
+      context.handle(
+        _installmentIndexMeta,
+        installmentIndex.isAcceptableOrUnknown(
+          data['installment_index']!,
+          _installmentIndexMeta,
+        ),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ObligationPayment map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ObligationPayment(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      obligationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}obligation_id'],
+      )!,
+      amountRial: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_rial'],
+      )!,
+      paidAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}paid_at'],
+      )!,
+      settleKind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}settle_kind'],
+      )!,
+      linkedTransactionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}linked_transaction_id'],
+      ),
+      installmentIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}installment_index'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+    );
+  }
+
+  @override
+  $ObligationPaymentsTable createAlias(String alias) {
+    return $ObligationPaymentsTable(attachedDatabase, alias);
+  }
+}
+
+class ObligationPayment extends DataClass
+    implements Insertable<ObligationPayment> {
+  final String id;
+  final String? userId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String obligationId;
+  final int amountRial;
+  final DateTime paidAt;
+  final String settleKind;
+  final String? linkedTransactionId;
+  final int? installmentIndex;
+  final String? note;
+  const ObligationPayment({
+    required this.id,
+    this.userId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.obligationId,
+    required this.amountRial,
+    required this.paidAt,
+    required this.settleKind,
+    this.linkedTransactionId,
+    this.installmentIndex,
+    this.note,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || userId != null) {
+      map['user_id'] = Variable<String>(userId);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['obligation_id'] = Variable<String>(obligationId);
+    map['amount_rial'] = Variable<int>(amountRial);
+    map['paid_at'] = Variable<DateTime>(paidAt);
+    map['settle_kind'] = Variable<String>(settleKind);
+    if (!nullToAbsent || linkedTransactionId != null) {
+      map['linked_transaction_id'] = Variable<String>(linkedTransactionId);
+    }
+    if (!nullToAbsent || installmentIndex != null) {
+      map['installment_index'] = Variable<int>(installmentIndex);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    return map;
+  }
+
+  ObligationPaymentsCompanion toCompanion(bool nullToAbsent) {
+    return ObligationPaymentsCompanion(
+      id: Value(id),
+      userId: userId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(userId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      obligationId: Value(obligationId),
+      amountRial: Value(amountRial),
+      paidAt: Value(paidAt),
+      settleKind: Value(settleKind),
+      linkedTransactionId: linkedTransactionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkedTransactionId),
+      installmentIndex: installmentIndex == null && nullToAbsent
+          ? const Value.absent()
+          : Value(installmentIndex),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+    );
+  }
+
+  factory ObligationPayment.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ObligationPayment(
+      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String?>(json['userId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      obligationId: serializer.fromJson<String>(json['obligationId']),
+      amountRial: serializer.fromJson<int>(json['amountRial']),
+      paidAt: serializer.fromJson<DateTime>(json['paidAt']),
+      settleKind: serializer.fromJson<String>(json['settleKind']),
+      linkedTransactionId: serializer.fromJson<String?>(
+        json['linkedTransactionId'],
+      ),
+      installmentIndex: serializer.fromJson<int?>(json['installmentIndex']),
+      note: serializer.fromJson<String?>(json['note']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String?>(userId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'obligationId': serializer.toJson<String>(obligationId),
+      'amountRial': serializer.toJson<int>(amountRial),
+      'paidAt': serializer.toJson<DateTime>(paidAt),
+      'settleKind': serializer.toJson<String>(settleKind),
+      'linkedTransactionId': serializer.toJson<String?>(linkedTransactionId),
+      'installmentIndex': serializer.toJson<int?>(installmentIndex),
+      'note': serializer.toJson<String?>(note),
+    };
+  }
+
+  ObligationPayment copyWith({
+    String? id,
+    Value<String?> userId = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? obligationId,
+    int? amountRial,
+    DateTime? paidAt,
+    String? settleKind,
+    Value<String?> linkedTransactionId = const Value.absent(),
+    Value<int?> installmentIndex = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+  }) => ObligationPayment(
+    id: id ?? this.id,
+    userId: userId.present ? userId.value : this.userId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    obligationId: obligationId ?? this.obligationId,
+    amountRial: amountRial ?? this.amountRial,
+    paidAt: paidAt ?? this.paidAt,
+    settleKind: settleKind ?? this.settleKind,
+    linkedTransactionId: linkedTransactionId.present
+        ? linkedTransactionId.value
+        : this.linkedTransactionId,
+    installmentIndex: installmentIndex.present
+        ? installmentIndex.value
+        : this.installmentIndex,
+    note: note.present ? note.value : this.note,
+  );
+  ObligationPayment copyWithCompanion(ObligationPaymentsCompanion data) {
+    return ObligationPayment(
+      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      obligationId: data.obligationId.present
+          ? data.obligationId.value
+          : this.obligationId,
+      amountRial: data.amountRial.present
+          ? data.amountRial.value
+          : this.amountRial,
+      paidAt: data.paidAt.present ? data.paidAt.value : this.paidAt,
+      settleKind: data.settleKind.present
+          ? data.settleKind.value
+          : this.settleKind,
+      linkedTransactionId: data.linkedTransactionId.present
+          ? data.linkedTransactionId.value
+          : this.linkedTransactionId,
+      installmentIndex: data.installmentIndex.present
+          ? data.installmentIndex.value
+          : this.installmentIndex,
+      note: data.note.present ? data.note.value : this.note,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ObligationPayment(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('obligationId: $obligationId, ')
+          ..write('amountRial: $amountRial, ')
+          ..write('paidAt: $paidAt, ')
+          ..write('settleKind: $settleKind, ')
+          ..write('linkedTransactionId: $linkedTransactionId, ')
+          ..write('installmentIndex: $installmentIndex, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    userId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    obligationId,
+    amountRial,
+    paidAt,
+    settleKind,
+    linkedTransactionId,
+    installmentIndex,
+    note,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ObligationPayment &&
+          other.id == this.id &&
+          other.userId == this.userId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.obligationId == this.obligationId &&
+          other.amountRial == this.amountRial &&
+          other.paidAt == this.paidAt &&
+          other.settleKind == this.settleKind &&
+          other.linkedTransactionId == this.linkedTransactionId &&
+          other.installmentIndex == this.installmentIndex &&
+          other.note == this.note);
+}
+
+class ObligationPaymentsCompanion extends UpdateCompanion<ObligationPayment> {
+  final Value<String> id;
+  final Value<String?> userId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> obligationId;
+  final Value<int> amountRial;
+  final Value<DateTime> paidAt;
+  final Value<String> settleKind;
+  final Value<String?> linkedTransactionId;
+  final Value<int?> installmentIndex;
+  final Value<String?> note;
+  final Value<int> rowid;
+  const ObligationPaymentsCompanion({
+    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.obligationId = const Value.absent(),
+    this.amountRial = const Value.absent(),
+    this.paidAt = const Value.absent(),
+    this.settleKind = const Value.absent(),
+    this.linkedTransactionId = const Value.absent(),
+    this.installmentIndex = const Value.absent(),
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ObligationPaymentsCompanion.insert({
+    required String id,
+    this.userId = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String obligationId,
+    required int amountRial,
+    required DateTime paidAt,
+    this.settleKind = const Value.absent(),
+    this.linkedTransactionId = const Value.absent(),
+    this.installmentIndex = const Value.absent(),
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       obligationId = Value(obligationId),
+       amountRial = Value(amountRial),
+       paidAt = Value(paidAt);
+  static Insertable<ObligationPayment> custom({
+    Expression<String>? id,
+    Expression<String>? userId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? obligationId,
+    Expression<int>? amountRial,
+    Expression<DateTime>? paidAt,
+    Expression<String>? settleKind,
+    Expression<String>? linkedTransactionId,
+    Expression<int>? installmentIndex,
+    Expression<String>? note,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (obligationId != null) 'obligation_id': obligationId,
+      if (amountRial != null) 'amount_rial': amountRial,
+      if (paidAt != null) 'paid_at': paidAt,
+      if (settleKind != null) 'settle_kind': settleKind,
+      if (linkedTransactionId != null)
+        'linked_transaction_id': linkedTransactionId,
+      if (installmentIndex != null) 'installment_index': installmentIndex,
+      if (note != null) 'note': note,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ObligationPaymentsCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? userId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? obligationId,
+    Value<int>? amountRial,
+    Value<DateTime>? paidAt,
+    Value<String>? settleKind,
+    Value<String?>? linkedTransactionId,
+    Value<int?>? installmentIndex,
+    Value<String?>? note,
+    Value<int>? rowid,
+  }) {
+    return ObligationPaymentsCompanion(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      obligationId: obligationId ?? this.obligationId,
+      amountRial: amountRial ?? this.amountRial,
+      paidAt: paidAt ?? this.paidAt,
+      settleKind: settleKind ?? this.settleKind,
+      linkedTransactionId: linkedTransactionId ?? this.linkedTransactionId,
+      installmentIndex: installmentIndex ?? this.installmentIndex,
+      note: note ?? this.note,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (obligationId.present) {
+      map['obligation_id'] = Variable<String>(obligationId.value);
+    }
+    if (amountRial.present) {
+      map['amount_rial'] = Variable<int>(amountRial.value);
+    }
+    if (paidAt.present) {
+      map['paid_at'] = Variable<DateTime>(paidAt.value);
+    }
+    if (settleKind.present) {
+      map['settle_kind'] = Variable<String>(settleKind.value);
+    }
+    if (linkedTransactionId.present) {
+      map['linked_transaction_id'] = Variable<String>(
+        linkedTransactionId.value,
+      );
+    }
+    if (installmentIndex.present) {
+      map['installment_index'] = Variable<int>(installmentIndex.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ObligationPaymentsCompanion(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('obligationId: $obligationId, ')
+          ..write('amountRial: $amountRial, ')
+          ..write('paidAt: $paidAt, ')
+          ..write('settleKind: $settleKind, ')
+          ..write('linkedTransactionId: $linkedTransactionId, ')
+          ..write('installmentIndex: $installmentIndex, ')
+          ..write('note: $note, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LocketDatabase extends GeneratedDatabase {
   _$LocketDatabase(QueryExecutor e) : super(e);
   $LocketDatabaseManager get managers => $LocketDatabaseManager(this);
@@ -10126,6 +11969,9 @@ abstract class _$LocketDatabase extends GeneratedDatabase {
   late final $NoteChecklistItemsTable noteChecklistItems =
       $NoteChecklistItemsTable(this);
   late final $RemindersTable reminders = $RemindersTable(this);
+  late final $ObligationsTable obligations = $ObligationsTable(this);
+  late final $ObligationPaymentsTable obligationPayments =
+      $ObligationPaymentsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -10144,6 +11990,8 @@ abstract class _$LocketDatabase extends GeneratedDatabase {
     notes,
     noteChecklistItems,
     reminders,
+    obligations,
+    obligationPayments,
   ];
 }
 
@@ -14999,6 +16847,879 @@ typedef $$RemindersTableProcessedTableManager =
       Reminder,
       PrefetchHooks Function()
     >;
+typedef $$ObligationsTableCreateCompanionBuilder =
+    ObligationsCompanion Function({
+      required String id,
+      Value<String?> userId,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      required String kind,
+      required String direction,
+      required String title,
+      Value<String?> personName,
+      required int totalRial,
+      required int dueYear,
+      required int dueMonth,
+      required int dueDay,
+      Value<int?> installmentCount,
+      Value<int> intervalMonths,
+      Value<String?> bankName,
+      Value<String?> serialTail,
+      Value<String?> note,
+      Value<String?> manualStatus,
+      Value<String?> reminderId,
+      Value<int> rowid,
+    });
+typedef $$ObligationsTableUpdateCompanionBuilder =
+    ObligationsCompanion Function({
+      Value<String> id,
+      Value<String?> userId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> kind,
+      Value<String> direction,
+      Value<String> title,
+      Value<String?> personName,
+      Value<int> totalRial,
+      Value<int> dueYear,
+      Value<int> dueMonth,
+      Value<int> dueDay,
+      Value<int?> installmentCount,
+      Value<int> intervalMonths,
+      Value<String?> bankName,
+      Value<String?> serialTail,
+      Value<String?> note,
+      Value<String?> manualStatus,
+      Value<String?> reminderId,
+      Value<int> rowid,
+    });
+
+class $$ObligationsTableFilterComposer
+    extends Composer<_$LocketDatabase, $ObligationsTable> {
+  $$ObligationsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get personName => $composableBuilder(
+    column: $table.personName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalRial => $composableBuilder(
+    column: $table.totalRial,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dueYear => $composableBuilder(
+    column: $table.dueYear,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dueMonth => $composableBuilder(
+    column: $table.dueMonth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dueDay => $composableBuilder(
+    column: $table.dueDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get installmentCount => $composableBuilder(
+    column: $table.installmentCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get intervalMonths => $composableBuilder(
+    column: $table.intervalMonths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bankName => $composableBuilder(
+    column: $table.bankName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get serialTail => $composableBuilder(
+    column: $table.serialTail,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get manualStatus => $composableBuilder(
+    column: $table.manualStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reminderId => $composableBuilder(
+    column: $table.reminderId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ObligationsTableOrderingComposer
+    extends Composer<_$LocketDatabase, $ObligationsTable> {
+  $$ObligationsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get personName => $composableBuilder(
+    column: $table.personName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalRial => $composableBuilder(
+    column: $table.totalRial,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dueYear => $composableBuilder(
+    column: $table.dueYear,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dueMonth => $composableBuilder(
+    column: $table.dueMonth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dueDay => $composableBuilder(
+    column: $table.dueDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get installmentCount => $composableBuilder(
+    column: $table.installmentCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get intervalMonths => $composableBuilder(
+    column: $table.intervalMonths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get bankName => $composableBuilder(
+    column: $table.bankName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get serialTail => $composableBuilder(
+    column: $table.serialTail,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get manualStatus => $composableBuilder(
+    column: $table.manualStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reminderId => $composableBuilder(
+    column: $table.reminderId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ObligationsTableAnnotationComposer
+    extends Composer<_$LocketDatabase, $ObligationsTable> {
+  $$ObligationsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get direction =>
+      $composableBuilder(column: $table.direction, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get personName => $composableBuilder(
+    column: $table.personName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get totalRial =>
+      $composableBuilder(column: $table.totalRial, builder: (column) => column);
+
+  GeneratedColumn<int> get dueYear =>
+      $composableBuilder(column: $table.dueYear, builder: (column) => column);
+
+  GeneratedColumn<int> get dueMonth =>
+      $composableBuilder(column: $table.dueMonth, builder: (column) => column);
+
+  GeneratedColumn<int> get dueDay =>
+      $composableBuilder(column: $table.dueDay, builder: (column) => column);
+
+  GeneratedColumn<int> get installmentCount => $composableBuilder(
+    column: $table.installmentCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get intervalMonths => $composableBuilder(
+    column: $table.intervalMonths,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get bankName =>
+      $composableBuilder(column: $table.bankName, builder: (column) => column);
+
+  GeneratedColumn<String> get serialTail => $composableBuilder(
+    column: $table.serialTail,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get manualStatus => $composableBuilder(
+    column: $table.manualStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get reminderId => $composableBuilder(
+    column: $table.reminderId,
+    builder: (column) => column,
+  );
+}
+
+class $$ObligationsTableTableManager
+    extends
+        RootTableManager<
+          _$LocketDatabase,
+          $ObligationsTable,
+          Obligation,
+          $$ObligationsTableFilterComposer,
+          $$ObligationsTableOrderingComposer,
+          $$ObligationsTableAnnotationComposer,
+          $$ObligationsTableCreateCompanionBuilder,
+          $$ObligationsTableUpdateCompanionBuilder,
+          (
+            Obligation,
+            BaseReferences<_$LocketDatabase, $ObligationsTable, Obligation>,
+          ),
+          Obligation,
+          PrefetchHooks Function()
+        > {
+  $$ObligationsTableTableManager(_$LocketDatabase db, $ObligationsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ObligationsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ObligationsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ObligationsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> userId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> direction = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> personName = const Value.absent(),
+                Value<int> totalRial = const Value.absent(),
+                Value<int> dueYear = const Value.absent(),
+                Value<int> dueMonth = const Value.absent(),
+                Value<int> dueDay = const Value.absent(),
+                Value<int?> installmentCount = const Value.absent(),
+                Value<int> intervalMonths = const Value.absent(),
+                Value<String?> bankName = const Value.absent(),
+                Value<String?> serialTail = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<String?> manualStatus = const Value.absent(),
+                Value<String?> reminderId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ObligationsCompanion(
+                id: id,
+                userId: userId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                kind: kind,
+                direction: direction,
+                title: title,
+                personName: personName,
+                totalRial: totalRial,
+                dueYear: dueYear,
+                dueMonth: dueMonth,
+                dueDay: dueDay,
+                installmentCount: installmentCount,
+                intervalMonths: intervalMonths,
+                bankName: bankName,
+                serialTail: serialTail,
+                note: note,
+                manualStatus: manualStatus,
+                reminderId: reminderId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> userId = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String kind,
+                required String direction,
+                required String title,
+                Value<String?> personName = const Value.absent(),
+                required int totalRial,
+                required int dueYear,
+                required int dueMonth,
+                required int dueDay,
+                Value<int?> installmentCount = const Value.absent(),
+                Value<int> intervalMonths = const Value.absent(),
+                Value<String?> bankName = const Value.absent(),
+                Value<String?> serialTail = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<String?> manualStatus = const Value.absent(),
+                Value<String?> reminderId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ObligationsCompanion.insert(
+                id: id,
+                userId: userId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                kind: kind,
+                direction: direction,
+                title: title,
+                personName: personName,
+                totalRial: totalRial,
+                dueYear: dueYear,
+                dueMonth: dueMonth,
+                dueDay: dueDay,
+                installmentCount: installmentCount,
+                intervalMonths: intervalMonths,
+                bankName: bankName,
+                serialTail: serialTail,
+                note: note,
+                manualStatus: manualStatus,
+                reminderId: reminderId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ObligationsTable, Obligation>(table),
+                  BaseReferences<
+                    _$LocketDatabase,
+                    $ObligationsTable,
+                    Obligation
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ObligationsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocketDatabase,
+      $ObligationsTable,
+      Obligation,
+      $$ObligationsTableFilterComposer,
+      $$ObligationsTableOrderingComposer,
+      $$ObligationsTableAnnotationComposer,
+      $$ObligationsTableCreateCompanionBuilder,
+      $$ObligationsTableUpdateCompanionBuilder,
+      (
+        Obligation,
+        BaseReferences<_$LocketDatabase, $ObligationsTable, Obligation>,
+      ),
+      Obligation,
+      PrefetchHooks Function()
+    >;
+typedef $$ObligationPaymentsTableCreateCompanionBuilder =
+    ObligationPaymentsCompanion Function({
+      required String id,
+      Value<String?> userId,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      required String obligationId,
+      required int amountRial,
+      required DateTime paidAt,
+      Value<String> settleKind,
+      Value<String?> linkedTransactionId,
+      Value<int?> installmentIndex,
+      Value<String?> note,
+      Value<int> rowid,
+    });
+typedef $$ObligationPaymentsTableUpdateCompanionBuilder =
+    ObligationPaymentsCompanion Function({
+      Value<String> id,
+      Value<String?> userId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> obligationId,
+      Value<int> amountRial,
+      Value<DateTime> paidAt,
+      Value<String> settleKind,
+      Value<String?> linkedTransactionId,
+      Value<int?> installmentIndex,
+      Value<String?> note,
+      Value<int> rowid,
+    });
+
+class $$ObligationPaymentsTableFilterComposer
+    extends Composer<_$LocketDatabase, $ObligationPaymentsTable> {
+  $$ObligationPaymentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get obligationId => $composableBuilder(
+    column: $table.obligationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountRial => $composableBuilder(
+    column: $table.amountRial,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get paidAt => $composableBuilder(
+    column: $table.paidAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get settleKind => $composableBuilder(
+    column: $table.settleKind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get linkedTransactionId => $composableBuilder(
+    column: $table.linkedTransactionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get installmentIndex => $composableBuilder(
+    column: $table.installmentIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ObligationPaymentsTableOrderingComposer
+    extends Composer<_$LocketDatabase, $ObligationPaymentsTable> {
+  $$ObligationPaymentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get obligationId => $composableBuilder(
+    column: $table.obligationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountRial => $composableBuilder(
+    column: $table.amountRial,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get paidAt => $composableBuilder(
+    column: $table.paidAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get settleKind => $composableBuilder(
+    column: $table.settleKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get linkedTransactionId => $composableBuilder(
+    column: $table.linkedTransactionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get installmentIndex => $composableBuilder(
+    column: $table.installmentIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ObligationPaymentsTableAnnotationComposer
+    extends Composer<_$LocketDatabase, $ObligationPaymentsTable> {
+  $$ObligationPaymentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get obligationId => $composableBuilder(
+    column: $table.obligationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get amountRial => $composableBuilder(
+    column: $table.amountRial,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get paidAt =>
+      $composableBuilder(column: $table.paidAt, builder: (column) => column);
+
+  GeneratedColumn<String> get settleKind => $composableBuilder(
+    column: $table.settleKind,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get linkedTransactionId => $composableBuilder(
+    column: $table.linkedTransactionId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get installmentIndex => $composableBuilder(
+    column: $table.installmentIndex,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+}
+
+class $$ObligationPaymentsTableTableManager
+    extends
+        RootTableManager<
+          _$LocketDatabase,
+          $ObligationPaymentsTable,
+          ObligationPayment,
+          $$ObligationPaymentsTableFilterComposer,
+          $$ObligationPaymentsTableOrderingComposer,
+          $$ObligationPaymentsTableAnnotationComposer,
+          $$ObligationPaymentsTableCreateCompanionBuilder,
+          $$ObligationPaymentsTableUpdateCompanionBuilder,
+          (
+            ObligationPayment,
+            BaseReferences<
+              _$LocketDatabase,
+              $ObligationPaymentsTable,
+              ObligationPayment
+            >,
+          ),
+          ObligationPayment,
+          PrefetchHooks Function()
+        > {
+  $$ObligationPaymentsTableTableManager(
+    _$LocketDatabase db,
+    $ObligationPaymentsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ObligationPaymentsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ObligationPaymentsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ObligationPaymentsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> userId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> obligationId = const Value.absent(),
+                Value<int> amountRial = const Value.absent(),
+                Value<DateTime> paidAt = const Value.absent(),
+                Value<String> settleKind = const Value.absent(),
+                Value<String?> linkedTransactionId = const Value.absent(),
+                Value<int?> installmentIndex = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ObligationPaymentsCompanion(
+                id: id,
+                userId: userId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                obligationId: obligationId,
+                amountRial: amountRial,
+                paidAt: paidAt,
+                settleKind: settleKind,
+                linkedTransactionId: linkedTransactionId,
+                installmentIndex: installmentIndex,
+                note: note,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> userId = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String obligationId,
+                required int amountRial,
+                required DateTime paidAt,
+                Value<String> settleKind = const Value.absent(),
+                Value<String?> linkedTransactionId = const Value.absent(),
+                Value<int?> installmentIndex = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ObligationPaymentsCompanion.insert(
+                id: id,
+                userId: userId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                obligationId: obligationId,
+                amountRial: amountRial,
+                paidAt: paidAt,
+                settleKind: settleKind,
+                linkedTransactionId: linkedTransactionId,
+                installmentIndex: installmentIndex,
+                note: note,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ObligationPaymentsTable, ObligationPayment>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$LocketDatabase,
+                    $ObligationPaymentsTable,
+                    ObligationPayment
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ObligationPaymentsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocketDatabase,
+      $ObligationPaymentsTable,
+      ObligationPayment,
+      $$ObligationPaymentsTableFilterComposer,
+      $$ObligationPaymentsTableOrderingComposer,
+      $$ObligationPaymentsTableAnnotationComposer,
+      $$ObligationPaymentsTableCreateCompanionBuilder,
+      $$ObligationPaymentsTableUpdateCompanionBuilder,
+      (
+        ObligationPayment,
+        BaseReferences<
+          _$LocketDatabase,
+          $ObligationPaymentsTable,
+          ObligationPayment
+        >,
+      ),
+      ObligationPayment,
+      PrefetchHooks Function()
+    >;
 
 class $LocketDatabaseManager {
   final _$LocketDatabase _db;
@@ -15029,4 +17750,8 @@ class $LocketDatabaseManager {
       $$NoteChecklistItemsTableTableManager(_db, _db.noteChecklistItems);
   $$RemindersTableTableManager get reminders =>
       $$RemindersTableTableManager(_db, _db.reminders);
+  $$ObligationsTableTableManager get obligations =>
+      $$ObligationsTableTableManager(_db, _db.obligations);
+  $$ObligationPaymentsTableTableManager get obligationPayments =>
+      $$ObligationPaymentsTableTableManager(_db, _db.obligationPayments);
 }

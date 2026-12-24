@@ -9,6 +9,19 @@ class JalaliDate {
   final int month;
   final int day;
 
+  @override
+  bool operator ==(Object other) =>
+      other is JalaliDate &&
+      other.year == year &&
+      other.month == month &&
+      other.day == day;
+
+  @override
+  int get hashCode => Object.hash(year, month, day);
+
+  @override
+  String toString() => 'JalaliDate($year, $month, $day)';
+
   static const monthNames = [
     'فروردین',
     'اردیبهشت',

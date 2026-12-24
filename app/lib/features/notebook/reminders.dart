@@ -665,9 +665,20 @@ class RemindersService {
   Future<void> refreshBadge() async {
     try {
       final groups = await grouped();
-      dueReminders.value =
-          groups[ReminderGroup.overdue]!.length +
-          groups[ReminderGroup.today]!.length;
+      // Obligation due-date reminders (step 6.3) are counted
+      // under dueObligations, not twice.
+      final linked =
+          await (db.selectOnly(db.obligations)
+                ..addColumns([db.obligations.reminderId])
+                ..where(db.obligations.reminderId.isNotNull()))
+              .get();
+      final linkedIds = {
+        for (final row in linked) row.read(db.obligations.reminderId),
+      };
+      dueReminders.value = [
+        ...groups[ReminderGroup.overdue]!,
+        ...groups[ReminderGroup.today]!,
+      ].where((e) => !linkedIds.contains(e.reminder.id)).length;
     } catch (_) {
       // Badge keeps its last honest value.
     }

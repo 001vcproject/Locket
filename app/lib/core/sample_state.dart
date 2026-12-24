@@ -20,6 +20,14 @@ final openDiscrepancies = ValueNotifier<int>(0);
 /// RemindersService refreshes it after every change and unlock.
 final dueReminders = ValueNotifier<int>(0);
 
+/// Debts/installments/checks overdue, due within a week, or
+/// bounced (step 6.3). ObligationsService refreshes it after
+/// every change and unlock.
+final dueObligations = ValueNotifier<int>(0);
+
 /// Notifications badge: items that genuinely need the owner.
 int get accountingAlertCount =>
-    pendingSmsSenders.value + openDiscrepancies.value + dueReminders.value;
+    pendingSmsSenders.value +
+    openDiscrepancies.value +
+    dueReminders.value +
+    dueObligations.value;

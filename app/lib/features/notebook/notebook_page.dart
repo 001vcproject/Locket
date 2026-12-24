@@ -7,14 +7,14 @@ import '../../core/theme.dart';
 import '../../ui/components.dart';
 import '../sample_pages.dart';
 import 'notes.dart';
+import 'obligations_page.dart';
 import 'reminders_page.dart';
 
 /// Notebook tab (step 6.1, R-014/R-033/R-036): real notes and
 /// checklists from the encrypted database. Minimal by owner
 /// preference: pin, archive, search, simple filters, trash with
 /// restore; no labels or colors. Reminders (6.2) and
-/// debts/installments/checks (6.3) keep their entry rows until
-/// their steps land.
+/// debts/installments/checks (6.3) are real too.
 class NotebookPage extends StatefulWidget {
   const NotebookPage({super.key, this.database});
 
@@ -203,8 +203,7 @@ class _NotebookPageState extends State<NotebookPage> {
         ),
         if (_filter == NoteFilter.all && _query.isEmpty) ...[
           const SizedBox(height: LocketSpace.x5),
-          // Reminders are real since step 6.2; financial items
-          // keep their entry row until step 6.3.
+          // Reminders (6.2) and financial items (6.3) are real.
           sampleRowsCard(context, [
             SampleRow(
               Icons.alarm_outlined,
@@ -220,7 +219,11 @@ class _NotebookPageState extends State<NotebookPage> {
               Icons.receipt_long_outlined,
               'بدهی‌ها و چک‌ها',
               'وضعیت و مانده هر مورد',
-              onTap: () => openSamplePage(context, 'بدهی‌ها و چک‌ها'),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ObligationsPage(database: widget.database),
+                ),
+              ),
             ),
           ]),
         ],

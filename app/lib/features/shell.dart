@@ -13,6 +13,7 @@ import 'home.dart';
 import 'lock.dart';
 import 'more.dart';
 import 'notebook/notebook_page.dart';
+import 'notebook/obligations.dart';
 import 'notebook/reminders.dart';
 import 'sample_pages.dart';
 
@@ -54,6 +55,8 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
       // on every entry (covers reboot, restore and edits made
       // while notifications were denied).
       RemindersService(database).resync();
+      // Step 6.3: overdue/due-soon obligations badge.
+      ObligationsService(database).refreshBadge();
     }
   }
 
