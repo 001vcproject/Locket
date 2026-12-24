@@ -30,6 +30,11 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Releases are arm64-v8a only (R-061/R-066); plugin native
+        // libs for other ABIs must not bloat the APK (step 4.3).
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
     }
 
     // Stable release signing (R-066): key.properties + keystore are
