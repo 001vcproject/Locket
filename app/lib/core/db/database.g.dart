@@ -1623,6 +1623,17 @@ class $SmsInboxItemsTable extends SmsInboxItems
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _linkedTransactionIdMeta =
+      const VerificationMeta('linkedTransactionId');
+  @override
+  late final GeneratedColumn<String> linkedTransactionId =
+      GeneratedColumn<String>(
+        'linked_transaction_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1647,6 +1658,7 @@ class $SmsInboxItemsTable extends SmsInboxItems
     issues,
     inTextAt,
     channel,
+    linkedTransactionId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1819,6 +1831,15 @@ class $SmsInboxItemsTable extends SmsInboxItems
         channel.isAcceptableOrUnknown(data['channel']!, _channelMeta),
       );
     }
+    if (data.containsKey('linked_transaction_id')) {
+      context.handle(
+        _linkedTransactionIdMeta,
+        linkedTransactionId.isAcceptableOrUnknown(
+          data['linked_transaction_id']!,
+          _linkedTransactionIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1920,6 +1941,10 @@ class $SmsInboxItemsTable extends SmsInboxItems
         DriftSqlType.string,
         data['${effectivePrefix}channel'],
       ),
+      linkedTransactionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}linked_transaction_id'],
+      ),
     );
   }
 
@@ -1958,6 +1983,12 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
   /// Channel text when the SMS carried one (step 5.7 detail +
   /// category seed rules, Appendix B).
   final String? channel;
+
+  /// For OTP hints (step 5.9, R-030): the purchase transaction
+  /// this hint enriched. Status becomes 'enriched' on a match or
+  /// 'expired' (merchant/amount wiped) when no purchase matches
+  /// in time. The OTP code itself has no column anywhere.
+  final String? linkedTransactionId;
   const SmsInboxItem({
     required this.id,
     this.userId,
@@ -1981,6 +2012,7 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
     this.issues,
     this.inTextAt,
     this.channel,
+    this.linkedTransactionId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2032,6 +2064,9 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
     }
     if (!nullToAbsent || channel != null) {
       map['channel'] = Variable<String>(channel);
+    }
+    if (!nullToAbsent || linkedTransactionId != null) {
+      map['linked_transaction_id'] = Variable<String>(linkedTransactionId);
     }
     return map;
   }
@@ -2086,6 +2121,9 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
       channel: channel == null && nullToAbsent
           ? const Value.absent()
           : Value(channel),
+      linkedTransactionId: linkedTransactionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkedTransactionId),
     );
   }
 
@@ -2117,6 +2155,9 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
       issues: serializer.fromJson<String?>(json['issues']),
       inTextAt: serializer.fromJson<DateTime?>(json['inTextAt']),
       channel: serializer.fromJson<String?>(json['channel']),
+      linkedTransactionId: serializer.fromJson<String?>(
+        json['linkedTransactionId'],
+      ),
     );
   }
   @override
@@ -2145,6 +2186,7 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
       'issues': serializer.toJson<String?>(issues),
       'inTextAt': serializer.toJson<DateTime?>(inTextAt),
       'channel': serializer.toJson<String?>(channel),
+      'linkedTransactionId': serializer.toJson<String?>(linkedTransactionId),
     };
   }
 
@@ -2171,6 +2213,7 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
     Value<String?> issues = const Value.absent(),
     Value<DateTime?> inTextAt = const Value.absent(),
     Value<String?> channel = const Value.absent(),
+    Value<String?> linkedTransactionId = const Value.absent(),
   }) => SmsInboxItem(
     id: id ?? this.id,
     userId: userId.present ? userId.value : this.userId,
@@ -2194,6 +2237,9 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
     issues: issues.present ? issues.value : this.issues,
     inTextAt: inTextAt.present ? inTextAt.value : this.inTextAt,
     channel: channel.present ? channel.value : this.channel,
+    linkedTransactionId: linkedTransactionId.present
+        ? linkedTransactionId.value
+        : this.linkedTransactionId,
   );
   SmsInboxItem copyWithCompanion(SmsInboxItemsCompanion data) {
     return SmsInboxItem(
@@ -2231,6 +2277,9 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
       issues: data.issues.present ? data.issues.value : this.issues,
       inTextAt: data.inTextAt.present ? data.inTextAt.value : this.inTextAt,
       channel: data.channel.present ? data.channel.value : this.channel,
+      linkedTransactionId: data.linkedTransactionId.present
+          ? data.linkedTransactionId.value
+          : this.linkedTransactionId,
     );
   }
 
@@ -2258,7 +2307,8 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
           ..write('description: $description, ')
           ..write('issues: $issues, ')
           ..write('inTextAt: $inTextAt, ')
-          ..write('channel: $channel')
+          ..write('channel: $channel, ')
+          ..write('linkedTransactionId: $linkedTransactionId')
           ..write(')'))
         .toString();
   }
@@ -2287,6 +2337,7 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
     issues,
     inTextAt,
     channel,
+    linkedTransactionId,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -2313,7 +2364,8 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
           other.description == this.description &&
           other.issues == this.issues &&
           other.inTextAt == this.inTextAt &&
-          other.channel == this.channel);
+          other.channel == this.channel &&
+          other.linkedTransactionId == this.linkedTransactionId);
 }
 
 class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
@@ -2339,6 +2391,7 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
   final Value<String?> issues;
   final Value<DateTime?> inTextAt;
   final Value<String?> channel;
+  final Value<String?> linkedTransactionId;
   final Value<int> rowid;
   const SmsInboxItemsCompanion({
     this.id = const Value.absent(),
@@ -2363,6 +2416,7 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
     this.issues = const Value.absent(),
     this.inTextAt = const Value.absent(),
     this.channel = const Value.absent(),
+    this.linkedTransactionId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SmsInboxItemsCompanion.insert({
@@ -2388,6 +2442,7 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
     this.issues = const Value.absent(),
     this.inTextAt = const Value.absent(),
     this.channel = const Value.absent(),
+    this.linkedTransactionId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -2421,6 +2476,7 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
     Expression<String>? issues,
     Expression<DateTime>? inTextAt,
     Expression<String>? channel,
+    Expression<String>? linkedTransactionId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2446,6 +2502,8 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
       if (issues != null) 'issues': issues,
       if (inTextAt != null) 'in_text_at': inTextAt,
       if (channel != null) 'channel': channel,
+      if (linkedTransactionId != null)
+        'linked_transaction_id': linkedTransactionId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2473,6 +2531,7 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
     Value<String?>? issues,
     Value<DateTime?>? inTextAt,
     Value<String?>? channel,
+    Value<String?>? linkedTransactionId,
     Value<int>? rowid,
   }) {
     return SmsInboxItemsCompanion(
@@ -2498,6 +2557,7 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
       issues: issues ?? this.issues,
       inTextAt: inTextAt ?? this.inTextAt,
       channel: channel ?? this.channel,
+      linkedTransactionId: linkedTransactionId ?? this.linkedTransactionId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2571,6 +2631,11 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
     if (channel.present) {
       map['channel'] = Variable<String>(channel.value);
     }
+    if (linkedTransactionId.present) {
+      map['linked_transaction_id'] = Variable<String>(
+        linkedTransactionId.value,
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2602,6 +2667,7 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
           ..write('issues: $issues, ')
           ..write('inTextAt: $inTextAt, ')
           ..write('channel: $channel, ')
+          ..write('linkedTransactionId: $linkedTransactionId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4462,6 +4528,17 @@ class $BankTransactionsTable extends BankTransactions
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _merchantSourceMeta = const VerificationMeta(
+    'merchantSource',
+  );
+  @override
+  late final GeneratedColumn<String> merchantSource = GeneratedColumn<String>(
+    'merchant_source',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4490,6 +4567,7 @@ class $BankTransactionsTable extends BankTransactions
     categorySource,
     transferGroupId,
     transferRejected,
+    merchantSource,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4692,6 +4770,15 @@ class $BankTransactionsTable extends BankTransactions
         ),
       );
     }
+    if (data.containsKey('merchant_source')) {
+      context.handle(
+        _merchantSourceMeta,
+        merchantSource.isAcceptableOrUnknown(
+          data['merchant_source']!,
+          _merchantSourceMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -4809,6 +4896,10 @@ class $BankTransactionsTable extends BankTransactions
         DriftSqlType.bool,
         data['${effectivePrefix}transfer_rejected'],
       )!,
+      merchantSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}merchant_source'],
+      ),
     );
   }
 
@@ -4867,6 +4958,12 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
   /// Owner unmarked this leg as an internal transfer; detection
   /// must not re-mark it (step 5.7).
   final bool transferRejected;
+
+  /// Where [merchant] came from (step 5.9, R-030): 'otp' when
+  /// enriched from a dynamic-password SMS (merchant + amount
+  /// only, code discarded), null/'sms' otherwise. Drives the
+  /// online-purchase category seed (Appendix B).
+  final String? merchantSource;
   const BankTransaction({
     required this.id,
     this.userId,
@@ -4894,6 +4991,7 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
     this.categorySource,
     this.transferGroupId,
     required this.transferRejected,
+    this.merchantSource,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4952,6 +5050,9 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
       map['transfer_group_id'] = Variable<String>(transferGroupId);
     }
     map['transfer_rejected'] = Variable<bool>(transferRejected);
+    if (!nullToAbsent || merchantSource != null) {
+      map['merchant_source'] = Variable<String>(merchantSource);
+    }
     return map;
   }
 
@@ -5011,6 +5112,9 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
           ? const Value.absent()
           : Value(transferGroupId),
       transferRejected: Value(transferRejected),
+      merchantSource: merchantSource == null && nullToAbsent
+          ? const Value.absent()
+          : Value(merchantSource),
     );
   }
 
@@ -5046,6 +5150,7 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
       categorySource: serializer.fromJson<String?>(json['categorySource']),
       transferGroupId: serializer.fromJson<String?>(json['transferGroupId']),
       transferRejected: serializer.fromJson<bool>(json['transferRejected']),
+      merchantSource: serializer.fromJson<String?>(json['merchantSource']),
     );
   }
   @override
@@ -5078,6 +5183,7 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
       'categorySource': serializer.toJson<String?>(categorySource),
       'transferGroupId': serializer.toJson<String?>(transferGroupId),
       'transferRejected': serializer.toJson<bool>(transferRejected),
+      'merchantSource': serializer.toJson<String?>(merchantSource),
     };
   }
 
@@ -5108,6 +5214,7 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
     Value<String?> categorySource = const Value.absent(),
     Value<String?> transferGroupId = const Value.absent(),
     bool? transferRejected,
+    Value<String?> merchantSource = const Value.absent(),
   }) => BankTransaction(
     id: id ?? this.id,
     userId: userId.present ? userId.value : this.userId,
@@ -5139,6 +5246,9 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
         ? transferGroupId.value
         : this.transferGroupId,
     transferRejected: transferRejected ?? this.transferRejected,
+    merchantSource: merchantSource.present
+        ? merchantSource.value
+        : this.merchantSource,
   );
   BankTransaction copyWithCompanion(BankTransactionsCompanion data) {
     return BankTransaction(
@@ -5186,6 +5296,9 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
       transferRejected: data.transferRejected.present
           ? data.transferRejected.value
           : this.transferRejected,
+      merchantSource: data.merchantSource.present
+          ? data.merchantSource.value
+          : this.merchantSource,
     );
   }
 
@@ -5217,7 +5330,8 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
           ..write('channel: $channel, ')
           ..write('categorySource: $categorySource, ')
           ..write('transferGroupId: $transferGroupId, ')
-          ..write('transferRejected: $transferRejected')
+          ..write('transferRejected: $transferRejected, ')
+          ..write('merchantSource: $merchantSource')
           ..write(')'))
         .toString();
   }
@@ -5250,6 +5364,7 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
     categorySource,
     transferGroupId,
     transferRejected,
+    merchantSource,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -5280,7 +5395,8 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
           other.channel == this.channel &&
           other.categorySource == this.categorySource &&
           other.transferGroupId == this.transferGroupId &&
-          other.transferRejected == this.transferRejected);
+          other.transferRejected == this.transferRejected &&
+          other.merchantSource == this.merchantSource);
 }
 
 class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
@@ -5310,6 +5426,7 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
   final Value<String?> categorySource;
   final Value<String?> transferGroupId;
   final Value<bool> transferRejected;
+  final Value<String?> merchantSource;
   final Value<int> rowid;
   const BankTransactionsCompanion({
     this.id = const Value.absent(),
@@ -5338,6 +5455,7 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
     this.categorySource = const Value.absent(),
     this.transferGroupId = const Value.absent(),
     this.transferRejected = const Value.absent(),
+    this.merchantSource = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BankTransactionsCompanion.insert({
@@ -5367,6 +5485,7 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
     this.categorySource = const Value.absent(),
     this.transferGroupId = const Value.absent(),
     this.transferRejected = const Value.absent(),
+    this.merchantSource = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -5404,6 +5523,7 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
     Expression<String>? categorySource,
     Expression<String>? transferGroupId,
     Expression<bool>? transferRejected,
+    Expression<String>? merchantSource,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -5433,6 +5553,7 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
       if (categorySource != null) 'category_source': categorySource,
       if (transferGroupId != null) 'transfer_group_id': transferGroupId,
       if (transferRejected != null) 'transfer_rejected': transferRejected,
+      if (merchantSource != null) 'merchant_source': merchantSource,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -5464,6 +5585,7 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
     Value<String?>? categorySource,
     Value<String?>? transferGroupId,
     Value<bool>? transferRejected,
+    Value<String?>? merchantSource,
     Value<int>? rowid,
   }) {
     return BankTransactionsCompanion(
@@ -5493,6 +5615,7 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
       categorySource: categorySource ?? this.categorySource,
       transferGroupId: transferGroupId ?? this.transferGroupId,
       transferRejected: transferRejected ?? this.transferRejected,
+      merchantSource: merchantSource ?? this.merchantSource,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -5578,6 +5701,9 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
     if (transferRejected.present) {
       map['transfer_rejected'] = Variable<bool>(transferRejected.value);
     }
+    if (merchantSource.present) {
+      map['merchant_source'] = Variable<String>(merchantSource.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -5613,6 +5739,7 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
           ..write('categorySource: $categorySource, ')
           ..write('transferGroupId: $transferGroupId, ')
           ..write('transferRejected: $transferRejected, ')
+          ..write('merchantSource: $merchantSource, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -8485,6 +8612,7 @@ typedef $$SmsInboxItemsTableCreateCompanionBuilder =
       Value<String?> issues,
       Value<DateTime?> inTextAt,
       Value<String?> channel,
+      Value<String?> linkedTransactionId,
       Value<int> rowid,
     });
 typedef $$SmsInboxItemsTableUpdateCompanionBuilder =
@@ -8511,6 +8639,7 @@ typedef $$SmsInboxItemsTableUpdateCompanionBuilder =
       Value<String?> issues,
       Value<DateTime?> inTextAt,
       Value<String?> channel,
+      Value<String?> linkedTransactionId,
       Value<int> rowid,
     });
 
@@ -8630,6 +8759,11 @@ class $$SmsInboxItemsTableFilterComposer
 
   ColumnFilters<String> get channel => $composableBuilder(
     column: $table.channel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get linkedTransactionId => $composableBuilder(
+    column: $table.linkedTransactionId,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -8752,6 +8886,11 @@ class $$SmsInboxItemsTableOrderingComposer
     column: $table.channel,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get linkedTransactionId => $composableBuilder(
+    column: $table.linkedTransactionId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SmsInboxItemsTableAnnotationComposer
@@ -8840,6 +8979,11 @@ class $$SmsInboxItemsTableAnnotationComposer
 
   GeneratedColumn<String> get channel =>
       $composableBuilder(column: $table.channel, builder: (column) => column);
+
+  GeneratedColumn<String> get linkedTransactionId => $composableBuilder(
+    column: $table.linkedTransactionId,
+    builder: (column) => column,
+  );
 }
 
 class $$SmsInboxItemsTableTableManager
@@ -8897,6 +9041,7 @@ class $$SmsInboxItemsTableTableManager
                 Value<String?> issues = const Value.absent(),
                 Value<DateTime?> inTextAt = const Value.absent(),
                 Value<String?> channel = const Value.absent(),
+                Value<String?> linkedTransactionId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SmsInboxItemsCompanion(
                 id: id,
@@ -8921,6 +9066,7 @@ class $$SmsInboxItemsTableTableManager
                 issues: issues,
                 inTextAt: inTextAt,
                 channel: channel,
+                linkedTransactionId: linkedTransactionId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -8947,6 +9093,7 @@ class $$SmsInboxItemsTableTableManager
                 Value<String?> issues = const Value.absent(),
                 Value<DateTime?> inTextAt = const Value.absent(),
                 Value<String?> channel = const Value.absent(),
+                Value<String?> linkedTransactionId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SmsInboxItemsCompanion.insert(
                 id: id,
@@ -8971,6 +9118,7 @@ class $$SmsInboxItemsTableTableManager
                 issues: issues,
                 inTextAt: inTextAt,
                 channel: channel,
+                linkedTransactionId: linkedTransactionId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -9773,6 +9921,7 @@ typedef $$BankTransactionsTableCreateCompanionBuilder =
       Value<String?> categorySource,
       Value<String?> transferGroupId,
       Value<bool> transferRejected,
+      Value<String?> merchantSource,
       Value<int> rowid,
     });
 typedef $$BankTransactionsTableUpdateCompanionBuilder =
@@ -9803,6 +9952,7 @@ typedef $$BankTransactionsTableUpdateCompanionBuilder =
       Value<String?> categorySource,
       Value<String?> transferGroupId,
       Value<bool> transferRejected,
+      Value<String?> merchantSource,
       Value<int> rowid,
     });
 
@@ -9942,6 +10092,11 @@ class $$BankTransactionsTableFilterComposer
 
   ColumnFilters<bool> get transferRejected => $composableBuilder(
     column: $table.transferRejected,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get merchantSource => $composableBuilder(
+    column: $table.merchantSource,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -10084,6 +10239,11 @@ class $$BankTransactionsTableOrderingComposer
     column: $table.transferRejected,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get merchantSource => $composableBuilder(
+    column: $table.merchantSource,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$BankTransactionsTableAnnotationComposer
@@ -10190,6 +10350,11 @@ class $$BankTransactionsTableAnnotationComposer
     column: $table.transferRejected,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get merchantSource => $composableBuilder(
+    column: $table.merchantSource,
+    builder: (column) => column,
+  );
 }
 
 class $$BankTransactionsTableTableManager
@@ -10255,6 +10420,7 @@ class $$BankTransactionsTableTableManager
                 Value<String?> categorySource = const Value.absent(),
                 Value<String?> transferGroupId = const Value.absent(),
                 Value<bool> transferRejected = const Value.absent(),
+                Value<String?> merchantSource = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BankTransactionsCompanion(
                 id: id,
@@ -10283,6 +10449,7 @@ class $$BankTransactionsTableTableManager
                 categorySource: categorySource,
                 transferGroupId: transferGroupId,
                 transferRejected: transferRejected,
+                merchantSource: merchantSource,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -10313,6 +10480,7 @@ class $$BankTransactionsTableTableManager
                 Value<String?> categorySource = const Value.absent(),
                 Value<String?> transferGroupId = const Value.absent(),
                 Value<bool> transferRejected = const Value.absent(),
+                Value<String?> merchantSource = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BankTransactionsCompanion.insert(
                 id: id,
@@ -10341,6 +10509,7 @@ class $$BankTransactionsTableTableManager
                 categorySource: categorySource,
                 transferGroupId: transferGroupId,
                 transferRejected: transferRejected,
+                merchantSource: merchantSource,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

@@ -29,6 +29,7 @@ import '../../core/db/database.dart';
 import '../../core/jalali.dart';
 import '../../core/money.dart';
 import '../../core/settings.dart';
+import 'otp_merchant.dart';
 import 'reconciliation.dart';
 import 'sender_approval.dart';
 import 'sms_parser.dart';
@@ -356,6 +357,11 @@ class SmsInboxProcessor {
       }
     }
     await senders.refreshBadge();
+    // OTP merchant hints enrich their purchase whichever of the
+    // two arrived first (step 5.9, R-030); stale hints expire.
+    final otp = OtpMerchantService(_db);
+    await otp.enrich();
+    await otp.expireStaleHints();
     if (reconcile && recorded > 0) {
       // Live capture reconciles the variable window (R-042);
       // discrepancies queue for owner review, never auto-fixed.

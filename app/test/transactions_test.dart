@@ -361,7 +361,9 @@ void main() {
       'ALTER TABLE bank_transactions DROP COLUMN category_source;',
       'ALTER TABLE bank_transactions DROP COLUMN transfer_group_id;',
       'ALTER TABLE bank_transactions DROP COLUMN transfer_rejected;',
-      'DROP TABLE tx_categories;',
+      'ALTER TABLE sms_inbox_items DROP COLUMN linked_transaction_id;',
+        'ALTER TABLE bank_transactions DROP COLUMN merchant_source;',
+        'DROP TABLE tx_categories;',
       'DROP TABLE category_learnings;',
     ]) {
       await fileDb.customStatement(statement);
@@ -370,7 +372,7 @@ void main() {
     await fileDb.close();
 
     fileDb = LocketDatabase(encryptedExecutor(file, passphrase));
-    expect(await fileDb.schemaVersionQuery(), 7);
+    expect(await fileDb.schemaVersionQuery(), 8);
     final row = await fileDb.select(fileDb.bankTransactions).getSingle();
     expect(row.amountRial, 4200000);
     expect(row.transferGroupId, isNull);

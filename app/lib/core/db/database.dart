@@ -94,6 +94,12 @@ class SmsInboxItems extends Table with SyncColumns {
   /// category seed rules, Appendix B).
   TextColumn get channel => text().nullable()();
 
+  /// For OTP hints (step 5.9, R-030): the purchase transaction
+  /// this hint enriched. Status becomes 'enriched' on a match or
+  /// 'expired' (merchant/amount wiped) when no purchase matches
+  /// in time. The OTP code itself has no column anywhere.
+  TextColumn get linkedTransactionId => text().nullable()();
+
   @override
   List<Set<Column>> get uniqueKeys => [
     {fingerprint},
@@ -203,6 +209,12 @@ class BankTransactions extends Table with SyncColumns {
   BoolColumn get transferRejected =>
       boolean().withDefault(const Constant(false))();
 
+  /// Where [merchant] came from (step 5.9, R-030): 'otp' when
+  /// enriched from a dynamic-password SMS (merchant + amount
+  /// only, code discarded), null/'sms' otherwise. Drives the
+  /// online-purchase category seed (Appendix B).
+  TextColumn get merchantSource => text().nullable()();
+
   @override
   List<Set<Column>> get uniqueKeys => [
     {fingerprint},
@@ -290,7 +302,7 @@ class LocketDatabase extends _$LocketDatabase {
   LocketDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -366,6 +378,20 @@ class LocketDatabase extends _$LocketDatabase {
           }
           await m.createTable(txCategories);
           await m.createTable(categoryLearnings);
+        }
+        if (from < 8) {
+          // Step 5.9: OTP merchant enrichment link + source
+          // (R-030). Tables created by an older upgrade above
+          // already carry the new columns.
+          if (from >= 3) {
+            await m.addColumn(smsInboxItems, smsInboxItems.linkedTransactionId);
+          }
+          if (from >= 4) {
+            await m.addColumn(
+              bankTransactions,
+              bankTransactions.merchantSource,
+            );
+          }
         }
       }
     },

@@ -20,6 +20,7 @@ import '../../core/db/database.dart';
 import '../../core/sample_state.dart';
 import '../../core/settings.dart';
 import 'banks.dart';
+import 'otp_merchant.dart';
 import 'reconciliation.dart';
 import 'sms_parser.dart';
 import 'transactions.dart';
@@ -132,6 +133,9 @@ class SenderApprovalService {
     }
     await refreshBadge();
     if (converted > 0) {
+      // Held OTP hints may name the just-converted purchases
+      // (step 5.9, R-030).
+      await OtpMerchantService(_db).enrich();
       // Approving converts held history: reconcile it in full
       // (R-042), queueing any discrepancy for owner review, then
       // mark internal-transfer pairs across own accounts (R-025).

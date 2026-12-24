@@ -217,6 +217,13 @@ CategorySuggestion? suggestCategory({
     }
   }
 
+  // Appendix B: a merchant named by the OTP message (step 5.9,
+  // R-030) means an internet purchase, unless a learned rule or
+  // merchant keyword above already said otherwise.
+  if (!isCredit && tx.merchantSource == 'otp') {
+    return const CategorySuggestion('category:online-purchase', 'seed', 1);
+  }
+
   // Seed rules from the SMS type hint.
   final byHint = switch (tx.typeHint) {
     'salary' => 'category:salary',

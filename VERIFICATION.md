@@ -147,6 +147,14 @@ Issues to fix:
 - Build: NOT RUN (per R-071 no release at phase audit)
 - Target acceptance: DEFERRED per R-071 (real-device backup dialogs, settings restart persistence, Windows DPAPI/SQLCipher run at final testing)
 
+## Latest run (2026-12-25, step 5.9 OTP merchant name, R-030/R-047)
+- Analyze: PASS (flutter analyze, no issues; dart format applied)
+- Tests: PASS (223/223, including 8 new OTP-merchant tests: OTP before purchase attaches merchant + merchantSource=otp + hint enriched/linked, OTP after purchase in same batch attaches, ambiguous two same-amount purchases attach nothing, outside-window purchase not enriched and stale hint expires with merchant/amount wiped, existing merchant never overwritten, synthetic code absent from every DB table row and from encrypted backup bytes + restored DB, enriched merchant seeds online-purchase suggestion and learned rule overrides it, schema v7->v8 migration keeping transactions; older migration tests roll back the v8 columns too)
+- Screenshots: PASS (transaction detail at 390x844 with real Vazirmatn font: merchant title + seller row + online-purchase suggestion chip reviewed; outside repo in locket-step59)
+- Security: PASS (pattern scan over changed files, no secrets, no 13-19 digit numbers, no print/log of SMS bodies in accounting paths; OTP code has no column anywhere, hint merchant/amount wiped on expiry, masked tail only)
+- Build: NOT RUN this step (per R-071 no per-step release)
+- Target acceptance: DEFERRED per R-071 (real OTP + purchase SMS pairing on owner's phone at phase-end/final testing)
+
 ## Latest run (2026-12-25, step 5.8 monthly Jalali report, R-029/R-031/R-045)
 - Analyze: PASS (flutter analyze, no issues; dart format applied)
 - Tests: PASS (215/215, including 9 new monthly-report tests: hand-computed Dey 1404 fixture income 600,000,018 / expense 280,007,000 / net 319,993,018 exact Rial with R-045 total converted once differing by one Toman from summed displayed rows, category slices summing exactly to income/expense with shares, internal-transfer pair + adjustment excluded from totals and shown separately with transfer fee bucketed, per-account breakdown with hidden account absent, top merchants, daily slices on Jalali days summing to totals, previous-month percent comparison and null percent when previous month empty, Jalali month boundary instants in Tehran time inclusive/exclusive, month navigation year wrap, widget totals + category share + eye hiding + prev-month + empty-month flow)

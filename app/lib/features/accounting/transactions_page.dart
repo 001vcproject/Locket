@@ -691,6 +691,8 @@ class _TransactionDetailState extends State<_TransactionDetail> {
               '\u200f${jalaliDateTimeLabel(_tx.inTextAt ?? _tx.occurredAt)}',
             ),
             _detailRow('نوع', _typeLabel),
+            if (_tx.merchant != null && _tx.merchant!.trim().isNotEmpty)
+              _detailRow('فروشنده', _tx.merchant!.trim()),
             if (_tx.channel != null && _tx.channel!.trim().isNotEmpty)
               _detailRow('کانال', _tx.channel!.trim()),
             if (_tx.description != null && _tx.description!.trim().isNotEmpty)
