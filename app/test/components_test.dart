@@ -180,6 +180,78 @@ void main() {
     expect(t.getSize(find.byType(LocketButton).last).width, 310);
   });
 
+  testWidgets('audit: tappable card is a button, tab label not duplicated', (
+    t,
+  ) async {
+    final handle = t.ensureSemantics();
+    await t.pumpWidget(
+      wrap(
+        Column(
+          children: [
+            LocketCard(onTap: () {}, child: const Text('کارت نمونه')),
+            const LocketTabBar(
+              selectedIndex: 3,
+              onSelected: _ignore,
+              items: [
+                LocketTabItem(Icons.home_outlined, Icons.home, 'خانه'),
+                LocketTabItem(
+                  Icons.account_balance_wallet_outlined,
+                  Icons.account_balance_wallet,
+                  'حساب‌ها',
+                ),
+                LocketTabItem(
+                  Icons.note_alt_outlined,
+                  Icons.note_alt,
+                  'دفترچه',
+                ),
+                LocketTabItem(Icons.lock_outline, Icons.lock, 'گاوصندوق'),
+                LocketTabItem(Icons.more_horiz, Icons.more_horiz, 'بیشتر'),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    final card = t.getSemantics(find.text('کارت نمونه'));
+    expect(card.label, 'کارت نمونه');
+    expect(card.getSemanticsData().flagsCollection.isButton, isTrue);
+    final tab = t.getSemantics(find.text('گاوصندوق'));
+    expect(tab.label, 'گاوصندوق');
+    expect(tab.getSemanticsData().flagsCollection.isButton, isTrue);
+    handle.dispose();
+  });
+
+  testWidgets('audit: tab labels fit a 320dp bar at 200% text', (t) async {
+    t.view.physicalSize = const Size(320, 568);
+    t.view.devicePixelRatio = 1;
+    t.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    await t.pumpWidget(
+      wrap(
+        const LocketTabBar(
+          selectedIndex: 0,
+          onSelected: _ignore,
+          items: [
+            LocketTabItem(Icons.home_outlined, Icons.home, 'خانه'),
+            LocketTabItem(
+              Icons.account_balance_wallet_outlined,
+              Icons.account_balance_wallet,
+              'حساب‌ها',
+            ),
+            LocketTabItem(Icons.note_alt_outlined, Icons.note_alt, 'دفترچه'),
+            LocketTabItem(Icons.lock_outline, Icons.lock, 'گاوصندوق'),
+            LocketTabItem(Icons.more_horiz, Icons.more_horiz, 'بیشتر'),
+          ],
+        ),
+      ),
+    );
+    expect(t.takeException(), isNull);
+    // Full word scaled down inside its cell, not clipped mid-word.
+    expect(t.getRect(find.text('گاوصندوق')).width, lessThanOrEqualTo(52));
+    expect(t.getRect(find.text('حساب‌ها')).width, lessThanOrEqualTo(52));
+  });
+
   testWidgets('card renders child and handles tap', (t) async {
     var tapped = false;
     await t.pumpWidget(

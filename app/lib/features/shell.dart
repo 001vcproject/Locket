@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/money.dart';
+import '../core/sample_settings.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
 import 'home.dart';
@@ -87,7 +88,10 @@ class _AccountsPage extends StatefulWidget {
 
 class _AccountsPageState extends State<_AccountsPage> {
   int _open = 0; // Accordion: exactly one card expanded (R-051).
-  bool _hidden = false;
+
+  // Eye state is shared app-wide (sampleHideAmounts) so Home does
+  // not leak the amounts Accounts just hid (audit).
+  bool get _hidden => sampleHideAmounts.value;
 
   @override
   Widget build(BuildContext context) {
@@ -97,14 +101,15 @@ class _AccountsPageState extends State<_AccountsPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
       children: [
+        // No large repeated section title on main tabs (R-051).
         Row(
           children: [
-            const _ScreenTitle('حساب‌ها'),
             const Spacer(),
             IconButton(
               tooltip: _hidden ? 'نمایش مبالغ' : 'پنهان کردن مبالغ',
               icon: Icon(_hidden ? Icons.visibility_off : Icons.visibility),
-              onPressed: () => setState(() => _hidden = !_hidden),
+              onPressed: () =>
+                  setState(() => sampleHideAmounts.value = !_hidden),
             ),
           ],
         ),
@@ -113,34 +118,58 @@ class _AccountsPageState extends State<_AccountsPage> {
           Padding(
             padding: const EdgeInsets.only(bottom: LocketSpace.x3),
             child: Card(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(LocketRadius.lg),
-                onTap: () => setState(() => _open = i),
-                child: Padding(
-                  padding: const EdgeInsets.all(LocketSpace.x4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+              // Tappable card announces as a button (audit).
+              child: MergeSemantics(
+                child: Semantics(
+                  button: true,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(LocketRadius.lg),
+                    onTap: () => setState(() => _open = i),
+                    child: Padding(
+                      padding: const EdgeInsets.all(LocketSpace.x4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          CircleAvatar(
-                            backgroundColor: sampleAccounts[i].color,
-                            child: Text(
-                              sampleAccounts[i].bank.characters.first,
-                              style: const TextStyle(color: Colors.white),
-                            ),
-                          ),
-                          const SizedBox(width: LocketSpace.x3),
-                          Expanded(
-                            child: Text(
-                              'بانک ${sampleAccounts[i].bank}',
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
+                          Row(
+                            children: [
+                              CircleAvatar(
+                                backgroundColor: sampleAccounts[i].color,
+                                child: Text(
+                                  sampleAccounts[i].bank.characters.first,
+                                  style: const TextStyle(color: Colors.white),
+                                ),
                               ),
-                            ),
+                              const SizedBox(width: LocketSpace.x3),
+                              Expanded(
+                                child: Text(
+                                  'بانک ${sampleAccounts[i].bank}',
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              if (_open != i && !largeText) ...[
+                                Text(
+                                  _hidden
+                                      ? '•••••• تومان'
+                                      : '${formatToman(sampleAccounts[i].balanceRial)} تومان',
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(width: LocketSpace.x2),
+                              ],
+                              Icon(
+                                _open == i
+                                    ? Icons.expand_less
+                                    : Icons.expand_more,
+                              ),
+                            ],
                           ),
-                          if (_open != i && !largeText) ...[
+                          if (_open != i && largeText) ...[
+                            const SizedBox(height: LocketSpace.x2),
                             Text(
                               _hidden
                                   ? '•••••• تومان'
@@ -150,53 +179,59 @@ class _AccountsPageState extends State<_AccountsPage> {
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            const SizedBox(width: LocketSpace.x2),
                           ],
-                          Icon(
-                            _open == i ? Icons.expand_less : Icons.expand_more,
-                          ),
-                        ],
-                      ),
-                      if (_open != i && largeText) ...[
-                        const SizedBox(height: LocketSpace.x2),
-                        Text(
-                          _hidden
-                              ? '•••••• تومان'
-                              : '${formatToman(sampleAccounts[i].balanceRial)} تومان',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                      if (_open == i) ...[
-                        const SizedBox(height: LocketSpace.x4),
-                        // Card numbers read left-to-right even in RTL.
-                        Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Directionality(
-                            textDirection: TextDirection.ltr,
-                            child: Text(
-                              sampleAccounts[i].number,
-                              style: const TextStyle(
-                                fontSize: 17,
-                                letterSpacing: 0,
+                          if (_open == i) ...[
+                            const SizedBox(height: LocketSpace.x4),
+                            // Card numbers read left-to-right even in RTL.
+                            // The eye masks the number too, keeping the
+                            // last group (R-051, prototype); it stayed
+                            // fully visible while amounts were hidden
+                            // (audit). One scaled-down line at narrow
+                            // width / large text instead of wrapping the
+                            // last group alone (audit).
+                            SizedBox(
+                              width: double.infinity,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Directionality(
+                                  textDirection: TextDirection.ltr,
+                                  child: Text(
+                                    _hidden
+                                        ? '•••• •••• •••• '
+                                              '${sampleAccounts[i].number.split(' ').last}'
+                                        : sampleAccounts[i].number,
+                                    maxLines: 1,
+                                    style: const TextStyle(
+                                      fontSize: 17,
+                                      letterSpacing: 0,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                        ),
-                        const SizedBox(height: LocketSpace.x3),
-                        Text(
-                          _hidden
-                              ? '•••••• تومان'
-                              : '${formatToman(sampleAccounts[i].balanceRial)} تومان',
-                          style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ],
+                            const SizedBox(height: LocketSpace.x3),
+                            SizedBox(
+                              width: double.infinity,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Text(
+                                  _hidden
+                                      ? '•••••• تومان'
+                                      : '${formatToman(sampleAccounts[i].balanceRial)} تومان',
+                                  maxLines: 1,
+                                  style: const TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -207,18 +242,6 @@ class _AccountsPageState extends State<_AccountsPage> {
   }
 }
 
-/// Screen title (design system titleLarge); the accounts, notebook,
-/// and vault tabs had no heading at all (audit).
-class _ScreenTitle extends StatelessWidget {
-  const _ScreenTitle(this.text);
-  final String text;
-  @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
-  );
-}
-
 class _NotebookPage extends StatelessWidget {
   const _NotebookPage();
   @override
@@ -226,8 +249,7 @@ class _NotebookPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
       children: [
-        const _ScreenTitle('دفترچه'),
-        const SizedBox(height: LocketSpace.x4),
+        // No large repeated section title on main tabs (R-051).
         Card(
           child: ListTile(
             onTap: () => openPlaceholder(context, 'یادداشت‌ها'),
@@ -269,8 +291,7 @@ class _VaultPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
       children: [
-        const _ScreenTitle('گاوصندوق'),
-        const SizedBox(height: LocketSpace.x4),
+        // No large repeated section title on main tabs (R-051).
         Card(
           child: ListTile(
             onTap: () => openPlaceholder(context, 'رمزها'),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/money.dart';
+import '../core/sample_settings.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
 import 'more.dart';
@@ -23,294 +24,313 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final largeText = MediaQuery.textScalerOf(context).scale(14) / 14 >= 1.3;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
-      children: [
-        Row(
-          children: [
-            // Profile header opens the profile placeholder like the
-            // More-tab profile card; it was a dead control (audit).
-            Expanded(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(LocketRadius.md),
-                onTap: () => openPlaceholder(context, 'پروفایل'),
-                child: const Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 22,
-                      backgroundColor: LocketColors.accentSoft,
-                      child: Text(
-                        'م',
-                        style: TextStyle(
-                          color: LocketColors.accent,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: LocketSpace.x3),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+    // Amounts hidden on Accounts stay hidden here (audit): total,
+    // monthly summary and recent transactions included.
+    return ValueListenableBuilder<bool>(
+      valueListenable: sampleHideAmounts,
+      builder: (context, hidden, _) => ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
+        children: [
+          Row(
+            children: [
+              // Profile header opens the profile placeholder like the
+              // More-tab profile card; it was a dead control (audit).
+              Expanded(
+                child: MergeSemantics(
+                  child: Semantics(
+                    button: true,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(LocketRadius.md),
+                      onTap: () => openPlaceholder(context, 'پروفایل'),
+                      child: const Row(
                         children: [
-                          Text(
-                            'سلام، میلاد',
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700,
+                          CircleAvatar(
+                            radius: 22,
+                            backgroundColor: LocketColors.accentSoft,
+                            child: Text(
+                              'م',
+                              style: TextStyle(
+                                color: LocketColors.accent,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
-                          Text(
-                            'پنجشنبه ۳ دی',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: LocketColors.textSecondary,
+                          SizedBox(width: LocketSpace.x3),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'سلام، میلاد',
+                                  style: TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Text(
+                                  'پنجشنبه ۳ دی',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: LocketColors.textSecondary,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ],
-                ),
-              ),
-            ),
-            IconButton(
-              tooltip: 'جست‌وجو',
-              icon: const Icon(Icons.search),
-              onPressed: () => openPlaceholder(context, 'جست‌وجوی سراسری'),
-            ),
-            IconButton(
-              tooltip: 'اعلان‌ها',
-              icon: const Badge(
-                // Matches the More-tab notifications badge (audit).
-                label: Text('۳'),
-                child: Icon(Icons.notifications_outlined),
-              ),
-              onPressed: () => openPlaceholder(context, 'اعلان‌ها'),
-            ),
-          ],
-        ),
-        const SizedBox(height: LocketSpace.x5),
-        LocketCard(
-          padding: const EdgeInsets.all(LocketSpace.x5),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'موجودی کل',
-                style: TextStyle(color: LocketColors.textSecondary),
-              ),
-              const SizedBox(height: LocketSpace.x2),
-              // Amount and unit stay on one line at large text scales
-              // instead of the unit wrapping alone (audit).
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  '${formatToman(totalRial)} تومان',
-                  style: const TextStyle(
-                    fontSize: 30,
-                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
-              const SizedBox(height: LocketSpace.x2),
-              const Text(
-                'مجموع ۳ حساب • داده نمونه',
-                style: TextStyle(color: LocketColors.textSecondary),
+              IconButton(
+                tooltip: 'جست‌وجو',
+                icon: const Icon(Icons.search),
+                onPressed: () => openPlaceholder(context, 'جست‌وجوی سراسری'),
+              ),
+              IconButton(
+                tooltip: 'اعلان‌ها',
+                icon: const Badge(
+                  // Matches the More-tab notifications badge (audit).
+                  label: Text('۳'),
+                  child: Icon(Icons.notifications_outlined),
+                ),
+                onPressed: () => openPlaceholder(context, 'اعلان‌ها'),
               ),
             ],
           ),
-        ),
-        const SizedBox(height: LocketSpace.x4),
-        // Quick actions reflow to 2x2 at large text scales instead of
-        // breaking labels mid-word (design system section 12, audit).
-        Builder(
-          builder: (context) {
-            final actions = [
-              _QuickAction(
-                icon: Icons.note_add_outlined,
-                label: 'یادداشت جدید',
-                onTap: () => onGoToTab(2),
-              ),
-              _QuickAction(
-                icon: Icons.alarm_add_outlined,
-                label: 'یادآوری',
-                onTap: () => onGoToTab(2),
-              ),
-              _QuickAction(
-                icon: Icons.key_outlined,
-                label: 'رمز جدید',
-                onTap: () => onGoToTab(3),
-              ),
-              _QuickAction(
-                icon: Icons.bar_chart_outlined,
-                label: 'گزارش ماهانه',
-                onTap: () => onGoToTab(1),
-              ),
-            ];
-            final largeText =
-                MediaQuery.textScalerOf(context).scale(12) / 12 >= 1.3;
-            if (!largeText) return Row(children: actions);
-            return Column(
+          const SizedBox(height: LocketSpace.x5),
+          LocketCard(
+            padding: const EdgeInsets.all(LocketSpace.x5),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(children: actions.sublist(0, 2)),
+                const Text(
+                  'موجودی کل',
+                  style: TextStyle(color: LocketColors.textSecondary),
+                ),
                 const SizedBox(height: LocketSpace.x2),
-                Row(children: actions.sublist(2)),
+                // Amount and unit stay on one line at large text scales
+                // instead of the unit wrapping alone (audit).
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    hidden ? '•••••• تومان' : '${formatToman(totalRial)} تومان',
+                    style: const TextStyle(
+                      fontSize: 30,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: LocketSpace.x2),
+                const Text(
+                  'مجموع ۳ حساب • داده نمونه',
+                  style: TextStyle(color: LocketColors.textSecondary),
+                ),
               ],
-            );
-          },
-        ),
-        const _Title('نیازمند توجه'),
-        LocketCard(
-          onTap: () => onGoToTab(1),
-          child: const Row(
-            children: [
-              Icon(
-                Icons.mark_email_unread_outlined,
-                color: LocketColors.warning,
-              ),
-              SizedBox(width: LocketSpace.x3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'فرستنده پیامک جدید',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    Text(
-                      'برای شروع ردیابی، تأیید شما لازم است.',
-                      style: TextStyle(color: LocketColors.textSecondary),
-                    ),
-                  ],
+            ),
+          ),
+          const SizedBox(height: LocketSpace.x4),
+          // Quick actions reflow to 2x2 at large text scales instead of
+          // breaking labels mid-word (design system section 12, audit).
+          Builder(
+            builder: (context) {
+              final actions = [
+                _QuickAction(
+                  icon: Icons.note_add_outlined,
+                  label: 'یادداشت جدید',
+                  onTap: () => onGoToTab(2),
                 ),
-              ),
-              Icon(Icons.chevron_right),
-            ],
-          ),
-        ),
-        const SizedBox(height: LocketSpace.x3),
-        LocketCard(
-          onTap: () => onGoToTab(2),
-          child: const Row(
-            children: [
-              Icon(Icons.event_outlined, color: LocketColors.accent),
-              SizedBox(width: LocketSpace.x3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'سررسید قسط',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    Text(
-                      '۱۵ دی • قسط ششم از دوازده',
-                      style: TextStyle(color: LocketColors.textSecondary),
-                    ),
-                  ],
+                _QuickAction(
+                  icon: Icons.alarm_add_outlined,
+                  label: 'یادآوری',
+                  onTap: () => onGoToTab(2),
                 ),
-              ),
-              Icon(Icons.chevron_right),
-            ],
+                _QuickAction(
+                  icon: Icons.key_outlined,
+                  label: 'رمز جدید',
+                  onTap: () => onGoToTab(3),
+                ),
+                _QuickAction(
+                  icon: Icons.bar_chart_outlined,
+                  label: 'گزارش ماهانه',
+                  onTap: () => onGoToTab(1),
+                ),
+              ];
+              final largeText =
+                  MediaQuery.textScalerOf(context).scale(12) / 12 >= 1.3;
+              if (!largeText) return Row(children: actions);
+              return Column(
+                children: [
+                  Row(children: actions.sublist(0, 2)),
+                  const SizedBox(height: LocketSpace.x2),
+                  Row(children: actions.sublist(2)),
+                ],
+              );
+            },
           ),
-        ),
-        const _Title('خلاصه این ماه'),
-        LocketCard(
-          child: Column(
-            children: [
-              _SummaryRow(
-                label: 'واریز دی',
-                rial: _monthIncomeRial,
-                color: LocketColors.positive,
-                showPlus: true,
-              ),
-              const Divider(height: LocketSpace.x5),
-              // Expenses are textPrimary with a minus, never danger
-              // red (design system section 2).
-              _SummaryRow(
-                label: 'برداشت دی',
-                rial: -_monthExpenseRial,
-                color: LocketColors.textPrimary,
-              ),
-              const Divider(height: LocketSpace.x5),
-              _SummaryRow(
-                label: 'مانده ماه',
-                rial: _monthIncomeRial - _monthExpenseRial,
-                color: LocketColors.textPrimary,
-                bold: true,
-              ),
-            ],
+          const _Title('نیازمند توجه'),
+          LocketCard(
+            onTap: () => onGoToTab(1),
+            child: const Row(
+              children: [
+                Icon(
+                  Icons.mark_email_unread_outlined,
+                  color: LocketColors.warning,
+                ),
+                SizedBox(width: LocketSpace.x3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'فرستنده پیامک جدید',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        'برای شروع ردیابی، تأیید شما لازم است.',
+                        style: TextStyle(color: LocketColors.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right),
+              ],
+            ),
           ),
-        ),
-        const _Title('تراکنش‌های اخیر'),
-        LocketCard(
-          child: Column(
-            children: [
-              for (final tx in const [
-                ('واریز حقوق', 'امروز', 150000000, true),
-                ('خرید فروشگاهی', 'دیروز', 12500000, false),
-                ('انتقال داخلی', '۲ دی', 20000000, false),
-              ]) ...[
-                Row(
-                  children: [
-                    Icon(
-                      tx.$4 ? Icons.arrow_downward : Icons.arrow_upward,
-                      size: 20,
-                      color: tx.$4
-                          ? LocketColors.positive
-                          : LocketColors.textSecondary,
-                    ),
-                    const SizedBox(width: LocketSpace.x3),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            tx.$1,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          Text(
-                            tx.$2,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: LocketColors.textSecondary,
-                            ),
-                          ),
-                          // Large text: amount below the title instead
-                          // of squeezing it from the side (audit).
-                          if (largeText)
+          const SizedBox(height: LocketSpace.x3),
+          LocketCard(
+            onTap: () => onGoToTab(2),
+            child: const Row(
+              children: [
+                Icon(Icons.event_outlined, color: LocketColors.accent),
+                SizedBox(width: LocketSpace.x3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'سررسید قسط',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        '۱۵ دی • قسط ششم از دوازده',
+                        style: TextStyle(color: LocketColors.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right),
+              ],
+            ),
+          ),
+          const _Title('خلاصه این ماه'),
+          LocketCard(
+            child: Column(
+              children: [
+                _SummaryRow(
+                  hidden: hidden,
+                  label: 'واریز دی',
+                  rial: _monthIncomeRial,
+                  color: LocketColors.positive,
+                  showPlus: true,
+                ),
+                const Divider(height: LocketSpace.x5),
+                // Expenses are textPrimary with a minus, never danger
+                // red (design system section 2).
+                _SummaryRow(
+                  hidden: hidden,
+                  label: 'برداشت دی',
+                  rial: -_monthExpenseRial,
+                  color: LocketColors.textPrimary,
+                ),
+                const Divider(height: LocketSpace.x5),
+                _SummaryRow(
+                  hidden: hidden,
+                  label: 'مانده ماه',
+                  rial: _monthIncomeRial - _monthExpenseRial,
+                  color: LocketColors.textPrimary,
+                  bold: true,
+                ),
+              ],
+            ),
+          ),
+          const _Title('تراکنش‌های اخیر'),
+          LocketCard(
+            child: Column(
+              children: [
+                for (final tx in const [
+                  ('واریز حقوق', 'امروز', 150000000, true),
+                  ('خرید فروشگاهی', 'دیروز', 12500000, false),
+                  ('انتقال داخلی', '۲ دی', 20000000, false),
+                ]) ...[
+                  Row(
+                    children: [
+                      Icon(
+                        tx.$4 ? Icons.arrow_downward : Icons.arrow_upward,
+                        size: 20,
+                        color: tx.$4
+                            ? LocketColors.positive
+                            : LocketColors.textSecondary,
+                      ),
+                      const SizedBox(width: LocketSpace.x3),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
-                              '${formatToman(tx.$4 ? tx.$3 : -tx.$3, showPlus: tx.$4)} تومان',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: tx.$4
-                                    ? LocketColors.positive
-                                    : LocketColors.textPrimary,
+                              tx.$1,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
-                        ],
-                      ),
-                    ),
-                    if (!largeText)
-                      Text(
-                        '${formatToman(tx.$4 ? tx.$3 : -tx.$3, showPlus: tx.$4)} تومان',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: tx.$4
-                              ? LocketColors.positive
-                              : LocketColors.textPrimary,
+                            Text(
+                              tx.$2,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: LocketColors.textSecondary,
+                              ),
+                            ),
+                            // Large text: amount below the title instead
+                            // of squeezing it from the side (audit).
+                            if (largeText)
+                              Text(
+                                hidden
+                                    ? '•••••• تومان'
+                                    : '${formatToman(tx.$4 ? tx.$3 : -tx.$3, showPlus: tx.$4)} تومان',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: tx.$4
+                                      ? LocketColors.positive
+                                      : LocketColors.textPrimary,
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                  ],
-                ),
-                if (tx.$1 != 'انتقال داخلی')
-                  const Divider(height: LocketSpace.x5),
+                      if (!largeText)
+                        Text(
+                          hidden
+                              ? '•••••• تومان'
+                              : '${formatToman(tx.$4 ? tx.$3 : -tx.$3, showPlus: tx.$4)} تومان',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: tx.$4
+                                ? LocketColors.positive
+                                : LocketColors.textPrimary,
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (tx.$1 != 'انتقال داخلی')
+                    const Divider(height: LocketSpace.x5),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -371,9 +391,11 @@ class _SummaryRow extends StatelessWidget {
     required this.label,
     required this.rial,
     required this.color,
+    this.hidden = false,
     this.showPlus = false,
     this.bold = false,
   });
+  final bool hidden;
   final String label;
   final int rial;
   final Color color;
@@ -387,7 +409,9 @@ class _SummaryRow extends StatelessWidget {
       style: TextStyle(fontWeight: bold ? FontWeight.w700 : FontWeight.w500),
     );
     final amountText = Text(
-      '${formatToman(rial, showPlus: showPlus)} تومان',
+      hidden
+          ? '•••••• تومان'
+          : '${formatToman(rial, showPlus: showPlus)} تومان',
       style: TextStyle(color: color, fontWeight: FontWeight.w700),
     );
     // At large text scales the amount moves below the label (design

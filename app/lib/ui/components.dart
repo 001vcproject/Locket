@@ -95,56 +95,67 @@ class LocketTabBar extends StatelessWidget {
               children: [
                 for (var i = 0; i < items.length; i++)
                   Expanded(
-                    child: Semantics(
-                      button: true,
-                      selected: i == selectedIndex,
-                      label: items[i].label,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(LocketRadius.full),
-                        onTap: () => onSelected(i),
-                        child: Container(
-                          margin: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: i == selectedIndex
-                                ? LocketColors.accentSoft
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(
-                              LocketRadius.full,
-                            ),
+                    // Merged so the label is announced once, not twice
+                    // (explicit label plus child text, audit).
+                    child: MergeSemantics(
+                      child: Semantics(
+                        button: true,
+                        selected: i == selectedIndex,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(
+                            LocketRadius.full,
                           ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                i == selectedIndex
-                                    ? items[i].selectedIcon
-                                    : items[i].icon,
-                                size: 24,
-                                color: i == selectedIndex
-                                    ? LocketColors.accent
-                                    : LocketColors.textSecondary,
+                          onTap: () => onSelected(i),
+                          child: Container(
+                            margin: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: i == selectedIndex
+                                  ? LocketColors.accentSoft
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(
+                                LocketRadius.full,
                               ),
-                              // Tab labels cap at 1.3x text scale and use
-                              // the tabLabel line height (design system
-                              // sections 4.1 and 12); the natural
-                              // Vazirmatn line box overflowed the
-                              // 64-high bar even at 100% (audit).
-                              MediaQuery.withClampedTextScaling(
-                                maxScaleFactor: 1.3,
-                                child: Text(
-                                  items[i].label,
-                                  maxLines: 1,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    height: 1.55,
-                                    fontWeight: FontWeight.w600,
-                                    color: i == selectedIndex
-                                        ? LocketColors.accent
-                                        : LocketColors.textSecondary,
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  i == selectedIndex
+                                      ? items[i].selectedIcon
+                                      : items[i].icon,
+                                  size: 24,
+                                  color: i == selectedIndex
+                                      ? LocketColors.accent
+                                      : LocketColors.textSecondary,
+                                ),
+                                // Tab labels cap at 1.3x text scale and use
+                                // the tabLabel line height (design system
+                                // sections 4.1 and 12); the natural
+                                // Vazirmatn line box overflowed the
+                                // 64-high bar even at 100% (audit).
+                                MediaQuery.withClampedTextScaling(
+                                  maxScaleFactor: 1.3,
+                                  // Scale down instead of clipping the
+                                  // word mid-letter in a narrow bar at
+                                  // large text (320dp, audit).
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      items[i].label,
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        height: 1.55,
+                                        fontWeight: FontWeight.w600,
+                                        color: i == selectedIndex
+                                            ? LocketColors.accent
+                                            : LocketColors.textSecondary,
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -173,7 +184,7 @@ class LocketCard extends StatelessWidget {
       padding: padding ?? const EdgeInsets.all(LocketSpace.x4),
       child: child,
     );
-    return Material(
+    final card = Material(
       color: LocketColors.surface,
       borderRadius: BorderRadius.circular(LocketRadius.lg),
       child: InkWell(
@@ -188,6 +199,10 @@ class LocketCard extends StatelessWidget {
         ),
       ),
     );
+    if (onTap == null) return card;
+    // A tappable card is a button for assistive tech, not just a
+    // tap action on plain text (audit).
+    return MergeSemantics(child: Semantics(button: true, child: card));
   }
 }
 

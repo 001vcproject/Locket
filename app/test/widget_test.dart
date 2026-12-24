@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/main.dart';
-import 'package:material_ui/material_ui.dart' show Icons;
+import 'package:material_ui/material_ui.dart' show Icons, Size;
 
 void main() {
   testWidgets('PIN lock opens the five-tab shell', (tester) async {
@@ -48,8 +48,9 @@ void main() {
 
     await tester.tap(find.text('گاوصندوق').last);
     await tester.pumpAndSettle();
-    // Tab screen titles exist besides the tab labels (audit).
-    expect(find.text('گاوصندوق'), findsNWidgets(2));
+    // Main tab screens do not repeat the section name as a large
+    // title (R-051); only the tab label carries it (audit).
+    expect(find.text('گاوصندوق'), findsOneWidget);
     await tester.tap(find.text('کد یک‌بارمصرف'));
     await tester.pumpAndSettle();
     expect(find.textContaining('داده نمونه'), findsWidgets);
@@ -81,5 +82,73 @@ void main() {
     // Hidden amounts stay hidden after a tab round-trip.
     expect(find.textContaining('••••••'), findsWidgets);
     expect(find.byTooltip('نمایش مبالغ'), findsOneWidget);
+    // Restore shared state for other tests.
+    await tester.tap(find.byTooltip('نمایش مبالغ'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('audit: hiding amounts also hides home and card number', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const LocketApp());
+    for (final digit in ['۱', '۲', '۳', '۴']) {
+      await tester.tap(find.text(digit));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حساب‌ها').last);
+    await tester.pumpAndSettle();
+    // No large repeated section title (R-051).
+    expect(find.text('حساب‌ها'), findsOneWidget);
+    await tester.tap(find.byTooltip('پنهان کردن مبالغ'));
+    await tester.pumpAndSettle();
+    // Eye hides the card number too, keeping the last group (R-051).
+    expect(find.textContaining('۶۲۱۹'), findsNothing);
+    expect(find.textContaining('۰۰۰۱'), findsWidgets);
+    await tester.tap(find.text('خانه').last);
+    await tester.pumpAndSettle();
+    // Home total, summary and transactions must not leak amounts.
+    expect(find.textContaining('۵۰٬۱۱۵٬۰۰۰'), findsNothing);
+    expect(find.textContaining('۱۸٬۵۰۰٬۰۰۰'), findsNothing);
+    expect(find.textContaining('••••••'), findsWidgets);
+    // Restore shared state for other tests.
+    await tester.tap(find.text('حساب‌ها').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('نمایش مبالغ'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('audit: lock page fits landscape height', (tester) async {
+    tester.view.physicalSize = const Size(844, 390);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const LocketApp());
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.text('رمز ورود را وارد کنید'), findsOneWidget);
+  });
+
+  testWidgets('audit: card number stays one line at 320dp and 200% text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(const LocketApp());
+    for (final digit in ['۱', '۲', '۳', '۴']) {
+      await tester.tap(find.text(digit));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حساب‌ها').last);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final number = find.textContaining('۶۲۱۹');
+    expect(number, findsOneWidget);
+    // One scaled-down line, not a wrapped last group.
+    expect(tester.getRect(number).height, lessThan(70));
+    expect(tester.getRect(number).width, lessThanOrEqualTo(256));
   });
 }
