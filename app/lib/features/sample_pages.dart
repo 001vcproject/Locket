@@ -254,10 +254,44 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   ),
                   isThreeLine: true,
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => setState(() {
-                    _sampleNotifs[i].unread = false;
-                    _syncUnread();
-                  }),
+                  onTap: () {
+                    // Chevron promised a detail; tapping only marked
+                    // read (R-068 audit). Mark read and open it.
+                    setState(() {
+                      _sampleNotifs[i].unread = false;
+                      _syncUnread();
+                    });
+                    showLocketSheet<void>(
+                      context,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            _sampleNotifs[i].title,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: LocketSpace.x2),
+                          Text(
+                            _sampleNotifs[i].body,
+                            style: const TextStyle(
+                              color: LocketColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: LocketSpace.x2),
+                          Text(
+                            _sampleNotifs[i].when,
+                            style: const TextStyle(
+                              color: LocketColors.textSecondary,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
                 ),
                 if (i < _sampleNotifs.length - 1)
                   const Divider(height: 1, indent: 56),
@@ -274,7 +308,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
 // Transactions (prototype 13): search + filter chips + grouped list.
 // ---------------------------------------------------------------------
 class SampleTx {
-  const SampleTx(
+  SampleTx(
     this.title,
     this.bank,
     this.when,
@@ -286,11 +320,13 @@ class SampleTx {
   final String bank;
   final String when;
   final int rial; // signed
-  final String category;
+  // Mutable so a category picked in the detail sheet sticks in the
+  // list; saving used to change nothing (R-068 audit).
+  String category;
   final String group;
 }
 
-const sampleTransactions = <SampleTx>[
+final sampleTransactions = <SampleTx>[
   SampleTx('واریز حقوق', 'بانک بلو', 'امروز ۰۹:۱۲', 150000000, 'حقوق', 'امروز'),
   SampleTx(
     'اسنپ‌فود',
@@ -432,6 +468,7 @@ class _TransactionsViewState extends State<TransactionsView> {
             LocketButton(
               label: 'ثبت دسته',
               onPressed: () {
+                setState(() => tx.category = category);
                 Navigator.of(context).pop();
                 _snack(this.context, 'دسته «$category» ثبت شد (نمونه)');
               },
@@ -608,6 +645,16 @@ class _SendersPageState extends State<_SendersPage> {
   final _pending = ['SEPAH', 'RefahBank'];
   final _approved = ['BluBank', 'BankMellat', 'BankMelli'];
   final _rejected = <String>[];
+
+  void _resolve(String name, bool approve) {
+    setState(() {
+      _pending.remove(name);
+      (approve ? _approved : _rejected).add(name);
+    });
+    // Badges elsewhere follow the real pending count (R-068).
+    samplePendingSenders.value = _pending.length;
+  }
+
   @override
   Widget build(BuildContext context) => SampleScaffold(
     title: 'فرستنده‌های پیامک',
@@ -632,30 +679,26 @@ class _SendersPageState extends State<_SendersPage> {
                   ),
                   title: Text(name),
                   subtitle: const Text('پیامک بانکی تازه دیده شد'),
+                  // Labeled buttons: bare check/cross icons left
+                  // the owner guessing which was which (R-068).
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      IconButton(
-                        tooltip: 'رد $name',
-                        icon: const Icon(
-                          Icons.close,
-                          color: LocketColors.danger,
+                      TextButton(
+                        onPressed: () => _resolve(name, false),
+                        style: TextButton.styleFrom(
+                          foregroundColor: LocketColors.danger,
                         ),
-                        onPressed: () => setState(() {
-                          _pending.remove(name);
-                          _rejected.add(name);
-                        }),
+                        child: const Text('رد'),
                       ),
-                      IconButton(
-                        tooltip: 'تأیید $name',
-                        icon: const Icon(
-                          Icons.check,
-                          color: LocketColors.positive,
+                      FilledButton(
+                        onPressed: () => _resolve(name, true),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: LocketColors.positive,
+                          foregroundColor: LocketColors.onColor,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
                         ),
-                        onPressed: () => setState(() {
-                          _pending.remove(name);
-                          _approved.add(name);
-                        }),
+                        child: const Text('تأیید'),
                       ),
                     ],
                   ),
@@ -760,7 +803,7 @@ Widget monthlyReportPage() {
           children: [
             _bar('واریز', income * 10, LocketColors.positive, 1),
             const SizedBox(height: LocketSpace.x4),
-            _bar('برداشت', expense * 10, LocketColors.danger, expense / income),
+            _bar('برداشت', expense * 10, LocketColors.accent, expense / income),
             const Divider(height: LocketSpace.x6),
             Row(
               children: [
@@ -829,18 +872,56 @@ class SearchPage extends StatefulWidget {
 
 class _SearchPageState extends State<SearchPage> {
   String _query = '';
-  static const _all = <(IconData, String, String)>[
-    (Icons.receipt_long_outlined, 'اسنپ‌فود', 'تراکنش، بانک ملت'),
-    (Icons.note_alt_outlined, 'یادداشت نمونه', 'دفترچه'),
-    (Icons.alarm_outlined, 'سررسید قسط', 'یادآوری، ۱۵ دی'),
-    (Icons.key_outlined, 'رمز نمونه', 'گاوصندوق'),
-    (Icons.account_balance_wallet_outlined, 'بانک بلو', 'حساب‌ها'),
-    (Icons.settings_outlined, 'تنظیمات', 'بیشتر'),
+  // Search covers transactions too and rows navigate; searching
+  // «حقوق» found nothing and rows only snacked (R-068 audit).
+  List<(IconData, String, String, VoidCallback)> _all(BuildContext context) => [
+    for (final tx in sampleTransactions)
+      (
+        Icons.receipt_long_outlined,
+        tx.title,
+        'تراکنش، ${tx.bank}',
+        () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const TransactionsView()),
+        ),
+      ),
+    (
+      Icons.note_alt_outlined,
+      'یادداشت نمونه',
+      'دفترچه',
+      () => openSamplePage(context, 'یادداشت نمونه'),
+    ),
+    (
+      Icons.alarm_outlined,
+      'سررسید قسط',
+      'یادآوری، ۱۵ دی',
+      () => openSamplePage(context, 'یادآوری‌ها'),
+    ),
+    (
+      Icons.key_outlined,
+      'رمز نمونه',
+      'گاوصندوق',
+      () => _snack(context, 'رمز نمونه در تب گاوصندوق است'),
+    ),
+    (
+      Icons.account_balance_wallet_outlined,
+      'بانک بلو',
+      'حساب‌ها',
+      () => _snack(context, 'بانک بلو در تب حساب‌ها است'),
+    ),
+    (
+      Icons.settings_outlined,
+      'تنظیمات',
+      'بیشتر',
+      () => _snack(context, 'تنظیمات در تب بیشتر است'),
+    ),
   ];
   @override
   Widget build(BuildContext context) {
-    final results = _all
-        .where((e) => _query.isEmpty || e.$2.contains(_query))
+    final results = _all(context)
+        .where(
+          (e) =>
+              _query.isEmpty || e.$2.contains(_query) || e.$3.contains(_query),
+        )
         .toList();
     return SampleScaffold(
       title: 'جست‌وجوی سراسری',
@@ -867,7 +948,7 @@ class _SearchPageState extends State<SearchPage> {
           )
         else
           sampleRowsCard(context, [
-            for (final e in results) SampleRow(e.$1, e.$2, e.$3),
+            for (final e in results) SampleRow(e.$1, e.$2, e.$3, onTap: e.$4),
           ]),
       ],
     );
@@ -893,6 +974,7 @@ class CreationPage extends StatefulWidget {
 class _CreationPageState extends State<CreationPage> {
   final _first = TextEditingController();
   final _second = TextEditingController();
+  bool _showSecret = false;
   @override
   void dispose() {
     _first.dispose();
@@ -922,10 +1004,22 @@ class _CreationPageState extends State<CreationPage> {
               const SizedBox(height: LocketSpace.x4),
               TextField(
                 controller: _second,
-                obscureText: widget.title.contains('رمز'),
+                obscureText: widget.title.contains('رمز') && !_showSecret,
                 decoration: InputDecoration(
                   labelText: widget.secondHint,
                   border: const OutlineInputBorder(),
+                  suffixIcon: widget.title.contains('رمز')
+                      ? IconButton(
+                          tooltip: _showSecret ? 'پنهان کردن' : 'نمایش رمز',
+                          icon: Icon(
+                            _showSecret
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                          ),
+                          onPressed: () =>
+                              setState(() => _showSecret = !_showSecret),
+                        )
+                      : null,
                 ),
               ),
             ],
@@ -952,6 +1046,52 @@ class _CreationPageState extends State<CreationPage> {
 Future<void> copySample(BuildContext context, String text, String label) async {
   await Clipboard.setData(ClipboardData(text: text));
   if (context.mounted) _snack(context, '$label کپی شد (نمونه)');
+}
+
+/// Single-choice settings page (auto-lock, clipboard clear): the
+/// pick is checked and sticks in shared sample settings; rows used
+/// to only snack and nothing ever changed (R-068 audit).
+class ChoicePage extends StatefulWidget {
+  const ChoicePage({
+    super.key,
+    required this.title,
+    required this.options,
+    required this.setting,
+  });
+  final String title;
+  final List<String> options;
+  final ValueNotifier<String> setting;
+  @override
+  State<ChoicePage> createState() => _ChoicePageState();
+}
+
+class _ChoicePageState extends State<ChoicePage> {
+  @override
+  Widget build(BuildContext context) => SampleScaffold(
+    title: widget.title,
+    children: [
+      LocketCard(
+        padding: EdgeInsets.zero,
+        child: Column(
+          children: [
+            for (var i = 0; i < widget.options.length; i++) ...[
+              ListTile(
+                leading: const LocketIconChip(icon: Icons.schedule_outlined),
+                title: Text(widget.options[i]),
+                trailing: widget.setting.value == widget.options[i]
+                    ? const Icon(Icons.check, color: LocketColors.accent)
+                    : null,
+                onTap: () =>
+                    setState(() => widget.setting.value = widget.options[i]),
+              ),
+              if (i < widget.options.length - 1)
+                const Divider(height: 1, indent: 56),
+            ],
+          ],
+        ),
+      ),
+    ],
+  );
 }
 
 /// Map a More/Settings row title to its sample screen.
@@ -1027,28 +1167,15 @@ Widget samplePageFor(String title) => switch (title) {
       ],
     },
   ),
-  'قفل خودکار' => const SampleListPage(
+  'قفل خودکار' => ChoicePage(
     title: 'قفل خودکار',
-    sections: {
-      '': [
-        SampleRow(Icons.schedule_outlined, 'پس از ۵ دقیقه', 'انتخاب فعلی'),
-        SampleRow(Icons.schedule_outlined, 'پس از ۱ دقیقه', ''),
-        SampleRow(Icons.schedule_outlined, 'فوری', ''),
-      ],
-    },
+    options: const ['فوری', '۱ دقیقه', '۵ دقیقه', '۱۵ دقیقه'],
+    setting: sampleAutoLock,
   ),
-  'پاک‌سازی کلیپ‌بورد' => const SampleListPage(
+  'پاک‌سازی کلیپ‌بورد' => ChoicePage(
     title: 'پاک‌سازی کلیپ‌بورد',
-    sections: {
-      '': [
-        SampleRow(
-          Icons.content_paste_off_outlined,
-          'پس از ۳۰ ثانیه',
-          'انتخاب فعلی',
-        ),
-        SampleRow(Icons.content_paste_off_outlined, 'پس از ۱۰ ثانیه', ''),
-      ],
-    },
+    options: const ['۱۰ ثانیه', '۳۰ ثانیه', '۶۰ ثانیه'],
+    setting: sampleClipboardClear,
   ),
   'ساعت سکوت' => const SampleListPage(
     title: 'ساعت سکوت',
@@ -1068,6 +1195,60 @@ Widget samplePageFor(String title) => switch (title) {
           'داده‌ها روی سرور خوانا نیستند',
         ),
         SampleRow(Icons.sms_outlined, 'پیامک خام', 'فقط روی گوشی می‌ماند'),
+      ],
+    },
+  ),
+  'یادداشت نمونه' => const SampleListPage(
+    title: 'یادداشت نمونه',
+    sections: {
+      '': [
+        SampleRow(
+          Icons.push_pin_outlined,
+          'یادداشت نمونه',
+          'متن یادداشت اینجا است (نمونه)',
+        ),
+        SampleRow(Icons.schedule_outlined, 'آخرین ویرایش', 'امروز'),
+      ],
+    },
+  ),
+  'خرید هفتگی' => const SampleListPage(
+    title: 'خرید هفتگی',
+    sections: {
+      'چک‌لیست': [
+        SampleRow(Icons.check_circle_outline, 'نان', 'انجام شد'),
+        SampleRow(Icons.check_circle_outline, 'شیر', 'انجام شد'),
+        SampleRow(Icons.check_circle_outline, 'میوه', 'انجام شد'),
+        SampleRow(Icons.circle_outlined, 'برنج', 'مانده'),
+        SampleRow(Icons.circle_outlined, 'چای', 'مانده'),
+      ],
+    },
+  ),
+  'ایده‌های سفر' => const SampleListPage(
+    title: 'ایده‌های سفر',
+    sections: {
+      '': [
+        SampleRow(Icons.flight_outlined, 'ایده‌های سفر', 'یادداشت متنی نمونه'),
+      ],
+    },
+  ),
+  'تولد نمونه' => const SampleListPage(
+    title: 'تولد نمونه',
+    sections: {
+      '': [
+        SampleRow(
+          Icons.cake_outlined,
+          'تولد نمونه',
+          'با نمایش سن هنگام یادآوری',
+        ),
+      ],
+    },
+  ),
+  'چک نمونه' => const SampleListPage(
+    title: 'چک نمونه',
+    sections: {
+      '': [
+        SampleRow(Icons.description_outlined, 'چک نمونه', 'در انتظار سررسید'),
+        SampleRow(Icons.schedule_outlined, 'سررسید', '۱۵ دی (نمونه)'),
       ],
     },
   ),

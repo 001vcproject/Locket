@@ -1,0 +1,124 @@
+// R-068 full video audit fixes.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:locket/core/sample_settings.dart';
+import 'package:locket/features/sample_pages.dart';
+import 'package:locket/main.dart';
+import 'package:material_ui/material_ui.dart';
+
+Future<void> _unlock(WidgetTester tester) async {
+  await tester.pumpWidget(const LocketApp());
+  for (final d in ['۱', '۲', '۳', '۴']) {
+    await tester.tap(find.text(d));
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUp(() {
+    samplePendingSenders.value = 2;
+    sampleAutoLock.value = '۵ دقیقه';
+  });
+
+  testWidgets('global search finds transactions and navigates', (tester) async {
+    await _unlock(tester);
+    await tester.tap(find.byTooltip('جست‌وجو'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'حقوق');
+    await tester.pumpAndSettle();
+    expect(find.text('واریز حقوق'), findsOneWidget);
+    await tester.tap(find.text('واریز حقوق'));
+    await tester.pumpAndSettle();
+    expect(find.text('تراکنش‌ها'), findsWidgets);
+  });
+
+  testWidgets('notebook note row opens the note, not reminders', (
+    tester,
+  ) async {
+    await _unlock(tester);
+    await tester.tap(find.text('دفترچه').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('یادداشت نمونه'));
+    await tester.pumpAndSettle();
+    expect(find.text('متن یادداشت اینجا است (نمونه)'), findsOneWidget);
+  });
+
+  testWidgets('sender approve/reject are labeled and clear the badge count', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: _SendersHost(),
+        ),
+      ),
+    );
+    expect(find.text('تأیید'), findsNWidgets(2));
+    expect(find.text('رد'), findsNWidgets(2));
+    await tester.tap(find.text('تأیید').first);
+    await tester.pumpAndSettle();
+    expect(samplePendingSenders.value, 1);
+    await tester.tap(find.text('رد'));
+    await tester.pumpAndSettle();
+    expect(samplePendingSenders.value, 0);
+    expect(find.text('فرستنده‌ای در انتظار تأیید نیست.'), findsOneWidget);
+  });
+
+  testWidgets('choice page pick sticks in shared settings', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: ChoicePage(
+            title: 'قفل خودکار',
+            options: const ['فوری', '۱ دقیقه', '۵ دقیقه'],
+            setting: sampleAutoLock,
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('۱ دقیقه'));
+    await tester.pumpAndSettle();
+    expect(sampleAutoLock.value, '۱ دقیقه');
+    expect(find.byIcon(Icons.check), findsOneWidget);
+  });
+
+  testWidgets('transaction category save sticks in the list', (tester) async {
+    final tx = sampleTransactions.firstWhere((t) => t.title == 'اسنپ‌فود');
+    tx.category = 'بدون دسته';
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: TransactionsView(),
+        ),
+      ),
+    );
+    await tester.tap(find.text('اسنپ‌فود'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('خوراک'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ثبت دسته'));
+    await tester.pumpAndSettle();
+    expect(tx.category, 'خوراک');
+  });
+
+  testWidgets('notification tap opens detail and marks read', (tester) async {
+    sampleUnreadNotifications.value = 3;
+    await _unlock(tester);
+    await tester.tap(find.byTooltip('اعلان‌ها، ۳ تازه'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('مغایرت موجودی بانک ملی'));
+    await tester.pumpAndSettle();
+    // Title in list + sheet.
+    expect(find.text('مغایرت موجودی بانک ملی'), findsNWidgets(2));
+    expect(sampleUnreadNotifications.value, 2);
+  });
+}
+
+class _SendersHost extends StatelessWidget {
+  const _SendersHost();
+  @override
+  Widget build(BuildContext context) => sendersPage();
+}

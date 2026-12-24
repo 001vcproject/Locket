@@ -297,36 +297,48 @@ class HomePage extends StatelessWidget {
               );
             },
           ),
-          const _Title('نیازمند توجه'),
-          LocketCard(
-            onTap: () => openSamplePage(context, 'فرستنده‌های پیامک'),
-            child: Row(
+          ValueListenableBuilder<int>(
+            valueListenable: samplePendingSenders,
+            builder: (context, pending, _) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                LocketIconChip(
-                  icon: Icons.mark_email_unread_outlined,
-                  color: LocketColors.warning,
-                ),
-                SizedBox(width: LocketSpace.x3),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'فرستنده پیامک جدید',
-                        style: TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      Text(
-                        'برای شروع ردیابی، تأیید شما لازم است',
-                        style: TextStyle(color: LocketColors.textSecondary),
-                      ),
-                    ],
+                const _Title('نیازمند توجه'),
+                if (pending > 0) ...[
+                  LocketCard(
+                    onTap: () => openSamplePage(context, 'فرستنده‌های پیامک'),
+                    child: Row(
+                      children: [
+                        LocketIconChip(
+                          icon: Icons.mark_email_unread_outlined,
+                          color: LocketColors.warning,
+                        ),
+                        SizedBox(width: LocketSpace.x3),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'فرستنده پیامک جدید',
+                                style: TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                              Text(
+                                'برای شروع ردیابی، تأیید شما لازم است',
+                                style: TextStyle(
+                                  color: LocketColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(Icons.chevron_right),
+                      ],
+                    ),
                   ),
-                ),
-                Icon(Icons.chevron_right),
+                  const SizedBox(height: LocketSpace.x3),
+                ],
               ],
             ),
           ),
-          const SizedBox(height: LocketSpace.x3),
           LocketCard(
             onTap: () => openSamplePage(context, 'یادآوری‌ها'),
             child: Row(

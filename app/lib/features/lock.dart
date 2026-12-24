@@ -200,20 +200,27 @@ class _PinLockPageState extends State<PinLockPage> {
                                       i < samplePinLength.value;
                                       i++
                                     )
-                                      Container(
-                                        width: 14,
-                                        height: 14,
-                                        margin: const EdgeInsets.symmetric(
-                                          horizontal: 8,
+                                      AnimatedScale(
+                                        scale: i < _pin.length ? 1.25 : 1,
+                                        duration: const Duration(
+                                          milliseconds: 180,
                                         ),
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: i < _pin.length
-                                              ? LocketColors.accent
-                                              : LocketColors.sunken,
-                                          border: Border.all(
-                                            color: LocketColors.textSecondary,
-                                            width: 1.2,
+                                        curve: Curves.easeOutBack,
+                                        child: Container(
+                                          width: 14,
+                                          height: 14,
+                                          margin: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: i < _pin.length
+                                                ? LocketColors.accent
+                                                : LocketColors.sunken,
+                                            border: Border.all(
+                                              color: LocketColors.textSecondary,
+                                              width: 1.2,
+                                            ),
                                           ),
                                         ),
                                       ),

@@ -97,7 +97,20 @@ class _LocketShellState extends State<LocketShell> {
               );
               return Padding(
                 padding: EdgeInsets.symmetric(horizontal: inset),
-                child: IndexedStack(index: _tab, children: _pages),
+                child: IndexedStack(
+                  index: _tab,
+                  children: [
+                    for (var i = 0; i < _pages.length; i++)
+                      AnimatedOpacity(
+                        opacity: i == _tab ? 1 : 0,
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                        child: _pages[i],
+                      ),
+                  ],
+                ),
               );
             },
           ),
@@ -148,9 +161,14 @@ class _AccountsPageState extends State<_AccountsPage> {
     );
   }
 
+  // Card settings persist per bank within the session; local sheet
+  // variables reset every open (R-068 audit).
+  final _cardNotify = <String, bool>{};
+  final _cardCounted = <String, bool>{};
+
   void _cardSettings(SampleAccount a) {
-    var notify = true;
-    var counted = true;
+    var notify = _cardNotify[a.bank] ?? true;
+    var counted = _cardCounted[a.bank] ?? true;
     showLocketSheet<void>(
       context,
       child: StatefulBuilder(
@@ -169,13 +187,15 @@ class _AccountsPageState extends State<_AccountsPage> {
               title: const Text('اعلان تراکنش'),
               subtitle: const Text('برای هر پیامک تازه'),
               value: notify,
-              onChanged: (v) => setSheet(() => notify = v),
+              onChanged: (v) =>
+                  setSheet(() => notify = _cardNotify[a.bank] = v),
             ),
             SwitchListTile(
               secondary: const LocketIconChip(icon: Icons.bar_chart_outlined),
               title: const Text('شمارش در موجودی کل'),
               value: counted,
-              onChanged: (v) => setSheet(() => counted = v),
+              onChanged: (v) =>
+                  setSheet(() => counted = _cardCounted[a.bank] = v),
             ),
             ListTile(
               leading: const LocketIconChip(icon: Icons.receipt_long_outlined),
@@ -231,7 +251,9 @@ class _AccountsPageState extends State<_AccountsPage> {
                       child: InkWell(
                         borderRadius: BorderRadius.circular(LocketRadius.full),
                         onTap: () => setState(() => _showTransactions = false),
-                        child: Container(
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
                           padding: const EdgeInsets.symmetric(vertical: 9),
                           decoration: BoxDecoration(
                             color: _showTransactions
@@ -265,7 +287,9 @@ class _AccountsPageState extends State<_AccountsPage> {
                       child: InkWell(
                         borderRadius: BorderRadius.circular(LocketRadius.full),
                         onTap: () => setState(() => _showTransactions = true),
-                        child: Container(
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
                           padding: const EdgeInsets.symmetric(vertical: 9),
                           decoration: BoxDecoration(
                             color: _showTransactions
@@ -363,9 +387,29 @@ class _AccountsPageState extends State<_AccountsPage> {
           for (var i = 0; i < sampleAccounts.length; i++)
             Padding(
               padding: const EdgeInsets.only(bottom: LocketSpace.x3),
-              child: _open == i
-                  ? _expandedCard(context, i)
-                  : _collapsedCard(context, i, largeText),
+              // Accordion glides open/closed instead of snapping
+              // (R-068 animation audit).
+              child: AnimatedSize(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 300),
+                curve: Curves.easeInOutCubic,
+                alignment: Alignment.topCenter,
+                child: AnimatedSwitcher(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 220),
+                  child: _open == i
+                      ? KeyedSubtree(
+                          key: const ValueKey('open'),
+                          child: _expandedCard(context, i),
+                        )
+                      : KeyedSubtree(
+                          key: const ValueKey('closed'),
+                          child: _collapsedCard(context, i, largeText),
+                        ),
+                ),
+              ),
             ),
           // Recent transactions fill the dead empty half-screen the
           // owner video showed under the cards (R-067).
@@ -763,22 +807,26 @@ class _NotebookPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
       children: [
+        // Notebook rows open their own note, not reminders/snack
+        // (R-068 audit: «یادداشت نمونه» landed on reminders).
         sampleRowsCard(context, [
           SampleRow(
             Icons.push_pin_outlined,
             'یادداشت نمونه',
             'یادداشت‌ها و چک‌لیست‌ها اینجا می‌آیند',
-            onTap: () => openSamplePage(context, 'یادآوری‌ها'),
+            onTap: () => openSamplePage(context, 'یادداشت نمونه'),
           ),
           SampleRow(
             Icons.checklist_outlined,
             'خرید هفتگی',
             'چک‌لیست نمونه، ۳ از ۵ انجام شده',
+            onTap: () => openSamplePage(context, 'خرید هفتگی'),
           ),
           SampleRow(
             Icons.note_alt_outlined,
             'ایده‌های سفر',
             'یادداشت متنی نمونه',
+            onTap: () => openSamplePage(context, 'ایده‌های سفر'),
           ),
         ]),
         const SizedBox(height: LocketSpace.x4),
@@ -793,6 +841,7 @@ class _NotebookPage extends StatelessWidget {
             Icons.cake_outlined,
             'تولد نمونه',
             'با نمایش سن هنگام یادآوری',
+            onTap: () => openSamplePage(context, 'تولد نمونه'),
           ),
         ]),
         const SizedBox(height: LocketSpace.x4),
@@ -803,8 +852,27 @@ class _NotebookPage extends StatelessWidget {
             'وضعیت و مانده هر مورد',
             onTap: () => openSamplePage(context, 'بدهی‌ها و چک‌ها'),
           ),
-          SampleRow(Icons.description_outlined, 'چک نمونه', 'در انتظار سررسید'),
+          SampleRow(
+            Icons.description_outlined,
+            'چک نمونه',
+            'در انتظار سررسید',
+            onTap: () => openSamplePage(context, 'چک نمونه'),
+          ),
         ]),
+        const SizedBox(height: LocketSpace.x4),
+        LocketButton(
+          label: 'یادداشت جدید',
+          kind: LocketButtonKind.secondary,
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const CreationPage(
+                title: 'یادداشت جدید',
+                hint: 'عنوان یادداشت',
+                secondHint: 'متن یادداشت',
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -874,6 +942,44 @@ class _VaultPage extends StatelessWidget {
                 tooltip: 'کپی توکن',
                 icon: const Icon(Icons.copy_outlined),
                 onPressed: () => copySample(context, 'sample-token', 'توکن'),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: LocketSpace.x3),
+        Card(
+          child: ListTile(
+            onTap: () =>
+                _vaultDetail(context, 'ایمیل کاری', 'sample-mail-pass'),
+            leading: const LocketIconChip(icon: Icons.mail_outline),
+            title: const Text('ایمیل کاری'),
+            subtitle: Semantics(
+              label: 'رمز پنهان است',
+              child: const ExcludeSemantics(child: Text('••••••••••')),
+            ),
+            trailing: LocketFocusRing(
+              radius: LocketRadius.full,
+              child: IconButton(
+                tooltip: 'کپی رمز ایمیل کاری',
+                icon: const Icon(Icons.copy_outlined),
+                onPressed: () =>
+                    copySample(context, 'sample-mail-pass', 'رمز ایمیل کاری'),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: LocketSpace.x4),
+        // Vault/notebook were half-empty with no way to add from the
+        // tab itself (R-068 audit).
+        LocketButton(
+          label: 'افزودن رمز جدید',
+          kind: LocketButtonKind.secondary,
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const CreationPage(
+                title: 'رمز جدید',
+                hint: 'نام سرویس',
+                secondHint: 'رمز عبور',
               ),
             ),
           ),

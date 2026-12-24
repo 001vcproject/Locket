@@ -8,6 +8,12 @@ import '../ui/components.dart';
 class ComponentGalleryPage extends StatelessWidget {
   const ComponentGalleryPage({super.key});
 
+  void _feedback(BuildContext context, String label) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text('$label زده شد (نمونه)')));
+  }
+
   @override
   Widget build(BuildContext context) {
     return LocketWideCap(
@@ -18,18 +24,21 @@ class ComponentGalleryPage extends StatelessWidget {
           children: [
             const LocketCard(child: Text('کارت نمونه با متن فارسی')),
             const SizedBox(height: LocketSpace.x4),
-            LocketButton(label: 'دکمه اصلی', onPressed: () {}),
+            LocketButton(
+              label: 'دکمه اصلی',
+              onPressed: () => _feedback(context, 'دکمه اصلی'),
+            ),
             const SizedBox(height: LocketSpace.x3),
             LocketButton(
               label: 'دکمه دوم',
               kind: LocketButtonKind.secondary,
-              onPressed: () {},
+              onPressed: () => _feedback(context, 'دکمه دوم'),
             ),
             const SizedBox(height: LocketSpace.x3),
             LocketButton(
               label: 'حذف یادداشت',
               kind: LocketButtonKind.destructive,
-              onPressed: () {},
+              onPressed: () => _feedback(context, 'حذف یادداشت'),
             ),
             const SizedBox(height: LocketSpace.x3),
             const LocketButton(
@@ -56,7 +65,7 @@ class ComponentGalleryPage extends StatelessWidget {
               icon: Icons.note_alt_outlined,
               message: 'هنوز یادداشتی نیست.',
             ),
-            LocketErrorState(onRetry: () {}),
+            LocketErrorState(onRetry: () => _feedback(context, 'تلاش دوباره')),
           ],
         ),
       ),

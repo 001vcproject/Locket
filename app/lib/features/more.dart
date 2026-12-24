@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/money.dart';
 import '../core/sample_settings.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
@@ -119,11 +120,13 @@ class MorePage extends StatelessWidget {
         ),
       ],
       [
-        const _Row(
+        _Row(
           Icons.sms_outlined,
           'فرستنده‌های پیامک',
           subtitle: 'تأیید و رد فرستنده‌های بانکی',
-          badge: '۲ در انتظار',
+          badge: samplePendingSenders.value == 0
+              ? null
+              : '${toPersianDigits('${samplePendingSenders.value}')} در انتظار',
         ),
         const _Row(
           Icons.info_outline,
@@ -536,11 +539,18 @@ class _SettingsPageState extends State<SettingsPage> {
                       }),
                     ),
                   ),
-                _nav(Icons.schedule_outlined, 'قفل خودکار', value: '۵ دقیقه'),
-                _nav(
-                  Icons.content_paste_off_outlined,
-                  'پاک‌سازی کلیپ‌بورد',
-                  value: '۳۰ ثانیه',
+                ValueListenableBuilder<String>(
+                  valueListenable: sampleAutoLock,
+                  builder: (context, v, _) =>
+                      _nav(Icons.schedule_outlined, 'قفل خودکار', value: v),
+                ),
+                ValueListenableBuilder<String>(
+                  valueListenable: sampleClipboardClear,
+                  builder: (context, v, _) => _nav(
+                    Icons.content_paste_off_outlined,
+                    'پاک‌سازی کلیپ‌بورد',
+                    value: v,
+                  ),
                 ),
                 _nav(
                   Icons.key_outlined,
@@ -561,7 +571,14 @@ class _SettingsPageState extends State<SettingsPage> {
                   'شناسایی انتقال بین حساب‌ها',
                   subtitle: 'بر اساس مبلغ و زمان',
                 ),
-                _nav(Icons.sms_outlined, 'فرستنده‌های پیامک', value: '۲ تازه'),
+                ValueListenableBuilder<int>(
+                  valueListenable: samplePendingSenders,
+                  builder: (context, v, _) => _nav(
+                    Icons.sms_outlined,
+                    'فرستنده‌های پیامک',
+                    value: v == 0 ? null : '${toPersianDigits('$v')} تازه',
+                  ),
+                ),
               ]),
               _group('اعلان‌ها', [
                 _sharedToggle(
@@ -641,7 +658,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 const ListTile(
                   leading: LocketIconChip(icon: Icons.info_outline),
                   title: Text('نسخه'),
-                  trailing: Text('۱٫۰٫۲ (نمایشی)'),
+                  trailing: Text('۱٫۰٫۳ (نمایشی)'),
                 ),
                 _nav(
                   Icons.shield_outlined,

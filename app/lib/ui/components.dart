@@ -280,7 +280,13 @@ class LocketTabBar extends StatelessWidget {
                           onTap: () => onSelected(i),
                           child: LocketFocusRing(
                             radius: LocketRadius.full,
-                            child: Container(
+                            // Pill glides/fades between tabs instead of
+                            // snapping (R-068 animation audit).
+                            child: AnimatedContainer(
+                              duration: MediaQuery.disableAnimationsOf(context)
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 240),
+                              curve: Curves.easeOutCubic,
                               margin: const EdgeInsets.all(6),
                               decoration: BoxDecoration(
                                 color: i == selectedIndex
@@ -293,14 +299,22 @@ class LocketTabBar extends StatelessWidget {
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(
-                                    i == selectedIndex
-                                        ? items[i].selectedIcon
-                                        : items[i].icon,
-                                    size: 24,
-                                    color: i == selectedIndex
-                                        ? LocketColors.accent
-                                        : LocketColors.textSecondary,
+                                  AnimatedScale(
+                                    scale: i == selectedIndex ? 1.12 : 1,
+                                    duration:
+                                        MediaQuery.disableAnimationsOf(context)
+                                        ? Duration.zero
+                                        : const Duration(milliseconds: 240),
+                                    curve: Curves.easeOutBack,
+                                    child: Icon(
+                                      i == selectedIndex
+                                          ? items[i].selectedIcon
+                                          : items[i].icon,
+                                      size: 24,
+                                      color: i == selectedIndex
+                                          ? LocketColors.accent
+                                          : LocketColors.textSecondary,
+                                    ),
                                   ),
                                   // Tab labels cap at 1.3x text scale and use
                                   // the tabLabel line height (design system
@@ -607,18 +621,54 @@ class LocketErrorState extends StatelessWidget {
 }
 
 /// Simple skeleton block for loading rows.
-class LocketSkeleton extends StatelessWidget {
+class LocketSkeleton extends StatefulWidget {
   const LocketSkeleton({super.key, this.height = 64});
 
   final double height;
 
   @override
+  State<LocketSkeleton> createState() => _LocketSkeletonState();
+}
+
+class _LocketSkeletonState extends State<LocketSkeleton>
+    with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Shimmer unless the owner/system asked for reduced motion;
+    // a static grey block read as a broken card (R-068 audit).
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      height: height,
-      decoration: BoxDecoration(
-        color: LocketColors.separator,
-        borderRadius: BorderRadius.circular(LocketRadius.lg),
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) => Container(
+        height: widget.height,
+        decoration: BoxDecoration(
+          color: Color.lerp(
+            LocketColors.separator,
+            LocketColors.sunken,
+            Curves.easeInOut.transform(_controller.value),
+          ),
+          borderRadius: BorderRadius.circular(LocketRadius.lg),
+        ),
       ),
     );
   }

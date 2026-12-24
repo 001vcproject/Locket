@@ -39,3 +39,15 @@ final sampleTextScalePercent = ValueNotifier<int?>(null);
 /// notifications page share it so marking read clears the badge
 /// (R-067: the badge was a hardcoded ۳).
 final sampleUnreadNotifications = ValueNotifier<int>(3);
+
+/// Pending SMS senders awaiting approval; More badge, Settings
+/// value and Home attention card share it so approving/rejecting
+/// clears the badge everywhere (R-068 audit: badge stayed «۲» after
+/// both senders were resolved).
+final samplePendingSenders = ValueNotifier<int>(2);
+
+/// Auto-lock / clipboard-clear choices picked on their Settings
+/// pages; the rows were snack-only and the choice never stuck
+/// (R-068 audit).
+final sampleAutoLock = ValueNotifier<String>('۵ دقیقه');
+final sampleClipboardClear = ValueNotifier<String>('۳۰ ثانیه');
