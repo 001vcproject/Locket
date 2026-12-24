@@ -2,7 +2,7 @@ import 'lock_test_support.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/jalali.dart';
-import 'package:locket/core/sample_state.dart';
+import 'package:locket/features/accounting/notifications_page.dart';
 import 'package:locket/core/settings.dart';
 import 'package:locket/features/sample_pages.dart';
 import 'package:locket/ui/components.dart';
@@ -31,19 +31,17 @@ void main() {
     expect(jalaliFromGregorian(DateTime(2024, 3, 20)).year, 1403);
   });
 
-  testWidgets('notifications page is a real list, mark-all clears badge', (
-    t,
-  ) async {
-    sampleUnreadNotifications.value = 3;
+  testWidgets('notifications page shows real data, never sample', (t) async {
+    // Phase-5 audit: sample notifications (fake discrepancy,
+    // fake device login) were removed; with no database the page
+    // is an honest empty state.
     await t.pumpWidget(
       const MaterialApp(locale: Locale('fa', 'IR'), home: NotificationsPage()),
     );
-    expect(find.byIcon(Icons.construction_outlined), findsNothing);
-    expect(find.textContaining('مغایرت موجودی'), findsOneWidget);
-    await t.tap(find.byTooltip('خواندن همه'));
     await t.pumpAndSettle();
-    expect(sampleUnreadNotifications.value, 0);
-    sampleUnreadNotifications.value = 3;
+    expect(find.byIcon(Icons.construction_outlined), findsNothing);
+    expect(find.textContaining('داده نمونه'), findsNothing);
+    expect(find.textContaining('اعلانی نیست'), findsOneWidget);
   });
 
   testWidgets('transactions filter and search work', (t) async {

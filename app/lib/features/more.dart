@@ -10,6 +10,7 @@ import '../core/theme.dart';
 import '../ui/components.dart';
 import 'accounting/discrepancy_page.dart';
 import 'accounting/monthly_report_page.dart';
+import 'accounting/notifications_page.dart';
 import 'accounting/senders_page.dart';
 import 'accounting/sms_import_page.dart';
 import 'accounting/sms_tracking_page.dart';
@@ -119,12 +120,10 @@ class MorePage extends StatelessWidget {
         _Row(
           Icons.notifications_outlined,
           'اعلان‌ها',
-          badge: sampleUnreadNotifications.value == 0
+          page: NotificationsPage(database: database),
+          badge: accountingAlertCount == 0
               ? null
-              : '${sampleUnreadNotifications.value} تازه'.replaceAllMapped(
-                  RegExp(r'[0-9]'),
-                  (m) => '۰۱۲۳۴۵۶۷۸۹'[int.parse(m.group(0)!)],
-                ),
+              : '${toPersianDigits('$accountingAlertCount')} مورد',
           badgeDanger: true,
         ),
         const _Row(Icons.search, 'جست‌وجوی سراسری'),

@@ -42,6 +42,12 @@ object SmsInboxStore {
     const val PREF_TRACKING = "tracking_enabled"
     const val PREF_SILENT = "silent_notifications"
 
+    // Approved sender IDs Dart mirrors here (phase-5 audit): the
+    // silent notification may only announce these senders, so a
+    // personal SMS never poses as a bank message. Per-card
+    // notification mutes are already folded into this list.
+    const val PREF_NOTIFY_SENDERS = "notify_sender_ids"
+
     fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -222,15 +228,23 @@ class SmsReceiver : BroadcastReceiver() {
                 // Never crash the broadcast; catch-up scan covers gaps.
                 continue
             }
-            maybeNotify(context, prefs)
+            maybeNotify(context, prefs, sender)
         }
     }
 
     /** Silent, amount-free notification (R-028): parsing happens
      * after unlock, so no amount/balance can leak here. Respects
      * the silent-notification setting and quiet hours 23:00-07:00. */
-    private fun maybeNotify(context: Context, prefs: SharedPreferences) {
+    private fun maybeNotify(
+        context: Context,
+        prefs: SharedPreferences,
+        sender: String,
+    ) {
         if (!prefs.getBoolean(SmsInboxStore.PREF_SILENT, true)) return
+        val notifySenders =
+            prefs.getStringSet(SmsInboxStore.PREF_NOTIFY_SENDERS, emptySet())
+                ?: emptySet()
+        if (sender !in notifySenders) return
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         if (hour >= 23 || hour < 7) return
 

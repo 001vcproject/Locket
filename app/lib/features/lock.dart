@@ -14,6 +14,7 @@ import '../core/settings_store.dart';
 import '../core/secure_window.dart';
 import '../core/theme.dart';
 import '../ui/components.dart' show LocketFocusRing;
+import 'accounting/sms_import.dart';
 import 'accounting/sms_inbox.dart';
 import 'shell.dart';
 
@@ -247,13 +248,17 @@ class _PinLockPageState extends State<PinLockPage>
       unawaited(() async {
         try {
           final platform = SmsPlatform();
-          await platform.setReceiverPrefs(
-            trackingEnabled: smsTrackingSetting.value,
-            silentNotifications: silentNotificationsSetting.value,
-          );
+          await syncReceiverPrefs(database, platform: platform);
           final drained = await platform.drainInbox();
           if (drained.isNotEmpty) {
             await SmsInboxProcessor(database).process(drained);
+          }
+          // Catch-up scan (R-043): anything the background
+          // receiver missed while the app was killed is picked up
+          // from the inbox; fingerprint dedupe keeps it once-only.
+          if (smsTrackingSetting.value && await platform.hasPermission()) {
+            await catchUpSms(database, PlatformSmsInboxProvider(platform));
+            await syncReceiverPrefs(database, platform: platform);
           }
         } catch (_) {
           // Retried on the next unlock; inbox files stay encrypted.

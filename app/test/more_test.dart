@@ -51,7 +51,10 @@ void main() {
     await tester.pumpWidget(wrap(const MorePage()));
     await tester.tap(find.text('اعلان‌ها'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('داده نمونه'), findsWidgets);
+    // Real notifications center (phase-5 audit): honest empty
+    // state, no sample notifications.
+    expect(find.textContaining('اعلانی نیست'), findsOneWidget);
+    expect(find.textContaining('داده نمونه'), findsNothing);
   });
 
   testWidgets('row dividers indent from the leading (right) edge in RTL', (
@@ -160,7 +163,7 @@ void main() {
     addTearDown(() => pendingSmsSenders.value = 0);
     await tester.pumpWidget(wrap(const MorePage()));
     expect(find.byType(Chip), findsNothing);
-    final badge = tester.widget<Text>(find.text('۳ تازه'));
+    final badge = tester.widget<Text>(find.text('۲ مورد'));
     expect(badge.style?.color, LocketColors.danger);
     await tester.scrollUntilVisible(find.text('۲ در انتظار'), 300);
     final attention = tester.widget<Text>(find.text('۲ در انتظار'));

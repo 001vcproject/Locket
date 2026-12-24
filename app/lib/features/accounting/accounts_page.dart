@@ -7,11 +7,12 @@ import '../../core/sample_state.dart';
 import '../../core/settings.dart';
 import '../../core/theme.dart';
 import '../../ui/components.dart';
-import '../sample_pages.dart' show openSamplePage;
 import 'accounts.dart';
 import 'banks.dart';
 import 'discrepancy_page.dart';
+import 'notifications_page.dart';
 import 'senders_page.dart';
+import 'sms_inbox.dart';
 import 'transactions_page.dart';
 
 /// Real Accounts tab (step 5.6, R-051/R-052): accordion bank
@@ -123,9 +124,16 @@ class _AccountsPageState extends State<AccountsPage> {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  'مجموع موجودی ${toPersianDigits('${data.countedAccounts}')} حساب',
-                  style: const TextStyle(color: LocketColors.textSecondary),
+                // One line even at 200% text (phase-5 audit): the
+                // label used to wrap into three stacked words.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    'مجموع موجودی ${toPersianDigits('${data.countedAccounts}')} حساب',
+                    maxLines: 1,
+                    style: const TextStyle(color: LocketColors.textSecondary),
+                  ),
                 ),
               ),
               Flexible(
@@ -322,13 +330,15 @@ class _AccountsPageState extends State<AccountsPage> {
             ),
             tooltip: 'اعلان‌ها',
             icon: Badge(
-              isLabelVisible: sampleUnreadNotifications.value > 0,
-              label: Text(
-                toPersianDigits('${sampleUnreadNotifications.value}'),
-              ),
+              isLabelVisible: accountingAlertCount > 0,
+              label: Text(toPersianDigits('$accountingAlertCount')),
               child: const Icon(Icons.notifications_outlined),
             ),
-            onPressed: () => openSamplePage(context, 'اعلان‌ها'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => NotificationsPage(database: widget.database),
+              ),
+            ),
           ),
         ),
       ],
@@ -831,7 +841,9 @@ class _AccountsPageState extends State<AccountsPage> {
               value: notify,
               onChanged: (v) {
                 setSheet(() => notify = v);
-                service.setNotify(view.account.id, v);
+                service
+                    .setNotify(view.account.id, v)
+                    .then((_) => syncReceiverPrefs(widget.database));
               },
             ),
             SwitchListTile(

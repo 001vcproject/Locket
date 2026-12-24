@@ -147,6 +147,15 @@ Issues to fix:
 - Build: NOT RUN (per R-071 no release at phase audit)
 - Target acceptance: DEFERRED per R-071 (real-device backup dialogs, settings restart persistence, Windows DPAPI/SQLCipher run at final testing)
 
+## Latest run (2026-12-25, phase-5 audit, R-069)
+- Analyze: PASS (flutter analyze, no issues; dart format applied)
+- Tests: PASS (232/232, including 9 new phase-5 audit regression tests: personal/ad SMS never register or store, OTP hint kept without registering gateway sender, catch-up scan records missed approved SMS exactly once, notify-sender mirror follows approval + per-card mute, undo then re-accept adjustment resurrects it, balanceless tail moves balance, internet-purchase hint beats bills keyword, learned custom category keeps direction kind, بلوغ does not identify Blu; historical sample-notification tests updated to the real notifications center/badge)
+- Coverage: 59.6% overall (6524/10943 lines, flutter test --coverage)
+- Screenshots: PASS (20 screens/states before + 20 after at 390x844 with real Vazirmatn/MaterialIcons fonts, synthetic seeded DB, plus 200% text, 320dp narrow, wide window; outside repo in locket-phase5-audit/{before,after}; defects found from screenshots fixed and re-captured)
+- Security: PASS (secret pattern scan over diff clean; long digit strings are synthetic test fixtures only; OTP code absent from DB/backup/logs by existing tests; raw SMS never stored plaintext or synced; masked tail only; native notification now approved-sender-only)
+- Build: NOT RUN this step (per R-071 no per-step release); Kotlin receiver/MainActivity changes compile via CI at next release
+- Target acceptance: DEFERRED per R-071 (real SMS arrival while killed, notification display, catch-up scan, sender IDs and balances vs bank app on owner's phone at final testing)
+
 ## Latest run (2026-12-25, step 5.9 OTP merchant name, R-030/R-047)
 - Analyze: PASS (flutter analyze, no issues; dart format applied)
 - Tests: PASS (223/223, including 8 new OTP-merchant tests: OTP before purchase attaches merchant + merchantSource=otp + hint enriched/linked, OTP after purchase in same batch attaches, ambiguous two same-amount purchases attach nothing, outside-window purchase not enriched and stale hint expires with merchant/amount wiped, existing merchant never overwritten, synthetic code absent from every DB table row and from encrypted backup bytes + restored DB, enriched merchant seeds online-purchase suggestion and learned rule overrides it, schema v7->v8 migration keeping transactions; older migration tests roll back the v8 columns too)

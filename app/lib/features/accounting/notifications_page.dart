@@ -1,0 +1,234 @@
+/// Real notifications center (phase-5 audit, R-028/R-054).
+///
+/// Replaces the sample notifications: everything here comes from
+/// the encrypted database -- SMS senders waiting for approval,
+/// open balance discrepancies, and the newest recorded
+/// transactions (tapping one opens its detail sheet, where the
+/// owner records the reason, R-028). The badge count is pending
+/// senders + open discrepancies, kept honest by the services that
+/// refresh those counters.
+library;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/db/database.dart';
+import '../../core/money.dart';
+import '../../core/settings.dart';
+import '../../core/theme.dart';
+import '../../ui/components.dart';
+import 'discrepancy_page.dart';
+import 'reconciliation.dart';
+import 'sender_approval.dart';
+import 'senders_page.dart';
+import 'transactions.dart';
+import 'transactions_page.dart';
+
+class NotificationsPage extends StatefulWidget {
+  const NotificationsPage({super.key, this.database});
+
+  /// Encrypted database opened at unlock; null in sample tests.
+  final LocketDatabase? database;
+
+  @override
+  State<NotificationsPage> createState() => _NotificationsPageState();
+}
+
+class _NotificationsPageState extends State<NotificationsPage> {
+  List<SenderReview> _pending = const [];
+  List<DiscrepancyReview> _openDiscrepancies = const [];
+  List<TxRow> _recent = const [];
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final db = widget.database;
+    if (db == null) {
+      setState(() => _loaded = true);
+      return;
+    }
+    final review = await SenderApprovalService(db).review();
+    final discrepancies = await ReconciliationService(db).review();
+    final recent = await TransactionsService(db)
+        .page(const TxFilter(), limit: 10, suggest: false);
+    if (!mounted) return;
+    setState(() {
+      _pending = review[SenderStatus.pending] ?? const [];
+      _openDiscrepancies = [
+        for (final item in discrepancies)
+          if (item.discrepancy.status == 'open') item,
+      ];
+      _recent = recent;
+      _loaded = true;
+    });
+  }
+
+  Future<void> _open(Widget page) async {
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => page));
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final alerts = _pending.length + _openDiscrepancies.length;
+    return LocketWideCap(
+      child: Scaffold(
+        appBar: AppBar(
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('اعلان‌ها'),
+              Text(
+                alerts == 0
+                    ? 'موردی نیازمند توجه نیست'
+                    : '${toPersianDigits('$alerts')} مورد نیازمند توجه',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: LocketColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        body: !_loaded
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                children: [
+                  if (_pending.isEmpty &&
+                      _openDiscrepancies.isEmpty &&
+                      _recent.isEmpty)
+                    const LocketEmptyState(
+                      icon: Icons.notifications_none_outlined,
+                      message:
+                          'اعلانی نیست؛ فرستنده تازه، مغایرت موجودی و '
+                          'تراکنش‌های ثبت‌شده اینجا دیده می‌شوند.',
+                    ),
+                  if (_pending.isNotEmpty || _openDiscrepancies.isNotEmpty) ...[
+                    _sectionTitle('نیازمند توجه'),
+                    LocketCard(
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        children: [
+                          for (final item in _pending)
+                            ListTile(
+                              leading: const LocketIconChip(
+                                icon: Icons.sms_outlined,
+                                color: LocketColors.warning,
+                              ),
+                              title: Text(
+                                'فرستنده ناشناخته ${item.sender.senderId}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              subtitle: Text(
+                                '${bankDisplayName(item.sender.bank)}، '
+                                'برای ثبت تراکنش‌ها تأیید شما لازم است',
+                              ),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () => _open(
+                                SmsSendersPage(database: widget.database),
+                              ),
+                            ),
+                          for (final item in _openDiscrepancies)
+                            ListTile(
+                              leading: const LocketIconChip(
+                                icon: Icons.info_outline,
+                                color: LocketColors.warning,
+                              ),
+                              title: Text(
+                                'مغایرت موجودی '
+                                '${bankDisplayName(item.account.bank)}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              subtitle: Text(
+                                hideAmountsSetting.value
+                                    ? 'اختلاف موجودی، نیازمند تأیید شما'
+                                    : 'اختلاف '
+                                          '${formatToman(item.discrepancy.diffRial)} '
+                                          'تومان، نیازمند تأیید شما',
+                              ),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () => _open(
+                                DiscrepancyPage(database: widget.database),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (_recent.isNotEmpty) ...[
+                    _sectionTitle('تراکنش‌های اخیر'),
+                    LocketCard(
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < _recent.length; i++) ...[
+                            ListTile(
+                              leading: LocketIconChip(
+                                icon: _recent[i].isCredit
+                                    ? Icons.arrow_downward
+                                    : Icons.arrow_upward,
+                                color: _recent[i].isCredit
+                                    ? LocketColors.positive
+                                    : LocketColors.accent,
+                              ),
+                              title: Text(
+                                _recent[i].title,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              subtitle: Text(
+                                '${_recent[i].bank.name}، '
+                                '${jalaliDayLabel(_recent[i].effectiveAt)}'
+                                '${_recent[i].tx.reason == null ? '، دلیل ثبت نشده' : ''}',
+                              ),
+                              trailing: TomanText(
+                                _recent[i].signedRial,
+                                hidden: hideAmountsSetting.value,
+                                showPlus: _recent[i].isCredit,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              onTap: () async {
+                                final db = widget.database;
+                                if (db == null) return;
+                                await showTransactionDetail(
+                                  context,
+                                  database: db,
+                                  row: _recent[i],
+                                );
+                                await _load();
+                              },
+                            ),
+                            if (i < _recent.length - 1)
+                              const Divider(height: 1, indent: 56),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String text) => Padding(
+    padding: const EdgeInsets.only(top: LocketSpace.x5, bottom: LocketSpace.x3),
+    child: Text(
+      text,
+      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+    ),
+  );
+}

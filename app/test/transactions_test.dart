@@ -362,8 +362,8 @@ void main() {
       'ALTER TABLE bank_transactions DROP COLUMN transfer_group_id;',
       'ALTER TABLE bank_transactions DROP COLUMN transfer_rejected;',
       'ALTER TABLE sms_inbox_items DROP COLUMN linked_transaction_id;',
-        'ALTER TABLE bank_transactions DROP COLUMN merchant_source;',
-        'DROP TABLE tx_categories;',
+      'ALTER TABLE bank_transactions DROP COLUMN merchant_source;',
+      'DROP TABLE tx_categories;',
       'DROP TABLE category_learnings;',
     ]) {
       await fileDb.customStatement(statement);

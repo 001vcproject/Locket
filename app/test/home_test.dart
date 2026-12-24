@@ -2,6 +2,7 @@ import 'lock_test_support.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/db/database.dart';
+import 'package:locket/core/sample_state.dart';
 import 'package:locket/features/home.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,6 +14,8 @@ void main() {
     final db = LocketDatabase.memory();
     addTearDown(db.close);
     await seedSyntheticAccounts(db);
+    pendingSmsSenders.value = 0;
+    openDiscrepancies.value = 0;
     await tester.pumpWidget(
       MaterialApp(
         home: Directionality(
@@ -26,14 +29,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('سلام، میلاد'), findsOneWidget);
     expect(find.byTooltip('جست‌وجو'), findsOneWidget);
-    expect(find.byTooltip('اعلان‌ها، ۳ تازه'), findsOneWidget);
+    expect(find.byTooltip('اعلان‌ها، ۰ مورد نیازمند توجه'), findsOneWidget);
     expect(find.textContaining('۵۰٬۱۱۵٬۰۰۰'), findsOneWidget);
     for (final label in [
       'یادداشت جدید',
       'یادآوری',
       'رمز جدید',
       'گزارش ماهانه',
-      'نیازمند توجه',
       'خلاصه این ماه',
     ]) {
       expect(find.text(label), findsOneWidget, reason: label);

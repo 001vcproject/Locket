@@ -130,15 +130,16 @@ void main() {
     expect(tx.category, 'خوراک');
   });
 
-  testWidgets('notification tap opens detail and marks read', (tester) async {
-    sampleUnreadNotifications.value = 3;
+  testWidgets('notifications bell opens the real center', (tester) async {
+    // Phase-5 audit: the bell badge is pending senders + open
+    // discrepancies (both zero here), and the center shows the
+    // honest empty state instead of sample notifications.
+    pendingSmsSenders.value = 0;
+    openDiscrepancies.value = 0;
     await _unlock(tester);
-    await tester.tap(find.byTooltip('اعلان‌ها، ۳ تازه'));
+    await tester.tap(find.byTooltip('اعلان‌ها، ۰ مورد نیازمند توجه'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('مغایرت موجودی بانک ملی'));
-    await tester.pumpAndSettle();
-    // Title in list + sheet.
-    expect(find.text('مغایرت موجودی بانک ملی'), findsNWidgets(2));
-    expect(sampleUnreadNotifications.value, 2);
+    expect(find.textContaining('اعلانی نیست'), findsOneWidget);
+    expect(find.textContaining('داده نمونه'), findsNothing);
   });
 }

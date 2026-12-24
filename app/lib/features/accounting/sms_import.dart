@@ -20,6 +20,8 @@
 /// review and are never fixed silently.
 library;
 
+import 'package:drift/drift.dart' show OrderingTerm;
+
 import '../../core/db/database.dart';
 import '../../core/settings.dart';
 import 'reconciliation.dart';
@@ -240,4 +242,68 @@ class SmsImportService {
           .detectInternalTransfers(enabled: transferDetectSetting.value);
     }
   }
+}
+
+/// Mandatory catch-up scan on app open (R-043, phase-5 audit):
+/// the background receiver is best-effort (battery savers, revoked
+/// permission, killed process), so after unlock the inbox is
+/// re-scanned from shortly before the newest processed message
+/// and anything missed is routed exactly like live capture.
+/// Fingerprint dedupe makes re-scanning already-known messages a
+/// no-op. The window is capped at 30 days / 500 messages; the
+/// explicit 3-month import covers first setup.
+Future<SmsDrainResult> catchUpSms(
+  LocketDatabase db,
+  SmsInboxProvider provider, {
+  DateTime? now,
+}) async {
+  final at = (now ?? DateTime.now()).toUtc();
+  final latest =
+      await (db.select(db.smsInboxItems)
+            ..orderBy([(t) => OrderingTerm.desc(t.receivedAt)])
+            ..limit(1))
+          .getSingleOrNull();
+  var since = latest == null
+      ? at.subtract(const Duration(days: 7))
+      : latest.receivedAt.toUtc().subtract(const Duration(days: 2));
+  final floor = at.subtract(const Duration(days: 30));
+  if (since.isBefore(floor)) since = floor;
+
+  final processor = SmsInboxProcessor(db);
+  var pending = 0, ignored = 0, duplicates = 0, recorded = 0;
+  var rejected = 0, unparsed = 0, newSenders = 0;
+  var offset = 0;
+  while (offset < 500) {
+    final page = await provider.fetchPage(
+      since: since,
+      offset: offset,
+      limit: SmsImportService.pageSize,
+    );
+    if (page.isEmpty) break;
+    offset += page.length;
+    final inWindow = [
+      for (final sms in page)
+        if (!sms.receivedAt.isBefore(since)) sms,
+    ];
+    if (inWindow.isNotEmpty) {
+      final drained = await processor.process(inWindow);
+      pending += drained.pendingReview;
+      ignored += drained.ignored;
+      duplicates += drained.duplicates;
+      recorded += drained.recorded;
+      rejected += drained.rejected;
+      unparsed += drained.unparsed;
+      newSenders += drained.newPendingSenders;
+    }
+    if (page.length < SmsImportService.pageSize) break;
+  }
+  return SmsDrainResult(
+    pendingReview: pending,
+    ignored: ignored,
+    duplicates: duplicates,
+    recorded: recorded,
+    rejected: rejected,
+    unparsed: unparsed,
+    newPendingSenders: newSenders,
+  );
 }

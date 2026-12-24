@@ -5,6 +5,7 @@ import 'dart:ui' show Tristate;
 
 import 'package:flutter/services.dart' show LogicalKeyboardKey, MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:locket/core/sample_state.dart';
 import 'package:locket/features/lock.dart' show pinDigitForKeyLabel;
 import 'package:locket/ui/components.dart' show LocketCard;
 
@@ -253,6 +254,12 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
+    pendingSmsSenders.value = 2;
+    openDiscrepancies.value = 1;
+    addTearDown(() {
+      pendingSmsSenders.value = 0;
+      openDiscrepancies.value = 0;
+    });
     await tester.pumpWidget(await testLockApp(seedAccounts: true));
     await tester.pumpAndSettle();
     await tester.tap(find.text('۷'));
@@ -342,6 +349,10 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
+    addTearDown(() {
+      pendingSmsSenders.value = 0;
+      openDiscrepancies.value = 0;
+    });
     await tester.pumpWidget(await testLockApp(seedAccounts: true));
     await tester.pumpAndSettle();
     for (final digit in ['۱', '۲', '۳', '۴']) {
@@ -349,8 +360,13 @@ void main() {
       await tester.pump();
     }
     await tester.pumpAndSettle();
+    // After unlock (its drain refreshes the real counters).
+    pendingSmsSenders.value = 2;
+    openDiscrepancies.value = 1;
+    await tester.pump();
     // The badge count belongs in the button label, not a bare «۳».
-    expect(find.byTooltip('اعلان‌ها، ۳ تازه'), findsOneWidget);
+    // Real count: pending senders + open discrepancies (audit).
+    expect(find.byTooltip('اعلان‌ها، ۳ مورد نیازمند توجه'), findsOneWidget);
     await tester.tap(find.text('حساب‌ها').last);
     await tester.pumpAndSettle();
     final expanded = tester.getSemantics(find.text('بلوبانک'));

@@ -128,8 +128,17 @@ void main() {
     });
 
     test('unknown sender never creates a transaction row', () async {
-      final result = await SmsInboxProcessor(db)
-          .process([_sms(sender: '+989120000000', body: 'متن نامشخص 12345')]);
+      // Bank-shaped transaction from an unregistered sender waits
+      // for approval; a personal text is ignored entirely
+      // (phase-5 audit, see phase5_audit_test.dart).
+      final result = await SmsInboxProcessor(db).process([
+        _sms(
+          sender: '+989120000000',
+          body:
+              'برداشت از حساب 1234567890123\nمبلغ: 2,000,000 ریال\n'
+              'موجودی: 8,000,000 ریال',
+        ),
+      ]);
       expect(result.pendingReview, 1);
       final rows = await db.select(db.smsInboxItems).get();
       expect(rows.single.status, 'pendingReview');

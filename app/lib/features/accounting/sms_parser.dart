@@ -169,7 +169,7 @@ const bankSenderRegistry = <BankSenderPattern>[
 
 /// Brand keywords in the message body (normalized Persian).
 const _brandKeywords = <BankId, List<String>>{
-  BankId.blu: ['بلوبانک', 'بلو بانک', 'بلو'],
+  BankId.blu: ['بلوبانک', 'بلو بانک'],
   BankId.melli: ['بانک ملی'],
   BankId.tejarat: ['بانک تجارت'],
   BankId.sepah: ['بانک سپه'],
@@ -222,7 +222,8 @@ BankId identifyBank({String? sender, String? body}) {
   }
   if (body != null) {
     final normalizedBody = normalizeSmsText(body);
-    // Longest keyword first so 'بلوبانک' wins over 'بلو'.
+    // Longest keyword first. Bare 'بلو' is deliberately not a
+    // keyword: it substring-matches unrelated words (بلوغ).
     final entries = _brandKeywords.entries.toList()
       ..sort((a, b) => b.value.first.length.compareTo(a.value.first.length));
     for (final entry in entries) {

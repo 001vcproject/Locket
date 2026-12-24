@@ -292,7 +292,14 @@ class TransactionsService {
                     tx.categoryId == null &&
                     tx.transferGroupId == null &&
                     tx.source != 'adjustment'
-                ? suggestCategory(tx: tx, learnings: learnings)
+                ? suggestCategory(
+                    tx: tx,
+                    learnings: learnings,
+                    categoryKinds: {
+                      for (final c in categoryRows)
+                        c.id: categoryKindOf(c.kind),
+                    },
+                  )
                 : null;
             return TxRow(
               tx: tx,

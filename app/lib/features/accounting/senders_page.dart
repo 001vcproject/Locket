@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/db/database.dart';
@@ -6,6 +8,7 @@ import '../../core/settings.dart';
 import '../../core/theme.dart';
 import '../../ui/components.dart';
 import 'sender_approval.dart';
+import 'sms_inbox.dart';
 
 /// Real SMS sender approval screen (step 5.3, R-010/R-021),
 /// replacing the sample page. Pending senders wait here with a
@@ -51,6 +54,9 @@ class _SmsSendersPageState extends State<SmsSendersPage> {
     setState(() => _busy = true);
     try {
       final message = await action(service);
+      // Approval state drives which senders may notify (audit);
+      // best effort, never blocks the owner's tap feedback.
+      unawaited(syncReceiverPrefs(widget.database));
       await _load();
       if (mounted) {
         ScaffoldMessenger.of(context)

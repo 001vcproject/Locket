@@ -9,7 +9,9 @@ import '../core/theme.dart';
 import '../ui/components.dart';
 import 'accounting/accounts.dart';
 import 'accounting/accounts_page.dart';
+import 'accounting/discrepancy_page.dart';
 import 'accounting/monthly_report_page.dart';
+import 'accounting/notifications_page.dart';
 import 'accounting/senders_page.dart';
 import 'sample_pages.dart';
 
@@ -151,27 +153,38 @@ class HomePage extends StatelessWidget {
                   ),
                   LocketFocusRing(
                     radius: LocketRadius.full,
-                    child: IconButton(
-                      style: IconButton.styleFrom(
-                        backgroundColor: LocketColors.onColor.withValues(
-                          alpha: 0.72,
+                    // Rebuild when the real alert counters change
+                    // (unlock drain finishes after first frame).
+                    child: AnimatedBuilder(
+                      animation: Listenable.merge([
+                        pendingSmsSenders,
+                        openDiscrepancies,
+                      ]),
+                      builder: (context, _) => IconButton(
+                        style: IconButton.styleFrom(
+                          backgroundColor: LocketColors.onColor.withValues(
+                            alpha: 0.72,
+                          ),
+                          side: BorderSide(
+                            color: LocketColors.onColor.withValues(alpha: 0.8),
+                          ),
                         ),
-                        side: BorderSide(
-                          color: LocketColors.onColor.withValues(alpha: 0.8),
+                        // Count in the label: the badge alone was announced
+                        // as a bare «۳» with no context (audit).
+                        tooltip:
+                            'اعلان‌ها، ${toPersianDigits('$accountingAlertCount')} مورد نیازمند توجه',
+                        icon: Badge(
+                          isLabelVisible: accountingAlertCount > 0,
+                          label: Text(toPersianDigits('$accountingAlertCount')),
+                          child: const Icon(Icons.notifications_outlined),
+                        ),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                NotificationsPage(database: database),
+                          ),
                         ),
                       ),
-                      // Count in the label: the badge alone was announced
-                      // as a bare «۳» with no context (audit).
-                      tooltip:
-                          'اعلان‌ها، ${toPersianDigits('${sampleUnreadNotifications.value}')} تازه',
-                      icon: Badge(
-                        isLabelVisible: sampleUnreadNotifications.value > 0,
-                        label: Text(
-                          toPersianDigits('${sampleUnreadNotifications.value}'),
-                        ),
-                        child: const Icon(Icons.notifications_outlined),
-                      ),
-                      onPressed: () => openSamplePage(context, 'اعلان‌ها'),
                     ),
                   ),
                 ],
@@ -338,78 +351,103 @@ class HomePage extends StatelessWidget {
                   );
                 },
               ),
-              ValueListenableBuilder<int>(
-                valueListenable: pendingSmsSenders,
-                builder: (context, pending, _) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const _Title('نیازمند توجه'),
-                    if (pending > 0) ...[
-                      LocketCard(
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => SmsSendersPage(database: database),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            LocketIconChip(
-                              icon: Icons.mark_email_unread_outlined,
-                              color: LocketColors.warning,
+              AnimatedBuilder(
+                animation: Listenable.merge([
+                  pendingSmsSenders,
+                  openDiscrepancies,
+                ]),
+                builder: (context, _) {
+                  final pending = pendingSmsSenders.value;
+                  final discrepancies = openDiscrepancies.value;
+                  if (pending == 0 && discrepancies == 0) {
+                    return const SizedBox.shrink();
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const _Title('نیازمند توجه'),
+                      if (pending > 0) ...[
+                        LocketCard(
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  SmsSendersPage(database: database),
                             ),
-                            SizedBox(width: LocketSpace.x3),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'فرستنده پیامک جدید',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  Text(
-                                    'برای شروع ردیابی، تأیید شما لازم است',
-                                    style: TextStyle(
-                                      color: LocketColors.textSecondary,
-                                    ),
-                                  ),
-                                ],
+                          ),
+                          child: const Row(
+                            children: [
+                              LocketIconChip(
+                                icon: Icons.mark_email_unread_outlined,
+                                color: LocketColors.warning,
                               ),
-                            ),
-                            Icon(Icons.chevron_right),
-                          ],
+                              SizedBox(width: LocketSpace.x3),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'فرستنده پیامک جدید',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    Text(
+                                      'برای شروع ردیابی، تأیید شما لازم است',
+                                      style: TextStyle(
+                                        color: LocketColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Icon(Icons.chevron_right),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: LocketSpace.x3),
+                        const SizedBox(height: LocketSpace.x3),
+                      ],
+                      if (discrepancies > 0)
+                        LocketCard(
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  DiscrepancyPage(database: database),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const LocketIconChip(
+                                icon: Icons.info_outline,
+                                color: LocketColors.warning,
+                              ),
+                              const SizedBox(width: LocketSpace.x3),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'مغایرت موجودی',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    Text(
+                                      '${toPersianDigits('$discrepancies')} '
+                                      'مورد نیازمند بررسی شماست',
+                                      style: const TextStyle(
+                                        color: LocketColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const Icon(Icons.chevron_right),
+                            ],
+                          ),
+                        ),
                     ],
-                  ],
-                ),
-              ),
-              LocketCard(
-                onTap: () => openSamplePage(context, 'یادآوری‌ها'),
-                child: Row(
-                  children: [
-                    LocketIconChip(icon: Icons.event_outlined),
-                    SizedBox(width: LocketSpace.x3),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'سررسید قسط',
-                            style: TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          Text(
-                            '۱۵ دی، قسط ششم از دوازده',
-                            style: TextStyle(color: LocketColors.textSecondary),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(Icons.chevron_right),
-                  ],
-                ),
+                  );
+                },
               ),
               const _Title('خلاصه این ماه'),
               LocketCard(

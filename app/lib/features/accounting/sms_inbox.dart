@@ -298,13 +298,35 @@ class SmsInboxProcessor {
         continue;
       }
       final parsed = parseBankSms(sms.body, sender: sms.sender);
-      final seen = await senders.noteSeen(
-        senderId: sms.sender,
-        bankGuess: parsed.bank,
-        seenAt: sms.receivedAt,
-      );
-      final senderStatus = seen.status;
-      if (seen.isNew) newPendingSenders++;
+      final registered = await (_db.select(
+        _db.smsSenders,
+      )..where((t) => t.senderId.equals(sms.sender))).getSingleOrNull();
+      // Live capture sees every SMS, not just bank ones (phase-5
+      // audit): a personal/advertising message from an
+      // unregistered sender must not register a pending sender or
+      // store anything, exactly like the 3-month import filter.
+      // An OTP hint is the one exception: merchant + amount are
+      // kept for enrichment (R-030) without registering the
+      // gateway sender for approval.
+      if (registered == null &&
+          parsed.bank == BankId.unknown &&
+          parsed.kind != SmsKind.transaction &&
+          parsed.kind != SmsKind.otp) {
+        ignored++;
+        continue;
+      }
+      final SenderStatus? senderStatus;
+      if (registered == null && parsed.kind == SmsKind.otp) {
+        senderStatus = null;
+      } else {
+        final seen = await senders.noteSeen(
+          senderId: sms.sender,
+          bankGuess: parsed.bank,
+          seenAt: sms.receivedAt,
+        );
+        senderStatus = seen.status;
+        if (seen.isNew) newPendingSenders++;
+      }
       final now = DateTime.now().toUtc();
       final id = 'sms:$fingerprint';
       await _db
@@ -429,11 +451,13 @@ class SmsPlatform {
   Future<void> setReceiverPrefs({
     required bool trackingEnabled,
     required bool silentNotifications,
+    List<String> notifySenderIds = const [],
   }) async {
     try {
       await _channel.invokeMethod<void>('setReceiverPrefs', {
         'trackingEnabled': trackingEnabled,
         'silentNotifications': silentNotifications,
+        'notifySenderIds': notifySenderIds,
       });
     } on MissingPluginException {
       // Windows / tests: no receiver to configure.
@@ -485,4 +509,43 @@ class SmsPlatform {
       return const [];
     }
   }
+}
+
+/// Sender IDs the native receiver may post the silent
+/// notification for (phase-5 audit): approved senders only, so a
+/// personal SMS never announces itself as a bank message, and a
+/// sender whose linked cards all muted transaction notifications
+/// stays quiet (per-card setting, step 5.6). A sender with no
+/// linked card yet defaults to notify.
+Future<List<String>> notifySenderIds(LocketDatabase db) async {
+  final approved = await (db.select(
+    db.smsSenders,
+  )..where((t) => t.status.equals(SenderStatus.approved.name))).get();
+  if (approved.isEmpty) return const [];
+  final accounts = await (db.select(
+    db.bankAccounts,
+  )..where((t) => t.deletedAt.isNull())).get();
+  final result = <String>[];
+  for (final sender in approved) {
+    final linked = accounts.where((a) => a.senderId == sender.senderId);
+    if (linked.isEmpty || linked.any((a) => a.notifyTransactions)) {
+      result.add(sender.senderId);
+    }
+  }
+  result.sort();
+  return result;
+}
+
+/// Mirrors tracking/silent/notify-sender state to the native
+/// receiver. Call after unlock and after approval or per-card
+/// notification changes; best effort, never blocks the UI.
+Future<void> syncReceiverPrefs(
+  LocketDatabase? db, {
+  SmsPlatform? platform,
+}) async {
+  await (platform ?? SmsPlatform()).setReceiverPrefs(
+    trackingEnabled: smsTrackingSetting.value,
+    silentNotifications: silentNotificationsSetting.value,
+    notifySenderIds: db == null ? const [] : await notifySenderIds(db),
+  );
 }

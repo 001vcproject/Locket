@@ -1,13 +1,12 @@
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 
-import '../core/money.dart';
-import '../core/sample_state.dart';
 import '../core/settings.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
 import 'accounting/discrepancy_page.dart';
 import 'accounting/monthly_report_page.dart';
+import 'accounting/notifications_page.dart';
 import 'accounting/senders_page.dart';
 
 /// Prototype-like sample screens replacing the wrench placeholders
@@ -121,191 +120,10 @@ Widget _sectionTitle(String text) => Padding(
   ),
 );
 
-// ---------------------------------------------------------------------
-// Notifications (prototype 08): unread dots, mark read, mark all.
-// ---------------------------------------------------------------------
-class _Notif {
-  _Notif(this.icon, this.title, this.body, this.when, this.color, this.unread);
-  final IconData icon;
-  final String title;
-  final String body;
-  final String when;
-  final Color color;
-  bool unread;
-}
-
-final _sampleNotifs = <_Notif>[
-  _Notif(
-    Icons.info_outline,
-    'مغایرت موجودی بانک ملی',
-    'اختلاف ۳۰۰٬۰۰۰ تومان، نیازمند تأیید شما',
-    'امروز',
-    LocketColors.warning,
-    true,
-  ),
-  _Notif(
-    Icons.link_outlined,
-    'پیشنهاد اتصال قسط وام خودرو',
-    'تراکنش هم‌مبلغ ۲٬۰۰۰٬۰۰۰ تومانی پیدا شد',
-    'دیروز',
-    LocketColors.accent,
-    true,
-  ),
-  _Notif(
-    Icons.sms_outlined,
-    'فرستنده ناشناخته SEPAH',
-    'برای ثبت تراکنش‌ها تأیید شما لازم است',
-    'دیروز',
-    LocketColors.accent,
-    true,
-  ),
-  _Notif(
-    Icons.alarm_outlined,
-    'تمدید بیمه خودرو دیرکرد دارد',
-    'سررسید آن گذشته است',
-    '۲ روز پیش',
-    LocketColors.danger,
-    false,
-  ),
-  _Notif(
-    Icons.cloud_done_outlined,
-    'پشتیبان‌گیری انجام شد',
-    'نسخه پشتیبان نمونه ساخته شد',
-    '۳ روز پیش',
-    LocketColors.positive,
-    false,
-  ),
-  _Notif(
-    Icons.smartphone_outlined,
-    'ورود از دستگاه تازه',
-    'Galaxy Tab S9، تهران (نمونه)',
-    '۵ روز پیش',
-    LocketColors.textSecondary,
-    false,
-  ),
-];
-
-void _syncUnread() => sampleUnreadNotifications.value = _sampleNotifs
-    .where((n) => n.unread)
-    .length;
-
-class NotificationsPage extends StatefulWidget {
-  const NotificationsPage({super.key});
-  @override
-  State<NotificationsPage> createState() => _NotificationsPageState();
-}
-
-class _NotificationsPageState extends State<NotificationsPage> {
-  @override
-  Widget build(BuildContext context) {
-    final unread = _sampleNotifs.where((n) => n.unread).length;
-    return SampleScaffold(
-      title: 'اعلان‌ها',
-      subtitle: unread == 0
-          ? 'همه خوانده شده‌اند'
-          : '${toPersianDigits('$unread')} اعلان تازه (داده نمونه)',
-      actions: [
-        IconButton(
-          tooltip: 'خواندن همه',
-          icon: const Icon(Icons.done_all_outlined),
-          onPressed: unread == 0
-              ? null
-              : () => setState(() {
-                  for (final n in _sampleNotifs) {
-                    n.unread = false;
-                  }
-                  _syncUnread();
-                }),
-        ),
-      ],
-      children: [
-        LocketCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              for (var i = 0; i < _sampleNotifs.length; i++) ...[
-                ListTile(
-                  leading: LocketIconChip(
-                    icon: _sampleNotifs[i].icon,
-                    color: _sampleNotifs[i].color,
-                  ),
-                  title: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _sampleNotifs[i].title,
-                          style: TextStyle(
-                            fontWeight: _sampleNotifs[i].unread
-                                ? FontWeight.w800
-                                : FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      if (_sampleNotifs[i].unread)
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: LocketColors.accent,
-                          ),
-                        ),
-                    ],
-                  ),
-                  subtitle: Text(
-                    '${_sampleNotifs[i].body}\n${_sampleNotifs[i].when}',
-                  ),
-                  isThreeLine: true,
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    // Chevron promised a detail; tapping only marked
-                    // read (R-068 audit). Mark read and open it.
-                    setState(() {
-                      _sampleNotifs[i].unread = false;
-                      _syncUnread();
-                    });
-                    showLocketSheet<void>(
-                      context,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            _sampleNotifs[i].title,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: LocketSpace.x2),
-                          Text(
-                            _sampleNotifs[i].body,
-                            style: const TextStyle(
-                              color: LocketColors.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: LocketSpace.x2),
-                          Text(
-                            _sampleNotifs[i].when,
-                            style: const TextStyle(
-                              color: LocketColors.textSecondary,
-                              fontSize: 12.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-                if (i < _sampleNotifs.length - 1)
-                  const Divider(height: 1, indent: 56),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
+// Notifications became real in the phase-5 audit:
+// accounting/notifications_page.dart (pending senders, open
+// discrepancies, recent transactions). No sample notifications
+// remain anywhere.
 
 // ---------------------------------------------------------------------
 // Transactions (prototype 13): search + filter chips + grouped list.

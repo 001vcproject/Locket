@@ -149,7 +149,7 @@ const _keywordSeeds = <(List<String>, String, CategoryKind)>[
   (['چک'], 'category:check-payment', CategoryKind.expense),
   (['اجاره'], 'category:housing', CategoryKind.expense),
   (
-    ['قبض', 'اینترنت', 'موبایل', 'برق', 'آب و فاضلاب', 'گاز'],
+    ['قبض', 'موبایل', 'برق', 'آب و فاضلاب', 'گاز'],
     'category:bills',
     CategoryKind.expense,
   ),
@@ -184,6 +184,11 @@ const _keywordSeeds = <(List<String>, String, CategoryKind)>[
 CategorySuggestion? suggestCategory({
   required BankTransaction tx,
   required List<CategoryLearning> learnings,
+
+  /// Kinds of owner-added categories (seeds are known here), so a
+  /// learned expense-only custom category is never suggested for
+  /// a credit, or the reverse (phase-5 audit).
+  Map<String, CategoryKind> categoryKinds = const {},
 }) {
   final isCredit = tx.direction == TxDirection.credit.name;
   final tokens = learningTokens(
@@ -193,7 +198,10 @@ CategorySuggestion? suggestCategory({
 
   // Learned: sum weights of matching tokens per category. A
   // category of the wrong direction kind never wins.
-  final kindById = {for (final s in categorySeeds) s.id: s.kind};
+  final kindById = {
+    for (final s in categorySeeds) s.id: s.kind,
+    ...categoryKinds,
+  };
   final scores = <String, int>{};
   for (final row in learnings) {
     if (!tokens.contains(row.token)) continue;
@@ -205,6 +213,22 @@ CategorySuggestion? suggestCategory({
   if (scores.isNotEmpty) {
     final best = scores.entries.reduce((a, b) => b.value > a.value ? b : a);
     return CategorySuggestion(best.key, 'learned', best.value);
+  }
+
+  // Strong SMS type hints beat merchant keywords: an internet
+  // purchase from a merchant whose name contains اینترنت must not
+  // be suggested as bills (phase-5 audit). Weaker hints (generic
+  // purchase/transfer) still lose to merchant keywords below.
+  final strongHint = switch (tx.typeHint) {
+    'salary' => 'category:salary',
+    'pension' => 'category:pension',
+    'dividend' => 'category:dividend',
+    'fee' => 'category:bank-fee',
+    'internetPurchase' => 'category:online-purchase',
+    _ => null,
+  };
+  if (strongHint != null) {
+    return CategorySuggestion(strongHint, 'seed', 1);
   }
 
   // Keyword seeds over merchant + description.

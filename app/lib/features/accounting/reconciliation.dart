@@ -146,13 +146,11 @@ class ReconciliationEngine {
       // the gap stays recorded, never papered over.
       running = tx.balanceRial;
     }
-    int? certainBalance;
-    for (final tx in ordered.reversed) {
-      if (tx.balanceRial != null) {
-        certainBalance = tx.balanceRial;
-        break;
-      }
-    }
+    // Current balance: the running chain end. When the newest
+    // SMS carries no balance (generic templates), its amount
+    // still moves the last bank-reported balance instead of the
+    // account silently showing the older figure (phase-5 audit).
+    final certainBalance = running;
     return ReconciliationResult(
       ordered: ordered,
       discrepancies: discrepancies,
@@ -431,28 +429,52 @@ class ReconciliationService {
     final now = DateTime.now().toUtc();
     final adjustmentId = 'adj:${disc.id}';
     await _db.transaction(() async {
-      await _db
-          .into(_db.bankTransactions)
-          .insert(
-            BankTransactionsCompanion.insert(
-              id: adjustmentId,
-              createdAt: now,
-              updatedAt: now,
-              accountId: disc.accountId,
-              senderId: 'system',
-              fingerprint: adjustmentId,
-              direction: disc.diffRial >= 0
+      // Re-accepting after an undo must resurrect the soft-deleted
+      // adjustment row; insertOrIgnore alone would leave it
+      // deleted while the discrepancy claims adjusted (audit).
+      final existingAdjustment = await (_db.select(
+        _db.bankTransactions,
+      )..where((t) => t.id.equals(adjustmentId))).getSingleOrNull();
+      if (existingAdjustment != null) {
+        await (_db.update(
+          _db.bankTransactions,
+        )..where((t) => t.id.equals(adjustmentId))).write(
+          BankTransactionsCompanion(
+            deletedAt: const Value(null),
+            direction: Value(
+              disc.diffRial >= 0
                   ? TxDirection.credit.name
                   : TxDirection.debit.name,
-              amountRial: disc.diffRial.abs(),
-              balanceRial: Value(previousRunning + disc.diffRial),
-              typeHint: const Value('adjustment'),
-              occurredAt: tx.occurredAt,
-              inTextAt: Value(tx.inTextAt),
-              source: const Value('adjustment'),
             ),
-            mode: InsertMode.insertOrIgnore,
-          );
+            amountRial: Value(disc.diffRial.abs()),
+            balanceRial: Value(previousRunning + disc.diffRial),
+            updatedAt: Value(now),
+          ),
+        );
+      } else {
+        await _db
+            .into(_db.bankTransactions)
+            .insert(
+              BankTransactionsCompanion.insert(
+                id: adjustmentId,
+                createdAt: now,
+                updatedAt: now,
+                accountId: disc.accountId,
+                senderId: 'system',
+                fingerprint: adjustmentId,
+                direction: disc.diffRial >= 0
+                    ? TxDirection.credit.name
+                    : TxDirection.debit.name,
+                amountRial: disc.diffRial.abs(),
+                balanceRial: Value(previousRunning + disc.diffRial),
+                typeHint: const Value('adjustment'),
+                occurredAt: tx.occurredAt,
+                inTextAt: Value(tx.inTextAt),
+                source: const Value('adjustment'),
+              ),
+              mode: InsertMode.insertOrIgnore,
+            );
+      }
       await (_db.update(
         _db.balanceDiscrepancies,
       )..where((t) => t.id.equals(disc.id))).write(

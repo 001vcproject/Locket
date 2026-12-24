@@ -69,6 +69,12 @@ class MainActivity : FlutterFragmentActivity() {
                             SmsInboxStore.PREF_SILENT,
                             args?.get("silentNotifications") as? Boolean ?: true,
                         )
+                        .putStringSet(
+                            SmsInboxStore.PREF_NOTIFY_SENDERS,
+                            (args?.get("notifySenderIds") as? List<*>)
+                                ?.filterIsInstance<String>()
+                                ?.toSet() ?: emptySet(),
+                        )
                         .apply()
                     result.success(null)
                 }
