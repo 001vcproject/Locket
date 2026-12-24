@@ -2,10 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_lock.dart';
 import '../core/biometric.dart';
+import '../core/db/database.dart';
 import '../core/money.dart';
 import '../core/sample_settings.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
+import 'backup.dart';
 import 'gallery.dart';
 import 'sample_pages.dart';
 
@@ -90,9 +92,13 @@ bool _largeText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(14) / 14 >= 1.3;
 
 class MorePage extends StatelessWidget {
-  const MorePage({super.key, this.onLock, this.lockService});
+  const MorePage({super.key, this.onLock, this.lockService, this.database});
   final VoidCallback? onLock;
   final AppLockService? lockService;
+
+  /// Encrypted database opened at unlock; backup (step 4.4) reads
+  /// and restores it. Null in sample tests.
+  final LocketDatabase? database;
 
   @override
   Widget build(BuildContext context) {
@@ -102,7 +108,7 @@ class MorePage extends StatelessWidget {
           Icons.settings_outlined,
           'تنظیمات',
           subtitle: 'همه تنظیمات برنامه',
-          page: SettingsPage(lockService: lockService),
+          page: SettingsPage(lockService: lockService, database: database),
         ),
         _Row(
           Icons.notifications_outlined,
@@ -145,7 +151,11 @@ class MorePage extends StatelessWidget {
         ),
       ],
       [
-        const _Row(Icons.cloud_outlined, 'پشتیبان‌گیری و خروجی'),
+        _Row(
+          Icons.cloud_outlined,
+          'پشتیبان‌گیری و خروجی',
+          page: BackupPage(database: database),
+        ),
         const _Row(Icons.key_outlined, 'کلید بازیابی'),
         const _Row(
           Icons.smartphone_outlined,
@@ -322,7 +332,8 @@ class MorePage extends StatelessWidget {
 }
 
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key, this.lockService});
+  const SettingsPage({super.key, this.lockService, this.database});
+  final LocketDatabase? database;
 
   /// When present, the PIN-length row shows the real chosen length
   /// read-only: changing it needs a change-PIN flow, so the control
@@ -504,7 +515,13 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  Widget _nav(IconData icon, String title, {String? subtitle, String? value}) {
+  Widget _nav(
+    IconData icon,
+    String title, {
+    String? subtitle,
+    String? value,
+    Widget? page,
+  }) {
     // At large text scales the value joins the subtitle line instead
     // of squeezing the title from the trailing side (audit).
     final stackValue = value != null && _large;
@@ -531,7 +548,11 @@ class _SettingsPageState extends State<SettingsPage> {
           const Icon(Icons.chevron_right),
         ],
       ),
-      onTap: () => openPlaceholder(context, title),
+      onTap: page == null
+          ? () => openPlaceholder(context, title)
+          : () =>
+                Navigator.of(context)
+                    .push(MaterialPageRoute<void>(builder: (_) => page)),
     );
   }
 
@@ -740,7 +761,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 _nav(
                   Icons.download_outlined,
                   'پشتیبان‌گیری و خروجی',
-                  subtitle: 'آخرین: امروز (نمونه)',
+                  subtitle: 'فایل رمزنگاری‌شده',
+                  page: BackupPage(database: widget.database),
                 ),
               ]),
               _group('ظاهر و دسترسی‌پذیری', [

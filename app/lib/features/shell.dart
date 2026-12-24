@@ -132,7 +132,11 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
     const _AccountsPage(),
     const _NotebookPage(),
     const _VaultPage(),
-    MorePage(lockService: widget.lockService, onLock: _lockNow),
+    MorePage(
+      lockService: widget.lockService,
+      onLock: _lockNow,
+      database: widget.database,
+    ),
   ];
 
   @override

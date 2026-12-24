@@ -121,3 +121,12 @@ Issues to fix:
 - Security: PASS (pattern scan over diff, no secrets; biometric slot is auth-bound Keystore storage, no raw key/PIN stored outside it)
 - Build: Release v1.0.4 via CI (Android arm64 + Windows portable, same signing); local Gradle remains BLOCKED in sandbox
 - Target acceptance: NOT PERFORMED (owner must install v1.0.4 on Xiaomi 12T, enable fingerprint in Settings with PIN, lock, and unlock with finger)
+
+## Latest run (2026-12-24, step 4.4 local backup/export + restore, R-048, D-015)
+- Owner verification recorded: v1.0.4 PIN + fingerprint checkpoint passed on owner's Xiaomi 12T (2026-12-24 22:19 Tehran, «خب کار کرد همه»).
+- Analyze: PASS (flutter analyze, no issues)
+- Tests: PASS (95/95, including 6 new backup tests: export/wipe/restore identical with no plaintext in file, wrong passphrase leaves data untouched, ciphertext and header tamper detected, corrupted/unsupported-version files fail cleanly, weak passphrase refused + strength hint, backup page widget flow)
+- Screenshots: PASS (backup page + passphrase sheet at 390x844 rendered and layout-reviewed; kept outside repo in locket-step44; Persian glyphs do not render in the test-harness font, layout verified)
+- Security: PASS (pattern scan over diff, no secrets; backup file holds no PIN/device key/plaintext rows, KDF parameters from file are bounds-checked)
+- Build: NOT RUN this step (per R-071 no per-step release; file_picker native code first builds in the phase-end/final CI build)
+- Target acceptance: DEFERRED per R-071 (real-device save/pick dialogs and restore on owner's phone tested at phase end / final testing)
