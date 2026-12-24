@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/jalali.dart';
 import '../core/money.dart';
-import '../core/sample_settings.dart';
+import '../core/sample_state.dart';
+import '../core/settings.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
 import 'sample_pages.dart';
@@ -28,7 +29,7 @@ class HomePage extends StatelessWidget {
     // Amounts hidden on Accounts stay hidden here (audit): total,
     // monthly summary and recent transactions included.
     return ValueListenableBuilder<bool>(
-      valueListenable: sampleHideAmounts,
+      valueListenable: hideAmountsSetting,
       builder: (context, hidden, _) => ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
         children: [
@@ -178,7 +179,7 @@ class HomePage extends StatelessWidget {
                             borderRadius: BorderRadius.circular(
                               LocketRadius.full,
                             ),
-                            onTap: () => sampleHideAmounts.value = !hidden,
+                            onTap: () => hideAmountsSetting.value = !hidden,
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [

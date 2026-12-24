@@ -2,7 +2,8 @@
 import 'lock_test_support.dart';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:locket/core/sample_settings.dart';
+import 'package:locket/core/sample_state.dart';
+import 'package:locket/core/settings.dart';
 import 'package:locket/features/sample_pages.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,7 +20,7 @@ Future<void> _unlock(WidgetTester tester) async {
 void main() {
   setUp(() {
     samplePendingSenders.value = 2;
-    sampleAutoLock.value = '۵ دقیقه';
+    autoLockSetting.value = '۵ دقیقه';
   });
 
   testWidgets('global search finds transactions and navigates', (tester) async {
@@ -75,14 +76,14 @@ void main() {
           child: ChoicePage(
             title: 'قفل خودکار',
             options: const ['فوری', '۱ دقیقه', '۵ دقیقه'],
-            setting: sampleAutoLock,
+            setting: autoLockSetting,
           ),
         ),
       ),
     );
     await tester.tap(find.text('۱ دقیقه'));
     await tester.pumpAndSettle();
-    expect(sampleAutoLock.value, '۱ دقیقه');
+    expect(autoLockSetting.value, '۱ دقیقه');
     expect(find.byIcon(Icons.check), findsOneWidget);
   });
 

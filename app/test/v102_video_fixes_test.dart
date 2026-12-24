@@ -2,7 +2,8 @@ import 'lock_test_support.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/jalali.dart';
-import 'package:locket/core/sample_settings.dart';
+import 'package:locket/core/sample_state.dart';
+import 'package:locket/core/settings.dart';
 import 'package:locket/features/sample_pages.dart';
 import 'package:locket/ui/components.dart';
 import 'package:material_ui/material_ui.dart';
@@ -58,7 +59,7 @@ void main() {
 
   testWidgets('accounts: Latin card digits, working card buttons, '
       'transactions segment in-page', (t) async {
-    sampleHideAmounts.value = false;
+    hideAmountsSetting.value = false;
     await unlock(t);
     await t.tap(find.text('حساب‌ها').last);
     await t.pumpAndSettle();
@@ -66,10 +67,10 @@ void main() {
     // Eye button hides amounts.
     await t.tap(find.byTooltip('پنهان کردن موجودی'));
     await t.pumpAndSettle();
-    expect(sampleHideAmounts.value, isTrue);
+    expect(hideAmountsSetting.value, isTrue);
     await t.tap(find.byTooltip('نمایش موجودی'));
     await t.pumpAndSettle();
-    expect(sampleHideAmounts.value, isFalse);
+    expect(hideAmountsSetting.value, isFalse);
     // Settings button opens the sheet.
     await t.tap(find.byTooltip('تنظیمات کارت'));
     await t.pumpAndSettle();

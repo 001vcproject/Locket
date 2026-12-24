@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:locket/core/sample_settings.dart';
+import 'package:locket/core/settings.dart';
 import 'package:locket/features/lock.dart';
 import 'package:locket/core/theme.dart';
 import 'package:locket/core/app_lock.dart';
@@ -43,7 +43,7 @@ void main() {
         .toList();
     expect(after.first, isNot(before.first));
     // Restore the shared sample value for other tests (audit).
-    sampleFingerprint.value = before.first;
+    fingerprintFallbackSetting.value = before.first;
   });
 
   testWidgets('more placeholder rows navigate', (tester) async {
@@ -93,7 +93,7 @@ void main() {
   });
 
   testWidgets('text-size choice applies in settings (audit)', (tester) async {
-    addTearDown(() => sampleTextScalePercent.value = null);
+    addTearDown(() => textScalePercentSetting.value = null);
     await tester.pumpWidget(wrap(const SettingsPage()));
     await tester.scrollUntilVisible(find.text('اندازه متن'), 300);
     await tester.pumpAndSettle();
@@ -165,11 +165,11 @@ void main() {
   testWidgets('audit: reduce transparency/motion toggles take effect', (
     tester,
   ) async {
-    sampleReduceTransparency.value = false;
-    sampleReduceMotion.value = false;
+    reduceTransparencySetting.value = false;
+    reduceMotionSetting.value = false;
     addTearDown(() {
-      sampleReduceTransparency.value = false;
-      sampleReduceMotion.value = false;
+      reduceTransparencySetting.value = false;
+      reduceMotionSetting.value = false;
     });
     await tester.pumpWidget(wrap(const SettingsPage()));
     await tester.scrollUntilVisible(find.text('کاهش شفافیت'), 300);
@@ -177,20 +177,20 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('کاهش شفافیت'));
     await tester.pumpAndSettle();
-    expect(sampleReduceTransparency.value, isTrue);
+    expect(reduceTransparencySetting.value, isTrue);
     await tester.ensureVisible(find.text('کاهش حرکت'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('کاهش حرکت'));
     await tester.pumpAndSettle();
-    expect(sampleReduceMotion.value, isTrue);
+    expect(reduceMotionSetting.value, isTrue);
   });
 
   testWidgets('audit: settings choices survive leaving Settings', (
     tester,
   ) async {
     addTearDown(() {
-      sampleFingerprint.value = true;
-      sampleTextScalePercent.value = null;
+      fingerprintFallbackSetting.value = true;
+      textScalePercentSetting.value = null;
     });
     await tester.pumpWidget(wrap(const MorePage()));
     await tester.tap(find.text('تنظیمات'));

@@ -46,7 +46,23 @@ class SyncOutbox extends Table with SyncColumns {
   TextColumn get lastError => text().nullable()();
 }
 
-@DriftDatabase(tables: [AppMeta, SyncOutbox])
+/// Persisted app settings (step 4.5): one row per setting key,
+/// value encoded as text ('true'/'false', integer, or choice
+/// label). Sync-ready like module tables so preferences can sync
+/// in phase 8 and travel inside encrypted backups (step 4.4
+/// exports every user table). The row id is deterministic
+/// ('setting:' + key) so the same setting merges across devices.
+class AppSettings extends Table with SyncColumns {
+  TextColumn get settingKey => text()();
+  TextColumn get value => text()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {settingKey},
+  ];
+}
+
+@DriftDatabase(tables: [AppMeta, SyncOutbox, AppSettings])
 class LocketDatabase extends _$LocketDatabase {
   LocketDatabase(super.executor);
 
@@ -54,15 +70,19 @@ class LocketDatabase extends _$LocketDatabase {
   LocketDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
     onUpgrade: (m, from, to) async {
-      // Schema v1 is the first shipped schema. Future versions add
-      // step-by-step migrations here; never drop user data.
-      if (from < 1) await m.createAll();
+      // Step-by-step migrations; never drop user data.
+      if (from < 1) {
+        await m.createAll();
+      } else if (from < 2) {
+        // Step 4.5: persisted settings table.
+        await m.createTable(appSettings);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON;');

@@ -9,6 +9,7 @@ import '../core/app_lock.dart';
 import '../core/biometric.dart';
 import '../core/db/database.dart';
 import '../core/money.dart';
+import '../core/settings_store.dart';
 import '../core/secure_window.dart';
 import '../core/theme.dart';
 import '../ui/components.dart' show LocketFocusRing;
@@ -235,6 +236,8 @@ class _PinLockPageState extends State<PinLockPage>
       final passphrase = await action();
       final database = await _openDatabase(passphrase);
       await database.schemaVersionQuery();
+      // Persisted settings load before the shell shows (step 4.5).
+      await SettingsPersistence.attach(database);
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(

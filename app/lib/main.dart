@@ -6,12 +6,25 @@ import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
 
 import 'core/app_lock.dart';
-import 'core/sample_settings.dart';
+import 'core/settings.dart';
+import 'core/settings_store.dart';
 import 'core/theme.dart';
 import 'features/lock.dart';
 import 'ui/components.dart';
 
-void main() => runApp(const LocketApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Appearance/hide-amounts mirror (step 4.5): applied before the
+  // first frame so the lock page honors them; database values win
+  // after unlock. An unreadable mirror leaves defaults and the
+  // lock page fails closed on its own.
+  try {
+    await SettingsPersistence.loadAppearance(PlatformSecureStore());
+  } catch (_) {
+    // Defaults stay; see SettingsPersistence.loadAppearance.
+  }
+  runApp(const LocketApp());
+}
 
 class _EscapeIntent extends Intent {
   const _EscapeIntent();
@@ -69,40 +82,48 @@ class _LocketAppState extends State<LocketApp> {
       // navigation counts as reduced motion too (6.2); it was
       // ignored, so animations ran for screen-reader users (audit).
       builder: (context, child) => ValueListenableBuilder<bool>(
-        valueListenable: sampleReduceMotion,
-        builder: (context, reduce, _) {
-          final media = MediaQuery.of(context);
-          return MediaQuery(
-            data: media.copyWith(
-              disableAnimations:
-                  media.disableAnimations ||
-                  media.accessibleNavigation ||
-                  reduce,
-            ),
-            // Esc goes back on Windows (design system 10); pushed
-            // pages ignored it, only sheets closed (audit). A sheet
-            // still handles Esc itself first (its own shortcut is
-            // closer), so this pops the page under it only when no
-            // sheet is open. On the shell maybePop respects the
-            // tab PopScope instead of leaving the app.
-            child: Shortcuts(
-              shortcuts: const {
-                SingleActivator(LogicalKeyboardKey.escape): _EscapeIntent(),
-              },
-              child: Actions(
-                actions: {
-                  _EscapeIntent: CallbackAction<_EscapeIntent>(
-                    onInvoke: (_) {
-                      _navigatorKey.currentState?.maybePop();
-                      return null;
-                    },
-                  ),
-                },
-                child: AmbientBackground(child: child!),
+        valueListenable: reduceMotionSetting,
+        builder: (context, reduce, _) => ValueListenableBuilder<int?>(
+          valueListenable: textScalePercentSetting,
+          builder: (context, textScalePercent, _) {
+            final media = MediaQuery.of(context);
+            return MediaQuery(
+              data: media.copyWith(
+                disableAnimations:
+                    media.disableAnimations ||
+                    media.accessibleNavigation ||
+                    reduce,
+                // Chosen text size applies app-wide (step 4.5);
+                // null follows the system scale.
+                textScaler: textScalePercent == null
+                    ? media.textScaler
+                    : TextScaler.linear(textScalePercent / 100),
               ),
-            ),
-          );
-        },
+              // Esc goes back on Windows (design system 10); pushed
+              // pages ignored it, only sheets closed (audit). A sheet
+              // still handles Esc itself first (its own shortcut is
+              // closer), so this pops the page under it only when no
+              // sheet is open. On the shell maybePop respects the
+              // tab PopScope instead of leaving the app.
+              child: Shortcuts(
+                shortcuts: const {
+                  SingleActivator(LogicalKeyboardKey.escape): _EscapeIntent(),
+                },
+                child: Actions(
+                  actions: {
+                    _EscapeIntent: CallbackAction<_EscapeIntent>(
+                      onInvoke: (_) {
+                        _navigatorKey.currentState?.maybePop();
+                        return null;
+                      },
+                    ),
+                  },
+                  child: AmbientBackground(child: child!),
+                ),
+              ),
+            );
+          },
+        ),
       ),
       home: PinLockPage(
         lockService: widget.lockService,

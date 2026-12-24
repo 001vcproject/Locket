@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/jalali.dart';
 import '../core/money.dart';
-import '../core/sample_settings.dart';
+import '../core/sample_state.dart';
+import '../core/settings.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
 
@@ -481,7 +482,7 @@ class _TransactionsViewState extends State<TransactionsView> {
 
   @override
   Widget build(BuildContext context) {
-    final hidden = sampleHideAmounts.value;
+    final hidden = hideAmountsSetting.value;
     final visible = sampleTransactions.where(_matches).toList();
     final groups = <String, List<SampleTx>>{};
     for (final tx in visible) {
@@ -1170,12 +1171,12 @@ Widget samplePageFor(String title) => switch (title) {
   'قفل خودکار' => ChoicePage(
     title: 'قفل خودکار',
     options: const ['فوری', '۱ دقیقه', '۵ دقیقه', '۱۵ دقیقه'],
-    setting: sampleAutoLock,
+    setting: autoLockSetting,
   ),
   'پاک‌سازی کلیپ‌بورد' => ChoicePage(
     title: 'پاک‌سازی کلیپ‌بورد',
     options: const ['۱۰ ثانیه', '۳۰ ثانیه', '۶۰ ثانیه'],
-    setting: sampleClipboardClear,
+    setting: clipboardClearSetting,
   ),
   'ساعت سکوت' => const SampleListPage(
     title: 'ساعت سکوت',

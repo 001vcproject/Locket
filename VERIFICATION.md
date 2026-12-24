@@ -130,3 +130,10 @@ Issues to fix:
 - Security: PASS (pattern scan over diff, no secrets; backup file holds no PIN/device key/plaintext rows, KDF parameters from file are bounds-checked)
 - Build: NOT RUN this step (per R-071 no per-step release; file_picker native code first builds in the phase-end/final CI build)
 - Target acceptance: DEFERRED per R-071 (real-device save/pick dialogs and restore on owner's phone tested at phase end / final testing)
+
+## Latest run (2026-12-24, step 4.5 settings that persist)
+- Analyze: PASS (flutter analyze, no issues; dart format applied)
+- Tests: PASS (99/99, including 4 new settings tests: every persisted setting survives an encrypted database close/reopen, appearance mirror loads pre-unlock and follows changes including text-size reset, invalid stored values ignored, schema v1->v2 migration keeps existing data)
+- Security: PASS (pattern scan over diff, no secrets; settings live in the encrypted DB, appearance mirror holds no sensitive values)
+- Build: NOT RUN this step (per R-071 no per-step release)
+- Target acceptance: DEFERRED per R-071 (real-device restart persistence at phase-end/final testing)

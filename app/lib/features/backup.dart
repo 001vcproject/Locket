@@ -7,6 +7,7 @@ import '../core/backup.dart';
 import '../core/db/database.dart';
 import '../core/jalali.dart';
 import '../core/money.dart';
+import '../core/settings_store.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
 
@@ -220,6 +221,8 @@ class _BackupPageState extends State<BackupPage> {
       );
       if (confirmed != true || !mounted) return;
       await service.restore(bytes, passphrase);
+      // Restored settings apply immediately (step 4.5).
+      await SettingsPersistence.reload();
       _snack('پشتیبان بازیابی شد');
     } on BackupException catch (e) {
       _snack(_errorText(e));

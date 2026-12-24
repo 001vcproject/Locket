@@ -1,5 +1,5 @@
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
-import 'package:locket/core/sample_settings.dart';
+import 'package:locket/core/settings.dart';
 import 'package:locket/core/theme.dart';
 import 'package:locket/ui/components.dart';
 import 'package:material_ui/material_ui.dart';
@@ -264,11 +264,11 @@ void main() {
   });
 
   testWidgets('audit: reduce transparency makes glass opaque', (t) async {
-    sampleReduceTransparency.value = false;
-    addTearDown(() => sampleReduceTransparency.value = false);
+    reduceTransparencySetting.value = false;
+    addTearDown(() => reduceTransparencySetting.value = false);
     await t.pumpWidget(wrap(const GlassSurface(child: Text('شیشه'))));
     expect(find.byType(BackdropFilter), findsOneWidget);
-    sampleReduceTransparency.value = true;
+    reduceTransparencySetting.value = true;
     await t.pumpAndSettle();
     expect(find.byType(BackdropFilter), findsNothing);
   });
@@ -294,7 +294,7 @@ void main() {
   });
 
   testWidgets('audit: system high contrast makes glass opaque', (t) async {
-    sampleReduceTransparency.value = false;
+    reduceTransparencySetting.value = false;
     t.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(highContrast: true);
     addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);

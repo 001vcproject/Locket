@@ -3,17 +3,17 @@
 This is the live snapshot of the project. Anyone who reads it -- human or AI -- should immediately understand what works (with evidence), what failed (do not retry), what was intentionally removed (do not recreate), and the exact next step. Update this file at the end of every work session. Written in English only.
 
 Last updated: 2026-12-24
-Updated by: Nox (step 4.4 local backup/export + restore)
+Updated by: Nox (step 4.5 settings that persist)
 
 ---
 
 ## In one line
 
-"Phase 4 in progress (R-069 steps one by one through phase 10, audit after each phase; R-071 owner testing deferred to the end, no checkpoint pauses or per-step releases). Steps 4.1-4.4 done 2026-12-24: encrypted Drift DB, real PIN with Argon2id-wrapped device key, fingerprint via biometric-bound Keystore slot (owner-verified on Xiaomi 12T with v1.0.4, «خب کار کرد همه») + persisted auto-lock, and encrypted local backup/export + restore (D-015, passphrase separate from PIN, table-level export, restore into current encrypted DB); 95/95 tests, analyze clean. Next step 4.5 settings that persist, then phase-4 audit."
+"Phase 4 in progress (R-069 steps one by one through phase 10, audit after each phase; R-071 owner testing deferred to the end, no checkpoint pauses or per-step releases). Steps 4.1-4.5 done 2026-12-24: encrypted Drift DB, real PIN with Argon2id-wrapped device key, fingerprint via biometric-bound Keystore slot (owner-verified on Xiaomi 12T with v1.0.4, «خب کار کرد همه») + persisted auto-lock, encrypted local backup/export + restore (D-015), and persisted settings (schema v2 app_settings in the encrypted DB, appearance mirrored to secure storage for pre-unlock load, text size app-wide); 99/99 tests, analyze clean. Next: phase-4 audit (R-069), then phase 5."
 
 ## Current phase
 
-Phase 4: Local data and app lock (see ROADMAP.md). Steps 4.1-4.4 done; owner fingerprint checkpoint passed 2026-12-24; next 4.5, then phase-4 audit (R-069). Owner testing deferred to the end (R-071).
+Phase 4: Local data and app lock (see ROADMAP.md). Steps 4.1-4.5 done; owner fingerprint checkpoint passed 2026-12-24; next is the phase-4 audit (R-069), then phase 5. Owner testing deferred to the end (R-071).
 
 ## Done (what worked, with evidence)
 
@@ -114,6 +114,8 @@ Flutter app in `app/`: `cd app && flutter pub get && flutter test`. Android run 
 ## Session log
 
 Newest first, one short entry per session.
+
+- 2026-12-24 Nox: Step 4.5 settings that persist. Schema v2 adds sync-ready `app_settings` (deterministic 'setting:<key>' row ids) to the encrypted DB; SettingsPersistence loads after unlock, seeds missing keys, writes every change, detaches before lock closes the DB, and reloads after backup restore. Persisted: hide amounts, reduce transparency/motion, text size (now app-wide, null follows system), category suggestion, transfer detection, silent notifications, auto-sync, Wi-Fi only, offline simulation, clipboard-clear. Appearance + hide-amounts mirror to secure storage and load in main() before the first frame so the lock page honors them; PIN length/fingerprint/auto-lock stay in secure storage from 4.2-4.3, not duplicated. sample_settings.dart became core/settings.dart (notifiers renamed), sample counters moved to core/sample_state.dart. Invalid stored values ignored. 4 new tests (encrypted restart round-trip of every setting, appearance mirror load/follow, invalid values, v1->v2 migration keeping data), 99/99 tests, analyze clean, format applied, secret scan clean. No release (R-071). Unverified: real-device restart persistence (phase-end/final testing); quiet-hours remains a fixed sample display until phase 5 notifications.
 
 - 2026-12-24 Nox: Step 4.4 local backup/export + restore (R-048, D-015) + owner updates. Owner verified v1.0.4 PIN/fingerprint on his Xiaomi 12T («خب کار کرد همه», 22:19 Tehran) and instructed: keep tests for the end, complete phases through the final phase first (R-071 recorded; no checkpoint pauses/per-step releases, minimal automated checks only, full audit/testing at phase ends and the end). Backup format v1: JSON envelope, Argon2id 64 MiB/3 iterations + AES-256-GCM, header bound as AAD, user-chosen backup passphrase separate from PIN (min 8, confirm + strength hint, Persian explanation), table-level export of all user tables from sqlite_master (future module tables auto-included), restore validates magic/version/KDF bounds/table+column match then replaces contents in one transaction inside the current encrypted DB (device key and PIN/fingerprint slots untouched), wrong passphrase/tamper/corruption fail cleanly in Persian, platform save/pick dialogs via file_picker 13.6.3, real BackupPage in More + Settings replacing the sample screen. 6 new tests (export/wipe/restore identical, no plaintext in file, wrong passphrase leaves data, ciphertext+header tamper, corrupted/unsupported, weak passphrase, widget flow), 95/95 tests, analyze clean, secret scan clean, screenshots 390x844 outside repo (locket-step44; harness font lacks Persian glyphs, layout verified). No release this step (R-071). Unverified: real-device file dialogs/restore and file_picker native build (phase-end/final testing).
 

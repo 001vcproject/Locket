@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../core/app_lock.dart';
 import '../core/db/database.dart';
 import '../core/money.dart';
-import '../core/sample_settings.dart';
+import '../core/sample_state.dart';
+import '../core/settings.dart';
+import '../core/settings_store.dart';
 import '../core/secure_window.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
@@ -63,13 +65,13 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
     // mirrors the Settings choice page value.
     widget.lockService?.autoLockOption().then((option) {
       _autoLock = option;
-      sampleAutoLock.value = option.label;
+      autoLockSetting.value = option.label;
     });
-    sampleAutoLock.addListener(_autoLockChanged);
+    autoLockSetting.addListener(_autoLockChanged);
   }
 
   void _autoLockChanged() {
-    _autoLock = AutoLockOption.fromLabel(sampleAutoLock.value);
+    _autoLock = AutoLockOption.fromLabel(autoLockSetting.value);
     widget.lockService?.setAutoLockOption(_autoLock);
   }
 
@@ -100,6 +102,8 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
   Future<void> _lockNow() async {
     if (_locking || !mounted) return;
     _locking = true;
+    await SettingsPersistence.flush();
+    SettingsPersistence.detach();
     await widget.database?.close();
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
@@ -121,7 +125,7 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    sampleAutoLock.removeListener(_autoLockChanged);
+    autoLockSetting.removeListener(_autoLockChanged);
     WidgetsBinding.instance.removeObserver(this);
     if (_vaultSecure) SecureWindow.release();
     super.dispose();
@@ -287,9 +291,9 @@ class _AccountsPageState extends State<_AccountsPage> {
     );
   }
 
-  // Eye state is shared app-wide (sampleHideAmounts) so Home does
+  // Eye state is shared app-wide (hideAmountsSetting) so Home does
   // not leak the amounts Accounts just hid (audit).
-  bool get _hidden => sampleHideAmounts.value;
+  bool get _hidden => hideAmountsSetting.value;
 
   @override
   Widget build(BuildContext context) {
@@ -396,7 +400,7 @@ class _AccountsPageState extends State<_AccountsPage> {
                 tooltip: _hidden ? 'نمایش مبالغ' : 'پنهان کردن مبالغ',
                 icon: Icon(_hidden ? Icons.visibility_off : Icons.visibility),
                 onPressed: () =>
-                    setState(() => sampleHideAmounts.value = !_hidden),
+                    setState(() => hideAmountsSetting.value = !_hidden),
               ),
             ),
             const SizedBox(width: LocketSpace.x2),
@@ -731,7 +735,7 @@ class _AccountsPageState extends State<_AccountsPage> {
                                       ? 'نمایش موجودی'
                                       : 'پنهان کردن موجودی',
                                   () => setState(
-                                    () => sampleHideAmounts.value = !_hidden,
+                                    () => hideAmountsSetting.value = !_hidden,
                                   ),
                                 ),
                                 const SizedBox(width: LocketSpace.x2),

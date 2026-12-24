@@ -4,16 +4,17 @@ import '../core/app_lock.dart';
 import '../core/biometric.dart';
 import '../core/db/database.dart';
 import '../core/money.dart';
-import '../core/sample_settings.dart';
+import '../core/sample_state.dart';
+import '../core/settings.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
 import 'backup.dart';
 import 'gallery.dart';
 import 'sample_pages.dart';
 
-/// More tab + grouped Settings with sample values (step 3.5, R-055).
-/// Every row opens its screen or a clear placeholder; real settings
-/// persistence lands in step 4.5, account/sync in Phase 8.
+/// More tab + grouped Settings (step 3.5, R-055). Every row opens
+/// its screen or a clear placeholder; settings persist in the
+/// encrypted database (step 4.5), account/sync in Phase 8.
 
 class PlaceholderPage extends StatelessWidget {
   const PlaceholderPage({super.key, required this.title, this.message});
@@ -344,10 +345,10 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  // Sample values only; persistence is step 4.5. Choices live in
-  // shared sample settings so they survive leaving Settings: as
-  // local state every toggle reset on re-entry (audit).
-  int _pinLength = samplePinLength.value;
+  // Choices live in shared settings notifiers persisted by
+  // SettingsPersistence (step 4.5); as local state every toggle
+  // reset on re-entry (audit).
+  int _pinLength = pinLengthFallbackSetting.value;
   bool? _fingerprintEnabled;
   BiometricAvailability? _fingerprintAvailability;
   bool _fingerprintBusy = false;
@@ -363,12 +364,12 @@ class _SettingsPageState extends State<SettingsPage> {
     _loadFingerprint();
     // Auto-lock choice is persisted (step 4.3); show the real value.
     widget.lockService?.autoLockOption().then((option) {
-      sampleAutoLock.value = option.label;
+      autoLockSetting.value = option.label;
     });
   }
 
-  int _textScale = sampleTextScalePercent.value ?? 100;
-  bool _textScaleInit = sampleTextScalePercent.value != null;
+  int _textScale = textScalePercentSetting.value ?? 100;
+  bool _textScaleInit = textScalePercentSetting.value != null;
 
   /// Effective large-text state inside Settings, where the chosen
   /// text size is applied (see build). The state context sits above
@@ -411,7 +412,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget _fingerprintToggle() {
     if (widget.lockService == null) {
       return _sharedToggle(
-        sampleFingerprint,
+        fingerprintFallbackSetting,
         Icons.fingerprint,
         'ورود با اثر انگشت',
         subtitle: 'در کنار رمز قفل',
@@ -556,7 +557,7 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  /// Appearance toggles drive shared sample settings so they take
+  /// Appearance toggles drive shared settings so they take
   /// effect immediately and survive leaving Settings; as local
   /// state they changed nothing at all (audit).
   Widget _sharedToggle(
@@ -579,9 +580,9 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    // The text-size choice applies immediately here as a preview;
-    // selecting 200% changed nothing at all (audit). App-wide
-    // application arrives with settings persistence (step 4.5).
+    // The text-size choice applies immediately here as a preview
+    // and app-wide via main.dart once chosen (step 4.5); selecting
+    // 200% used to change nothing at all (audit).
     return MediaQuery(
       data: MediaQuery.of(context)
           .copyWith(textScaler: TextScaler.linear(_textScale / 100)),
@@ -656,7 +657,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           onSelectionChanged: widget.lockService == null
                               ? (s) => setState(() {
                                   _pinLength = s.first;
-                                  samplePinLength.value = s.first;
+                                  pinLengthFallbackSetting.value = s.first;
                                 })
                               : null,
                         ),
@@ -682,18 +683,18 @@ class _SettingsPageState extends State<SettingsPage> {
                       onSelectionChanged: widget.lockService == null
                           ? (s) => setState(() {
                               _pinLength = s.first;
-                              samplePinLength.value = s.first;
+                              pinLengthFallbackSetting.value = s.first;
                             })
                           : null,
                     ),
                   ),
                 ValueListenableBuilder<String>(
-                  valueListenable: sampleAutoLock,
+                  valueListenable: autoLockSetting,
                   builder: (context, v, _) =>
                       _nav(Icons.schedule_outlined, 'قفل خودکار', value: v),
                 ),
                 ValueListenableBuilder<String>(
-                  valueListenable: sampleClipboardClear,
+                  valueListenable: clipboardClearSetting,
                   builder: (context, v, _) => _nav(
                     Icons.content_paste_off_outlined,
                     'پاک‌سازی کلیپ‌بورد',
@@ -708,13 +709,13 @@ class _SettingsPageState extends State<SettingsPage> {
               ]),
               _group('حسابداری', [
                 _sharedToggle(
-                  sampleCategorySuggest,
+                  categorySuggestSetting,
                   Icons.sell_outlined,
                   'پیشنهاد خودکار دسته',
                   subtitle: 'یادگیری از انتخاب‌های قبلی',
                 ),
                 _sharedToggle(
-                  sampleTransferDetect,
+                  transferDetectSetting,
                   Icons.swap_horiz,
                   'شناسایی انتقال بین حساب‌ها',
                   subtitle: 'بر اساس مبلغ و زمان',
@@ -730,7 +731,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ]),
               _group('اعلان‌ها', [
                 _sharedToggle(
-                  sampleSilentNotif,
+                  silentNotificationsSetting,
                   Icons.notifications_off_outlined,
                   'اعلان بی‌صدا برای تراکنش‌ها',
                 ),
@@ -742,18 +743,18 @@ class _SettingsPageState extends State<SettingsPage> {
               ]),
               _group('همگام‌سازی و پشتیبان', [
                 _sharedToggle(
-                  sampleAutoSync,
+                  autoSyncSetting,
                   Icons.cloud_outlined,
                   'همگام‌سازی خودکار',
                   subtitle: 'با Supabase',
                 ),
                 _sharedToggle(
-                  sampleWifiOnly,
+                  wifiOnlySetting,
                   Icons.bolt_outlined,
                   'فقط با وای‌فای',
                 ),
                 _sharedToggle(
-                  sampleOfflineSim,
+                  offlineSimulationSetting,
                   Icons.wifi_off_outlined,
                   'شبیه‌سازی آفلاین',
                   subtitle: 'برای آزمودن حالت بدون اینترنت',
@@ -767,13 +768,13 @@ class _SettingsPageState extends State<SettingsPage> {
               ]),
               _group('ظاهر و دسترسی‌پذیری', [
                 _sharedToggle(
-                  sampleReduceTransparency,
+                  reduceTransparencySetting,
                   Icons.tune_outlined,
                   'کاهش شفافیت',
                   subtitle: 'سطح‌های شیشه‌ای کدر می‌شوند',
                 ),
                 _sharedToggle(
-                  sampleReduceMotion,
+                  reduceMotionSetting,
                   Icons.accessibility_new_outlined,
                   'کاهش حرکت',
                   subtitle: 'فقط محو شدن ساده',
@@ -798,7 +799,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     selected: {_textScale},
                     onSelectionChanged: (s) => setState(() {
                       _textScale = s.first;
-                      sampleTextScalePercent.value = s.first;
+                      textScalePercentSetting.value = s.first;
                     }),
                   ),
                 ),

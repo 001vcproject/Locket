@@ -3,7 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/money.dart';
-import '../core/sample_settings.dart';
+import '../core/settings.dart';
 import '../core/theme.dart';
 
 /// Shared UI components (step 3.3, R-050). Content is opaque,
@@ -139,7 +139,7 @@ class GlassSurface extends StatelessWidget {
     // same solid tier (11.2); it was ignored (audit).
     final highContrast = MediaQuery.highContrastOf(context);
     return ValueListenableBuilder<bool>(
-      valueListenable: sampleReduceTransparency,
+      valueListenable: reduceTransparencySetting,
       builder: (context, reduce, _) =>
           _surface(borderRadius, reduce || highContrast),
     );
