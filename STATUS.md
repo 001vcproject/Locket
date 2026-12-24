@@ -3,17 +3,17 @@
 This is the live snapshot of the project. Anyone who reads it -- human or AI -- should immediately understand what works (with evidence), what failed (do not retry), what was intentionally removed (do not recreate), and the exact next step. Update this file at the end of every work session. Written in English only.
 
 Last updated: 2026-12-24
-Updated by: Nox (step 4.2 PIN setup/unlock with wrapped device key)
+Updated by: Nox (step 4.3 fingerprint unlock + auto-lock, Release v1.0.4)
 
 ---
 
 ## In one line
 
-"Phase 4 in progress (R-069: steps one by one through phase 10, audit after each phase). Steps 4.1 (encrypted Drift DB skeleton) and 4.2 done 2026-12-24: real PIN setup/unlock (4 or 6 digits, confirm), random device key wrapped by Argon2id + AES-256-GCM in platform secure storage, wrong-PIN persisted backoff, unlock opens the encrypted DB, locking closes it; 79/79 tests, analyze clean. Next step 4.3 fingerprint unlock + auto-lock (owner phone checkpoint). Latest release still v1.0.3; no release for these internal steps yet."
+"Phase 4 in progress (R-069: steps one by one through phase 10, audit after each phase). Steps 4.1-4.3 done 2026-12-24: encrypted Drift DB, real PIN setup/unlock with Argon2id-wrapped device key, fingerprint unlock via biometric-bound Keystore slot (D-014, local_auth enrollment detection, PIN confirmation to enable, auto-prompt beside 0) and persisted auto-lock timing (immediate/1/5/15 min, lock closes DB); 89/89 tests, analyze clean. Release v1.0.4 published for the owner fingerprint checkpoint on his Xiaomi 12T (not yet confirmed). Next step 4.4 local backup/export after checkpoint."
 
 ## Current phase
 
-Phase 4: Local data and app lock (see ROADMAP.md). Steps 4.1-4.2 done; next 4.3.
+Phase 4: Local data and app lock (see ROADMAP.md). Steps 4.1-4.3 implemented; owner fingerprint checkpoint on v1.0.4 pending; next 4.4.
 
 ## Done (what worked, with evidence)
 
@@ -114,6 +114,8 @@ Flutter app in `app/`: `cd app && flutter pub get && flutter test`. Android run 
 ## Session log
 
 Newest first, one short entry per session.
+
+- 2026-12-24 Nox: Step 4.3 fingerprint unlock + auto-lock (R-019, D-014), Release v1.0.4. local_auth 3.0.4 detects hardware/enrollment; the device-key passphrase copy lives in biometric-bound secure storage (AndroidOptions.biometric: enforce, per-operation, strong biometric only, separate namespace, resetOnError false), so reading it is the system prompt and the Keystore key cannot release without a finger match -- no local_auth boolean gate in front of a readable slot, no double prompt. Lock page: fingerprint button in the empty slot beside 0 (accent-soft circle), auto-prompt once on show, Persian cancel/failure/unavailable states, PIN always available, allowed during PIN lockout and resets the counter. Settings toggle is real: enabling needs PIN confirmation sheet then the finger prompt while writing the slot; disabling deletes the slot; unavailable/not-enrolled states are labelled honestly. Auto-lock فوری/۱/۵/۱۵ دقیقه persists in secure storage and applies on background/resume in the shell; locking closes the DB. Windows: fingerprint unavailable (no auth-bound slot), PIN only, not faked. Android: FlutterFragmentActivity, USE_BIOMETRIC, AppCompat launch/normal themes. Version 1.0.4+5. 10 new tests with fakes (enable/disable, wrong-PIN enable refused, unavailable states, cancel/failure/missing slot, auto-lock persistence, widget auto-prompt/cancel/PIN fallback/settings enable, immediate lifecycle lock), 89/89 tests, analyze clean, screenshots 390x844 outside repo (locket-step43; icon glyphs absent in test-harness font). Unverified: real fingerprint prompt/slot on owner's Xiaomi 12T (checkpoint with v1.0.4), Windows run.
 
 - 2026-12-24 Nox: Step 4.2 PIN setup/unlock (R-019). Replaced any-PIN shell entry with real first-run setup (4/6 choice + confirm, mismatch restarts) and unlock. Device key: random 32 bytes, wrapped with AES-256-GCM under an Argon2id-derived KEK (OWASP baseline 19 MiB/2 iter/1 lane; ~0.18s unlock measured in the VM, phone timing unverified); only the wrapped record lives in flutter_secure_storage (Android Keystore-backed ciphers, Windows DPAPI), fail-closed with no plaintext fallback. Wrong PIN: danger dots + shake + haptic, persisted backoff 1s/2s/5s/15s/30s/60s/5min cap that survives restart and also delays the correct PIN; success resets the counter. Unlock opens the encrypted database and verifies it before entering the shell; More > lock closes the DB. Settings PIN-length row now shows the real length read-only when wired (change-PIN flow not in this step). Compact lock layout shrunk so the pad fits 320dp/200% text. 9 new tests in app_lock_test.dart (setup/unlock same key, stored record contains neither PIN nor raw key, 6-digit + restart, wrong PIN delay persisted, backoff schedule, invalid/double setup refused, unwrapped key opens encrypted DB file across restart, widget setup/mismatch/wrong); existing shell tests now enter through the real unlock with PIN 1234 via lock_test_support.dart. Analyze clean, 79/79 tests. Screenshots setup/unlock/wrong-PIN at 390x844 outside repo (locket-step42), reviewed. Unverified: real-phone secure storage behaviour and Argon2id timing, Windows DPAPI, fingerprint (4.3, not faked), settings persistence (4.5).
 

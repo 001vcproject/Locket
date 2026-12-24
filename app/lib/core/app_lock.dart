@@ -4,6 +4,8 @@ import 'dart:math';
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'biometric.dart';
+
 /// PIN app lock with a wrapped random device key (R-019, D-012).
 ///
 /// Design: the database passphrase is a random 32-byte device key,
@@ -16,8 +18,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// storage contents and the PIN. A wrong PIN fails AES-GCM
 /// authentication; attempts and lockout deadline persist in the same
 /// record so restarting the app does not reset the backoff.
-/// Fingerprint (step 4.3) will add a second wrap slot for the same
-/// device key; the record format is versioned for that.
+/// Fingerprint (step 4.3, D-014) adds a second slot for the same
+/// device key in biometric-bound secure storage; the PIN slot above
+/// is unchanged, so PIN always remains a working fallback.
 abstract interface class SecureKeyValueStore {
   Future<String?> read(String key);
   Future<void> write(String key, String value);
@@ -136,22 +139,59 @@ class PinLockoutException implements Exception {
   String toString() => 'PinLockoutException(remaining: $remaining)';
 }
 
+/// Auto-lock timing choices (R-019, step 4.3). Labels match the
+/// existing Settings design values.
+enum AutoLockOption {
+  immediate(Duration.zero, 'فوری'),
+  oneMinute(Duration(minutes: 1), '۱ دقیقه'),
+  fiveMinutes(Duration(minutes: 5), '۵ دقیقه'),
+  fifteenMinutes(Duration(minutes: 15), '۱۵ دقیقه');
+
+  const AutoLockOption(this.duration, this.label);
+  final Duration duration;
+  final String label;
+
+  static AutoLockOption fromLabel(String label) => values.firstWhere(
+    (o) => o.label == label,
+    orElse: () => AutoLockOption.fiveMinutes,
+  );
+
+  static AutoLockOption fromMinutes(int minutes) => values.firstWhere(
+    (o) => o.duration.inMinutes == minutes,
+    orElse: () => AutoLockOption.fiveMinutes,
+  );
+}
+
 class AppLockService {
   AppLockService(
     this._store, {
     this._kdfParams = PinKdfParams.production,
     DateTime Function()? now,
     Random? random,
+    this._biometricSlot,
+    this._biometricProbe,
   }) : _now = now ?? DateTime.now,
        _random = random ?? Random.secure();
 
-  factory AppLockService.platform() => AppLockService(PlatformSecureStore());
+  factory AppLockService.platform() {
+    final biometric = platformBiometric();
+    return AppLockService(
+      PlatformSecureStore(),
+      biometricSlot: biometric.slot,
+      biometricProbe: biometric.probe,
+    );
+  }
 
   static const _recordKey = 'locket.app_lock.v1';
+  static const _biometricEnabledKey = 'locket.biometric.enabled';
+  static const _biometricSlotKey = 'locket.biometric.device_key';
+  static const _autoLockKey = 'locket.auto_lock.minutes';
   static const _deviceKeyBytes = 32;
   static const _saltBytes = 16;
 
   final SecureKeyValueStore _store;
+  final SecureKeyValueStore? _biometricSlot;
+  final BiometricProbe? _biometricProbe;
   final PinKdfParams _kdfParams;
   final DateTime Function() _now;
   final Random _random;
@@ -237,6 +277,82 @@ class AppLockService {
       throw WrongPinException(lockout);
     }
   }
+
+  /// Whether this device can offer fingerprint unlock at all:
+  /// an auth-bound slot plus enrolled strong biometrics.
+  Future<BiometricAvailability> biometricAvailability() async {
+    if (_biometricSlot == null || _biometricProbe == null) {
+      return BiometricAvailability.unsupported;
+    }
+    return _biometricProbe.availability();
+  }
+
+  Future<bool> biometricEnabled() async =>
+      await _store.read(_biometricEnabledKey) == 'true';
+
+  /// Enables fingerprint after PIN confirmation: the PIN unwraps the
+  /// device key (respecting lockout) and a copy goes into the
+  /// biometric-bound slot. Writing the slot prompts for the finger,
+  /// so a broken enrollment fails here, not at next unlock.
+  Future<void> enableBiometric(String pin) async {
+    final availability = await biometricAvailability();
+    if (availability != BiometricAvailability.available) {
+      throw BiometricUnavailableException(availability);
+    }
+    final passphrase = await unlock(pin);
+    await _biometricSlot!.write(_biometricSlotKey, passphrase);
+    await _store.write(_biometricEnabledKey, 'true');
+  }
+
+  Future<void> disableBiometric() async {
+    await _store.write(_biometricEnabledKey, 'false');
+    try {
+      await _biometricSlot?.delete(_biometricSlotKey);
+    } catch (_) {
+      // The flag is already off, so the slot is unreachable even if
+      // the platform delete hiccups; PIN unlock is unaffected.
+    }
+  }
+
+  /// Fingerprint unlock: reading the auth-bound slot shows the
+  /// system prompt and releases the device key only on a match.
+  /// Allowed during PIN lockout (a strong biometric is not a guess)
+  /// and resets the PIN failure counter on success.
+  Future<String> unlockWithBiometric() async {
+    if (!await biometricEnabled()) {
+      throw const BiometricUnavailableException(
+        BiometricAvailability.unsupported,
+      );
+    }
+    final availability = await biometricAvailability();
+    if (availability != BiometricAvailability.available) {
+      throw BiometricUnavailableException(availability);
+    }
+    final passphrase = await _biometricSlot!.read(_biometricSlotKey);
+    if (passphrase == null || passphrase.isEmpty) {
+      // Enrollment changed or slot invalidated: turn the feature off
+      // honestly and fall back to PIN.
+      await _store.write(_biometricEnabledKey, 'false');
+      throw const BiometricFailedException();
+    }
+    final record = await _readRecord();
+    if (record != null &&
+        (record.failedAttempts != 0 || record.lockedUntil != null)) {
+      await _writeRecord(record.copyWith(failedAttempts: 0, lockedUntil: null));
+    }
+    return passphrase;
+  }
+
+  Future<AutoLockOption> autoLockOption() async {
+    final raw = await _store.read(_autoLockKey);
+    final minutes = raw == null ? null : int.tryParse(raw);
+    return minutes == null
+        ? AutoLockOption.fiveMinutes
+        : AutoLockOption.fromMinutes(minutes);
+  }
+
+  Future<void> setAutoLockOption(AutoLockOption option) =>
+      _store.write(_autoLockKey, '${option.duration.inMinutes}');
 
   Future<_LockRecord> _wrap(
     String pin,

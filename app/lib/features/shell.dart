@@ -48,9 +48,66 @@ class LocketShell extends StatefulWidget {
   State<LocketShell> createState() => _LocketShellState();
 }
 
-class _LocketShellState extends State<LocketShell> {
+class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
   int _tab = 0;
   bool _vaultSecure = false;
+  DateTime? _backgroundedAt;
+  bool _locking = false;
+  AutoLockOption _autoLock = AutoLockOption.fiveMinutes;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // Auto-lock choice persists in secure storage (step 4.3) and
+    // mirrors the Settings choice page value.
+    widget.lockService?.autoLockOption().then((option) {
+      _autoLock = option;
+      sampleAutoLock.value = option.label;
+    });
+    sampleAutoLock.addListener(_autoLockChanged);
+  }
+
+  void _autoLockChanged() {
+    _autoLock = AutoLockOption.fromLabel(sampleAutoLock.value);
+    widget.lockService?.setAutoLockOption(_autoLock);
+  }
+
+  /// Auto-lock (step 4.3): immediate locks as soon as the app leaves
+  /// the foreground; timed options lock on resume once the elapsed
+  /// background time reaches the chosen duration. Locking closes
+  /// the encrypted database.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.paused:
+      case AppLifecycleState.hidden:
+        _backgroundedAt ??= DateTime.now();
+        if (_autoLock.duration == Duration.zero) _lockNow();
+      case AppLifecycleState.resumed:
+        final since = _backgroundedAt;
+        _backgroundedAt = null;
+        if (since != null &&
+            DateTime.now().difference(since) >= _autoLock.duration) {
+          _lockNow();
+        }
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.detached:
+        break;
+    }
+  }
+
+  Future<void> _lockNow() async {
+    if (_locking || !mounted) return;
+    _locking = true;
+    await widget.database?.close();
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => PinLockPage(lockService: widget.lockService),
+      ),
+    );
+  }
 
   void _selectTab(int i) {
     // Vault tab blocks screenshots / recents preview
@@ -64,6 +121,8 @@ class _LocketShellState extends State<LocketShell> {
 
   @override
   void dispose() {
+    sampleAutoLock.removeListener(_autoLockChanged);
+    WidgetsBinding.instance.removeObserver(this);
     if (_vaultSecure) SecureWindow.release();
     super.dispose();
   }
@@ -73,20 +132,7 @@ class _LocketShellState extends State<LocketShell> {
     const _AccountsPage(),
     const _NotebookPage(),
     const _VaultPage(),
-    MorePage(
-      lockService: widget.lockService,
-      onLock: () async {
-        // Locking closes the encrypted database; the device key is
-        // dropped with it and the PIN is needed again (step 4.2).
-        await widget.database?.close();
-        if (!mounted) return;
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute<void>(
-            builder: (_) => PinLockPage(lockService: widget.lockService),
-          ),
-        );
-      },
-    ),
+    MorePage(lockService: widget.lockService, onLock: _lockNow),
   ];
 
   @override

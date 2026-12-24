@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_lock.dart';
+import '../core/biometric.dart';
 import '../core/money.dart';
 import '../core/sample_settings.dart';
 import '../core/theme.dart';
@@ -336,6 +337,9 @@ class _SettingsPageState extends State<SettingsPage> {
   // shared sample settings so they survive leaving Settings: as
   // local state every toggle reset on re-entry (audit).
   int _pinLength = samplePinLength.value;
+  bool? _fingerprintEnabled;
+  BiometricAvailability? _fingerprintAvailability;
+  bool _fingerprintBusy = false;
 
   @override
   void initState() {
@@ -344,6 +348,11 @@ class _SettingsPageState extends State<SettingsPage> {
       if (mounted && state is AppLockLocked) {
         setState(() => _pinLength = state.pinLength);
       }
+    });
+    _loadFingerprint();
+    // Auto-lock choice is persisted (step 4.3); show the real value.
+    widget.lockService?.autoLockOption().then((option) {
+      sampleAutoLock.value = option.label;
     });
   }
 
@@ -371,6 +380,99 @@ class _SettingsPageState extends State<SettingsPage> {
       160,
       200,
     ].reduce((a, b) => (system - a).abs() <= (system - b).abs() ? a : b);
+  }
+
+  Future<void> _loadFingerprint() async {
+    final service = widget.lockService;
+    if (service == null) return;
+    final enabled = await service.biometricEnabled();
+    final availability = await service.biometricAvailability();
+    if (!mounted) return;
+    setState(() {
+      _fingerprintEnabled = enabled;
+      _fingerprintAvailability = availability;
+    });
+  }
+
+  /// Real fingerprint toggle (step 4.3): turning it on requires PIN
+  /// confirmation first, then the system finger prompt while the
+  /// slot is written. Turning it off deletes the slot.
+  Widget _fingerprintToggle() {
+    if (widget.lockService == null) {
+      return _sharedToggle(
+        sampleFingerprint,
+        Icons.fingerprint,
+        'ورود با اثر انگشت',
+        subtitle: 'در کنار رمز قفل',
+      );
+    }
+    final available =
+        _fingerprintAvailability == BiometricAvailability.available;
+    final subtitle = switch (_fingerprintAvailability) {
+      null => 'در حال بررسی',
+      BiometricAvailability.available =>
+        _fingerprintEnabled == true
+            ? 'در کنار رمز قفل'
+            : 'با تأیید رمز فعال می‌شود',
+      BiometricAvailability.notEnrolled => 'اثر انگشتی روی گوشی ثبت نشده است',
+      _ => 'روی این دستگاه در دسترس نیست',
+    };
+    return SwitchListTile(
+      secondary: const LocketIconChip(icon: Icons.fingerprint),
+      title: const Text('ورود با اثر انگشت'),
+      subtitle: Text(subtitle),
+      value: _fingerprintEnabled ?? false,
+      onChanged: !available || _fingerprintBusy
+          ? null
+          : (v) => v ? _enableFingerprint() : _disableFingerprint(),
+    );
+  }
+
+  Future<void> _disableFingerprint() async {
+    setState(() => _fingerprintBusy = true);
+    await widget.lockService!.disableBiometric();
+    if (!mounted) return;
+    setState(() {
+      _fingerprintEnabled = false;
+      _fingerprintBusy = false;
+    });
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('ورود با اثر انگشت خاموش شد')));
+  }
+
+  Future<void> _enableFingerprint() async {
+    final pin = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const _PinConfirmSheet(),
+    );
+    if (pin == null || !mounted) return;
+    setState(() => _fingerprintBusy = true);
+    try {
+      await widget.lockService!.enableBiometric(pin);
+      if (!mounted) return;
+      setState(() => _fingerprintEnabled = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ورود با اثر انگشت روشن شد')),
+      );
+    } on WrongPinException {
+      _fingerprintSnack('رمز نادرست است');
+    } on PinLockoutException {
+      _fingerprintSnack('کمی صبر کنید و دوباره تلاش کنید');
+    } on BiometricCancelledException {
+      _fingerprintSnack('اثر انگشت لغو شد');
+    } catch (_) {
+      _fingerprintSnack('روشن کردن اثر انگشت انجام نشد');
+    } finally {
+      if (mounted) setState(() => _fingerprintBusy = false);
+    }
+  }
+
+  void _fingerprintSnack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Widget _group(String title, List<Widget> rows) {
@@ -501,12 +603,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ]),
               _group('امنیت و قفل', [
-                _sharedToggle(
-                  sampleFingerprint,
-                  Icons.fingerprint,
-                  'ورود با اثر انگشت',
-                  subtitle: 'در کنار رمز قفل',
-                ),
+                _fingerprintToggle(),
                 // At large text scales the segmented control stacks below
                 // the title full-width (design system section 12); trailing,
                 // it squeezed the title and broke the subtitle mid-word
@@ -688,7 +785,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 const ListTile(
                   leading: LocketIconChip(icon: Icons.info_outline),
                   title: Text('نسخه'),
-                  trailing: Text('۱٫۰٫۳ (نمایشی)'),
+                  trailing: Text('۱٫۰٫۴'),
                 ),
                 _nav(
                   Icons.shield_outlined,
@@ -701,5 +798,75 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
       ),
     );
+  }
+}
+
+/// PIN confirmation sheet for enabling fingerprint (step 4.3).
+/// Returns the entered PIN; verification happens in the lock
+/// service, which also enforces the wrong-PIN backoff.
+class _PinConfirmSheet extends StatefulWidget {
+  const _PinConfirmSheet();
+  @override
+  State<_PinConfirmSheet> createState() => _PinConfirmSheetState();
+}
+
+class _PinConfirmSheetState extends State<_PinConfirmSheet> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        20,
+        20,
+        20 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'رمز قفل را وارد کنید',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'برای روشن کردن ورود با اثر انگشت',
+            style: TextStyle(color: LocketColors.textSecondary),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            obscureText: true,
+            keyboardType: TextInputType.number,
+            maxLength: 6,
+            textDirection: TextDirection.ltr,
+            textAlign: TextAlign.center,
+            decoration: const InputDecoration(
+              counterText: '',
+              hintText: '••••',
+            ),
+            onSubmitted: (_) => _submit(),
+          ),
+          const SizedBox(height: 16),
+          FilledButton(onPressed: _submit, child: const Text('تأیید')),
+        ],
+      ),
+    );
+  }
+
+  void _submit() {
+    final pin = _controller.text.trim();
+    if (pin.length == 4 || pin.length == 6) {
+      Navigator.of(context).pop(pin);
+    }
   }
 }

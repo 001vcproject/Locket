@@ -179,3 +179,13 @@ Routine fixes, tiny refactors, and easily reversible tweaks belong in Git commit
 - Evidence / links: Step 4.2 implementation app/lib/core/app_lock.dart, tests app/test/app_lock_test.dart (79/79).
 - Revisit condition: If Argon2id unlock feels slow on the owner's phone, tune parameters within OWASP guidance and record the change; if secure storage misbehaves on a target platform, revisit before real data.
 - Related requirements: R-019, R-040, R-044, D-012
+
+### D-014: Fingerprint slot is biometric-bound secure storage; local_auth detects enrollment
+- Date: 2026-12-24
+- Status: Active
+- Decision: Enabling fingerprint (Settings, after PIN confirmation) copies the device-key passphrase into a second slot in flutter_secure_storage with AndroidOptions.biometric (enforceBiometrics, requireBiometricsPerOperation, strongBiometricOnly, separate storage namespace, resetOnError false). The wrapping key is Android Keystore auth-bound, so reading the slot shows the system fingerprint prompt and releases the key only on a strong-biometric match. local_auth 3.0.4 detects hardware/enrollment so the button and toggle only offer what the device can do. PIN slot (D-013) is unchanged and always remains the fallback; a vanished/invalidated slot disables the feature and falls back to PIN. Windows has no auth-bound slot in the plugin, so fingerprint is unavailable there (PIN only) rather than a Windows Hello boolean gate in front of a readable key.
+- Reason: A local_auth boolean in front of a normally-readable slot would weaken D-013 (secure-storage extraction would bypass the PIN) and stacking it before the auth-bound read would show two prompts. Auth-bound storage is the cryptographically bound option and one prompt.
+- Alternatives considered: local_auth gate + plain secure-storage slot (rejected: weaker, extraction bypass); local_auth then auth-bound read (rejected: double prompt); device-credential fallback in the biometric prompt (rejected: app PIN is the fallback, strong biometric only).
+- Evidence / links: Step 4.3 implementation app/lib/core/biometric.dart + app_lock.dart, tests app/test/biometric_test.dart (89/89). Owner phone checkpoint pending (Xiaomi 12T, v1.0.4).
+- Revisit condition: If the auth-bound slot misbehaves on the owner's phone (prompt loops, enrollment invalidation), revisit before real data; Windows Hello binding revisited in Phase 9.
+- Related requirements: R-019, R-040, R-044, D-012, D-013

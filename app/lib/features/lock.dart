@@ -6,6 +6,7 @@ import 'package:flutter/services.dart'
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_lock.dart';
+import '../core/biometric.dart';
 import '../core/db/database.dart';
 import '../core/money.dart';
 import '../core/secure_window.dart';
@@ -19,7 +20,10 @@ import 'shell.dart';
 /// (see core/app_lock.dart). Later runs unlock by unwrapping the
 /// device key and opening the encrypted database with it. Wrong PINs
 /// shake the dots and lock the pad with a persisted backoff.
-/// Fingerprint arrives in step 4.3 and is not faked here.
+/// Fingerprint (step 4.3) appears in the empty keypad slot beside 0
+/// only when enabled and enrolled; tapping it (or first showing the
+/// page) reads the biometric-bound slot, which shows the system
+/// prompt. PIN always remains available.
 /// Maps a physical-keyboard key label to a PIN digit. Persian and
 /// Arabic-Indic digits count too: on a Persian Windows keyboard the
 /// digit row reports «۱»..«۹», and only Latin labels were accepted,
@@ -88,7 +92,10 @@ class _PinLockPageState extends State<PinLockPage>
   String _pin = '';
   String _firstPin = '';
   String? _error;
+  bool _pinError = false;
   bool _busy = false;
+  bool _biometricReady = false;
+  bool _biometricTried = false;
   DateTime? _lockedUntil;
   Timer? _countdown;
   late final AnimationController _shake = AnimationController(
@@ -132,11 +139,40 @@ class _PinLockPageState extends State<PinLockPage>
         }
       });
       _armCountdown();
+      await _checkBiometric();
     } catch (_) {
       // Fail closed: without secure storage there is no safe way in,
       // and no plaintext fallback is offered.
       if (mounted) setState(() => _mode = _LockMode.failed);
     }
+  }
+
+  Future<void> _checkBiometric() async {
+    if (_mode != _LockMode.unlock) return;
+    try {
+      final enabled = await _lock.biometricEnabled();
+      final availability = await _lock.biometricAvailability();
+      if (!mounted) return;
+      setState(
+        () => _biometricReady =
+            enabled && availability == BiometricAvailability.available,
+      );
+      // iOS-like: offer the finger immediately, once. Cancelling
+      // leaves the PIN pad; the button retries.
+      if (_biometricReady && !_biometricTried) {
+        _biometricTried = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _biometricUnlock();
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _biometricReady = false);
+    }
+  }
+
+  Future<void> _biometricUnlock() async {
+    if (_busy || _mode != _LockMode.unlock) return;
+    await _finish(() => _lock.unlockWithBiometric());
   }
 
   void _armCountdown() {
@@ -154,6 +190,7 @@ class _PinLockPageState extends State<PinLockPage>
     setState(() {
       _pin += digit;
       _error = null;
+      _pinError = false;
     });
     if (_pin.length == _pinLength) _submit();
   }
@@ -204,6 +241,26 @@ class _PinLockPageState extends State<PinLockPage>
           builder: (_) => LocketShell(database: database, lockService: _lock),
         ),
       );
+    } on BiometricCancelledException {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = 'اثر انگشت لغو شد، رمز را وارد کنید';
+      });
+    } on BiometricFailedException {
+      if (!mounted) return;
+      HapticFeedback.heavyImpact();
+      setState(() {
+        _busy = false;
+        _error = 'اثر انگشت شناخته نشد، دوباره تلاش کنید';
+      });
+    } on BiometricUnavailableException {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _biometricReady = false;
+        _error = 'اثر انگشت در دسترس نیست، رمز را وارد کنید';
+      });
     } on WrongPinException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -220,6 +277,7 @@ class _PinLockPageState extends State<PinLockPage>
         _pin = '';
       });
       _armCountdown();
+      await _checkBiometric();
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -238,6 +296,7 @@ class _PinLockPageState extends State<PinLockPage>
     setState(() {
       _pin = '';
       _error = message;
+      _pinError = true;
     });
   }
 
@@ -327,6 +386,7 @@ class _PinLockPageState extends State<PinLockPage>
                       SizedBox(height: compact ? 12 : LocketSpace.x5),
                       Text(
                         _title,
+                        textAlign: TextAlign.center,
                         style: const TextStyle(
                           fontSize: 21,
                           fontWeight: FontWeight.w700,
@@ -335,6 +395,7 @@ class _PinLockPageState extends State<PinLockPage>
                       const SizedBox(height: LocketSpace.x2),
                       Text(
                         _subtitle,
+                        textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: LocketColors.textSecondary,
                         ),
@@ -407,7 +468,7 @@ class _PinLockPageState extends State<PinLockPage>
                                             ),
                                             decoration: BoxDecoration(
                                               shape: BoxShape.circle,
-                                              color: _error != null
+                                              color: _pinError
                                                   ? LocketColors.danger
                                                   : i < _pin.length
                                                   ? LocketColors.accent
@@ -444,7 +505,42 @@ class _PinLockPageState extends State<PinLockPage>
                                         width: keyCell,
                                         height: keyCell,
                                         child: key.isEmpty
-                                            ? const SizedBox.shrink()
+                                            ? (_biometricReady &&
+                                                      _mode == _LockMode.unlock
+                                                  ? Center(
+                                                      child: LocketFocusRing(
+                                                        radius:
+                                                            LocketRadius.full,
+                                                        child: IconButton(
+                                                          tooltip: 'ورود با اثر انگشت',
+                                                          onPressed: _busy
+                                                              ? null
+                                                              : _biometricUnlock,
+                                                          icon: const Icon(
+                                                            Icons.fingerprint,
+                                                            size: 34,
+                                                          ),
+                                                          style:
+                                                              IconButton.styleFrom(
+                                                                fixedSize:
+                                                                    const Size(
+                                                                      72,
+                                                                      72,
+                                                                    ),
+                                                                backgroundColor:
+                                                                    LocketColors
+                                                                        .accentSoft,
+                                                                foregroundColor:
+                                                                    LocketColors
+                                                                        .accent,
+                                                              ).copyWith(
+                                                                overlayColor:
+                                                                    _keyOverlay,
+                                                              ),
+                                                        ),
+                                                      ),
+                                                    )
+                                                  : const SizedBox.shrink())
                                             : Center(
                                                 child: LocketFocusRing(
                                                   radius: LocketRadius.full,

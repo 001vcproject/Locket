@@ -113,3 +113,11 @@ Issues to fix:
 - Security: PASS (pattern scan over diff, no secrets; wrapped-key record test proves neither PIN nor raw device key is stored)
 - Build: CI debug APK dispatch after push verifies Android native libs (flutter_secure_storage + sqlite3mc); local Gradle remains BLOCKED in sandbox
 - Target acceptance: NOT PERFORMED (real-phone PIN setup/unlock and Windows DPAPI still need owner device)
+
+## Latest run (2026-12-24, step 4.3 fingerprint + auto-lock, R-019, D-014)
+- Analyze: PASS (flutter analyze, no issues)
+- Tests: PASS (89/89, including 10 new biometric/auto-lock tests with fakes: enable/disable, PIN confirmation required, unavailable states, cancel/failure, missing slot, auto-lock persistence, lock-screen auto-prompt/cancel/PIN fallback, settings enable flow, immediate auto-lock lifecycle)
+- Screenshots: PASS (lock with fingerprint button + cancel state and Settings toggle at 390x844 rendered and reviewed; kept outside repo in locket-step43; icon glyphs do not render in the test harness font, layout verified)
+- Security: PASS (pattern scan over diff, no secrets; biometric slot is auth-bound Keystore storage, no raw key/PIN stored outside it)
+- Build: Release v1.0.4 via CI (Android arm64 + Windows portable, same signing); local Gradle remains BLOCKED in sandbox
+- Target acceptance: NOT PERFORMED (owner must install v1.0.4 on Xiaomi 12T, enable fingerprint in Settings with PIN, lock, and unlock with finger)
