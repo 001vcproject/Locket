@@ -1612,6 +1612,17 @@ class $SmsInboxItemsTable extends SmsInboxItems
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _channelMeta = const VerificationMeta(
+    'channel',
+  );
+  @override
+  late final GeneratedColumn<String> channel = GeneratedColumn<String>(
+    'channel',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1635,6 +1646,7 @@ class $SmsInboxItemsTable extends SmsInboxItems
     description,
     issues,
     inTextAt,
+    channel,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1801,6 +1813,12 @@ class $SmsInboxItemsTable extends SmsInboxItems
         inTextAt.isAcceptableOrUnknown(data['in_text_at']!, _inTextAtMeta),
       );
     }
+    if (data.containsKey('channel')) {
+      context.handle(
+        _channelMeta,
+        channel.isAcceptableOrUnknown(data['channel']!, _channelMeta),
+      );
+    }
     return context;
   }
 
@@ -1898,6 +1916,10 @@ class $SmsInboxItemsTable extends SmsInboxItems
         DriftSqlType.dateTime,
         data['${effectivePrefix}in_text_at'],
       ),
+      channel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}channel'],
+      ),
     );
   }
 
@@ -1932,6 +1954,10 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
   /// In-text Jalali stamp resolved to an instant (step 5.5,
   /// R-042 time authority); null when the SMS carried no stamp.
   final DateTime? inTextAt;
+
+  /// Channel text when the SMS carried one (step 5.7 detail +
+  /// category seed rules, Appendix B).
+  final String? channel;
   const SmsInboxItem({
     required this.id,
     this.userId,
@@ -1954,6 +1980,7 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
     this.description,
     this.issues,
     this.inTextAt,
+    this.channel,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2002,6 +2029,9 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
     }
     if (!nullToAbsent || inTextAt != null) {
       map['in_text_at'] = Variable<DateTime>(inTextAt);
+    }
+    if (!nullToAbsent || channel != null) {
+      map['channel'] = Variable<String>(channel);
     }
     return map;
   }
@@ -2053,6 +2083,9 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
       inTextAt: inTextAt == null && nullToAbsent
           ? const Value.absent()
           : Value(inTextAt),
+      channel: channel == null && nullToAbsent
+          ? const Value.absent()
+          : Value(channel),
     );
   }
 
@@ -2083,6 +2116,7 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
       description: serializer.fromJson<String?>(json['description']),
       issues: serializer.fromJson<String?>(json['issues']),
       inTextAt: serializer.fromJson<DateTime?>(json['inTextAt']),
+      channel: serializer.fromJson<String?>(json['channel']),
     );
   }
   @override
@@ -2110,6 +2144,7 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
       'description': serializer.toJson<String?>(description),
       'issues': serializer.toJson<String?>(issues),
       'inTextAt': serializer.toJson<DateTime?>(inTextAt),
+      'channel': serializer.toJson<String?>(channel),
     };
   }
 
@@ -2135,6 +2170,7 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
     Value<String?> description = const Value.absent(),
     Value<String?> issues = const Value.absent(),
     Value<DateTime?> inTextAt = const Value.absent(),
+    Value<String?> channel = const Value.absent(),
   }) => SmsInboxItem(
     id: id ?? this.id,
     userId: userId.present ? userId.value : this.userId,
@@ -2157,6 +2193,7 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
     description: description.present ? description.value : this.description,
     issues: issues.present ? issues.value : this.issues,
     inTextAt: inTextAt.present ? inTextAt.value : this.inTextAt,
+    channel: channel.present ? channel.value : this.channel,
   );
   SmsInboxItem copyWithCompanion(SmsInboxItemsCompanion data) {
     return SmsInboxItem(
@@ -2193,6 +2230,7 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
           : this.description,
       issues: data.issues.present ? data.issues.value : this.issues,
       inTextAt: data.inTextAt.present ? data.inTextAt.value : this.inTextAt,
+      channel: data.channel.present ? data.channel.value : this.channel,
     );
   }
 
@@ -2219,7 +2257,8 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
           ..write('merchant: $merchant, ')
           ..write('description: $description, ')
           ..write('issues: $issues, ')
-          ..write('inTextAt: $inTextAt')
+          ..write('inTextAt: $inTextAt, ')
+          ..write('channel: $channel')
           ..write(')'))
         .toString();
   }
@@ -2247,6 +2286,7 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
     description,
     issues,
     inTextAt,
+    channel,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -2272,7 +2312,8 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
           other.merchant == this.merchant &&
           other.description == this.description &&
           other.issues == this.issues &&
-          other.inTextAt == this.inTextAt);
+          other.inTextAt == this.inTextAt &&
+          other.channel == this.channel);
 }
 
 class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
@@ -2297,6 +2338,7 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
   final Value<String?> description;
   final Value<String?> issues;
   final Value<DateTime?> inTextAt;
+  final Value<String?> channel;
   final Value<int> rowid;
   const SmsInboxItemsCompanion({
     this.id = const Value.absent(),
@@ -2320,6 +2362,7 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
     this.description = const Value.absent(),
     this.issues = const Value.absent(),
     this.inTextAt = const Value.absent(),
+    this.channel = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SmsInboxItemsCompanion.insert({
@@ -2344,6 +2387,7 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
     this.description = const Value.absent(),
     this.issues = const Value.absent(),
     this.inTextAt = const Value.absent(),
+    this.channel = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -2376,6 +2420,7 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
     Expression<String>? description,
     Expression<String>? issues,
     Expression<DateTime>? inTextAt,
+    Expression<String>? channel,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2400,6 +2445,7 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
       if (description != null) 'description': description,
       if (issues != null) 'issues': issues,
       if (inTextAt != null) 'in_text_at': inTextAt,
+      if (channel != null) 'channel': channel,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2426,6 +2472,7 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
     Value<String?>? description,
     Value<String?>? issues,
     Value<DateTime?>? inTextAt,
+    Value<String?>? channel,
     Value<int>? rowid,
   }) {
     return SmsInboxItemsCompanion(
@@ -2450,6 +2497,7 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
       description: description ?? this.description,
       issues: issues ?? this.issues,
       inTextAt: inTextAt ?? this.inTextAt,
+      channel: channel ?? this.channel,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2520,6 +2568,9 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
     if (inTextAt.present) {
       map['in_text_at'] = Variable<DateTime>(inTextAt.value);
     }
+    if (channel.present) {
+      map['channel'] = Variable<String>(channel.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2550,6 +2601,7 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
           ..write('description: $description, ')
           ..write('issues: $issues, ')
           ..write('inTextAt: $inTextAt, ')
+          ..write('channel: $channel, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4362,6 +4414,54 @@ class $BankTransactionsTable extends BankTransactions
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _channelMeta = const VerificationMeta(
+    'channel',
+  );
+  @override
+  late final GeneratedColumn<String> channel = GeneratedColumn<String>(
+    'channel',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _categorySourceMeta = const VerificationMeta(
+    'categorySource',
+  );
+  @override
+  late final GeneratedColumn<String> categorySource = GeneratedColumn<String>(
+    'category_source',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _transferGroupIdMeta = const VerificationMeta(
+    'transferGroupId',
+  );
+  @override
+  late final GeneratedColumn<String> transferGroupId = GeneratedColumn<String>(
+    'transfer_group_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _transferRejectedMeta = const VerificationMeta(
+    'transferRejected',
+  );
+  @override
+  late final GeneratedColumn<bool> transferRejected = GeneratedColumn<bool>(
+    'transfer_rejected',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("transfer_rejected" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4386,6 +4486,10 @@ class $BankTransactionsTable extends BankTransactions
     reason,
     inTextAt,
     chainSeq,
+    channel,
+    categorySource,
+    transferGroupId,
+    transferRejected,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4555,6 +4659,39 @@ class $BankTransactionsTable extends BankTransactions
         chainSeq.isAcceptableOrUnknown(data['chain_seq']!, _chainSeqMeta),
       );
     }
+    if (data.containsKey('channel')) {
+      context.handle(
+        _channelMeta,
+        channel.isAcceptableOrUnknown(data['channel']!, _channelMeta),
+      );
+    }
+    if (data.containsKey('category_source')) {
+      context.handle(
+        _categorySourceMeta,
+        categorySource.isAcceptableOrUnknown(
+          data['category_source']!,
+          _categorySourceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('transfer_group_id')) {
+      context.handle(
+        _transferGroupIdMeta,
+        transferGroupId.isAcceptableOrUnknown(
+          data['transfer_group_id']!,
+          _transferGroupIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('transfer_rejected')) {
+      context.handle(
+        _transferRejectedMeta,
+        transferRejected.isAcceptableOrUnknown(
+          data['transfer_rejected']!,
+          _transferRejectedMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -4656,6 +4793,22 @@ class $BankTransactionsTable extends BankTransactions
         DriftSqlType.int,
         data['${effectivePrefix}chain_seq'],
       ),
+      channel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}channel'],
+      ),
+      categorySource: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_source'],
+      ),
+      transferGroupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transfer_group_id'],
+      ),
+      transferRejected: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}transfer_rejected'],
+      )!,
     );
   }
 
@@ -4695,6 +4848,25 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
   /// Position in the reconciled balance chain (step 5.5); null
   /// until the account has been reconciled.
   final int? chainSeq;
+
+  /// Channel text copied from the SMS (step 5.7).
+  final String? channel;
+
+  /// How [categoryId] was set (step 5.7): 'owner' (picked or
+  /// accepted by the owner, teaches suggestions), 'internal'
+  /// (internal-transfer marking), null when uncategorized.
+  /// Suggestions are never written without owner confirmation
+  /// (R-024).
+  final String? categorySource;
+
+  /// Internal-transfer pair id (step 5.7, R-025): both legs of a
+  /// matched out/in pair across own accounts share one group id
+  /// and leave income/expense totals.
+  final String? transferGroupId;
+
+  /// Owner unmarked this leg as an internal transfer; detection
+  /// must not re-mark it (step 5.7).
+  final bool transferRejected;
   const BankTransaction({
     required this.id,
     this.userId,
@@ -4718,6 +4890,10 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
     this.reason,
     this.inTextAt,
     this.chainSeq,
+    this.channel,
+    this.categorySource,
+    this.transferGroupId,
+    required this.transferRejected,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4766,6 +4942,16 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
     if (!nullToAbsent || chainSeq != null) {
       map['chain_seq'] = Variable<int>(chainSeq);
     }
+    if (!nullToAbsent || channel != null) {
+      map['channel'] = Variable<String>(channel);
+    }
+    if (!nullToAbsent || categorySource != null) {
+      map['category_source'] = Variable<String>(categorySource);
+    }
+    if (!nullToAbsent || transferGroupId != null) {
+      map['transfer_group_id'] = Variable<String>(transferGroupId);
+    }
+    map['transfer_rejected'] = Variable<bool>(transferRejected);
     return map;
   }
 
@@ -4815,6 +5001,16 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
       chainSeq: chainSeq == null && nullToAbsent
           ? const Value.absent()
           : Value(chainSeq),
+      channel: channel == null && nullToAbsent
+          ? const Value.absent()
+          : Value(channel),
+      categorySource: categorySource == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categorySource),
+      transferGroupId: transferGroupId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(transferGroupId),
+      transferRejected: Value(transferRejected),
     );
   }
 
@@ -4846,6 +5042,10 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
       reason: serializer.fromJson<String?>(json['reason']),
       inTextAt: serializer.fromJson<DateTime?>(json['inTextAt']),
       chainSeq: serializer.fromJson<int?>(json['chainSeq']),
+      channel: serializer.fromJson<String?>(json['channel']),
+      categorySource: serializer.fromJson<String?>(json['categorySource']),
+      transferGroupId: serializer.fromJson<String?>(json['transferGroupId']),
+      transferRejected: serializer.fromJson<bool>(json['transferRejected']),
     );
   }
   @override
@@ -4874,6 +5074,10 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
       'reason': serializer.toJson<String?>(reason),
       'inTextAt': serializer.toJson<DateTime?>(inTextAt),
       'chainSeq': serializer.toJson<int?>(chainSeq),
+      'channel': serializer.toJson<String?>(channel),
+      'categorySource': serializer.toJson<String?>(categorySource),
+      'transferGroupId': serializer.toJson<String?>(transferGroupId),
+      'transferRejected': serializer.toJson<bool>(transferRejected),
     };
   }
 
@@ -4900,6 +5104,10 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
     Value<String?> reason = const Value.absent(),
     Value<DateTime?> inTextAt = const Value.absent(),
     Value<int?> chainSeq = const Value.absent(),
+    Value<String?> channel = const Value.absent(),
+    Value<String?> categorySource = const Value.absent(),
+    Value<String?> transferGroupId = const Value.absent(),
+    bool? transferRejected,
   }) => BankTransaction(
     id: id ?? this.id,
     userId: userId.present ? userId.value : this.userId,
@@ -4923,6 +5131,14 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
     reason: reason.present ? reason.value : this.reason,
     inTextAt: inTextAt.present ? inTextAt.value : this.inTextAt,
     chainSeq: chainSeq.present ? chainSeq.value : this.chainSeq,
+    channel: channel.present ? channel.value : this.channel,
+    categorySource: categorySource.present
+        ? categorySource.value
+        : this.categorySource,
+    transferGroupId: transferGroupId.present
+        ? transferGroupId.value
+        : this.transferGroupId,
+    transferRejected: transferRejected ?? this.transferRejected,
   );
   BankTransaction copyWithCompanion(BankTransactionsCompanion data) {
     return BankTransaction(
@@ -4960,6 +5176,16 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
       reason: data.reason.present ? data.reason.value : this.reason,
       inTextAt: data.inTextAt.present ? data.inTextAt.value : this.inTextAt,
       chainSeq: data.chainSeq.present ? data.chainSeq.value : this.chainSeq,
+      channel: data.channel.present ? data.channel.value : this.channel,
+      categorySource: data.categorySource.present
+          ? data.categorySource.value
+          : this.categorySource,
+      transferGroupId: data.transferGroupId.present
+          ? data.transferGroupId.value
+          : this.transferGroupId,
+      transferRejected: data.transferRejected.present
+          ? data.transferRejected.value
+          : this.transferRejected,
     );
   }
 
@@ -4987,7 +5213,11 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
           ..write('categoryId: $categoryId, ')
           ..write('reason: $reason, ')
           ..write('inTextAt: $inTextAt, ')
-          ..write('chainSeq: $chainSeq')
+          ..write('chainSeq: $chainSeq, ')
+          ..write('channel: $channel, ')
+          ..write('categorySource: $categorySource, ')
+          ..write('transferGroupId: $transferGroupId, ')
+          ..write('transferRejected: $transferRejected')
           ..write(')'))
         .toString();
   }
@@ -5016,6 +5246,10 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
     reason,
     inTextAt,
     chainSeq,
+    channel,
+    categorySource,
+    transferGroupId,
+    transferRejected,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -5042,7 +5276,11 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
           other.categoryId == this.categoryId &&
           other.reason == this.reason &&
           other.inTextAt == this.inTextAt &&
-          other.chainSeq == this.chainSeq);
+          other.chainSeq == this.chainSeq &&
+          other.channel == this.channel &&
+          other.categorySource == this.categorySource &&
+          other.transferGroupId == this.transferGroupId &&
+          other.transferRejected == this.transferRejected);
 }
 
 class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
@@ -5068,6 +5306,10 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
   final Value<String?> reason;
   final Value<DateTime?> inTextAt;
   final Value<int?> chainSeq;
+  final Value<String?> channel;
+  final Value<String?> categorySource;
+  final Value<String?> transferGroupId;
+  final Value<bool> transferRejected;
   final Value<int> rowid;
   const BankTransactionsCompanion({
     this.id = const Value.absent(),
@@ -5092,6 +5334,10 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
     this.reason = const Value.absent(),
     this.inTextAt = const Value.absent(),
     this.chainSeq = const Value.absent(),
+    this.channel = const Value.absent(),
+    this.categorySource = const Value.absent(),
+    this.transferGroupId = const Value.absent(),
+    this.transferRejected = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BankTransactionsCompanion.insert({
@@ -5117,6 +5363,10 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
     this.reason = const Value.absent(),
     this.inTextAt = const Value.absent(),
     this.chainSeq = const Value.absent(),
+    this.channel = const Value.absent(),
+    this.categorySource = const Value.absent(),
+    this.transferGroupId = const Value.absent(),
+    this.transferRejected = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -5150,6 +5400,10 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
     Expression<String>? reason,
     Expression<DateTime>? inTextAt,
     Expression<int>? chainSeq,
+    Expression<String>? channel,
+    Expression<String>? categorySource,
+    Expression<String>? transferGroupId,
+    Expression<bool>? transferRejected,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -5175,6 +5429,10 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
       if (reason != null) 'reason': reason,
       if (inTextAt != null) 'in_text_at': inTextAt,
       if (chainSeq != null) 'chain_seq': chainSeq,
+      if (channel != null) 'channel': channel,
+      if (categorySource != null) 'category_source': categorySource,
+      if (transferGroupId != null) 'transfer_group_id': transferGroupId,
+      if (transferRejected != null) 'transfer_rejected': transferRejected,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -5202,6 +5460,10 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
     Value<String?>? reason,
     Value<DateTime?>? inTextAt,
     Value<int?>? chainSeq,
+    Value<String?>? channel,
+    Value<String?>? categorySource,
+    Value<String?>? transferGroupId,
+    Value<bool>? transferRejected,
     Value<int>? rowid,
   }) {
     return BankTransactionsCompanion(
@@ -5227,6 +5489,10 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
       reason: reason ?? this.reason,
       inTextAt: inTextAt ?? this.inTextAt,
       chainSeq: chainSeq ?? this.chainSeq,
+      channel: channel ?? this.channel,
+      categorySource: categorySource ?? this.categorySource,
+      transferGroupId: transferGroupId ?? this.transferGroupId,
+      transferRejected: transferRejected ?? this.transferRejected,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -5300,6 +5566,18 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
     if (chainSeq.present) {
       map['chain_seq'] = Variable<int>(chainSeq.value);
     }
+    if (channel.present) {
+      map['channel'] = Variable<String>(channel.value);
+    }
+    if (categorySource.present) {
+      map['category_source'] = Variable<String>(categorySource.value);
+    }
+    if (transferGroupId.present) {
+      map['transfer_group_id'] = Variable<String>(transferGroupId.value);
+    }
+    if (transferRejected.present) {
+      map['transfer_rejected'] = Variable<bool>(transferRejected.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -5331,6 +5609,10 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
           ..write('reason: $reason, ')
           ..write('inTextAt: $inTextAt, ')
           ..write('chainSeq: $chainSeq, ')
+          ..write('channel: $channel, ')
+          ..write('categorySource: $categorySource, ')
+          ..write('transferGroupId: $transferGroupId, ')
+          ..write('transferRejected: $transferRejected, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6233,6 +6515,1176 @@ class BalanceDiscrepanciesCompanion
   }
 }
 
+class $TxCategoriesTable extends TxCategories
+    with TableInfo<$TxCategoriesTable, TxCategory> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TxCategoriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _isSystemMeta = const VerificationMeta(
+    'isSystem',
+  );
+  @override
+  late final GeneratedColumn<bool> isSystem = GeneratedColumn<bool>(
+    'is_system',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_system" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _hiddenMeta = const VerificationMeta('hidden');
+  @override
+  late final GeneratedColumn<bool> hidden = GeneratedColumn<bool>(
+    'hidden',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("hidden" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    name,
+    kind,
+    sortOrder,
+    isSystem,
+    hidden,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'tx_categories';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TxCategory> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    if (data.containsKey('is_system')) {
+      context.handle(
+        _isSystemMeta,
+        isSystem.isAcceptableOrUnknown(data['is_system']!, _isSystemMeta),
+      );
+    }
+    if (data.containsKey('hidden')) {
+      context.handle(
+        _hiddenMeta,
+        hidden.isAcceptableOrUnknown(data['hidden']!, _hiddenMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TxCategory map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TxCategory(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      isSystem: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_system'],
+      )!,
+      hidden: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}hidden'],
+      )!,
+    );
+  }
+
+  @override
+  $TxCategoriesTable createAlias(String alias) {
+    return $TxCategoriesTable(attachedDatabase, alias);
+  }
+}
+
+class TxCategory extends DataClass implements Insertable<TxCategory> {
+  final String id;
+  final String? userId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String name;
+
+  /// income | expense | neutral.
+  final String kind;
+  final int sortOrder;
+  final bool isSystem;
+  final bool hidden;
+  const TxCategory({
+    required this.id,
+    this.userId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.name,
+    required this.kind,
+    required this.sortOrder,
+    required this.isSystem,
+    required this.hidden,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || userId != null) {
+      map['user_id'] = Variable<String>(userId);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['name'] = Variable<String>(name);
+    map['kind'] = Variable<String>(kind);
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['is_system'] = Variable<bool>(isSystem);
+    map['hidden'] = Variable<bool>(hidden);
+    return map;
+  }
+
+  TxCategoriesCompanion toCompanion(bool nullToAbsent) {
+    return TxCategoriesCompanion(
+      id: Value(id),
+      userId: userId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(userId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      name: Value(name),
+      kind: Value(kind),
+      sortOrder: Value(sortOrder),
+      isSystem: Value(isSystem),
+      hidden: Value(hidden),
+    );
+  }
+
+  factory TxCategory.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TxCategory(
+      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String?>(json['userId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      name: serializer.fromJson<String>(json['name']),
+      kind: serializer.fromJson<String>(json['kind']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      isSystem: serializer.fromJson<bool>(json['isSystem']),
+      hidden: serializer.fromJson<bool>(json['hidden']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String?>(userId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'name': serializer.toJson<String>(name),
+      'kind': serializer.toJson<String>(kind),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'isSystem': serializer.toJson<bool>(isSystem),
+      'hidden': serializer.toJson<bool>(hidden),
+    };
+  }
+
+  TxCategory copyWith({
+    String? id,
+    Value<String?> userId = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? name,
+    String? kind,
+    int? sortOrder,
+    bool? isSystem,
+    bool? hidden,
+  }) => TxCategory(
+    id: id ?? this.id,
+    userId: userId.present ? userId.value : this.userId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    name: name ?? this.name,
+    kind: kind ?? this.kind,
+    sortOrder: sortOrder ?? this.sortOrder,
+    isSystem: isSystem ?? this.isSystem,
+    hidden: hidden ?? this.hidden,
+  );
+  TxCategory copyWithCompanion(TxCategoriesCompanion data) {
+    return TxCategory(
+      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      name: data.name.present ? data.name.value : this.name,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      isSystem: data.isSystem.present ? data.isSystem.value : this.isSystem,
+      hidden: data.hidden.present ? data.hidden.value : this.hidden,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TxCategory(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('name: $name, ')
+          ..write('kind: $kind, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('isSystem: $isSystem, ')
+          ..write('hidden: $hidden')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    userId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    name,
+    kind,
+    sortOrder,
+    isSystem,
+    hidden,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TxCategory &&
+          other.id == this.id &&
+          other.userId == this.userId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.name == this.name &&
+          other.kind == this.kind &&
+          other.sortOrder == this.sortOrder &&
+          other.isSystem == this.isSystem &&
+          other.hidden == this.hidden);
+}
+
+class TxCategoriesCompanion extends UpdateCompanion<TxCategory> {
+  final Value<String> id;
+  final Value<String?> userId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> name;
+  final Value<String> kind;
+  final Value<int> sortOrder;
+  final Value<bool> isSystem;
+  final Value<bool> hidden;
+  final Value<int> rowid;
+  const TxCategoriesCompanion({
+    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.name = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.isSystem = const Value.absent(),
+    this.hidden = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TxCategoriesCompanion.insert({
+    required String id,
+    this.userId = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String name,
+    required String kind,
+    this.sortOrder = const Value.absent(),
+    this.isSystem = const Value.absent(),
+    this.hidden = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       name = Value(name),
+       kind = Value(kind);
+  static Insertable<TxCategory> custom({
+    Expression<String>? id,
+    Expression<String>? userId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? name,
+    Expression<String>? kind,
+    Expression<int>? sortOrder,
+    Expression<bool>? isSystem,
+    Expression<bool>? hidden,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (name != null) 'name': name,
+      if (kind != null) 'kind': kind,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (isSystem != null) 'is_system': isSystem,
+      if (hidden != null) 'hidden': hidden,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TxCategoriesCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? userId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? name,
+    Value<String>? kind,
+    Value<int>? sortOrder,
+    Value<bool>? isSystem,
+    Value<bool>? hidden,
+    Value<int>? rowid,
+  }) {
+    return TxCategoriesCompanion(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      name: name ?? this.name,
+      kind: kind ?? this.kind,
+      sortOrder: sortOrder ?? this.sortOrder,
+      isSystem: isSystem ?? this.isSystem,
+      hidden: hidden ?? this.hidden,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (isSystem.present) {
+      map['is_system'] = Variable<bool>(isSystem.value);
+    }
+    if (hidden.present) {
+      map['hidden'] = Variable<bool>(hidden.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TxCategoriesCompanion(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('name: $name, ')
+          ..write('kind: $kind, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('isSystem: $isSystem, ')
+          ..write('hidden: $hidden, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CategoryLearningsTable extends CategoryLearnings
+    with TableInfo<$CategoryLearningsTable, CategoryLearning> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CategoryLearningsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tokenMeta = const VerificationMeta('token');
+  @override
+  late final GeneratedColumn<String> token = GeneratedColumn<String>(
+    'token',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _weightMeta = const VerificationMeta('weight');
+  @override
+  late final GeneratedColumn<int> weight = GeneratedColumn<int>(
+    'weight',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _lastUsedAtMeta = const VerificationMeta(
+    'lastUsedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastUsedAt = GeneratedColumn<DateTime>(
+    'last_used_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    token,
+    categoryId,
+    weight,
+    lastUsedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'category_learnings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CategoryLearning> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('token')) {
+      context.handle(
+        _tokenMeta,
+        token.isAcceptableOrUnknown(data['token']!, _tokenMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tokenMeta);
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryIdMeta);
+    }
+    if (data.containsKey('weight')) {
+      context.handle(
+        _weightMeta,
+        weight.isAcceptableOrUnknown(data['weight']!, _weightMeta),
+      );
+    }
+    if (data.containsKey('last_used_at')) {
+      context.handle(
+        _lastUsedAtMeta,
+        lastUsedAt.isAcceptableOrUnknown(
+          data['last_used_at']!,
+          _lastUsedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_lastUsedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {token, categoryId},
+  ];
+  @override
+  CategoryLearning map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CategoryLearning(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      token: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}token'],
+      )!,
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      )!,
+      weight: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}weight'],
+      )!,
+      lastUsedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_used_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CategoryLearningsTable createAlias(String alias) {
+    return $CategoryLearningsTable(attachedDatabase, alias);
+  }
+}
+
+class CategoryLearning extends DataClass
+    implements Insertable<CategoryLearning> {
+  final String id;
+  final String? userId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String token;
+  final String categoryId;
+  final int weight;
+  final DateTime lastUsedAt;
+  const CategoryLearning({
+    required this.id,
+    this.userId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.token,
+    required this.categoryId,
+    required this.weight,
+    required this.lastUsedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || userId != null) {
+      map['user_id'] = Variable<String>(userId);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['token'] = Variable<String>(token);
+    map['category_id'] = Variable<String>(categoryId);
+    map['weight'] = Variable<int>(weight);
+    map['last_used_at'] = Variable<DateTime>(lastUsedAt);
+    return map;
+  }
+
+  CategoryLearningsCompanion toCompanion(bool nullToAbsent) {
+    return CategoryLearningsCompanion(
+      id: Value(id),
+      userId: userId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(userId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      token: Value(token),
+      categoryId: Value(categoryId),
+      weight: Value(weight),
+      lastUsedAt: Value(lastUsedAt),
+    );
+  }
+
+  factory CategoryLearning.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CategoryLearning(
+      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String?>(json['userId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      token: serializer.fromJson<String>(json['token']),
+      categoryId: serializer.fromJson<String>(json['categoryId']),
+      weight: serializer.fromJson<int>(json['weight']),
+      lastUsedAt: serializer.fromJson<DateTime>(json['lastUsedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String?>(userId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'token': serializer.toJson<String>(token),
+      'categoryId': serializer.toJson<String>(categoryId),
+      'weight': serializer.toJson<int>(weight),
+      'lastUsedAt': serializer.toJson<DateTime>(lastUsedAt),
+    };
+  }
+
+  CategoryLearning copyWith({
+    String? id,
+    Value<String?> userId = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? token,
+    String? categoryId,
+    int? weight,
+    DateTime? lastUsedAt,
+  }) => CategoryLearning(
+    id: id ?? this.id,
+    userId: userId.present ? userId.value : this.userId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    token: token ?? this.token,
+    categoryId: categoryId ?? this.categoryId,
+    weight: weight ?? this.weight,
+    lastUsedAt: lastUsedAt ?? this.lastUsedAt,
+  );
+  CategoryLearning copyWithCompanion(CategoryLearningsCompanion data) {
+    return CategoryLearning(
+      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      token: data.token.present ? data.token.value : this.token,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      weight: data.weight.present ? data.weight.value : this.weight,
+      lastUsedAt: data.lastUsedAt.present
+          ? data.lastUsedAt.value
+          : this.lastUsedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CategoryLearning(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('token: $token, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('weight: $weight, ')
+          ..write('lastUsedAt: $lastUsedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    userId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    token,
+    categoryId,
+    weight,
+    lastUsedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CategoryLearning &&
+          other.id == this.id &&
+          other.userId == this.userId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.token == this.token &&
+          other.categoryId == this.categoryId &&
+          other.weight == this.weight &&
+          other.lastUsedAt == this.lastUsedAt);
+}
+
+class CategoryLearningsCompanion extends UpdateCompanion<CategoryLearning> {
+  final Value<String> id;
+  final Value<String?> userId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> token;
+  final Value<String> categoryId;
+  final Value<int> weight;
+  final Value<DateTime> lastUsedAt;
+  final Value<int> rowid;
+  const CategoryLearningsCompanion({
+    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.token = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.weight = const Value.absent(),
+    this.lastUsedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CategoryLearningsCompanion.insert({
+    required String id,
+    this.userId = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String token,
+    required String categoryId,
+    this.weight = const Value.absent(),
+    required DateTime lastUsedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       token = Value(token),
+       categoryId = Value(categoryId),
+       lastUsedAt = Value(lastUsedAt);
+  static Insertable<CategoryLearning> custom({
+    Expression<String>? id,
+    Expression<String>? userId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? token,
+    Expression<String>? categoryId,
+    Expression<int>? weight,
+    Expression<DateTime>? lastUsedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (token != null) 'token': token,
+      if (categoryId != null) 'category_id': categoryId,
+      if (weight != null) 'weight': weight,
+      if (lastUsedAt != null) 'last_used_at': lastUsedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CategoryLearningsCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? userId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? token,
+    Value<String>? categoryId,
+    Value<int>? weight,
+    Value<DateTime>? lastUsedAt,
+    Value<int>? rowid,
+  }) {
+    return CategoryLearningsCompanion(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      token: token ?? this.token,
+      categoryId: categoryId ?? this.categoryId,
+      weight: weight ?? this.weight,
+      lastUsedAt: lastUsedAt ?? this.lastUsedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (token.present) {
+      map['token'] = Variable<String>(token.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (weight.present) {
+      map['weight'] = Variable<int>(weight.value);
+    }
+    if (lastUsedAt.present) {
+      map['last_used_at'] = Variable<DateTime>(lastUsedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CategoryLearningsCompanion(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('token: $token, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('weight: $weight, ')
+          ..write('lastUsedAt: $lastUsedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LocketDatabase extends GeneratedDatabase {
   _$LocketDatabase(QueryExecutor e) : super(e);
   $LocketDatabaseManager get managers => $LocketDatabaseManager(this);
@@ -6247,6 +7699,9 @@ abstract class _$LocketDatabase extends GeneratedDatabase {
   );
   late final $BalanceDiscrepanciesTable balanceDiscrepancies =
       $BalanceDiscrepanciesTable(this);
+  late final $TxCategoriesTable txCategories = $TxCategoriesTable(this);
+  late final $CategoryLearningsTable categoryLearnings =
+      $CategoryLearningsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -6260,6 +7715,8 @@ abstract class _$LocketDatabase extends GeneratedDatabase {
     bankAccounts,
     bankTransactions,
     balanceDiscrepancies,
+    txCategories,
+    categoryLearnings,
   ];
 }
 
@@ -7027,6 +8484,7 @@ typedef $$SmsInboxItemsTableCreateCompanionBuilder =
       Value<String?> description,
       Value<String?> issues,
       Value<DateTime?> inTextAt,
+      Value<String?> channel,
       Value<int> rowid,
     });
 typedef $$SmsInboxItemsTableUpdateCompanionBuilder =
@@ -7052,6 +8510,7 @@ typedef $$SmsInboxItemsTableUpdateCompanionBuilder =
       Value<String?> description,
       Value<String?> issues,
       Value<DateTime?> inTextAt,
+      Value<String?> channel,
       Value<int> rowid,
     });
 
@@ -7166,6 +8625,11 @@ class $$SmsInboxItemsTableFilterComposer
 
   ColumnFilters<DateTime> get inTextAt => $composableBuilder(
     column: $table.inTextAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get channel => $composableBuilder(
+    column: $table.channel,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -7283,6 +8747,11 @@ class $$SmsInboxItemsTableOrderingComposer
     column: $table.inTextAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get channel => $composableBuilder(
+    column: $table.channel,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SmsInboxItemsTableAnnotationComposer
@@ -7368,6 +8837,9 @@ class $$SmsInboxItemsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get inTextAt =>
       $composableBuilder(column: $table.inTextAt, builder: (column) => column);
+
+  GeneratedColumn<String> get channel =>
+      $composableBuilder(column: $table.channel, builder: (column) => column);
 }
 
 class $$SmsInboxItemsTableTableManager
@@ -7424,6 +8896,7 @@ class $$SmsInboxItemsTableTableManager
                 Value<String?> description = const Value.absent(),
                 Value<String?> issues = const Value.absent(),
                 Value<DateTime?> inTextAt = const Value.absent(),
+                Value<String?> channel = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SmsInboxItemsCompanion(
                 id: id,
@@ -7447,6 +8920,7 @@ class $$SmsInboxItemsTableTableManager
                 description: description,
                 issues: issues,
                 inTextAt: inTextAt,
+                channel: channel,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7472,6 +8946,7 @@ class $$SmsInboxItemsTableTableManager
                 Value<String?> description = const Value.absent(),
                 Value<String?> issues = const Value.absent(),
                 Value<DateTime?> inTextAt = const Value.absent(),
+                Value<String?> channel = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SmsInboxItemsCompanion.insert(
                 id: id,
@@ -7495,6 +8970,7 @@ class $$SmsInboxItemsTableTableManager
                 description: description,
                 issues: issues,
                 inTextAt: inTextAt,
+                channel: channel,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -8293,6 +9769,10 @@ typedef $$BankTransactionsTableCreateCompanionBuilder =
       Value<String?> reason,
       Value<DateTime?> inTextAt,
       Value<int?> chainSeq,
+      Value<String?> channel,
+      Value<String?> categorySource,
+      Value<String?> transferGroupId,
+      Value<bool> transferRejected,
       Value<int> rowid,
     });
 typedef $$BankTransactionsTableUpdateCompanionBuilder =
@@ -8319,6 +9799,10 @@ typedef $$BankTransactionsTableUpdateCompanionBuilder =
       Value<String?> reason,
       Value<DateTime?> inTextAt,
       Value<int?> chainSeq,
+      Value<String?> channel,
+      Value<String?> categorySource,
+      Value<String?> transferGroupId,
+      Value<bool> transferRejected,
       Value<int> rowid,
     });
 
@@ -8438,6 +9922,26 @@ class $$BankTransactionsTableFilterComposer
 
   ColumnFilters<int> get chainSeq => $composableBuilder(
     column: $table.chainSeq,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get channel => $composableBuilder(
+    column: $table.channel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categorySource => $composableBuilder(
+    column: $table.categorySource,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get transferGroupId => $composableBuilder(
+    column: $table.transferGroupId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get transferRejected => $composableBuilder(
+    column: $table.transferRejected,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -8560,6 +10064,26 @@ class $$BankTransactionsTableOrderingComposer
     column: $table.chainSeq,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get channel => $composableBuilder(
+    column: $table.channel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categorySource => $composableBuilder(
+    column: $table.categorySource,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get transferGroupId => $composableBuilder(
+    column: $table.transferGroupId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get transferRejected => $composableBuilder(
+    column: $table.transferRejected,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$BankTransactionsTableAnnotationComposer
@@ -8648,6 +10172,24 @@ class $$BankTransactionsTableAnnotationComposer
 
   GeneratedColumn<int> get chainSeq =>
       $composableBuilder(column: $table.chainSeq, builder: (column) => column);
+
+  GeneratedColumn<String> get channel =>
+      $composableBuilder(column: $table.channel, builder: (column) => column);
+
+  GeneratedColumn<String> get categorySource => $composableBuilder(
+    column: $table.categorySource,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get transferGroupId => $composableBuilder(
+    column: $table.transferGroupId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get transferRejected => $composableBuilder(
+    column: $table.transferRejected,
+    builder: (column) => column,
+  );
 }
 
 class $$BankTransactionsTableTableManager
@@ -8709,6 +10251,10 @@ class $$BankTransactionsTableTableManager
                 Value<String?> reason = const Value.absent(),
                 Value<DateTime?> inTextAt = const Value.absent(),
                 Value<int?> chainSeq = const Value.absent(),
+                Value<String?> channel = const Value.absent(),
+                Value<String?> categorySource = const Value.absent(),
+                Value<String?> transferGroupId = const Value.absent(),
+                Value<bool> transferRejected = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BankTransactionsCompanion(
                 id: id,
@@ -8733,6 +10279,10 @@ class $$BankTransactionsTableTableManager
                 reason: reason,
                 inTextAt: inTextAt,
                 chainSeq: chainSeq,
+                channel: channel,
+                categorySource: categorySource,
+                transferGroupId: transferGroupId,
+                transferRejected: transferRejected,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -8759,6 +10309,10 @@ class $$BankTransactionsTableTableManager
                 Value<String?> reason = const Value.absent(),
                 Value<DateTime?> inTextAt = const Value.absent(),
                 Value<int?> chainSeq = const Value.absent(),
+                Value<String?> channel = const Value.absent(),
+                Value<String?> categorySource = const Value.absent(),
+                Value<String?> transferGroupId = const Value.absent(),
+                Value<bool> transferRejected = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BankTransactionsCompanion.insert(
                 id: id,
@@ -8783,6 +10337,10 @@ class $$BankTransactionsTableTableManager
                 reason: reason,
                 inTextAt: inTextAt,
                 chainSeq: chainSeq,
+                channel: channel,
+                categorySource: categorySource,
+                transferGroupId: transferGroupId,
+                transferRejected: transferRejected,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -9252,6 +10810,612 @@ typedef $$BalanceDiscrepanciesTableProcessedTableManager =
       BalanceDiscrepancy,
       PrefetchHooks Function()
     >;
+typedef $$TxCategoriesTableCreateCompanionBuilder =
+    TxCategoriesCompanion Function({
+      required String id,
+      Value<String?> userId,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      required String name,
+      required String kind,
+      Value<int> sortOrder,
+      Value<bool> isSystem,
+      Value<bool> hidden,
+      Value<int> rowid,
+    });
+typedef $$TxCategoriesTableUpdateCompanionBuilder =
+    TxCategoriesCompanion Function({
+      Value<String> id,
+      Value<String?> userId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> name,
+      Value<String> kind,
+      Value<int> sortOrder,
+      Value<bool> isSystem,
+      Value<bool> hidden,
+      Value<int> rowid,
+    });
+
+class $$TxCategoriesTableFilterComposer
+    extends Composer<_$LocketDatabase, $TxCategoriesTable> {
+  $$TxCategoriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isSystem => $composableBuilder(
+    column: $table.isSystem,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get hidden => $composableBuilder(
+    column: $table.hidden,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TxCategoriesTableOrderingComposer
+    extends Composer<_$LocketDatabase, $TxCategoriesTable> {
+  $$TxCategoriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isSystem => $composableBuilder(
+    column: $table.isSystem,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get hidden => $composableBuilder(
+    column: $table.hidden,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TxCategoriesTableAnnotationComposer
+    extends Composer<_$LocketDatabase, $TxCategoriesTable> {
+  $$TxCategoriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<bool> get isSystem =>
+      $composableBuilder(column: $table.isSystem, builder: (column) => column);
+
+  GeneratedColumn<bool> get hidden =>
+      $composableBuilder(column: $table.hidden, builder: (column) => column);
+}
+
+class $$TxCategoriesTableTableManager
+    extends
+        RootTableManager<
+          _$LocketDatabase,
+          $TxCategoriesTable,
+          TxCategory,
+          $$TxCategoriesTableFilterComposer,
+          $$TxCategoriesTableOrderingComposer,
+          $$TxCategoriesTableAnnotationComposer,
+          $$TxCategoriesTableCreateCompanionBuilder,
+          $$TxCategoriesTableUpdateCompanionBuilder,
+          (
+            TxCategory,
+            BaseReferences<_$LocketDatabase, $TxCategoriesTable, TxCategory>,
+          ),
+          TxCategory,
+          PrefetchHooks Function()
+        > {
+  $$TxCategoriesTableTableManager(_$LocketDatabase db, $TxCategoriesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TxCategoriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TxCategoriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TxCategoriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> userId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<bool> isSystem = const Value.absent(),
+                Value<bool> hidden = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TxCategoriesCompanion(
+                id: id,
+                userId: userId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                name: name,
+                kind: kind,
+                sortOrder: sortOrder,
+                isSystem: isSystem,
+                hidden: hidden,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> userId = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String name,
+                required String kind,
+                Value<int> sortOrder = const Value.absent(),
+                Value<bool> isSystem = const Value.absent(),
+                Value<bool> hidden = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TxCategoriesCompanion.insert(
+                id: id,
+                userId: userId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                name: name,
+                kind: kind,
+                sortOrder: sortOrder,
+                isSystem: isSystem,
+                hidden: hidden,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TxCategoriesTable, TxCategory>(table),
+                  BaseReferences<
+                    _$LocketDatabase,
+                    $TxCategoriesTable,
+                    TxCategory
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TxCategoriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocketDatabase,
+      $TxCategoriesTable,
+      TxCategory,
+      $$TxCategoriesTableFilterComposer,
+      $$TxCategoriesTableOrderingComposer,
+      $$TxCategoriesTableAnnotationComposer,
+      $$TxCategoriesTableCreateCompanionBuilder,
+      $$TxCategoriesTableUpdateCompanionBuilder,
+      (
+        TxCategory,
+        BaseReferences<_$LocketDatabase, $TxCategoriesTable, TxCategory>,
+      ),
+      TxCategory,
+      PrefetchHooks Function()
+    >;
+typedef $$CategoryLearningsTableCreateCompanionBuilder =
+    CategoryLearningsCompanion Function({
+      required String id,
+      Value<String?> userId,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      required String token,
+      required String categoryId,
+      Value<int> weight,
+      required DateTime lastUsedAt,
+      Value<int> rowid,
+    });
+typedef $$CategoryLearningsTableUpdateCompanionBuilder =
+    CategoryLearningsCompanion Function({
+      Value<String> id,
+      Value<String?> userId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> token,
+      Value<String> categoryId,
+      Value<int> weight,
+      Value<DateTime> lastUsedAt,
+      Value<int> rowid,
+    });
+
+class $$CategoryLearningsTableFilterComposer
+    extends Composer<_$LocketDatabase, $CategoryLearningsTable> {
+  $$CategoryLearningsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get token => $composableBuilder(
+    column: $table.token,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get weight => $composableBuilder(
+    column: $table.weight,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastUsedAt => $composableBuilder(
+    column: $table.lastUsedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CategoryLearningsTableOrderingComposer
+    extends Composer<_$LocketDatabase, $CategoryLearningsTable> {
+  $$CategoryLearningsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get token => $composableBuilder(
+    column: $table.token,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get weight => $composableBuilder(
+    column: $table.weight,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastUsedAt => $composableBuilder(
+    column: $table.lastUsedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CategoryLearningsTableAnnotationComposer
+    extends Composer<_$LocketDatabase, $CategoryLearningsTable> {
+  $$CategoryLearningsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get token =>
+      $composableBuilder(column: $table.token, builder: (column) => column);
+
+  GeneratedColumn<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get weight =>
+      $composableBuilder(column: $table.weight, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lastUsedAt => $composableBuilder(
+    column: $table.lastUsedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$CategoryLearningsTableTableManager
+    extends
+        RootTableManager<
+          _$LocketDatabase,
+          $CategoryLearningsTable,
+          CategoryLearning,
+          $$CategoryLearningsTableFilterComposer,
+          $$CategoryLearningsTableOrderingComposer,
+          $$CategoryLearningsTableAnnotationComposer,
+          $$CategoryLearningsTableCreateCompanionBuilder,
+          $$CategoryLearningsTableUpdateCompanionBuilder,
+          (
+            CategoryLearning,
+            BaseReferences<
+              _$LocketDatabase,
+              $CategoryLearningsTable,
+              CategoryLearning
+            >,
+          ),
+          CategoryLearning,
+          PrefetchHooks Function()
+        > {
+  $$CategoryLearningsTableTableManager(
+    _$LocketDatabase db,
+    $CategoryLearningsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CategoryLearningsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CategoryLearningsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CategoryLearningsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> userId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> token = const Value.absent(),
+                Value<String> categoryId = const Value.absent(),
+                Value<int> weight = const Value.absent(),
+                Value<DateTime> lastUsedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CategoryLearningsCompanion(
+                id: id,
+                userId: userId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                token: token,
+                categoryId: categoryId,
+                weight: weight,
+                lastUsedAt: lastUsedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> userId = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String token,
+                required String categoryId,
+                Value<int> weight = const Value.absent(),
+                required DateTime lastUsedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => CategoryLearningsCompanion.insert(
+                id: id,
+                userId: userId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                token: token,
+                categoryId: categoryId,
+                weight: weight,
+                lastUsedAt: lastUsedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CategoryLearningsTable, CategoryLearning>(table),
+                  BaseReferences<
+                    _$LocketDatabase,
+                    $CategoryLearningsTable,
+                    CategoryLearning
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CategoryLearningsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocketDatabase,
+      $CategoryLearningsTable,
+      CategoryLearning,
+      $$CategoryLearningsTableFilterComposer,
+      $$CategoryLearningsTableOrderingComposer,
+      $$CategoryLearningsTableAnnotationComposer,
+      $$CategoryLearningsTableCreateCompanionBuilder,
+      $$CategoryLearningsTableUpdateCompanionBuilder,
+      (
+        CategoryLearning,
+        BaseReferences<
+          _$LocketDatabase,
+          $CategoryLearningsTable,
+          CategoryLearning
+        >,
+      ),
+      CategoryLearning,
+      PrefetchHooks Function()
+    >;
 
 class $LocketDatabaseManager {
   final _$LocketDatabase _db;
@@ -9272,4 +11436,8 @@ class $LocketDatabaseManager {
       $$BankTransactionsTableTableManager(_db, _db.bankTransactions);
   $$BalanceDiscrepanciesTableTableManager get balanceDiscrepancies =>
       $$BalanceDiscrepanciesTableTableManager(_db, _db.balanceDiscrepancies);
+  $$TxCategoriesTableTableManager get txCategories =>
+      $$TxCategoriesTableTableManager(_db, _db.txCategories);
+  $$CategoryLearningsTableTableManager get categoryLearnings =>
+      $$CategoryLearningsTableTableManager(_db, _db.categoryLearnings);
 }

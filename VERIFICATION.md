@@ -147,6 +147,14 @@ Issues to fix:
 - Build: NOT RUN (per R-071 no release at phase audit)
 - Target acceptance: DEFERRED per R-071 (real-device backup dialogs, settings restart persistence, Windows DPAPI/SQLCipher run at final testing)
 
+## Latest run (2026-12-24, step 5.7 transactions/categories, R-023/R-024/R-032)
+- Analyze: PASS (flutter analyze, no issues; dart format applied)
+- Tests: PASS (206/206, including 14 new transactions tests: Appendix B seed counts/kinds + idempotent reseed keeping owner rename, owner add/hide keeping history, seed suggestions from keyword/type/channel never written without owner, owner pick persists and teaches so learned suggestion overrides the seed, suggestions-off setting, direction/account/category/uncategorized filters, search by merchant text and Persian Toman amount digits, paging + Jalali day groups, internal-transfer pair marked and excluded from month totals with unmark restoring and never re-marking, ambiguous/same-account/owner-categorized legs never auto-marked, fee-split pair with fee still expense + detection setting off, schema v6->v7 migration keeping transactions, widget suggestion-chip accept + detail category/reason persistence, widget filter/search; schema expectations updated to v7)
+- Screenshots: PASS (transaction list with suggestion chips + internal-transfer rows and detail sheet with category picker at 390x844 with real Vazirmatn font reviewed; icon glyphs absent in harness font; outside repo in locket-step57)
+- Security: PASS (pattern scan over changed files, no secrets, no 13-19 digit numbers; learning tokens are normalized words only, no raw SMS stored, masked tail only)
+- Build: NOT RUN this step (per R-071 no per-step release)
+- Target acceptance: DEFERRED per R-071 (real transactions, categories and transfer pairs on owner's phone at final testing)
+
 ## Latest run (2026-12-24, step 5.6 real accounts screen, R-051/R-052)
 - Analyze: PASS (flutter analyze, no issues; dart format applied)
 - Tests: PASS (192/192, including 14 new accounts tests: bank registry covers parsed + major banks with distinct brand colours and unknown fallback, logo marks render offline, exact-Rial total converted once vs summed displayed Toman rows, hidden/uncounted cards leave total, Jalali-month summary bounds with fees in expense and adjustments excluded, per-card settings persist + rename fallback, refresh reconciles, masked-tail card line, Persian empty state with no sample cards, accordion exactly one expanded, eye hides amounts + tail on Accounts and Home, rename + sender link widget flow, refresh Persian confirmation, schema v5->v6 migration keeping balance; shell/Home/design tests now seed synthetic real accounts)

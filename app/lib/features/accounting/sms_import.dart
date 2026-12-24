@@ -21,9 +21,11 @@
 library;
 
 import '../../core/db/database.dart';
+import '../../core/settings.dart';
 import 'reconciliation.dart';
 import 'sms_inbox.dart';
 import 'sms_parser.dart';
+import 'transactions.dart';
 
 /// One page of inbox messages, oldest first. [offset] counts
 /// messages already returned for the same [since] window.
@@ -234,6 +236,8 @@ class SmsImportService {
   Future<void> _reconcileImported(int imported) async {
     if (imported > 0) {
       await ReconciliationService(_db).reconcileAll(fullHistory: true);
+      await TransactionsService(_db)
+          .detectInternalTransfers(enabled: transferDetectSetting.value);
     }
   }
 }

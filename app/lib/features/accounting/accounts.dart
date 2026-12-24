@@ -15,9 +15,11 @@ import 'package:drift/drift.dart';
 
 import '../../core/db/database.dart';
 import '../../core/jalali.dart';
+import '../../core/settings.dart';
 import 'banks.dart';
 import 'reconciliation.dart';
 import 'sms_parser.dart';
+import 'transactions.dart';
 
 /// One bank account with everything its card renders.
 class AccountView {
@@ -58,9 +60,10 @@ class AccountView {
 }
 
 /// Current Jalali month totals in exact Rial. System balance
-/// adjustments are not income or expense and stay out; internal
-/// transfers still count on both sides until step 5.7 detects
-/// the pair.
+/// adjustments are not income or expense and stay out; marked
+/// internal-transfer legs stay out on both sides (step 5.7,
+/// R-025), though a separately labeled fee on the debit leg is
+/// still a real expense.
 class MonthSummary {
   const MonthSummary({
     required this.monthName,
@@ -120,6 +123,7 @@ class AccountingSnapshot {
 /// Persian title for a recorded transaction: merchant first, then
 /// the SMS description, then the type hint, then direction.
 String transactionTitle(BankTransaction tx) {
+  if (tx.transferGroupId != null) return 'انتقال داخلی';
   final merchant = tx.merchant?.trim();
   if (merchant != null && merchant.isNotEmpty) return merchant;
   final description = tx.description?.trim();
@@ -254,6 +258,14 @@ class AccountsService {
       if (at.isBefore(bounds.startUtc) || !at.isBefore(bounds.endUtc)) {
         continue;
       }
+      if (tx.transferGroupId != null) {
+        // Internal transfer: neither leg is income/expense
+        // (R-025); only a separate fee still counts.
+        if (tx.direction != TxDirection.credit.name) {
+          expense += tx.feeRial ?? 0;
+        }
+        continue;
+      }
       if (tx.direction == TxDirection.credit.name) {
         income += tx.amountRial;
       } else {
@@ -297,6 +309,8 @@ class AccountsService {
   Future<int> refresh() async {
     final service = ReconciliationService(_db);
     await service.reconcileAll();
+    await TransactionsService(_db)
+        .detectInternalTransfers(enabled: transferDetectSetting.value);
     return service.openCount();
   }
 

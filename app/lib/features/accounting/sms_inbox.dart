@@ -28,9 +28,11 @@ import 'package:flutter/services.dart';
 import '../../core/db/database.dart';
 import '../../core/jalali.dart';
 import '../../core/money.dart';
+import '../../core/settings.dart';
 import 'reconciliation.dart';
 import 'sender_approval.dart';
 import 'sms_parser.dart';
+import 'transactions.dart';
 
 /// One raw SMS as delivered by the platform (already assembled
 /// from multipart segments). Lives in memory / the encrypted
@@ -329,6 +331,7 @@ class SmsInboxProcessor {
               inTextAt: Value(
                 resolveSmsStamp(parsed.occurredAt, sms.receivedAt),
               ),
+              channel: Value(parsed.channel),
             ),
           );
       if (parsed.kind == SmsKind.nonTransaction || parsed.kind == SmsKind.otp) {
@@ -357,6 +360,10 @@ class SmsInboxProcessor {
       // Live capture reconciles the variable window (R-042);
       // discrepancies queue for owner review, never auto-fixed.
       await ReconciliationService(_db).reconcileAll();
+      // A fresh leg may complete an internal-transfer pair
+      // (step 5.7, R-025), when the owner left detection on.
+      await TransactionsService(_db)
+          .detectInternalTransfers(enabled: transferDetectSetting.value);
     }
     return SmsDrainResult(
       pendingReview: pending,

@@ -18,9 +18,11 @@ import 'package:drift/drift.dart';
 
 import '../../core/db/database.dart';
 import '../../core/sample_state.dart';
+import '../../core/settings.dart';
 import 'banks.dart';
 import 'reconciliation.dart';
 import 'sms_parser.dart';
+import 'transactions.dart';
 
 enum SenderStatus { pending, approved, rejected }
 
@@ -131,8 +133,11 @@ class SenderApprovalService {
     await refreshBadge();
     if (converted > 0) {
       // Approving converts held history: reconcile it in full
-      // (R-042), queueing any discrepancy for owner review.
+      // (R-042), queueing any discrepancy for owner review, then
+      // mark internal-transfer pairs across own accounts (R-025).
       await ReconciliationService(_db).reconcileAll(fullHistory: true);
+      await TransactionsService(_db)
+          .detectInternalTransfers(enabled: transferDetectSetting.value);
     }
     return converted;
   }
@@ -210,6 +215,7 @@ class SenderApprovalService {
             // balance-chain ordering (step 5.5, R-042).
             occurredAt: item.receivedAt,
             inTextAt: Value(item.inTextAt),
+            channel: Value(item.channel),
           ),
           mode: InsertMode.insertOrIgnore,
         );

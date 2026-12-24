@@ -213,14 +213,15 @@ void main() {
       expect(open, 0);
     });
 
-    test('schema v5 account migrates to v6 keeping its balance', () async {
+    test('schema v5 account migrates to v7 keeping its balance', () async {
       final dir = await Directory.systemTemp.createTemp('locket_mig6');
       addTearDown(() => dir.delete(recursive: true));
       final file = File(p.join(dir.path, 'locket.db'));
       const passphrase = 'test-only-migrate6-key';
       var fileDb = LocketDatabase(encryptedExecutor(file, passphrase));
       await _account(fileDb, 'a1', 'blu', '0001', 123000000);
-      // Roll back to the v5 shape: drop the 5.6 columns.
+      // Roll back to the v5 shape: drop the 5.6 account columns
+      // and the 5.7 category/transfer columns and tables.
       for (final column in [
         'hidden',
         'counted_in_total',
@@ -231,11 +232,22 @@ void main() {
           'ALTER TABLE bank_accounts DROP COLUMN $column;',
         );
       }
+      for (final statement in [
+        'ALTER TABLE sms_inbox_items DROP COLUMN channel;',
+        'ALTER TABLE bank_transactions DROP COLUMN channel;',
+        'ALTER TABLE bank_transactions DROP COLUMN category_source;',
+        'ALTER TABLE bank_transactions DROP COLUMN transfer_group_id;',
+        'ALTER TABLE bank_transactions DROP COLUMN transfer_rejected;',
+        'DROP TABLE tx_categories;',
+        'DROP TABLE category_learnings;',
+      ]) {
+        await fileDb.customStatement(statement);
+      }
       await fileDb.customStatement('PRAGMA user_version = 5;');
       await fileDb.close();
 
       fileDb = LocketDatabase(encryptedExecutor(file, passphrase));
-      expect(await fileDb.schemaVersionQuery(), 6);
+      expect(await fileDb.schemaVersionQuery(), 7);
       final row = await fileDb.select(fileDb.bankAccounts).getSingle();
       expect(row.balanceRial, 123000000);
       expect(row.hidden, isFalse);

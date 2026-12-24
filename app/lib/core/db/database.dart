@@ -90,6 +90,10 @@ class SmsInboxItems extends Table with SyncColumns {
   /// R-042 time authority); null when the SMS carried no stamp.
   DateTimeColumn get inTextAt => dateTime().nullable()();
 
+  /// Channel text when the SMS carried one (step 5.7 detail +
+  /// category seed rules, Appendix B).
+  TextColumn get channel => text().nullable()();
+
   @override
   List<Set<Column>> get uniqueKeys => [
     {fingerprint},
@@ -179,9 +183,62 @@ class BankTransactions extends Table with SyncColumns {
   /// until the account has been reconciled.
   IntColumn get chainSeq => integer().nullable()();
 
+  /// Channel text copied from the SMS (step 5.7).
+  TextColumn get channel => text().nullable()();
+
+  /// How [categoryId] was set (step 5.7): 'owner' (picked or
+  /// accepted by the owner, teaches suggestions), 'internal'
+  /// (internal-transfer marking), null when uncategorized.
+  /// Suggestions are never written without owner confirmation
+  /// (R-024).
+  TextColumn get categorySource => text().nullable()();
+
+  /// Internal-transfer pair id (step 5.7, R-025): both legs of a
+  /// matched out/in pair across own accounts share one group id
+  /// and leave income/expense totals.
+  TextColumn get transferGroupId => text().nullable()();
+
+  /// Owner unmarked this leg as an internal transfer; detection
+  /// must not re-mark it (step 5.7).
+  BoolColumn get transferRejected =>
+      boolean().withDefault(const Constant(false))();
+
   @override
   List<Set<Column>> get uniqueKeys => [
     {fingerprint},
+  ];
+}
+
+/// Transaction categories (step 5.7, R-032): the approved
+/// Appendix B income/expense/neutral lists seeded with
+/// deterministic ids ('category:slug'), plus owner-added rows.
+/// The owner can add, rename or hide categories; hidden ones
+/// keep their history. [name] is Persian user-facing text.
+/// Sync-ready like module tables.
+class TxCategories extends Table with SyncColumns {
+  TextColumn get name => text()();
+
+  /// income | expense | neutral.
+  TextColumn get kind => text()();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  BoolColumn get isSystem => boolean().withDefault(const Constant(false))();
+  BoolColumn get hidden => boolean().withDefault(const Constant(false))();
+}
+
+/// Learned category suggestions (step 5.7, R-024): one row per
+/// merchant/description token the owner categorized, with how
+/// often that token meant that category. Learned rules override
+/// the Appendix B seed rules. Tokens are normalized words only;
+/// no raw SMS text is stored (R-047).
+class CategoryLearnings extends Table with SyncColumns {
+  TextColumn get token => text()();
+  TextColumn get categoryId => text()();
+  IntColumn get weight => integer().withDefault(const Constant(1))();
+  DateTimeColumn get lastUsedAt => dateTime()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {token, categoryId},
   ];
 }
 
@@ -222,6 +279,8 @@ class BalanceDiscrepancies extends Table with SyncColumns {
     BankAccounts,
     BankTransactions,
     BalanceDiscrepancies,
+    TxCategories,
+    CategoryLearnings,
   ],
 )
 class LocketDatabase extends _$LocketDatabase {
@@ -231,7 +290,7 @@ class LocketDatabase extends _$LocketDatabase {
   LocketDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -280,6 +339,33 @@ class LocketDatabase extends _$LocketDatabase {
             await m.addColumn(bankAccounts, bankAccounts.notifyTransactions);
             await m.addColumn(bankAccounts, bankAccounts.senderId);
           }
+        }
+        if (from < 7) {
+          // Step 5.7: categories + learned suggestions (R-024,
+          // R-032), internal-transfer marking (R-025) and the
+          // SMS channel on inbox items + transactions. Tables
+          // created by an older upgrade above already carry the
+          // new columns.
+          if (from >= 3) {
+            await m.addColumn(smsInboxItems, smsInboxItems.channel);
+          }
+          if (from >= 4) {
+            await m.addColumn(bankTransactions, bankTransactions.channel);
+            await m.addColumn(
+              bankTransactions,
+              bankTransactions.categorySource,
+            );
+            await m.addColumn(
+              bankTransactions,
+              bankTransactions.transferGroupId,
+            );
+            await m.addColumn(
+              bankTransactions,
+              bankTransactions.transferRejected,
+            );
+          }
+          await m.createTable(txCategories);
+          await m.createTable(categoryLearnings);
         }
       }
     },

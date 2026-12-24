@@ -12,6 +12,7 @@ import 'accounts.dart';
 import 'banks.dart';
 import 'discrepancy_page.dart';
 import 'senders_page.dart';
+import 'transactions_page.dart';
 
 /// Real Accounts tab (step 5.6, R-051/R-052): accordion bank
 /// cards from the encrypted database, exactly one expanded, eye
@@ -144,13 +145,9 @@ class _AccountsPageState extends State<AccountsPage> {
           ),
           const SizedBox(height: LocketSpace.x3),
           if (_showTransactions)
-            if (data.recent.isEmpty)
-              const LocketEmptyState(
-                icon: Icons.receipt_long_outlined,
-                message: 'هنوز تراکنشی ثبت نشده است',
-              )
-            else
-              RecentTransactionsCard(items: data.recent, hidden: _hidden)
+            // Full real list (step 5.7): search, filters, Jalali
+            // day groups, detail sheet, categories, suggestions.
+            TransactionsView(database: widget.database!)
           else ...[
             for (final view in data.visible)
               Padding(
