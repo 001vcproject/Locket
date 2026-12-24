@@ -128,6 +128,29 @@ JalaliDate jalaliFromGregorian(DateTime date) {
   return JalaliDate(jy, 7 + _div(k, 30), k % 30 + 1);
 }
 
+/// Asia/Tehran offset (UTC+03:30, no DST since 2022); the same
+/// offset bank SMS stamps use.
+const tehranOffset = Duration(hours: 3, minutes: 30);
+
+/// Jalali month containing [instantUtc], by Tehran wall time
+/// (R-029).
+JalaliDate jalaliMonthOf(DateTime instantUtc) =>
+    jalaliFromGregorian(instantUtc.toUtc().add(tehranOffset));
+
+/// [start, end) UTC bounds of a Jalali month in Tehran wall time.
+({DateTime startUtc, DateTime endUtc}) jalaliMonthRangeUtc(
+  int year,
+  int month,
+) {
+  final start = gregorianFromJalali(JalaliDate(year, month, 1))
+      .subtract(tehranOffset);
+  final next = month == 12
+      ? JalaliDate(year + 1, 1, 1)
+      : JalaliDate(year, month + 1, 1);
+  final end = gregorianFromJalali(next).subtract(tehranOffset);
+  return (startUtc: start, endUtc: end);
+}
+
 /// Days in a Jalali month (for sample schedules).
 int jalaliMonthDays(int jy, int jm) =>
     jm <= 6 ? 31 : (jm <= 11 ? 30 : (_jalCal(jy).leap == 0 ? 30 : 29));

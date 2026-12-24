@@ -149,16 +149,13 @@ String transactionTitle(BankTransaction tx) {
 ({DateTime startUtc, DateTime endUtc, String monthName}) jalaliMonthBounds(
   DateTime nowUtc,
 ) {
-  const tehran = Duration(hours: 3, minutes: 30);
-  final wall = nowUtc.toUtc().add(tehran);
-  final jalali = jalaliFromGregorian(wall);
-  final start = gregorianFromJalali(JalaliDate(jalali.year, jalali.month, 1))
-      .subtract(tehran);
-  final next = jalali.month == 12
-      ? JalaliDate(jalali.year + 1, 1, 1)
-      : JalaliDate(jalali.year, jalali.month + 1, 1);
-  final end = gregorianFromJalali(next).subtract(tehran);
-  return (startUtc: start, endUtc: end, monthName: jalali.monthName);
+  final jalali = jalaliMonthOf(nowUtc);
+  final range = jalaliMonthRangeUtc(jalali.year, jalali.month);
+  return (
+    startUtc: range.startUtc,
+    endUtc: range.endUtc,
+    monthName: jalali.monthName,
+  );
 }
 
 class AccountsService {

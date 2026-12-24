@@ -9,6 +9,7 @@ import '../core/theme.dart';
 import '../ui/components.dart';
 import 'accounting/accounts.dart';
 import 'accounting/accounts_page.dart';
+import 'accounting/monthly_report_page.dart';
 import 'accounting/senders_page.dart';
 import 'sample_pages.dart';
 
@@ -318,7 +319,11 @@ class HomePage extends StatelessWidget {
                     _QuickAction(
                       icon: Icons.bar_chart_outlined,
                       label: 'گزارش ماهانه',
-                      onTap: () => openSamplePage(context, 'گزارش ماهانه'),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => MonthlyReportPage(database: database),
+                        ),
+                      ),
                     ),
                   ];
                   final largeText =

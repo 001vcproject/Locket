@@ -1,13 +1,13 @@
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 
-import '../core/jalali.dart';
 import '../core/money.dart';
 import '../core/sample_state.dart';
 import '../core/settings.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
 import 'accounting/discrepancy_page.dart';
+import 'accounting/monthly_report_page.dart';
 import 'accounting/senders_page.dart';
 
 /// Prototype-like sample screens replacing the wrench placeholders
@@ -637,80 +637,6 @@ Widget profilePage() => const SampleListPage(
   },
 );
 
-Widget monthlyReportPage() {
-  final month = jalaliFromGregorian(DateTime.now()).monthName;
-  const income = 18500000, expense = 6420000;
-  return SampleScaffold(
-    title: 'گزارش ماهانه',
-    subtitle: '$month، بر اساس ماه شمسی (داده نمونه)',
-    children: [
-      LocketCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _bar('واریز', income * 10, LocketColors.positive, 1),
-            const SizedBox(height: LocketSpace.x4),
-            _bar('برداشت', expense * 10, LocketColors.accent, expense / income),
-            const Divider(height: LocketSpace.x6),
-            Row(
-              children: [
-                const Expanded(child: Text('مانده ماه')),
-                TomanText(
-                  (income - expense) * 10,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-      _sectionTitle('دسته‌های پرخرج'),
-      _RowsCard(const [
-        SampleRow(
-          Icons.shopping_bag_outlined,
-          'خرید روزانه',
-          'بیشترین سهم این ماه',
-        ),
-        SampleRow(Icons.receipt_long_outlined, 'اقساط', 'قسط وام خودرو'),
-        SampleRow(Icons.restaurant_outlined, 'خوراک', 'رستوران و سفارش غذا'),
-      ]),
-    ],
-  );
-}
-
-Widget _bar(String label, int rial, Color color, double fraction) => Column(
-  crossAxisAlignment: CrossAxisAlignment.stretch,
-  children: [
-    Row(
-      children: [
-        Expanded(child: Text(label)),
-        TomanText(rial, style: const TextStyle(fontWeight: FontWeight.w800)),
-      ],
-    ),
-    const SizedBox(height: 6),
-    ClipRRect(
-      borderRadius: BorderRadius.circular(LocketRadius.full),
-      child: LinearProgressIndicator(
-        value: fraction.clamp(0.02, 1),
-        minHeight: 10,
-        color: color,
-        backgroundColor: LocketColors.sunken,
-      ),
-    ),
-  ],
-);
-
-/// Rows card usable outside a build context (report page).
-class _RowsCard extends StatelessWidget {
-  const _RowsCard(this.rows);
-  final List<SampleRow> rows;
-  @override
-  Widget build(BuildContext context) => sampleRowsCard(context, rows);
-}
-
 class SearchPage extends StatefulWidget {
   const SearchPage({super.key});
   @override
@@ -945,7 +871,7 @@ class _ChoicePageState extends State<ChoicePage> {
 Widget samplePageFor(String title) => switch (title) {
   'اعلان‌ها' => const NotificationsPage(),
   'جست‌وجوی سراسری' => const SearchPage(),
-  'گزارش ماهانه' => monthlyReportPage(),
+  'گزارش ماهانه' => const MonthlyReportPage(),
   'فرستنده‌های پیامک' => const SmsSendersPage(),
   'بازبینی مغایرت‌ها' => const DiscrepancyPage(),
   'پروفایل' => profilePage(),

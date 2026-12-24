@@ -9,6 +9,7 @@ import '../core/settings.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
 import 'accounting/discrepancy_page.dart';
+import 'accounting/monthly_report_page.dart';
 import 'accounting/senders_page.dart';
 import 'accounting/sms_import_page.dart';
 import 'accounting/sms_tracking_page.dart';
@@ -127,10 +128,11 @@ class MorePage extends StatelessWidget {
           badgeDanger: true,
         ),
         const _Row(Icons.search, 'جست‌وجوی سراسری'),
-        const _Row(
+        _Row(
           Icons.bar_chart_outlined,
           'گزارش ماهانه',
           subtitle: 'بر اساس ماه شمسی',
+          page: MonthlyReportPage(database: database),
         ),
       ],
       [

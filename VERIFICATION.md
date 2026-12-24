@@ -147,6 +147,14 @@ Issues to fix:
 - Build: NOT RUN (per R-071 no release at phase audit)
 - Target acceptance: DEFERRED per R-071 (real-device backup dialogs, settings restart persistence, Windows DPAPI/SQLCipher run at final testing)
 
+## Latest run (2026-12-25, step 5.8 monthly Jalali report, R-029/R-031/R-045)
+- Analyze: PASS (flutter analyze, no issues; dart format applied)
+- Tests: PASS (215/215, including 9 new monthly-report tests: hand-computed Dey 1404 fixture income 600,000,018 / expense 280,007,000 / net 319,993,018 exact Rial with R-045 total converted once differing by one Toman from summed displayed rows, category slices summing exactly to income/expense with shares, internal-transfer pair + adjustment excluded from totals and shown separately with transfer fee bucketed, per-account breakdown with hidden account absent, top merchants, daily slices on Jalali days summing to totals, previous-month percent comparison and null percent when previous month empty, Jalali month boundary instants in Tehran time inclusive/exclusive, month navigation year wrap, widget totals + category share + eye hiding + prev-month + empty-month flow)
+- Screenshots: PASS (report top with summary bars, comparison chips and daily chart, and scrolled categories/accounts/merchants at 390x844 with real Vazirmatn + MaterialIcons fonts reviewed; outside repo in locket-step58; comparison-chip triangle glyphs absent from Vazirmatn replaced with arrow icons, chip/amount rows made scale-down so no overflow in harness font)
+- Security: PASS (pattern scan over changed files, no secrets, no 13-19 digit numbers; report reads only masked tails, no raw SMS)
+- Build: NOT RUN this step (per R-071 no per-step release)
+- Target acceptance: DEFERRED per R-071 (report against owner's real transactions at final testing)
+
 ## Latest run (2026-12-24, step 5.7 transactions/categories, R-023/R-024/R-032)
 - Analyze: PASS (flutter analyze, no issues; dart format applied)
 - Tests: PASS (206/206, including 14 new transactions tests: Appendix B seed counts/kinds + idempotent reseed keeping owner rename, owner add/hide keeping history, seed suggestions from keyword/type/channel never written without owner, owner pick persists and teaches so learned suggestion overrides the seed, suggestions-off setting, direction/account/category/uncategorized filters, search by merchant text and Persian Toman amount digits, paging + Jalali day groups, internal-transfer pair marked and excluded from month totals with unmark restoring and never re-marking, ambiguous/same-account/owner-categorized legs never auto-marked, fee-split pair with fee still expense + detection setting off, schema v6->v7 migration keeping transactions, widget suggestion-chip accept + detail category/reason persistence, widget filter/search; schema expectations updated to v7)
