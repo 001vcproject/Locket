@@ -38,6 +38,35 @@ void main() {
     expect(find.text('واریز حقوق'), findsOneWidget);
   });
 
+  testWidgets('large text: summary amount stacks below its label', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(
+            body: HomePage(totalRial: 501500000, onGoToTab: (_) {}),
+          ),
+        ),
+      ),
+    );
+    await tester.scrollUntilVisible(find.text('برداشت دی'), 300);
+    await tester.pumpAndSettle();
+    final amount = find.textContaining('۶٬۴۲۰٬۰۰۰');
+    expect(amount, findsOneWidget);
+    // Amount below the label instead of touching it (audit).
+    expect(
+      tester.getTopLeft(amount).dy,
+      greaterThan(tester.getBottomLeft(find.text('برداشت دی')).dy - 1),
+    );
+  });
+
   testWidgets('Home is first tab after unlock', (tester) async {
     await tester.pumpWidget(const LocketApp());
     for (final digit in ['۱', '۲', '۳', '۴']) {

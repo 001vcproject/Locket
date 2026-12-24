@@ -22,40 +22,57 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final largeText = MediaQuery.textScalerOf(context).scale(14) / 14 >= 1.3;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
       children: [
         Row(
           children: [
-            const CircleAvatar(
-              radius: 22,
-              backgroundColor: LocketColors.accentSoft,
-              child: Text(
-                'م',
-                style: TextStyle(
-                  color: LocketColors.accent,
-                  fontWeight: FontWeight.w700,
+            // Profile header opens the profile placeholder like the
+            // More-tab profile card; it was a dead control (audit).
+            Expanded(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(LocketRadius.md),
+                onTap: () => openPlaceholder(context, 'پروفایل'),
+                child: const Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 22,
+                      backgroundColor: LocketColors.accentSoft,
+                      child: Text(
+                        'م',
+                        style: TextStyle(
+                          color: LocketColors.accent,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: LocketSpace.x3),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'سلام، میلاد',
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            'پنجشنبه ۳ دی',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: LocketColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-            const SizedBox(width: LocketSpace.x3),
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'سلام، میلاد',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-                ),
-                Text(
-                  'پنجشنبه ۳ دی',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: LocketColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-            const Spacer(),
             IconButton(
               tooltip: 'جست‌وجو',
               icon: const Icon(Icons.search),
@@ -64,7 +81,8 @@ class HomePage extends StatelessWidget {
             IconButton(
               tooltip: 'اعلان‌ها',
               icon: const Badge(
-                label: Text('۲'),
+                // Matches the More-tab notifications badge (audit).
+                label: Text('۳'),
                 child: Icon(Icons.notifications_outlined),
               ),
               onPressed: () => openPlaceholder(context, 'اعلان‌ها'),
@@ -82,11 +100,17 @@ class HomePage extends StatelessWidget {
                 style: TextStyle(color: LocketColors.textSecondary),
               ),
               const SizedBox(height: LocketSpace.x2),
-              Text(
-                '${formatToman(totalRial)} تومان',
-                style: const TextStyle(
-                  fontSize: 30,
-                  fontWeight: FontWeight.w800,
+              // Amount and unit stay on one line at large text scales
+              // instead of the unit wrapping alone (audit).
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  '${formatToman(totalRial)} تومان',
+                  style: const TextStyle(
+                    fontSize: 30,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               const SizedBox(height: LocketSpace.x2),
@@ -253,18 +277,31 @@ class HomePage extends StatelessWidget {
                               color: LocketColors.textSecondary,
                             ),
                           ),
+                          // Large text: amount below the title instead
+                          // of squeezing it from the side (audit).
+                          if (largeText)
+                            Text(
+                              '${formatToman(tx.$4 ? tx.$3 : -tx.$3, showPlus: tx.$4)} تومان',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: tx.$4
+                                    ? LocketColors.positive
+                                    : LocketColors.textPrimary,
+                              ),
+                            ),
                         ],
                       ),
                     ),
-                    Text(
-                      '${formatToman(tx.$4 ? tx.$3 : -tx.$3, showPlus: tx.$4)} تومان',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: tx.$4
-                            ? LocketColors.positive
-                            : LocketColors.textPrimary,
+                    if (!largeText)
+                      Text(
+                        '${formatToman(tx.$4 ? tx.$3 : -tx.$3, showPlus: tx.$4)} تومان',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: tx.$4
+                              ? LocketColors.positive
+                              : LocketColors.textPrimary,
+                        ),
                       ),
-                    ),
                   ],
                 ),
                 if (tx.$1 != 'انتقال داخلی')
@@ -345,19 +382,28 @@ class _SummaryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final labelText = Text(
+      label,
+      style: TextStyle(fontWeight: bold ? FontWeight.w700 : FontWeight.w500),
+    );
+    final amountText = Text(
+      '${formatToman(rial, showPlus: showPlus)} تومان',
+      style: TextStyle(color: color, fontWeight: FontWeight.w700),
+    );
+    // At large text scales the amount moves below the label (design
+    // system section 12); side by side they touched with no gap (audit).
+    final largeText = MediaQuery.textScalerOf(context).scale(14) / 14 >= 1.3;
+    if (largeText) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [labelText, amountText],
+      );
+    }
     return Row(
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
-          ),
-        ),
-        const Spacer(),
-        Text(
-          '${formatToman(rial, showPlus: showPlus)} تومان',
-          style: TextStyle(color: color, fontWeight: FontWeight.w700),
-        ),
+        Expanded(child: labelText),
+        const SizedBox(width: LocketSpace.x3),
+        amountText,
       ],
     );
   }

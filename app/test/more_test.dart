@@ -43,4 +43,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('داده نمونه'), findsWidgets);
   });
+
+  testWidgets('row dividers indent from the leading (right) edge in RTL', (
+    tester,
+  ) async {
+    await tester.pumpWidget(wrap(const MorePage()));
+    final dividers = tester.widgetList<Divider>(find.byType(Divider));
+    expect(dividers, isNotEmpty);
+    for (final d in dividers) {
+      // Divider.indent is physical-left; in RTL the icon side is the
+      // right, so the inset belongs in endIndent (audit).
+      expect(d.endIndent, 56);
+      expect(d.indent ?? 0, 0);
+    }
+  });
+
+  testWidgets('large text: badge and PIN segmented stack below the title', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(wrap(const MorePage()));
+    await tester.scrollUntilVisible(find.text('فرستنده‌های پیامک'), 300);
+    await tester.pumpAndSettle();
+    // Badge chip sits under the row title, not squeezing it sideways.
+    expect(
+      tester.getCenter(find.text('۲ در انتظار')).dy,
+      greaterThan(tester.getCenter(find.text('فرستنده‌های پیامک')).dy),
+    );
+
+    await tester.pumpWidget(wrap(const SettingsPage()));
+    await tester.scrollUntilVisible(find.text('طول رمز قفل'), 300);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.byType(SegmentedButton<int>).first).dy,
+      greaterThan(tester.getBottomLeft(find.text('طول رمز قفل')).dy - 1),
+    );
+  });
 }

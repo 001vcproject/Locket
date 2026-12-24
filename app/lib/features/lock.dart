@@ -98,14 +98,17 @@ class _PinLockPageState extends State<PinLockPage> {
                                       child: key == 'back'
                                           ? IconButton(
                                               tooltip: 'پاک کردن',
-                                              onPressed: () => setState(
-                                                () => _pin = _pin.isEmpty
-                                                    ? _pin
-                                                    : _pin.substring(
-                                                        0,
-                                                        _pin.length - 1,
-                                                      ),
-                                              ),
+                                              // Disabled (dimmed) until a
+                                              // digit exists (audit).
+                                              onPressed: _pin.isEmpty
+                                                  ? null
+                                                  : () => setState(
+                                                      () =>
+                                                          _pin = _pin.substring(
+                                                            0,
+                                                            _pin.length - 1,
+                                                          ),
+                                                    ),
                                               icon: const Icon(
                                                 Icons.backspace_outlined,
                                               ),
@@ -115,6 +118,10 @@ class _PinLockPageState extends State<PinLockPage> {
                                                     LocketColors.surface,
                                                 foregroundColor:
                                                     LocketColors.textPrimary,
+                                                disabledBackgroundColor:
+                                                    LocketColors.surface,
+                                                disabledForegroundColor:
+                                                    LocketColors.separator,
                                               ),
                                             )
                                           : TextButton(

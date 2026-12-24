@@ -54,4 +54,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('داده نمونه'), findsWidgets);
   });
+
+  testWidgets('tab state survives switching tabs (audit)', (tester) async {
+    await tester.pumpWidget(const LocketApp());
+    for (final digit in ['۱', '۲', '۳', '۴']) {
+      await tester.tap(find.text(digit));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    // Home profile header is not a dead control (audit).
+    await tester.tap(find.text('سلام، میلاد'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('داده نمونه'), findsWidgets);
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('حساب‌ها').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('پنهان کردن مبالغ'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('••••••'), findsWidgets);
+    await tester.tap(find.text('خانه').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حساب‌ها').last);
+    await tester.pumpAndSettle();
+    // Hidden amounts stay hidden after a tab round-trip.
+    expect(find.textContaining('••••••'), findsWidgets);
+    expect(find.byTooltip('نمایش مبالغ'), findsOneWidget);
+  });
 }

@@ -42,6 +42,10 @@ class _Row {
   final Widget? page;
 }
 
+/// Large-text reflow threshold (design system section 12).
+bool _largeText(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(14) / 14 >= 1.3;
+
 class MorePage extends StatelessWidget {
   const MorePage({super.key, this.onLock});
   final VoidCallback? onLock;
@@ -159,13 +163,28 @@ class MorePage extends StatelessWidget {
                   ListTile(
                     leading: Icon(group[i].icon, color: LocketColors.accent),
                     title: Text(group[i].title),
-                    subtitle: group[i].subtitle == null
+                    // At large text scales the badge moves under the
+                    // title; trailing, it squeezed the title into
+                    // one-word lines (audit).
+                    subtitle: _largeText(context) && group[i].badge != null
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (group[i].subtitle != null)
+                                Text(group[i].subtitle!),
+                              Chip(
+                                label: Text(group[i].badge!),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                            ],
+                          )
+                        : group[i].subtitle == null
                         ? null
                         : Text(group[i].subtitle!),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (group[i].badge != null)
+                        if (group[i].badge != null && !_largeText(context))
                           Chip(
                             label: Text(group[i].badge!),
                             visualDensity: VisualDensity.compact,
@@ -182,7 +201,7 @@ class MorePage extends StatelessWidget {
                         : openPlaceholder(context, group[i].title),
                   ),
                   if (i < group.length - 1)
-                    const Divider(height: 1, indent: 56),
+                    const Divider(height: 1, endIndent: 56),
                 ],
               ],
             ),
@@ -199,7 +218,7 @@ class MorePage extends StatelessWidget {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: onLock,
               ),
-              const Divider(height: 1, indent: 56),
+              const Divider(height: 1, endIndent: 56),
               ListTile(
                 leading: const Icon(
                   Icons.logout_outlined,
@@ -261,7 +280,8 @@ class _SettingsPageState extends State<SettingsPage> {
             children: [
               for (var i = 0; i < rows.length; i++) ...[
                 rows[i],
-                if (i < rows.length - 1) const Divider(height: 1, indent: 56),
+                if (i < rows.length - 1)
+                  const Divider(height: 1, endIndent: 56),
               ],
             ],
           ),
@@ -271,16 +291,26 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Widget _nav(IconData icon, String title, {String? subtitle, String? value}) {
+    // At large text scales the value joins the subtitle line instead
+    // of squeezing the title from the trailing side (audit).
+    final stackValue = value != null && _largeText(context);
+    final effectiveSubtitle = stackValue
+        ? (subtitle == null ? value : '$subtitle • $value')
+        : subtitle;
     return ListTile(
       leading: Icon(icon, color: LocketColors.accent),
       title: Text(title),
-      subtitle: subtitle == null
+      subtitle: effectiveSubtitle == null
           ? null
-          : Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+          : Text(
+              effectiveSubtitle,
+              maxLines: stackValue ? 2 : 1,
+              overflow: TextOverflow.ellipsis,
+            ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (value != null)
+          if (value != null && !stackValue)
             Text(value, style: const TextStyle(color: LocketColors.accent)),
           const Icon(Icons.chevron_right),
         ],
@@ -337,22 +367,53 @@ class _SettingsPageState extends State<SettingsPage> {
               'ورود با اثر انگشت',
               subtitle: 'در کنار رمز قفل',
             ),
-            ListTile(
-              leading: const Icon(
-                Icons.lock_outline,
-                color: LocketColors.accent,
-              ),
-              title: const Text('طول رمز قفل'),
-              subtitle: const Text('به انتخاب شما'),
-              trailing: SegmentedButton<int>(
-                segments: const [
-                  ButtonSegment(value: 4, label: Text('۴ رقم')),
-                  ButtonSegment(value: 6, label: Text('۶ رقم')),
+            // At large text scales the segmented control stacks below
+            // the title full-width (design system section 12); trailing,
+            // it squeezed the title and broke the subtitle mid-word
+            // (audit).
+            if (_largeText(context))
+              Column(
+                children: [
+                  const ListTile(
+                    leading: Icon(
+                      Icons.lock_outline,
+                      color: LocketColors.accent,
+                    ),
+                    title: Text('طول رمز قفل'),
+                    subtitle: Text('به انتخاب شما'),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    child: SegmentedButton<int>(
+                      segments: const [
+                        ButtonSegment(value: 4, label: Text('۴ رقم')),
+                        ButtonSegment(value: 6, label: Text('۶ رقم')),
+                      ],
+                      selected: {_pinLength},
+                      onSelectionChanged: (s) =>
+                          setState(() => _pinLength = s.first),
+                    ),
+                  ),
                 ],
-                selected: {_pinLength},
-                onSelectionChanged: (s) => setState(() => _pinLength = s.first),
+              )
+            else
+              ListTile(
+                leading: const Icon(
+                  Icons.lock_outline,
+                  color: LocketColors.accent,
+                ),
+                title: const Text('طول رمز قفل'),
+                subtitle: const Text('به انتخاب شما'),
+                trailing: SegmentedButton<int>(
+                  segments: const [
+                    ButtonSegment(value: 4, label: Text('۴ رقم')),
+                    ButtonSegment(value: 6, label: Text('۶ رقم')),
+                  ],
+                  selected: {_pinLength},
+                  onSelectionChanged: (s) =>
+                      setState(() => _pinLength = s.first),
+                ),
               ),
-            ),
             _nav(Icons.schedule_outlined, 'قفل خودکار', value: '۵ دقیقه'),
             _nav(
               Icons.content_paste_off_outlined,
@@ -409,7 +470,7 @@ class _SettingsPageState extends State<SettingsPage> {
             _nav(
               Icons.download_outlined,
               'پشتیبان‌گیری و خروجی',
-              subtitle: 'آخرین: ۱۴ دی ۱۴۰۵، ۰۲:۰۰',
+              subtitle: 'آخرین: ۲ دی ۱۴۰۵، ۰۲:۰۰',
             ),
           ]),
           _group('ظاهر و دسترسی‌پذیری', [

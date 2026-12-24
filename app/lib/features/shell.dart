@@ -54,7 +54,12 @@ class _LocketShellState extends State<LocketShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(child: _pages[_tab]),
+      // IndexedStack keeps each tab's state (scroll position, hidden
+      // amounts, expanded account) across tab switches; swapping the
+      // body widget reset all of it (audit).
+      body: SafeArea(
+        child: IndexedStack(index: _tab, children: _pages),
+      ),
       bottomNavigationBar: LocketTabBar(
         selectedIndex: _tab,
         onSelected: (i) => setState(() => _tab = i),
@@ -126,14 +131,15 @@ class _AccountsPageState extends State<_AccountsPage> {
                             ),
                           ),
                           const SizedBox(width: LocketSpace.x3),
-                          Text(
-                            'بانک ${sampleAccounts[i].bank}',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
+                          Expanded(
+                            child: Text(
+                              'بانک ${sampleAccounts[i].bank}',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
-                          const Spacer(),
                           if (_open != i && !largeText) ...[
                             Text(
                               _hidden
