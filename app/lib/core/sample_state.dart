@@ -13,3 +13,8 @@ final sampleUnreadNotifications = ValueNotifier<int>(3);
 /// SenderApprovalService refreshes it from the encrypted database
 /// after every drain/approve/reject so the badge is always real.
 final pendingSmsSenders = ValueNotifier<int>(0);
+
+/// Balance discrepancies awaiting owner review (step 5.5,
+/// R-022/R-041). More badge shares it; ReconciliationService
+/// refreshes it after every reconcile/resolution.
+final openDiscrepancies = ValueNotifier<int>(0);

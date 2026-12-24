@@ -134,3 +134,21 @@ int jalaliMonthDays(int jy, int jm) =>
 
 /// Keep _j2d referenced for future date math.
 int jalaliDayNumber(JalaliDate j) => _j2d(j.year, j.month, j.day);
+
+/// Jalali -> Gregorian date (step 5.5: in-text SMS stamps become
+/// real instants for balance-chain ordering, R-042). Inverse of
+/// [jalaliFromGregorian] via the Julian day number.
+DateTime gregorianFromJalali(JalaliDate j) {
+  // Fliegel-Van Flandern JDN -> Gregorian.
+  var l = _j2d(j.year, j.month, j.day) + 68569;
+  final n = _div(4 * l, 146097);
+  l -= _div(146097 * n + 3, 4);
+  final i = _div(4000 * (l + 1), 1461001);
+  l -= _div(1461 * i, 4) - 31;
+  final k = _div(80 * l, 2447);
+  final day = l - _div(2447 * k, 80);
+  l = _div(k, 11);
+  final month = k + 2 - 12 * l;
+  final year = 100 * (n - 49) + i + l;
+  return DateTime.utc(year, month, day);
+}

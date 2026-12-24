@@ -150,11 +150,11 @@ void main() {
       expect(row.toString(), isNot(contains('123456')));
     });
 
-    test('non-transaction is ignored, schema is v4', () async {
+    test('non-transaction is ignored, schema is v5', () async {
       final result = await SmsInboxProcessor(db)
           .process([_sms(body: 'بلوبانک\nورود شما به اپلیکیشن ثبت شد')]);
       expect(result.ignored, 1);
-      expect(await db.schemaVersionQuery(), 4);
+      expect(await db.schemaVersionQuery(), 5);
     });
   });
 

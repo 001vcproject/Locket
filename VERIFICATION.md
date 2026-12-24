@@ -147,6 +147,14 @@ Issues to fix:
 - Build: NOT RUN (per R-071 no release at phase audit)
 - Target acceptance: DEFERRED per R-071 (real-device backup dialogs, settings restart persistence, Windows DPAPI/SQLCipher run at final testing)
 
+## Latest run (2026-12-24, step 5.5 balance chain + reconciliation, R-022/R-041/R-042)
+- Analyze: PASS (flutter analyze, no issues; dart format applied)
+- Tests: PASS (178/178, including 13 new reconciliation tests: clean chain, missing-SMS gap produces discrepancy with exact expected/actual/diff and no silent fix or adjustment, separate fee in chain arithmetic, out-of-order arrival reordered by balance chain, in-text time tiebreak before arrival, variable window minimum 5 expanding to last certain balance, duplicate-looking transaction flagged, Jalali stamp resolution incl. year-less fill, service records open discrepancy with account balance = last certain, owner-confirmed adjustment closes chain and undo reopens, reject/reviewed dismiss without adjustment and survive re-reconciliation, late SMS resolves open record, widget confirm-dialog flow; schema expectations updated to v5)
+- Screenshots: PASS (discrepancy page open state at 390x844 with real Vazirmatn font, expected/actual/diff Toman rows reviewed; outside repo in locket-step55)
+- Security: PASS (pattern scan over changed files, no secrets, no 13-19 digit numbers; adjustment only from owner confirm tap, owner never types an amount, masked tail only)
+- Build: NOT RUN this step (per R-071 no per-step release)
+- Target acceptance: DEFERRED per R-071 (real-chain reconciliation against owner's bank balances at final testing)
+
 ## Latest run (2026-12-24, step 5.4 import last 3 months, R-026)
 - Analyze: PASS (flutter analyze, no issues; dart format applied)
 - Tests: PASS (165/165, including 10 new import tests with a fake inbox provider: 3-calendar-month window clamp, approved-sender import with counts and latest balance, boundary inclusive at window start and older excluded even from a sloppy provider, duplicate merge with live capture minutes apart, unknown sender discovered pending with no transaction then approve converts history, rejected sender skipped silently, unparsed counted in review, personal/advertising SMS never register a pending sender, cancel between chunks + resume + idempotent rerun, widget progress/result counts)

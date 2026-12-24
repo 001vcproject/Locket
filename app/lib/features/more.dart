@@ -8,6 +8,7 @@ import '../core/sample_state.dart';
 import '../core/settings.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
+import 'accounting/discrepancy_page.dart';
 import 'accounting/senders_page.dart';
 import 'accounting/sms_import_page.dart';
 import 'accounting/sms_tracking_page.dart';
@@ -142,11 +143,14 @@ class MorePage extends StatelessWidget {
               ? null
               : '${toPersianDigits('${pendingSmsSenders.value}')} در انتظار',
         ),
-        const _Row(
+        _Row(
           Icons.info_outline,
           'بازبینی مغایرت‌ها',
           subtitle: 'اصلاح موجودی با تأیید شما',
-          badge: '۲',
+          page: DiscrepancyPage(database: database),
+          badge: openDiscrepancies.value == 0
+              ? null
+              : toPersianDigits('${openDiscrepancies.value}'),
         ),
         const _Row(Icons.alarm_outlined, 'یادآوری‌ها'),
         const _Row(

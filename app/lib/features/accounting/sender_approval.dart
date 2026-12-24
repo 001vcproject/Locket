@@ -18,6 +18,7 @@ import 'package:drift/drift.dart';
 
 import '../../core/db/database.dart';
 import '../../core/sample_state.dart';
+import 'reconciliation.dart';
 import 'sms_parser.dart';
 
 enum SenderStatus { pending, approved, rejected }
@@ -134,6 +135,11 @@ class SenderApprovalService {
       if (await _convert(item)) converted++;
     }
     await refreshBadge();
+    if (converted > 0) {
+      // Approving converts held history: reconcile it in full
+      // (R-042), queueing any discrepancy for owner review.
+      await ReconciliationService(_db).reconcileAll(fullHistory: true);
+    }
     return converted;
   }
 
@@ -206,10 +212,10 @@ class SenderApprovalService {
             typeHint: Value(item.typeHint),
             merchant: Value(item.merchant),
             description: Value(item.description),
-            // Arrival time for now; in-text stamp authority and
-            // balance-chain ordering arrive with reconciliation
-            // (step 5.5, R-042).
+            // Arrival time; the in-text stamp rides along for
+            // balance-chain ordering (step 5.5, R-042).
             occurredAt: item.receivedAt,
+            inTextAt: Value(item.inTextAt),
           ),
           mode: InsertMode.insertOrIgnore,
         );

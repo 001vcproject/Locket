@@ -86,6 +86,10 @@ class SmsInboxItems extends Table with SyncColumns {
   TextColumn get description => text().nullable()();
   TextColumn get issues => text().nullable()();
 
+  /// In-text Jalali stamp resolved to an instant (step 5.5,
+  /// R-042 time authority); null when the SMS carried no stamp.
+  DateTimeColumn get inTextAt => dateTime().nullable()();
+
   @override
   List<Set<Column>> get uniqueKeys => [
     {fingerprint},
@@ -148,9 +152,45 @@ class BankTransactions extends Table with SyncColumns {
   TextColumn get categoryId => text().nullable()();
   TextColumn get reason => text().nullable()();
 
+  /// In-text stamp instant (step 5.5); [occurredAt] stays the
+  /// arrival time. Ordering authority: balance chain, then
+  /// in-text time, then arrival (R-042).
+  DateTimeColumn get inTextAt => dateTime().nullable()();
+
+  /// Position in the reconciled balance chain (step 5.5); null
+  /// until the account has been reconciled.
+  IntColumn get chainSeq => integer().nullable()();
+
   @override
   List<Set<Column>> get uniqueKeys => [
     {fingerprint},
+  ];
+}
+
+/// Balance discrepancies found by reconciliation (step 5.5,
+/// R-022/R-041): the chain expected one balance, the bank SMS
+/// reported another (a missing SMS, a duplicate, a bundled fee).
+/// Never fixed silently: status moves open -> reviewed/rejected
+/// by the owner, or open -> adjusted only after the owner
+/// confirms the system-computed adjustment transaction (R-041);
+/// resolved means a later SMS closed the chain by itself.
+/// Amounts are exact Rial. One row per discrepant transaction
+/// (deterministic id), so re-reconciliation is idempotent.
+class BalanceDiscrepancies extends Table with SyncColumns {
+  TextColumn get accountId => text()();
+  TextColumn get transactionId => text()();
+  TextColumn get previousTransactionId => text().nullable()();
+  TextColumn get kind => text()();
+  IntColumn get expectedRial => integer()();
+  IntColumn get actualRial => integer()();
+  IntColumn get diffRial => integer()();
+  TextColumn get status => text().withDefault(const Constant('open'))();
+  TextColumn get adjustmentTransactionId => text().nullable()();
+  DateTimeColumn get detectedAt => dateTime()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {transactionId},
   ];
 }
 
@@ -163,6 +203,7 @@ class BankTransactions extends Table with SyncColumns {
     SmsSenders,
     BankAccounts,
     BankTransactions,
+    BalanceDiscrepancies,
   ],
 )
 class LocketDatabase extends _$LocketDatabase {
@@ -172,7 +213,7 @@ class LocketDatabase extends _$LocketDatabase {
   LocketDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -195,6 +236,21 @@ class LocketDatabase extends _$LocketDatabase {
           await m.createTable(smsSenders);
           await m.createTable(bankAccounts);
           await m.createTable(bankTransactions);
+        }
+        if (from < 5) {
+          // Step 5.5: in-text stamp instants, chain order and
+          // discrepancy records (R-022/R-041/R-042). Columns are
+          // added only when their table already existed; a fresh
+          // v3-or-older upgrade created the tables above with the
+          // new columns already present.
+          if (from >= 3) {
+            await m.addColumn(smsInboxItems, smsInboxItems.inTextAt);
+          }
+          if (from >= 4) {
+            await m.addColumn(bankTransactions, bankTransactions.inTextAt);
+            await m.addColumn(bankTransactions, bankTransactions.chainSeq);
+          }
+          await m.createTable(balanceDiscrepancies);
         }
       }
     },

@@ -1601,6 +1601,17 @@ class $SmsInboxItemsTable extends SmsInboxItems
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _inTextAtMeta = const VerificationMeta(
+    'inTextAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> inTextAt = GeneratedColumn<DateTime>(
+    'in_text_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1623,6 +1634,7 @@ class $SmsInboxItemsTable extends SmsInboxItems
     merchant,
     description,
     issues,
+    inTextAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1783,6 +1795,12 @@ class $SmsInboxItemsTable extends SmsInboxItems
         issues.isAcceptableOrUnknown(data['issues']!, _issuesMeta),
       );
     }
+    if (data.containsKey('in_text_at')) {
+      context.handle(
+        _inTextAtMeta,
+        inTextAt.isAcceptableOrUnknown(data['in_text_at']!, _inTextAtMeta),
+      );
+    }
     return context;
   }
 
@@ -1876,6 +1894,10 @@ class $SmsInboxItemsTable extends SmsInboxItems
         DriftSqlType.string,
         data['${effectivePrefix}issues'],
       ),
+      inTextAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}in_text_at'],
+      ),
     );
   }
 
@@ -1906,6 +1928,10 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
   final String? merchant;
   final String? description;
   final String? issues;
+
+  /// In-text Jalali stamp resolved to an instant (step 5.5,
+  /// R-042 time authority); null when the SMS carried no stamp.
+  final DateTime? inTextAt;
   const SmsInboxItem({
     required this.id,
     this.userId,
@@ -1927,6 +1953,7 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
     this.merchant,
     this.description,
     this.issues,
+    this.inTextAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1972,6 +1999,9 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
     }
     if (!nullToAbsent || issues != null) {
       map['issues'] = Variable<String>(issues);
+    }
+    if (!nullToAbsent || inTextAt != null) {
+      map['in_text_at'] = Variable<DateTime>(inTextAt);
     }
     return map;
   }
@@ -2020,6 +2050,9 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
       issues: issues == null && nullToAbsent
           ? const Value.absent()
           : Value(issues),
+      inTextAt: inTextAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(inTextAt),
     );
   }
 
@@ -2049,6 +2082,7 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
       merchant: serializer.fromJson<String?>(json['merchant']),
       description: serializer.fromJson<String?>(json['description']),
       issues: serializer.fromJson<String?>(json['issues']),
+      inTextAt: serializer.fromJson<DateTime?>(json['inTextAt']),
     );
   }
   @override
@@ -2075,6 +2109,7 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
       'merchant': serializer.toJson<String?>(merchant),
       'description': serializer.toJson<String?>(description),
       'issues': serializer.toJson<String?>(issues),
+      'inTextAt': serializer.toJson<DateTime?>(inTextAt),
     };
   }
 
@@ -2099,6 +2134,7 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
     Value<String?> merchant = const Value.absent(),
     Value<String?> description = const Value.absent(),
     Value<String?> issues = const Value.absent(),
+    Value<DateTime?> inTextAt = const Value.absent(),
   }) => SmsInboxItem(
     id: id ?? this.id,
     userId: userId.present ? userId.value : this.userId,
@@ -2120,6 +2156,7 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
     merchant: merchant.present ? merchant.value : this.merchant,
     description: description.present ? description.value : this.description,
     issues: issues.present ? issues.value : this.issues,
+    inTextAt: inTextAt.present ? inTextAt.value : this.inTextAt,
   );
   SmsInboxItem copyWithCompanion(SmsInboxItemsCompanion data) {
     return SmsInboxItem(
@@ -2155,6 +2192,7 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
           ? data.description.value
           : this.description,
       issues: data.issues.present ? data.issues.value : this.issues,
+      inTextAt: data.inTextAt.present ? data.inTextAt.value : this.inTextAt,
     );
   }
 
@@ -2180,13 +2218,14 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
           ..write('typeHint: $typeHint, ')
           ..write('merchant: $merchant, ')
           ..write('description: $description, ')
-          ..write('issues: $issues')
+          ..write('issues: $issues, ')
+          ..write('inTextAt: $inTextAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     userId,
     createdAt,
@@ -2207,7 +2246,8 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
     merchant,
     description,
     issues,
-  );
+    inTextAt,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2231,7 +2271,8 @@ class SmsInboxItem extends DataClass implements Insertable<SmsInboxItem> {
           other.typeHint == this.typeHint &&
           other.merchant == this.merchant &&
           other.description == this.description &&
-          other.issues == this.issues);
+          other.issues == this.issues &&
+          other.inTextAt == this.inTextAt);
 }
 
 class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
@@ -2255,6 +2296,7 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
   final Value<String?> merchant;
   final Value<String?> description;
   final Value<String?> issues;
+  final Value<DateTime?> inTextAt;
   final Value<int> rowid;
   const SmsInboxItemsCompanion({
     this.id = const Value.absent(),
@@ -2277,6 +2319,7 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
     this.merchant = const Value.absent(),
     this.description = const Value.absent(),
     this.issues = const Value.absent(),
+    this.inTextAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SmsInboxItemsCompanion.insert({
@@ -2300,6 +2343,7 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
     this.merchant = const Value.absent(),
     this.description = const Value.absent(),
     this.issues = const Value.absent(),
+    this.inTextAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -2331,6 +2375,7 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
     Expression<String>? merchant,
     Expression<String>? description,
     Expression<String>? issues,
+    Expression<DateTime>? inTextAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2354,6 +2399,7 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
       if (merchant != null) 'merchant': merchant,
       if (description != null) 'description': description,
       if (issues != null) 'issues': issues,
+      if (inTextAt != null) 'in_text_at': inTextAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2379,6 +2425,7 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
     Value<String?>? merchant,
     Value<String?>? description,
     Value<String?>? issues,
+    Value<DateTime?>? inTextAt,
     Value<int>? rowid,
   }) {
     return SmsInboxItemsCompanion(
@@ -2402,6 +2449,7 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
       merchant: merchant ?? this.merchant,
       description: description ?? this.description,
       issues: issues ?? this.issues,
+      inTextAt: inTextAt ?? this.inTextAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2469,6 +2517,9 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
     if (issues.present) {
       map['issues'] = Variable<String>(issues.value);
     }
+    if (inTextAt.present) {
+      map['in_text_at'] = Variable<DateTime>(inTextAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2498,6 +2549,7 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
           ..write('merchant: $merchant, ')
           ..write('description: $description, ')
           ..write('issues: $issues, ')
+          ..write('inTextAt: $inTextAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4073,6 +4125,28 @@ class $BankTransactionsTable extends BankTransactions
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _inTextAtMeta = const VerificationMeta(
+    'inTextAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> inTextAt = GeneratedColumn<DateTime>(
+    'in_text_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _chainSeqMeta = const VerificationMeta(
+    'chainSeq',
+  );
+  @override
+  late final GeneratedColumn<int> chainSeq = GeneratedColumn<int>(
+    'chain_seq',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4095,6 +4169,8 @@ class $BankTransactionsTable extends BankTransactions
     status,
     categoryId,
     reason,
+    inTextAt,
+    chainSeq,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4252,6 +4328,18 @@ class $BankTransactionsTable extends BankTransactions
         reason.isAcceptableOrUnknown(data['reason']!, _reasonMeta),
       );
     }
+    if (data.containsKey('in_text_at')) {
+      context.handle(
+        _inTextAtMeta,
+        inTextAt.isAcceptableOrUnknown(data['in_text_at']!, _inTextAtMeta),
+      );
+    }
+    if (data.containsKey('chain_seq')) {
+      context.handle(
+        _chainSeqMeta,
+        chainSeq.isAcceptableOrUnknown(data['chain_seq']!, _chainSeqMeta),
+      );
+    }
     return context;
   }
 
@@ -4345,6 +4433,14 @@ class $BankTransactionsTable extends BankTransactions
         DriftSqlType.string,
         data['${effectivePrefix}reason'],
       ),
+      inTextAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}in_text_at'],
+      ),
+      chainSeq: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}chain_seq'],
+      ),
     );
   }
 
@@ -4375,6 +4471,15 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
   final String status;
   final String? categoryId;
   final String? reason;
+
+  /// In-text stamp instant (step 5.5); [occurredAt] stays the
+  /// arrival time. Ordering authority: balance chain, then
+  /// in-text time, then arrival (R-042).
+  final DateTime? inTextAt;
+
+  /// Position in the reconciled balance chain (step 5.5); null
+  /// until the account has been reconciled.
+  final int? chainSeq;
   const BankTransaction({
     required this.id,
     this.userId,
@@ -4396,6 +4501,8 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
     required this.status,
     this.categoryId,
     this.reason,
+    this.inTextAt,
+    this.chainSeq,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4437,6 +4544,12 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
     }
     if (!nullToAbsent || reason != null) {
       map['reason'] = Variable<String>(reason);
+    }
+    if (!nullToAbsent || inTextAt != null) {
+      map['in_text_at'] = Variable<DateTime>(inTextAt);
+    }
+    if (!nullToAbsent || chainSeq != null) {
+      map['chain_seq'] = Variable<int>(chainSeq);
     }
     return map;
   }
@@ -4481,6 +4594,12 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
       reason: reason == null && nullToAbsent
           ? const Value.absent()
           : Value(reason),
+      inTextAt: inTextAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(inTextAt),
+      chainSeq: chainSeq == null && nullToAbsent
+          ? const Value.absent()
+          : Value(chainSeq),
     );
   }
 
@@ -4510,6 +4629,8 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
       status: serializer.fromJson<String>(json['status']),
       categoryId: serializer.fromJson<String?>(json['categoryId']),
       reason: serializer.fromJson<String?>(json['reason']),
+      inTextAt: serializer.fromJson<DateTime?>(json['inTextAt']),
+      chainSeq: serializer.fromJson<int?>(json['chainSeq']),
     );
   }
   @override
@@ -4536,6 +4657,8 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
       'status': serializer.toJson<String>(status),
       'categoryId': serializer.toJson<String?>(categoryId),
       'reason': serializer.toJson<String?>(reason),
+      'inTextAt': serializer.toJson<DateTime?>(inTextAt),
+      'chainSeq': serializer.toJson<int?>(chainSeq),
     };
   }
 
@@ -4560,6 +4683,8 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
     String? status,
     Value<String?> categoryId = const Value.absent(),
     Value<String?> reason = const Value.absent(),
+    Value<DateTime?> inTextAt = const Value.absent(),
+    Value<int?> chainSeq = const Value.absent(),
   }) => BankTransaction(
     id: id ?? this.id,
     userId: userId.present ? userId.value : this.userId,
@@ -4581,6 +4706,8 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
     status: status ?? this.status,
     categoryId: categoryId.present ? categoryId.value : this.categoryId,
     reason: reason.present ? reason.value : this.reason,
+    inTextAt: inTextAt.present ? inTextAt.value : this.inTextAt,
+    chainSeq: chainSeq.present ? chainSeq.value : this.chainSeq,
   );
   BankTransaction copyWithCompanion(BankTransactionsCompanion data) {
     return BankTransaction(
@@ -4616,6 +4743,8 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
           ? data.categoryId.value
           : this.categoryId,
       reason: data.reason.present ? data.reason.value : this.reason,
+      inTextAt: data.inTextAt.present ? data.inTextAt.value : this.inTextAt,
+      chainSeq: data.chainSeq.present ? data.chainSeq.value : this.chainSeq,
     );
   }
 
@@ -4641,13 +4770,15 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
           ..write('source: $source, ')
           ..write('status: $status, ')
           ..write('categoryId: $categoryId, ')
-          ..write('reason: $reason')
+          ..write('reason: $reason, ')
+          ..write('inTextAt: $inTextAt, ')
+          ..write('chainSeq: $chainSeq')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     userId,
     createdAt,
@@ -4668,7 +4799,9 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
     status,
     categoryId,
     reason,
-  );
+    inTextAt,
+    chainSeq,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4692,7 +4825,9 @@ class BankTransaction extends DataClass implements Insertable<BankTransaction> {
           other.source == this.source &&
           other.status == this.status &&
           other.categoryId == this.categoryId &&
-          other.reason == this.reason);
+          other.reason == this.reason &&
+          other.inTextAt == this.inTextAt &&
+          other.chainSeq == this.chainSeq);
 }
 
 class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
@@ -4716,6 +4851,8 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
   final Value<String> status;
   final Value<String?> categoryId;
   final Value<String?> reason;
+  final Value<DateTime?> inTextAt;
+  final Value<int?> chainSeq;
   final Value<int> rowid;
   const BankTransactionsCompanion({
     this.id = const Value.absent(),
@@ -4738,6 +4875,8 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
     this.status = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.reason = const Value.absent(),
+    this.inTextAt = const Value.absent(),
+    this.chainSeq = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BankTransactionsCompanion.insert({
@@ -4761,6 +4900,8 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
     this.status = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.reason = const Value.absent(),
+    this.inTextAt = const Value.absent(),
+    this.chainSeq = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -4792,6 +4933,8 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
     Expression<String>? status,
     Expression<String>? categoryId,
     Expression<String>? reason,
+    Expression<DateTime>? inTextAt,
+    Expression<int>? chainSeq,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -4815,6 +4958,8 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
       if (status != null) 'status': status,
       if (categoryId != null) 'category_id': categoryId,
       if (reason != null) 'reason': reason,
+      if (inTextAt != null) 'in_text_at': inTextAt,
+      if (chainSeq != null) 'chain_seq': chainSeq,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -4840,6 +4985,8 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
     Value<String>? status,
     Value<String?>? categoryId,
     Value<String?>? reason,
+    Value<DateTime?>? inTextAt,
+    Value<int?>? chainSeq,
     Value<int>? rowid,
   }) {
     return BankTransactionsCompanion(
@@ -4863,6 +5010,8 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
       status: status ?? this.status,
       categoryId: categoryId ?? this.categoryId,
       reason: reason ?? this.reason,
+      inTextAt: inTextAt ?? this.inTextAt,
+      chainSeq: chainSeq ?? this.chainSeq,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -4930,6 +5079,12 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
     if (reason.present) {
       map['reason'] = Variable<String>(reason.value);
     }
+    if (inTextAt.present) {
+      map['in_text_at'] = Variable<DateTime>(inTextAt.value);
+    }
+    if (chainSeq.present) {
+      map['chain_seq'] = Variable<int>(chainSeq.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -4959,6 +5114,904 @@ class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
           ..write('status: $status, ')
           ..write('categoryId: $categoryId, ')
           ..write('reason: $reason, ')
+          ..write('inTextAt: $inTextAt, ')
+          ..write('chainSeq: $chainSeq, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BalanceDiscrepanciesTable extends BalanceDiscrepancies
+    with TableInfo<$BalanceDiscrepanciesTable, BalanceDiscrepancy> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BalanceDiscrepanciesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _transactionIdMeta = const VerificationMeta(
+    'transactionId',
+  );
+  @override
+  late final GeneratedColumn<String> transactionId = GeneratedColumn<String>(
+    'transaction_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _previousTransactionIdMeta =
+      const VerificationMeta('previousTransactionId');
+  @override
+  late final GeneratedColumn<String> previousTransactionId =
+      GeneratedColumn<String>(
+        'previous_transaction_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _expectedRialMeta = const VerificationMeta(
+    'expectedRial',
+  );
+  @override
+  late final GeneratedColumn<int> expectedRial = GeneratedColumn<int>(
+    'expected_rial',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _actualRialMeta = const VerificationMeta(
+    'actualRial',
+  );
+  @override
+  late final GeneratedColumn<int> actualRial = GeneratedColumn<int>(
+    'actual_rial',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _diffRialMeta = const VerificationMeta(
+    'diffRial',
+  );
+  @override
+  late final GeneratedColumn<int> diffRial = GeneratedColumn<int>(
+    'diff_rial',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('open'),
+  );
+  static const VerificationMeta _adjustmentTransactionIdMeta =
+      const VerificationMeta('adjustmentTransactionId');
+  @override
+  late final GeneratedColumn<String> adjustmentTransactionId =
+      GeneratedColumn<String>(
+        'adjustment_transaction_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _detectedAtMeta = const VerificationMeta(
+    'detectedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> detectedAt = GeneratedColumn<DateTime>(
+    'detected_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    accountId,
+    transactionId,
+    previousTransactionId,
+    kind,
+    expectedRial,
+    actualRial,
+    diffRial,
+    status,
+    adjustmentTransactionId,
+    detectedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'balance_discrepancies';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BalanceDiscrepancy> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('transaction_id')) {
+      context.handle(
+        _transactionIdMeta,
+        transactionId.isAcceptableOrUnknown(
+          data['transaction_id']!,
+          _transactionIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_transactionIdMeta);
+    }
+    if (data.containsKey('previous_transaction_id')) {
+      context.handle(
+        _previousTransactionIdMeta,
+        previousTransactionId.isAcceptableOrUnknown(
+          data['previous_transaction_id']!,
+          _previousTransactionIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('expected_rial')) {
+      context.handle(
+        _expectedRialMeta,
+        expectedRial.isAcceptableOrUnknown(
+          data['expected_rial']!,
+          _expectedRialMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_expectedRialMeta);
+    }
+    if (data.containsKey('actual_rial')) {
+      context.handle(
+        _actualRialMeta,
+        actualRial.isAcceptableOrUnknown(data['actual_rial']!, _actualRialMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_actualRialMeta);
+    }
+    if (data.containsKey('diff_rial')) {
+      context.handle(
+        _diffRialMeta,
+        diffRial.isAcceptableOrUnknown(data['diff_rial']!, _diffRialMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_diffRialMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('adjustment_transaction_id')) {
+      context.handle(
+        _adjustmentTransactionIdMeta,
+        adjustmentTransactionId.isAcceptableOrUnknown(
+          data['adjustment_transaction_id']!,
+          _adjustmentTransactionIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('detected_at')) {
+      context.handle(
+        _detectedAtMeta,
+        detectedAt.isAcceptableOrUnknown(data['detected_at']!, _detectedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_detectedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {transactionId},
+  ];
+  @override
+  BalanceDiscrepancy map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BalanceDiscrepancy(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      transactionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transaction_id'],
+      )!,
+      previousTransactionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}previous_transaction_id'],
+      ),
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      expectedRial: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}expected_rial'],
+      )!,
+      actualRial: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}actual_rial'],
+      )!,
+      diffRial: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}diff_rial'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      adjustmentTransactionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}adjustment_transaction_id'],
+      ),
+      detectedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}detected_at'],
+      )!,
+    );
+  }
+
+  @override
+  $BalanceDiscrepanciesTable createAlias(String alias) {
+    return $BalanceDiscrepanciesTable(attachedDatabase, alias);
+  }
+}
+
+class BalanceDiscrepancy extends DataClass
+    implements Insertable<BalanceDiscrepancy> {
+  final String id;
+  final String? userId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String accountId;
+  final String transactionId;
+  final String? previousTransactionId;
+  final String kind;
+  final int expectedRial;
+  final int actualRial;
+  final int diffRial;
+  final String status;
+  final String? adjustmentTransactionId;
+  final DateTime detectedAt;
+  const BalanceDiscrepancy({
+    required this.id,
+    this.userId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.accountId,
+    required this.transactionId,
+    this.previousTransactionId,
+    required this.kind,
+    required this.expectedRial,
+    required this.actualRial,
+    required this.diffRial,
+    required this.status,
+    this.adjustmentTransactionId,
+    required this.detectedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || userId != null) {
+      map['user_id'] = Variable<String>(userId);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['account_id'] = Variable<String>(accountId);
+    map['transaction_id'] = Variable<String>(transactionId);
+    if (!nullToAbsent || previousTransactionId != null) {
+      map['previous_transaction_id'] = Variable<String>(previousTransactionId);
+    }
+    map['kind'] = Variable<String>(kind);
+    map['expected_rial'] = Variable<int>(expectedRial);
+    map['actual_rial'] = Variable<int>(actualRial);
+    map['diff_rial'] = Variable<int>(diffRial);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || adjustmentTransactionId != null) {
+      map['adjustment_transaction_id'] = Variable<String>(
+        adjustmentTransactionId,
+      );
+    }
+    map['detected_at'] = Variable<DateTime>(detectedAt);
+    return map;
+  }
+
+  BalanceDiscrepanciesCompanion toCompanion(bool nullToAbsent) {
+    return BalanceDiscrepanciesCompanion(
+      id: Value(id),
+      userId: userId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(userId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      accountId: Value(accountId),
+      transactionId: Value(transactionId),
+      previousTransactionId: previousTransactionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(previousTransactionId),
+      kind: Value(kind),
+      expectedRial: Value(expectedRial),
+      actualRial: Value(actualRial),
+      diffRial: Value(diffRial),
+      status: Value(status),
+      adjustmentTransactionId: adjustmentTransactionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(adjustmentTransactionId),
+      detectedAt: Value(detectedAt),
+    );
+  }
+
+  factory BalanceDiscrepancy.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BalanceDiscrepancy(
+      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String?>(json['userId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      accountId: serializer.fromJson<String>(json['accountId']),
+      transactionId: serializer.fromJson<String>(json['transactionId']),
+      previousTransactionId: serializer.fromJson<String?>(
+        json['previousTransactionId'],
+      ),
+      kind: serializer.fromJson<String>(json['kind']),
+      expectedRial: serializer.fromJson<int>(json['expectedRial']),
+      actualRial: serializer.fromJson<int>(json['actualRial']),
+      diffRial: serializer.fromJson<int>(json['diffRial']),
+      status: serializer.fromJson<String>(json['status']),
+      adjustmentTransactionId: serializer.fromJson<String?>(
+        json['adjustmentTransactionId'],
+      ),
+      detectedAt: serializer.fromJson<DateTime>(json['detectedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String?>(userId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'accountId': serializer.toJson<String>(accountId),
+      'transactionId': serializer.toJson<String>(transactionId),
+      'previousTransactionId': serializer.toJson<String?>(
+        previousTransactionId,
+      ),
+      'kind': serializer.toJson<String>(kind),
+      'expectedRial': serializer.toJson<int>(expectedRial),
+      'actualRial': serializer.toJson<int>(actualRial),
+      'diffRial': serializer.toJson<int>(diffRial),
+      'status': serializer.toJson<String>(status),
+      'adjustmentTransactionId': serializer.toJson<String?>(
+        adjustmentTransactionId,
+      ),
+      'detectedAt': serializer.toJson<DateTime>(detectedAt),
+    };
+  }
+
+  BalanceDiscrepancy copyWith({
+    String? id,
+    Value<String?> userId = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? accountId,
+    String? transactionId,
+    Value<String?> previousTransactionId = const Value.absent(),
+    String? kind,
+    int? expectedRial,
+    int? actualRial,
+    int? diffRial,
+    String? status,
+    Value<String?> adjustmentTransactionId = const Value.absent(),
+    DateTime? detectedAt,
+  }) => BalanceDiscrepancy(
+    id: id ?? this.id,
+    userId: userId.present ? userId.value : this.userId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    accountId: accountId ?? this.accountId,
+    transactionId: transactionId ?? this.transactionId,
+    previousTransactionId: previousTransactionId.present
+        ? previousTransactionId.value
+        : this.previousTransactionId,
+    kind: kind ?? this.kind,
+    expectedRial: expectedRial ?? this.expectedRial,
+    actualRial: actualRial ?? this.actualRial,
+    diffRial: diffRial ?? this.diffRial,
+    status: status ?? this.status,
+    adjustmentTransactionId: adjustmentTransactionId.present
+        ? adjustmentTransactionId.value
+        : this.adjustmentTransactionId,
+    detectedAt: detectedAt ?? this.detectedAt,
+  );
+  BalanceDiscrepancy copyWithCompanion(BalanceDiscrepanciesCompanion data) {
+    return BalanceDiscrepancy(
+      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      transactionId: data.transactionId.present
+          ? data.transactionId.value
+          : this.transactionId,
+      previousTransactionId: data.previousTransactionId.present
+          ? data.previousTransactionId.value
+          : this.previousTransactionId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      expectedRial: data.expectedRial.present
+          ? data.expectedRial.value
+          : this.expectedRial,
+      actualRial: data.actualRial.present
+          ? data.actualRial.value
+          : this.actualRial,
+      diffRial: data.diffRial.present ? data.diffRial.value : this.diffRial,
+      status: data.status.present ? data.status.value : this.status,
+      adjustmentTransactionId: data.adjustmentTransactionId.present
+          ? data.adjustmentTransactionId.value
+          : this.adjustmentTransactionId,
+      detectedAt: data.detectedAt.present
+          ? data.detectedAt.value
+          : this.detectedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BalanceDiscrepancy(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('accountId: $accountId, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('previousTransactionId: $previousTransactionId, ')
+          ..write('kind: $kind, ')
+          ..write('expectedRial: $expectedRial, ')
+          ..write('actualRial: $actualRial, ')
+          ..write('diffRial: $diffRial, ')
+          ..write('status: $status, ')
+          ..write('adjustmentTransactionId: $adjustmentTransactionId, ')
+          ..write('detectedAt: $detectedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    userId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    accountId,
+    transactionId,
+    previousTransactionId,
+    kind,
+    expectedRial,
+    actualRial,
+    diffRial,
+    status,
+    adjustmentTransactionId,
+    detectedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BalanceDiscrepancy &&
+          other.id == this.id &&
+          other.userId == this.userId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.accountId == this.accountId &&
+          other.transactionId == this.transactionId &&
+          other.previousTransactionId == this.previousTransactionId &&
+          other.kind == this.kind &&
+          other.expectedRial == this.expectedRial &&
+          other.actualRial == this.actualRial &&
+          other.diffRial == this.diffRial &&
+          other.status == this.status &&
+          other.adjustmentTransactionId == this.adjustmentTransactionId &&
+          other.detectedAt == this.detectedAt);
+}
+
+class BalanceDiscrepanciesCompanion
+    extends UpdateCompanion<BalanceDiscrepancy> {
+  final Value<String> id;
+  final Value<String?> userId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> accountId;
+  final Value<String> transactionId;
+  final Value<String?> previousTransactionId;
+  final Value<String> kind;
+  final Value<int> expectedRial;
+  final Value<int> actualRial;
+  final Value<int> diffRial;
+  final Value<String> status;
+  final Value<String?> adjustmentTransactionId;
+  final Value<DateTime> detectedAt;
+  final Value<int> rowid;
+  const BalanceDiscrepanciesCompanion({
+    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.transactionId = const Value.absent(),
+    this.previousTransactionId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.expectedRial = const Value.absent(),
+    this.actualRial = const Value.absent(),
+    this.diffRial = const Value.absent(),
+    this.status = const Value.absent(),
+    this.adjustmentTransactionId = const Value.absent(),
+    this.detectedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BalanceDiscrepanciesCompanion.insert({
+    required String id,
+    this.userId = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String accountId,
+    required String transactionId,
+    this.previousTransactionId = const Value.absent(),
+    required String kind,
+    required int expectedRial,
+    required int actualRial,
+    required int diffRial,
+    this.status = const Value.absent(),
+    this.adjustmentTransactionId = const Value.absent(),
+    required DateTime detectedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       accountId = Value(accountId),
+       transactionId = Value(transactionId),
+       kind = Value(kind),
+       expectedRial = Value(expectedRial),
+       actualRial = Value(actualRial),
+       diffRial = Value(diffRial),
+       detectedAt = Value(detectedAt);
+  static Insertable<BalanceDiscrepancy> custom({
+    Expression<String>? id,
+    Expression<String>? userId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? accountId,
+    Expression<String>? transactionId,
+    Expression<String>? previousTransactionId,
+    Expression<String>? kind,
+    Expression<int>? expectedRial,
+    Expression<int>? actualRial,
+    Expression<int>? diffRial,
+    Expression<String>? status,
+    Expression<String>? adjustmentTransactionId,
+    Expression<DateTime>? detectedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (accountId != null) 'account_id': accountId,
+      if (transactionId != null) 'transaction_id': transactionId,
+      if (previousTransactionId != null)
+        'previous_transaction_id': previousTransactionId,
+      if (kind != null) 'kind': kind,
+      if (expectedRial != null) 'expected_rial': expectedRial,
+      if (actualRial != null) 'actual_rial': actualRial,
+      if (diffRial != null) 'diff_rial': diffRial,
+      if (status != null) 'status': status,
+      if (adjustmentTransactionId != null)
+        'adjustment_transaction_id': adjustmentTransactionId,
+      if (detectedAt != null) 'detected_at': detectedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BalanceDiscrepanciesCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? userId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? accountId,
+    Value<String>? transactionId,
+    Value<String?>? previousTransactionId,
+    Value<String>? kind,
+    Value<int>? expectedRial,
+    Value<int>? actualRial,
+    Value<int>? diffRial,
+    Value<String>? status,
+    Value<String?>? adjustmentTransactionId,
+    Value<DateTime>? detectedAt,
+    Value<int>? rowid,
+  }) {
+    return BalanceDiscrepanciesCompanion(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      accountId: accountId ?? this.accountId,
+      transactionId: transactionId ?? this.transactionId,
+      previousTransactionId:
+          previousTransactionId ?? this.previousTransactionId,
+      kind: kind ?? this.kind,
+      expectedRial: expectedRial ?? this.expectedRial,
+      actualRial: actualRial ?? this.actualRial,
+      diffRial: diffRial ?? this.diffRial,
+      status: status ?? this.status,
+      adjustmentTransactionId:
+          adjustmentTransactionId ?? this.adjustmentTransactionId,
+      detectedAt: detectedAt ?? this.detectedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (transactionId.present) {
+      map['transaction_id'] = Variable<String>(transactionId.value);
+    }
+    if (previousTransactionId.present) {
+      map['previous_transaction_id'] = Variable<String>(
+        previousTransactionId.value,
+      );
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (expectedRial.present) {
+      map['expected_rial'] = Variable<int>(expectedRial.value);
+    }
+    if (actualRial.present) {
+      map['actual_rial'] = Variable<int>(actualRial.value);
+    }
+    if (diffRial.present) {
+      map['diff_rial'] = Variable<int>(diffRial.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (adjustmentTransactionId.present) {
+      map['adjustment_transaction_id'] = Variable<String>(
+        adjustmentTransactionId.value,
+      );
+    }
+    if (detectedAt.present) {
+      map['detected_at'] = Variable<DateTime>(detectedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BalanceDiscrepanciesCompanion(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('accountId: $accountId, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('previousTransactionId: $previousTransactionId, ')
+          ..write('kind: $kind, ')
+          ..write('expectedRial: $expectedRial, ')
+          ..write('actualRial: $actualRial, ')
+          ..write('diffRial: $diffRial, ')
+          ..write('status: $status, ')
+          ..write('adjustmentTransactionId: $adjustmentTransactionId, ')
+          ..write('detectedAt: $detectedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4977,6 +6030,8 @@ abstract class _$LocketDatabase extends GeneratedDatabase {
   late final $BankTransactionsTable bankTransactions = $BankTransactionsTable(
     this,
   );
+  late final $BalanceDiscrepanciesTable balanceDiscrepancies =
+      $BalanceDiscrepanciesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4989,6 +6044,7 @@ abstract class _$LocketDatabase extends GeneratedDatabase {
     smsSenders,
     bankAccounts,
     bankTransactions,
+    balanceDiscrepancies,
   ];
 }
 
@@ -5755,6 +6811,7 @@ typedef $$SmsInboxItemsTableCreateCompanionBuilder =
       Value<String?> merchant,
       Value<String?> description,
       Value<String?> issues,
+      Value<DateTime?> inTextAt,
       Value<int> rowid,
     });
 typedef $$SmsInboxItemsTableUpdateCompanionBuilder =
@@ -5779,6 +6836,7 @@ typedef $$SmsInboxItemsTableUpdateCompanionBuilder =
       Value<String?> merchant,
       Value<String?> description,
       Value<String?> issues,
+      Value<DateTime?> inTextAt,
       Value<int> rowid,
     });
 
@@ -5888,6 +6946,11 @@ class $$SmsInboxItemsTableFilterComposer
 
   ColumnFilters<String> get issues => $composableBuilder(
     column: $table.issues,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get inTextAt => $composableBuilder(
+    column: $table.inTextAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -6000,6 +7063,11 @@ class $$SmsInboxItemsTableOrderingComposer
     column: $table.issues,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get inTextAt => $composableBuilder(
+    column: $table.inTextAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SmsInboxItemsTableAnnotationComposer
@@ -6082,6 +7150,9 @@ class $$SmsInboxItemsTableAnnotationComposer
 
   GeneratedColumn<String> get issues =>
       $composableBuilder(column: $table.issues, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get inTextAt =>
+      $composableBuilder(column: $table.inTextAt, builder: (column) => column);
 }
 
 class $$SmsInboxItemsTableTableManager
@@ -6137,6 +7208,7 @@ class $$SmsInboxItemsTableTableManager
                 Value<String?> merchant = const Value.absent(),
                 Value<String?> description = const Value.absent(),
                 Value<String?> issues = const Value.absent(),
+                Value<DateTime?> inTextAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SmsInboxItemsCompanion(
                 id: id,
@@ -6159,6 +7231,7 @@ class $$SmsInboxItemsTableTableManager
                 merchant: merchant,
                 description: description,
                 issues: issues,
+                inTextAt: inTextAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6183,6 +7256,7 @@ class $$SmsInboxItemsTableTableManager
                 Value<String?> merchant = const Value.absent(),
                 Value<String?> description = const Value.absent(),
                 Value<String?> issues = const Value.absent(),
+                Value<DateTime?> inTextAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SmsInboxItemsCompanion.insert(
                 id: id,
@@ -6205,6 +7279,7 @@ class $$SmsInboxItemsTableTableManager
                 merchant: merchant,
                 description: description,
                 issues: issues,
+                inTextAt: inTextAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -6921,6 +7996,8 @@ typedef $$BankTransactionsTableCreateCompanionBuilder =
       Value<String> status,
       Value<String?> categoryId,
       Value<String?> reason,
+      Value<DateTime?> inTextAt,
+      Value<int?> chainSeq,
       Value<int> rowid,
     });
 typedef $$BankTransactionsTableUpdateCompanionBuilder =
@@ -6945,6 +8022,8 @@ typedef $$BankTransactionsTableUpdateCompanionBuilder =
       Value<String> status,
       Value<String?> categoryId,
       Value<String?> reason,
+      Value<DateTime?> inTextAt,
+      Value<int?> chainSeq,
       Value<int> rowid,
     });
 
@@ -7054,6 +8133,16 @@ class $$BankTransactionsTableFilterComposer
 
   ColumnFilters<String> get reason => $composableBuilder(
     column: $table.reason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get inTextAt => $composableBuilder(
+    column: $table.inTextAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get chainSeq => $composableBuilder(
+    column: $table.chainSeq,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -7166,6 +8255,16 @@ class $$BankTransactionsTableOrderingComposer
     column: $table.reason,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get inTextAt => $composableBuilder(
+    column: $table.inTextAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get chainSeq => $composableBuilder(
+    column: $table.chainSeq,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$BankTransactionsTableAnnotationComposer
@@ -7248,6 +8347,12 @@ class $$BankTransactionsTableAnnotationComposer
 
   GeneratedColumn<String> get reason =>
       $composableBuilder(column: $table.reason, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get inTextAt =>
+      $composableBuilder(column: $table.inTextAt, builder: (column) => column);
+
+  GeneratedColumn<int> get chainSeq =>
+      $composableBuilder(column: $table.chainSeq, builder: (column) => column);
 }
 
 class $$BankTransactionsTableTableManager
@@ -7307,6 +8412,8 @@ class $$BankTransactionsTableTableManager
                 Value<String> status = const Value.absent(),
                 Value<String?> categoryId = const Value.absent(),
                 Value<String?> reason = const Value.absent(),
+                Value<DateTime?> inTextAt = const Value.absent(),
+                Value<int?> chainSeq = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BankTransactionsCompanion(
                 id: id,
@@ -7329,6 +8436,8 @@ class $$BankTransactionsTableTableManager
                 status: status,
                 categoryId: categoryId,
                 reason: reason,
+                inTextAt: inTextAt,
+                chainSeq: chainSeq,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7353,6 +8462,8 @@ class $$BankTransactionsTableTableManager
                 Value<String> status = const Value.absent(),
                 Value<String?> categoryId = const Value.absent(),
                 Value<String?> reason = const Value.absent(),
+                Value<DateTime?> inTextAt = const Value.absent(),
+                Value<int?> chainSeq = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BankTransactionsCompanion.insert(
                 id: id,
@@ -7375,6 +8486,8 @@ class $$BankTransactionsTableTableManager
                 status: status,
                 categoryId: categoryId,
                 reason: reason,
+                inTextAt: inTextAt,
+                chainSeq: chainSeq,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -7415,6 +8528,435 @@ typedef $$BankTransactionsTableProcessedTableManager =
       BankTransaction,
       PrefetchHooks Function()
     >;
+typedef $$BalanceDiscrepanciesTableCreateCompanionBuilder =
+    BalanceDiscrepanciesCompanion Function({
+      required String id,
+      Value<String?> userId,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      required String accountId,
+      required String transactionId,
+      Value<String?> previousTransactionId,
+      required String kind,
+      required int expectedRial,
+      required int actualRial,
+      required int diffRial,
+      Value<String> status,
+      Value<String?> adjustmentTransactionId,
+      required DateTime detectedAt,
+      Value<int> rowid,
+    });
+typedef $$BalanceDiscrepanciesTableUpdateCompanionBuilder =
+    BalanceDiscrepanciesCompanion Function({
+      Value<String> id,
+      Value<String?> userId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> accountId,
+      Value<String> transactionId,
+      Value<String?> previousTransactionId,
+      Value<String> kind,
+      Value<int> expectedRial,
+      Value<int> actualRial,
+      Value<int> diffRial,
+      Value<String> status,
+      Value<String?> adjustmentTransactionId,
+      Value<DateTime> detectedAt,
+      Value<int> rowid,
+    });
+
+class $$BalanceDiscrepanciesTableFilterComposer
+    extends Composer<_$LocketDatabase, $BalanceDiscrepanciesTable> {
+  $$BalanceDiscrepanciesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get transactionId => $composableBuilder(
+    column: $table.transactionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get previousTransactionId => $composableBuilder(
+    column: $table.previousTransactionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get expectedRial => $composableBuilder(
+    column: $table.expectedRial,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get actualRial => $composableBuilder(
+    column: $table.actualRial,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get diffRial => $composableBuilder(
+    column: $table.diffRial,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get adjustmentTransactionId => $composableBuilder(
+    column: $table.adjustmentTransactionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get detectedAt => $composableBuilder(
+    column: $table.detectedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BalanceDiscrepanciesTableOrderingComposer
+    extends Composer<_$LocketDatabase, $BalanceDiscrepanciesTable> {
+  $$BalanceDiscrepanciesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get transactionId => $composableBuilder(
+    column: $table.transactionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get previousTransactionId => $composableBuilder(
+    column: $table.previousTransactionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get expectedRial => $composableBuilder(
+    column: $table.expectedRial,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get actualRial => $composableBuilder(
+    column: $table.actualRial,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get diffRial => $composableBuilder(
+    column: $table.diffRial,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get adjustmentTransactionId => $composableBuilder(
+    column: $table.adjustmentTransactionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get detectedAt => $composableBuilder(
+    column: $table.detectedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BalanceDiscrepanciesTableAnnotationComposer
+    extends Composer<_$LocketDatabase, $BalanceDiscrepanciesTable> {
+  $$BalanceDiscrepanciesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get transactionId => $composableBuilder(
+    column: $table.transactionId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get previousTransactionId => $composableBuilder(
+    column: $table.previousTransactionId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get expectedRial => $composableBuilder(
+    column: $table.expectedRial,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get actualRial => $composableBuilder(
+    column: $table.actualRial,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get diffRial =>
+      $composableBuilder(column: $table.diffRial, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get adjustmentTransactionId => $composableBuilder(
+    column: $table.adjustmentTransactionId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get detectedAt => $composableBuilder(
+    column: $table.detectedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$BalanceDiscrepanciesTableTableManager
+    extends
+        RootTableManager<
+          _$LocketDatabase,
+          $BalanceDiscrepanciesTable,
+          BalanceDiscrepancy,
+          $$BalanceDiscrepanciesTableFilterComposer,
+          $$BalanceDiscrepanciesTableOrderingComposer,
+          $$BalanceDiscrepanciesTableAnnotationComposer,
+          $$BalanceDiscrepanciesTableCreateCompanionBuilder,
+          $$BalanceDiscrepanciesTableUpdateCompanionBuilder,
+          (
+            BalanceDiscrepancy,
+            BaseReferences<
+              _$LocketDatabase,
+              $BalanceDiscrepanciesTable,
+              BalanceDiscrepancy
+            >,
+          ),
+          BalanceDiscrepancy,
+          PrefetchHooks Function()
+        > {
+  $$BalanceDiscrepanciesTableTableManager(
+    _$LocketDatabase db,
+    $BalanceDiscrepanciesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BalanceDiscrepanciesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BalanceDiscrepanciesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$BalanceDiscrepanciesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> userId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> accountId = const Value.absent(),
+                Value<String> transactionId = const Value.absent(),
+                Value<String?> previousTransactionId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<int> expectedRial = const Value.absent(),
+                Value<int> actualRial = const Value.absent(),
+                Value<int> diffRial = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> adjustmentTransactionId = const Value.absent(),
+                Value<DateTime> detectedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BalanceDiscrepanciesCompanion(
+                id: id,
+                userId: userId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                accountId: accountId,
+                transactionId: transactionId,
+                previousTransactionId: previousTransactionId,
+                kind: kind,
+                expectedRial: expectedRial,
+                actualRial: actualRial,
+                diffRial: diffRial,
+                status: status,
+                adjustmentTransactionId: adjustmentTransactionId,
+                detectedAt: detectedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> userId = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String accountId,
+                required String transactionId,
+                Value<String?> previousTransactionId = const Value.absent(),
+                required String kind,
+                required int expectedRial,
+                required int actualRial,
+                required int diffRial,
+                Value<String> status = const Value.absent(),
+                Value<String?> adjustmentTransactionId = const Value.absent(),
+                required DateTime detectedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => BalanceDiscrepanciesCompanion.insert(
+                id: id,
+                userId: userId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                accountId: accountId,
+                transactionId: transactionId,
+                previousTransactionId: previousTransactionId,
+                kind: kind,
+                expectedRial: expectedRial,
+                actualRial: actualRial,
+                diffRial: diffRial,
+                status: status,
+                adjustmentTransactionId: adjustmentTransactionId,
+                detectedAt: detectedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BalanceDiscrepanciesTable, BalanceDiscrepancy>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$LocketDatabase,
+                    $BalanceDiscrepanciesTable,
+                    BalanceDiscrepancy
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BalanceDiscrepanciesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocketDatabase,
+      $BalanceDiscrepanciesTable,
+      BalanceDiscrepancy,
+      $$BalanceDiscrepanciesTableFilterComposer,
+      $$BalanceDiscrepanciesTableOrderingComposer,
+      $$BalanceDiscrepanciesTableAnnotationComposer,
+      $$BalanceDiscrepanciesTableCreateCompanionBuilder,
+      $$BalanceDiscrepanciesTableUpdateCompanionBuilder,
+      (
+        BalanceDiscrepancy,
+        BaseReferences<
+          _$LocketDatabase,
+          $BalanceDiscrepanciesTable,
+          BalanceDiscrepancy
+        >,
+      ),
+      BalanceDiscrepancy,
+      PrefetchHooks Function()
+    >;
 
 class $LocketDatabaseManager {
   final _$LocketDatabase _db;
@@ -7433,4 +8975,6 @@ class $LocketDatabaseManager {
       $$BankAccountsTableTableManager(_db, _db.bankAccounts);
   $$BankTransactionsTableTableManager get bankTransactions =>
       $$BankTransactionsTableTableManager(_db, _db.bankTransactions);
+  $$BalanceDiscrepanciesTableTableManager get balanceDiscrepancies =>
+      $$BalanceDiscrepanciesTableTableManager(_db, _db.balanceDiscrepancies);
 }

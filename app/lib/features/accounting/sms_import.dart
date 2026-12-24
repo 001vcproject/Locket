@@ -15,11 +15,13 @@
 /// The import is idempotent and resumable: the fingerprint dedupe
 /// (R-043) merges messages already captured live or by an earlier
 /// import run, so cancelling and re-running is always safe.
-/// Ordering uses arrival time for now; in-text stamp authority and
-/// balance-chain reconciliation are step 5.5 (R-042).
+/// After the scan, the full imported history reconciles per
+/// account (step 5.5, R-042); discrepancies queue for owner
+/// review and are never fixed silently.
 library;
 
 import '../../core/db/database.dart';
+import 'reconciliation.dart';
 import 'sms_inbox.dart';
 import 'sms_parser.dart';
 
@@ -167,7 +169,10 @@ class SmsImportService {
 
     var offset = 0;
     while (true) {
-      if (cancel?.cancelled ?? false) return snapshot(cancelled: true);
+      if (cancel?.cancelled ?? false) {
+        await _reconcileImported(imported);
+        return snapshot(cancelled: true);
+      }
       final page = await _provider.fetchPage(
         since: since,
         offset: offset,
@@ -205,7 +210,7 @@ class SmsImportService {
         }
       }
       if (candidates.isNotEmpty) {
-        final drained = await processor.process(candidates);
+        final drained = await processor.process(candidates, reconcile: false);
         imported += drained.recorded;
         duplicates += drained.duplicates;
         newPendingSenders += drained.newPendingSenders;
@@ -221,6 +226,14 @@ class SmsImportService {
       // Yield so progress paints and cancel taps land.
       await Future<void>.delayed(Duration.zero);
     }
+    await _reconcileImported(imported);
     return snapshot(cancelled: cancel?.cancelled ?? false);
+  }
+
+  /// Full-history reconciliation after import (R-042).
+  Future<void> _reconcileImported(int imported) async {
+    if (imported > 0) {
+      await ReconciliationService(_db).reconcileAll(fullHistory: true);
+    }
   }
 }

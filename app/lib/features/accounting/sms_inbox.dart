@@ -26,7 +26,9 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/services.dart';
 
 import '../../core/db/database.dart';
+import '../../core/jalali.dart';
 import '../../core/money.dart';
+import 'reconciliation.dart';
 import 'sender_approval.dart';
 import 'sms_parser.dart';
 
@@ -201,6 +203,32 @@ class SmsNotificationPolicy {
       ('پیامک بانکی تازه', 'برای بررسی، لاکت را باز کنید');
 }
 
+/// Resolves an in-text Jalali stamp to a UTC instant (step 5.5,
+/// R-042). Year-less stamps (Melli/Sepah/Refah) take the arrival
+/// year, stepping back a year when that would land in the future
+/// (a late-Esfand SMS arriving in Farvardin). Stamp times are
+/// Asia/Tehran wall time (UTC+03:30, no DST since 2022). Returns
+/// null for missing/invalid stamps; arrival time then rules.
+DateTime? resolveSmsStamp(SmsDateTime? stamp, DateTime arrivalAt) {
+  if (stamp == null) return null;
+  var year = stamp.year;
+  if (year != null && year < 100) year += 1400;
+  year ??= jalaliFromGregorian(arrivalAt.toLocal()).year;
+  DateTime build(int y) {
+    final day = stamp.day.clamp(1, jalaliMonthDays(y, stamp.month));
+    return gregorianFromJalali(JalaliDate(y, stamp.month, day)).add(
+      Duration(hours: (stamp.hour ?? 0) - 3, minutes: (stamp.minute ?? 0) - 30),
+    );
+  }
+
+  var resolved = build(year);
+  if (stamp.year == null &&
+      resolved.isAfter(arrivalAt.toUtc().add(const Duration(days: 1)))) {
+    resolved = build(year - 1);
+  }
+  return resolved;
+}
+
 /// Outcome counts from one inbox drain.
 class SmsDrainResult {
   const SmsDrainResult({
@@ -245,7 +273,10 @@ class SmsInboxProcessor {
 
   final LocketDatabase _db;
 
-  Future<SmsDrainResult> process(List<RawSms> messages) async {
+  Future<SmsDrainResult> process(
+    List<RawSms> messages, {
+    bool reconcile = true,
+  }) async {
     final senders = SenderApprovalService(_db);
     var pending = 0;
     var ignored = 0;
@@ -295,6 +326,9 @@ class SmsInboxProcessor {
               merchant: Value(parsed.merchant),
               description: Value(parsed.description),
               issues: Value(parsed.issues.join('; ')),
+              inTextAt: Value(
+                resolveSmsStamp(parsed.occurredAt, sms.receivedAt),
+              ),
             ),
           );
       if (parsed.kind == SmsKind.nonTransaction || parsed.kind == SmsKind.otp) {
@@ -319,6 +353,11 @@ class SmsInboxProcessor {
       }
     }
     await senders.refreshBadge();
+    if (reconcile && recorded > 0) {
+      // Live capture reconciles the variable window (R-042);
+      // discrepancies queue for owner review, never auto-fixed.
+      await ReconciliationService(_db).reconcileAll();
+    }
     return SmsDrainResult(
       pendingReview: pending,
       ignored: ignored,

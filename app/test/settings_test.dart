@@ -123,7 +123,7 @@ void main() {
     await db.close();
   });
 
-  test('schema v1 database migrates to v4 keeping its data', () async {
+  test('schema v1 database migrates to v5 keeping its data', () async {
     final dir = await Directory.systemTemp.createTemp('locket_migrate');
     addTearDown(() => dir.delete(recursive: true));
     final file = File(p.join(dir.path, 'locket.db'));
@@ -145,7 +145,7 @@ void main() {
     await db.close();
 
     db = LocketDatabase(encryptedExecutor(file, passphrase));
-    expect(await db.schemaVersionQuery(), 4);
+    expect(await db.schemaVersionQuery(), 5);
     final meta = await db.select(db.appMeta).getSingle();
     expect(meta.value, 'kept');
     expect(await db.select(db.appSettings).get(), isEmpty);

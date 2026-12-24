@@ -7,6 +7,7 @@ import '../core/sample_state.dart';
 import '../core/settings.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
+import 'accounting/discrepancy_page.dart';
 import 'accounting/senders_page.dart';
 
 /// Prototype-like sample screens replacing the wrench placeholders
@@ -636,69 +637,6 @@ Widget profilePage() => const SampleListPage(
   },
 );
 
-Widget discrepancyPage() => _DiscrepancyPage();
-
-class _DiscrepancyPage extends StatefulWidget {
-  @override
-  State<_DiscrepancyPage> createState() => _DiscrepancyPageState();
-}
-
-class _DiscrepancyPageState extends State<_DiscrepancyPage> {
-  final _items = <(String, int)>[('بانک ملی', 3000000), ('بانک ملت', 5000000)];
-  @override
-  Widget build(BuildContext context) => SampleScaffold(
-    title: 'بازبینی مغایرت‌ها',
-    subtitle: 'اصلاح موجودی فقط با تأیید شما (داده نمونه)',
-    children: [
-      if (_items.isEmpty)
-        const LocketEmptyState(
-          icon: Icons.verified_outlined,
-          message: 'مغایرتی برای بازبینی نیست.',
-        ),
-      for (final item in List.of(_items)) ...[
-        LocketCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'مغایرت موجودی ${item.$1}',
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: LocketSpace.x2),
-              TomanText(item.$2, style: const TextStyle(fontSize: 20)),
-              const SizedBox(height: LocketSpace.x4),
-              Row(
-                children: [
-                  Expanded(
-                    child: LocketButton(
-                      label: 'رد کردن',
-                      onPressed: () => setState(() => _items.remove(item)),
-                    ),
-                  ),
-                  const SizedBox(width: LocketSpace.x3),
-                  Expanded(
-                    child: LocketButton(
-                      label: 'تأیید اصلاح',
-                      onPressed: () {
-                        setState(() => _items.remove(item));
-                        _snack(context, 'موجودی ${item.$1} اصلاح شد (نمونه)');
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: LocketSpace.x3),
-      ],
-    ],
-  );
-}
-
 Widget monthlyReportPage() {
   final month = jalaliFromGregorian(DateTime.now()).monthName;
   const income = 18500000, expense = 6420000;
@@ -1009,7 +947,7 @@ Widget samplePageFor(String title) => switch (title) {
   'جست‌وجوی سراسری' => const SearchPage(),
   'گزارش ماهانه' => monthlyReportPage(),
   'فرستنده‌های پیامک' => const SmsSendersPage(),
-  'بازبینی مغایرت‌ها' => discrepancyPage(),
+  'بازبینی مغایرت‌ها' => const DiscrepancyPage(),
   'پروفایل' => profilePage(),
   'یادآوری‌ها' => const SampleListPage(
     title: 'یادآوری‌ها',
