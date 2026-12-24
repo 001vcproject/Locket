@@ -32,10 +32,13 @@ class GlassSurface extends StatelessWidget {
     final borderRadius = this.borderRadius ?? BorderRadius.circular(radius);
     // Reduce transparency (Settings, design system 11): glass
     // becomes opaque white with no backdrop blur. The toggle used
-    // to change nothing (audit).
+    // to change nothing (audit). System high contrast selects the
+    // same solid tier (11.2); it was ignored (audit).
+    final highContrast = MediaQuery.highContrastOf(context);
     return ValueListenableBuilder<bool>(
       valueListenable: sampleReduceTransparency,
-      builder: (context, reduce, _) => _surface(borderRadius, reduce),
+      builder: (context, reduce, _) =>
+          _surface(borderRadius, reduce || highContrast),
     );
   }
 
@@ -72,6 +75,46 @@ class GlassSurface extends StatelessWidget {
                 filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
                 child: content,
               ),
+      ),
+    );
+  }
+}
+
+/// Explicit 2dp focus ring (design system 7/10/12). The Material
+/// button focus overlay did not paint in the audit screenshots
+/// (Tab frames were pixel-identical to rest), so keyboard focus
+/// gets a ring that cannot silently disappear. It watches
+/// descendant focus without adding a Tab stop of its own.
+class LocketFocusRing extends StatefulWidget {
+  const LocketFocusRing({
+    super.key,
+    required this.child,
+    this.radius = LocketRadius.md,
+  });
+  final Widget child;
+  final double radius;
+  @override
+  State<LocketFocusRing> createState() => _LocketFocusRingState();
+}
+
+class _LocketFocusRingState extends State<LocketFocusRing> {
+  bool _focused = false;
+  @override
+  Widget build(BuildContext context) {
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (value) => setState(() => _focused = value),
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(widget.radius),
+          border: Border.all(
+            color: _focused ? LocketColors.accent : Colors.transparent,
+            width: 2,
+          ),
+        ),
+        child: widget.child,
       ),
     );
   }
@@ -127,56 +170,65 @@ class LocketTabBar extends StatelessWidget {
                           borderRadius: BorderRadius.circular(
                             LocketRadius.full,
                           ),
+                          focusColor: LocketColors.accent.withValues(
+                            alpha: 0.18,
+                          ),
+                          hoverColor: LocketColors.accent.withValues(
+                            alpha: 0.08,
+                          ),
                           onTap: () => onSelected(i),
-                          child: Container(
-                            margin: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: i == selectedIndex
-                                  ? LocketColors.accentSoft
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(
-                                LocketRadius.full,
-                              ),
-                            ),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  i == selectedIndex
-                                      ? items[i].selectedIcon
-                                      : items[i].icon,
-                                  size: 24,
-                                  color: i == selectedIndex
-                                      ? LocketColors.accent
-                                      : LocketColors.textSecondary,
+                          child: LocketFocusRing(
+                            radius: LocketRadius.full,
+                            child: Container(
+                              margin: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: i == selectedIndex
+                                    ? LocketColors.accentSoft
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(
+                                  LocketRadius.full,
                                 ),
-                                // Tab labels cap at 1.3x text scale and use
-                                // the tabLabel line height (design system
-                                // sections 4.1 and 12); the natural
-                                // Vazirmatn line box overflowed the
-                                // 64-high bar even at 100% (audit).
-                                MediaQuery.withClampedTextScaling(
-                                  maxScaleFactor: 1.3,
-                                  // Scale down instead of clipping the
-                                  // word mid-letter in a narrow bar at
-                                  // large text (320dp, audit).
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      items[i].label,
-                                      maxLines: 1,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        height: 1.55,
-                                        fontWeight: FontWeight.w600,
-                                        color: i == selectedIndex
-                                            ? LocketColors.accent
-                                            : LocketColors.textSecondary,
+                              ),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    i == selectedIndex
+                                        ? items[i].selectedIcon
+                                        : items[i].icon,
+                                    size: 24,
+                                    color: i == selectedIndex
+                                        ? LocketColors.accent
+                                        : LocketColors.textSecondary,
+                                  ),
+                                  // Tab labels cap at 1.3x text scale and use
+                                  // the tabLabel line height (design system
+                                  // sections 4.1 and 12); the natural
+                                  // Vazirmatn line box overflowed the
+                                  // 64-high bar even at 100% (audit).
+                                  MediaQuery.withClampedTextScaling(
+                                    maxScaleFactor: 1.3,
+                                    // Scale down instead of clipping the
+                                    // word mid-letter in a narrow bar at
+                                    // large text (320dp, audit).
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        items[i].label,
+                                        maxLines: 1,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          height: 1.55,
+                                          fontWeight: FontWeight.w600,
+                                          color: i == selectedIndex
+                                              ? LocketColors.accent
+                                              : LocketColors.textSecondary,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -206,18 +258,23 @@ class LocketCard extends StatelessWidget {
       padding: padding ?? const EdgeInsets.all(LocketSpace.x4),
       child: child,
     );
-    final card = Material(
-      color: LocketColors.surface,
-      borderRadius: BorderRadius.circular(LocketRadius.lg),
-      child: InkWell(
+    final card = LocketFocusRing(
+      radius: LocketRadius.lg,
+      child: Material(
+        color: LocketColors.surface,
         borderRadius: BorderRadius.circular(LocketRadius.lg),
-        onTap: onTap,
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(LocketRadius.lg),
-            border: Border.all(color: LocketColors.separator),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(LocketRadius.lg),
+          focusColor: LocketColors.accent.withValues(alpha: 0.16),
+          hoverColor: LocketColors.accent.withValues(alpha: 0.08),
+          onTap: onTap,
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(LocketRadius.lg),
+              border: Border.all(color: LocketColors.separator),
+            ),
+            child: content,
           ),
-          child: content,
         ),
       ),
     );
@@ -261,31 +318,55 @@ class LocketButton extends StatelessWidget {
     // section 12, audit). The label wraps and the button grows.
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 52),
-      child: FilledButton(
-        onPressed: enabled ? onPressed : null,
-        style: FilledButton.styleFrom(
-          backgroundColor: bg,
-          foregroundColor: fg,
-          disabledBackgroundColor: loading ? bg : LocketColors.sunken,
-          disabledForegroundColor: LocketColors.textSecondary,
-          minimumSize: const Size(0, 52),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(LocketRadius.md),
-          ),
-          textStyle: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            fontFamily: 'Vazirmatn',
-          ),
+      child: LocketFocusRing(
+        child: FilledButton(
+          onPressed: enabled ? onPressed : null,
+          style:
+              FilledButton.styleFrom(
+                backgroundColor: bg,
+                foregroundColor: fg,
+                disabledBackgroundColor: loading ? bg : LocketColors.sunken,
+                disabledForegroundColor: LocketColors.textSecondary,
+                minimumSize: const Size(0, 52),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(LocketRadius.md),
+                ),
+                textStyle: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  fontFamily: 'Vazirmatn',
+                ),
+              ).copyWith(
+                // Visible keyboard focus / hover (design system 7);
+                // the default overlay was near-invisible (audit).
+                overlayColor: WidgetStateProperty.resolveWith((states) {
+                  final tint = kind == LocketButtonKind.secondary
+                      ? LocketColors.accent
+                      : Colors.white;
+                  if (states.contains(WidgetState.focused)) {
+                    return tint.withValues(alpha: 0.24);
+                  }
+                  if (states.contains(WidgetState.pressed)) {
+                    return tint.withValues(alpha: 0.16);
+                  }
+                  if (states.contains(WidgetState.hovered)) {
+                    return tint.withValues(alpha: 0.10);
+                  }
+                  return null;
+                }),
+              ),
+          child: loading
+              ? SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+                )
+              : Text(label, textAlign: TextAlign.center),
         ),
-        child: loading
-            ? SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2, color: fg),
-              )
-            : Text(label, textAlign: TextAlign.center),
       ),
     );
   }

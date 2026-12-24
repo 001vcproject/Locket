@@ -38,6 +38,8 @@ void main() {
         .map((s) => s.value)
         .toList();
     expect(after.first, isNot(before.first));
+    // Restore the shared sample value for other tests (audit).
+    sampleFingerprint.value = before.first;
   });
 
   testWidgets('more placeholder rows navigate', (tester) async {
@@ -87,6 +89,7 @@ void main() {
   });
 
   testWidgets('text-size choice applies in settings (audit)', (tester) async {
+    addTearDown(() => sampleTextScalePercent.value = null);
     await tester.pumpWidget(wrap(const SettingsPage()));
     await tester.scrollUntilVisible(find.text('اندازه متن'), 300);
     await tester.pumpAndSettle();
@@ -173,5 +176,37 @@ void main() {
     await tester.tap(find.text('کاهش حرکت'));
     await tester.pumpAndSettle();
     expect(sampleReduceMotion.value, isTrue);
+  });
+
+  testWidgets('audit: settings choices survive leaving Settings', (
+    tester,
+  ) async {
+    addTearDown(() {
+      sampleFingerprint.value = true;
+      sampleTextScalePercent.value = null;
+    });
+    await tester.pumpWidget(wrap(const MorePage()));
+    await tester.tap(find.text('تنظیمات'));
+    await tester.pumpAndSettle();
+    // Fingerprint off, text size 160%.
+    await tester.tap(find.byType(Switch).first);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(find.byType(Switch).first).value, isFalse);
+    await tester.scrollUntilVisible(find.text('اندازه متن'), 300);
+    await tester.ensureVisible(find.text('۱۶۰٪'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('۱۶۰٪'));
+    await tester.pumpAndSettle();
+    // Leave and re-enter: neither choice may reset (audit).
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('تنظیمات'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(find.byType(Switch).first).value, isFalse);
+    await tester.scrollUntilVisible(find.text('اندازه متن'), 300);
+    await tester.pumpAndSettle();
+    final scaler = MediaQuery.of(tester.element(find.text('اندازه متن')))
+        .textScaler;
+    expect(scaler.scale(10), 16);
   });
 }

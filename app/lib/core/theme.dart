@@ -38,6 +38,14 @@ ThemeData locketTheme() {
     brightness: Brightness.light,
     colorScheme: scheme,
     scaffoldBackgroundColor: LocketColors.canvas,
+    // Keyboard focus and mouse hover must be visible (design
+    // system 7/10/12): the Material defaults measured ~4% alpha
+    // and Tab/hover screenshots were pixel-identical to rest
+    // (audit). Accent tints at clearly visible strength.
+    focusColor: LocketColors.accent.withValues(alpha: 0.16),
+    hoverColor: LocketColors.accent.withValues(alpha: 0.08),
+    splashColor: LocketColors.accent.withValues(alpha: 0.12),
+    highlightColor: LocketColors.accent.withValues(alpha: 0.08),
     // Vazirmatn bundled locally (OFL, assets/fonts/OFL.txt).
     // Never fetch fonts at runtime.
     fontFamily: 'Vazirmatn',
@@ -64,7 +72,19 @@ ThemeData locketTheme() {
     // sections 5 and 12); the Material default measured 40x40 in the
     // audit (search, notifications, eye, copy, back).
     iconButtonTheme: IconButtonThemeData(
-      style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+      // Same visible focus/hover as the theme tints above;
+      // IconButton does not read focusColor (audit).
+      style: IconButton.styleFrom(minimumSize: const Size(48, 48)).copyWith(
+        overlayColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.focused)
+              ? LocketColors.accent.withValues(alpha: 0.18)
+              : states.contains(WidgetState.pressed)
+              ? LocketColors.accent.withValues(alpha: 0.14)
+              : states.contains(WidgetState.hovered)
+              ? LocketColors.accent.withValues(alpha: 0.08)
+              : null,
+        ),
+      ),
     ),
     cardTheme: CardThemeData(
       color: LocketColors.surface,

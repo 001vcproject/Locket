@@ -17,3 +17,20 @@ final sampleHideAmounts = ValueNotifier<bool>(false);
 /// the choice survives leaving Settings, like PIN length.
 final sampleReduceTransparency = ValueNotifier<bool>(false);
 final sampleReduceMotion = ValueNotifier<bool>(false);
+
+/// Every other Settings toggle is shared too: as local page state
+/// they reset the moment the owner left Settings and came back, so
+/// turning fingerprint off silently turned itself back on (audit).
+/// Real persistence is step 4.5; within a session a choice sticks.
+final sampleFingerprint = ValueNotifier<bool>(true);
+final sampleCategorySuggest = ValueNotifier<bool>(true);
+final sampleTransferDetect = ValueNotifier<bool>(true);
+final sampleSilentNotif = ValueNotifier<bool>(true);
+final sampleAutoSync = ValueNotifier<bool>(true);
+final sampleWifiOnly = ValueNotifier<bool>(false);
+final sampleOfflineSim = ValueNotifier<bool>(false);
+
+/// Chosen text size percent (100/130/160/200), or null to follow
+/// the system scale until the owner picks one. It reset on leaving
+/// Settings like the toggles above (audit).
+final sampleTextScalePercent = ValueNotifier<int?>(null);

@@ -39,63 +39,73 @@ class HomePage extends StatelessWidget {
                 child: MergeSemantics(
                   child: Semantics(
                     button: true,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(LocketRadius.md),
-                      onTap: () => openPlaceholder(context, 'پروفایل'),
-                      child: const Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 22,
-                            backgroundColor: LocketColors.accentSoft,
-                            child: Text(
-                              'م',
-                              style: TextStyle(
-                                color: LocketColors.accent,
-                                fontWeight: FontWeight.w700,
+                    child: LocketFocusRing(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(LocketRadius.md),
+                        onTap: () => openPlaceholder(context, 'پروفایل'),
+                        child: const Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 22,
+                              backgroundColor: LocketColors.accentSoft,
+                              child: Text(
+                                'م',
+                                style: TextStyle(
+                                  color: LocketColors.accent,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
-                          ),
-                          SizedBox(width: LocketSpace.x3),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'سلام، میلاد',
-                                  style: TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w700,
+                            SizedBox(width: LocketSpace.x3),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'سلام، میلاد',
+                                    style: TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
-                                ),
-                                Text(
-                                  'پنجشنبه ۳ دی',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: LocketColors.textSecondary,
+                                  Text(
+                                    'پنجشنبه ۳ دی',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: LocketColors.textSecondary,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-              IconButton(
-                tooltip: 'جست‌وجو',
-                icon: const Icon(Icons.search),
-                onPressed: () => openPlaceholder(context, 'جست‌وجوی سراسری'),
-              ),
-              IconButton(
-                tooltip: 'اعلان‌ها',
-                icon: const Badge(
-                  // Matches the More-tab notifications badge (audit).
-                  label: Text('۳'),
-                  child: Icon(Icons.notifications_outlined),
+              LocketFocusRing(
+                radius: LocketRadius.full,
+                child: IconButton(
+                  tooltip: 'جست‌وجو',
+                  icon: const Icon(Icons.search),
+                  onPressed: () => openPlaceholder(context, 'جست‌وجوی سراسری'),
                 ),
-                onPressed: () => openPlaceholder(context, 'اعلان‌ها'),
+              ),
+              LocketFocusRing(
+                radius: LocketRadius.full,
+                child: IconButton(
+                  // Count in the label: the badge alone was announced
+                  // as a bare «۳» with no context (audit).
+                  tooltip: 'اعلان‌ها، ۳ تازه',
+                  icon: const Badge(
+                    // Matches the More-tab notifications badge (audit).
+                    label: Text('۳'),
+                    child: Icon(Icons.notifications_outlined),
+                  ),
+                  onPressed: () => openPlaceholder(context, 'اعلان‌ها'),
+                ),
               ),
             ],
           ),

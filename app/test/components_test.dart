@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:locket/core/sample_settings.dart';
 import 'package:locket/core/theme.dart';
 import 'package:locket/ui/components.dart';
@@ -290,5 +291,36 @@ void main() {
     await t.tap(find.text('باز کردن'));
     await t.pumpAndSettle();
     expect(t.getSize(find.byType(GlassSurface)).width, lessThanOrEqualTo(560));
+  });
+
+  testWidgets('audit: system high contrast makes glass opaque', (t) async {
+    sampleReduceTransparency.value = false;
+    t.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(highContrast: true);
+    addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await t.pumpWidget(wrap(const GlassSurface(child: Text('شیشه'))));
+    // Design system 11.2: highContrast selects the solid tier.
+    expect(find.byType(BackdropFilter), findsNothing);
+  });
+
+  testWidgets('audit: keyboard focus shows a visible ring', (t) async {
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    await t.pumpWidget(
+      wrap(LocketCard(onTap: () {}, child: const Text('کارت نمونه'))),
+    );
+    bool ringVisible() => t
+        .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+        .any(
+          (d) =>
+              d.decoration is BoxDecoration &&
+              (d.decoration as BoxDecoration).border?.top.color ==
+                  LocketColors.accent,
+        );
+    expect(ringVisible(), isFalse);
+    await t.sendKeyEvent(LogicalKeyboardKey.tab);
+    await t.pump();
+    // Tab frames were pixel-identical to rest before (audit).
+    expect(ringVisible(), isTrue);
   });
 }

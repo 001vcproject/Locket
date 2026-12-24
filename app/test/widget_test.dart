@@ -1,11 +1,13 @@
 import 'dart:io';
+import 'dart:ui' show Tristate;
 
-import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter/services.dart' show LogicalKeyboardKey, MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/features/lock.dart' show pinDigitForKeyLabel;
 import 'package:locket/main.dart';
 import 'package:locket/ui/components.dart' show LocketCard;
-import 'package:material_ui/material_ui.dart' show Icons, Size;
+
+import 'package:material_ui/material_ui.dart' show Icons, MediaQuery, Size;
 
 void main() {
   testWidgets('PIN lock opens the five-tab shell', (tester) async {
@@ -251,5 +253,105 @@ void main() {
     final rc = File('windows/runner/Runner.rc').readAsStringSync();
     expect(rc, contains('"ProductName", "Locket"'));
     expect(rc, contains('"FileDescription", "Locket"'));
+  });
+
+  testWidgets('audit: Escape pops a pushed page, not the shell', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const LocketApp());
+    for (final digit in ['۱', '۲', '۳', '۴']) {
+      await tester.tap(find.text(digit));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('سلام، میلاد'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('داده نمونه'), findsWidgets);
+    // Windows keyboard: Esc goes back (design system 10); it did
+    // nothing on pushed pages (audit).
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('سلام، میلاد'), findsOneWidget);
+    expect(find.textContaining('پروفایل با داده نمونه'), findsNothing);
+  });
+
+  testWidgets('audit: accessible navigation disables animations', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(accessibleNavigation: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pumpWidget(const LocketApp());
+    // Design system 6.2: reduced motion includes accessibleNavigation.
+    final media = MediaQuery.of(
+      tester.element(find.text('رمز ورود را وارد کنید')),
+    );
+    expect(media.disableAnimations, isTrue);
+  });
+
+  testWidgets('audit: PIN and vault request a secure window', (tester) async {
+    final calls = <Object?>[];
+    const channel = MethodChannel('ir.locket.locket/secure_window');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          if (call.method == 'setSecure') calls.add(call.arguments);
+          return null;
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null),
+    );
+    await tester.pumpWidget(const LocketApp());
+    await tester.pump();
+    // Design system 12: FLAG_SECURE on PIN and vault screens.
+    expect(calls, [true]);
+    for (final digit in ['۱', '۲', '۳', '۴']) {
+      await tester.tap(find.text(digit));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(calls, [true, false]);
+    await tester.tap(find.text('گاوصندوق').last);
+    await tester.pumpAndSettle();
+    expect(calls, [true, false, true]);
+    await tester.tap(find.text('خانه').last);
+    await tester.pumpAndSettle();
+    expect(calls, [true, false, true, false]);
+  });
+
+  testWidgets('audit: notification count, copy labels, account state', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(const LocketApp());
+    for (final digit in ['۱', '۲', '۳', '۴']) {
+      await tester.tap(find.text(digit));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    // The badge count belongs in the button label, not a bare «۳».
+    expect(find.byTooltip('اعلان‌ها، ۳ تازه'), findsOneWidget);
+    await tester.tap(find.text('حساب‌ها').last);
+    await tester.pumpAndSettle();
+    final expanded = tester.getSemantics(find.text('بانک بلو'));
+    expect(
+      expanded.getSemanticsData().flagsCollection.isExpanded,
+      Tristate.isTrue,
+    );
+    final collapsed = tester.getSemantics(find.text('بانک ملت'));
+    expect(
+      collapsed.getSemanticsData().flagsCollection.isExpanded,
+      Tristate.isFalse,
+    );
+    await tester.tap(find.text('گاوصندوق').last);
+    await tester.pumpAndSettle();
+    // Two copy buttons must not share one ambiguous label, and the
+    // masked secret must not be announced as bullets.
+    expect(find.byTooltip('کپی رمز'), findsOneWidget);
+    expect(find.byTooltip('کپی کد یک‌بارمصرف'), findsOneWidget);
+    final vault = tester.getSemantics(find.text('رمز نمونه'));
+    expect(vault.label, contains('پنهان'));
+    expect(vault.label, isNot(contains('••')));
+    handle.dispose();
   });
 }

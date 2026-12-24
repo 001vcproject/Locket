@@ -288,19 +288,12 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  // Sample values only; persistence is step 4.5.
-  final _toggles = <String, bool>{
-    'fingerprint': true,
-    'categorySuggest': true,
-    'transferDetect': true,
-    'silentNotif': true,
-    'autoSync': true,
-    'wifiOnly': false,
-    'offlineSim': false,
-  };
+  // Sample values only; persistence is step 4.5. Choices live in
+  // shared sample settings so they survive leaving Settings: as
+  // local state every toggle reset on re-entry (audit).
   int _pinLength = samplePinLength.value;
-  int _textScale = 100;
-  bool _textScaleInit = false;
+  int _textScale = sampleTextScalePercent.value ?? 100;
+  bool _textScaleInit = sampleTextScalePercent.value != null;
 
   /// Effective large-text state inside Settings, where the chosen
   /// text size is applied (see build). The state context sits above
@@ -314,7 +307,8 @@ class _SettingsPageState extends State<SettingsPage> {
     if (_textScaleInit) return;
     _textScaleInit = true;
     // Start from the system text scale so opening Settings does not
-    // suddenly shrink text on a large-text phone (audit).
+    // suddenly shrink text on a large-text phone (audit). A size
+    // the owner already chose wins over the system scale.
     final system = MediaQuery.textScalerOf(context).scale(100);
     _textScale = [
       100,
@@ -405,16 +399,6 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  Widget _toggle(String key, IconData icon, String title, {String? subtitle}) {
-    return SwitchListTile(
-      secondary: Icon(icon, color: LocketColors.accent),
-      title: Text(title),
-      subtitle: subtitle == null ? null : Text(subtitle),
-      value: _toggles[key]!,
-      onChanged: (v) => setState(() => _toggles[key] = v),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     // The text-size choice applies immediately here as a preview;
@@ -462,8 +446,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ]),
               _group('امنیت و قفل', [
-                _toggle(
-                  'fingerprint',
+                _sharedToggle(
+                  sampleFingerprint,
                   Icons.fingerprint,
                   'ورود با اثر انگشت',
                   subtitle: 'در کنار رمز قفل',
@@ -534,14 +518,14 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ]),
               _group('حسابداری', [
-                _toggle(
-                  'categorySuggest',
+                _sharedToggle(
+                  sampleCategorySuggest,
                   Icons.sell_outlined,
                   'پیشنهاد خودکار دسته',
                   subtitle: 'یادگیری از انتخاب‌های قبلی',
                 ),
-                _toggle(
-                  'transferDetect',
+                _sharedToggle(
+                  sampleTransferDetect,
                   Icons.swap_horiz,
                   'شناسایی انتقال بین حساب‌ها',
                   subtitle: 'بر اساس مبلغ و زمان',
@@ -549,8 +533,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 _nav(Icons.sms_outlined, 'فرستنده‌های پیامک', value: '۲ تازه'),
               ]),
               _group('اعلان‌ها', [
-                _toggle(
-                  'silentNotif',
+                _sharedToggle(
+                  sampleSilentNotif,
                   Icons.notifications_off_outlined,
                   'اعلان بی‌صدا برای تراکنش‌ها',
                 ),
@@ -561,15 +545,19 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ]),
               _group('همگام‌سازی و پشتیبان', [
-                _toggle(
-                  'autoSync',
+                _sharedToggle(
+                  sampleAutoSync,
                   Icons.cloud_outlined,
                   'همگام‌سازی خودکار',
                   subtitle: 'با Supabase',
                 ),
-                _toggle('wifiOnly', Icons.bolt_outlined, 'فقط با وای‌فای'),
-                _toggle(
-                  'offlineSim',
+                _sharedToggle(
+                  sampleWifiOnly,
+                  Icons.bolt_outlined,
+                  'فقط با وای‌فای',
+                ),
+                _sharedToggle(
+                  sampleOfflineSim,
                   Icons.wifi_off_outlined,
                   'شبیه‌سازی آفلاین',
                   subtitle: 'برای آزمودن حالت بدون اینترنت',
@@ -612,8 +600,10 @@ class _SettingsPageState extends State<SettingsPage> {
                       ButtonSegment(value: 200, label: Text('۲۰۰٪')),
                     ],
                     selected: {_textScale},
-                    onSelectionChanged: (s) =>
-                        setState(() => _textScale = s.first),
+                    onSelectionChanged: (s) => setState(() {
+                      _textScale = s.first;
+                      sampleTextScalePercent.value = s.first;
+                    }),
                   ),
                 ),
               ]),

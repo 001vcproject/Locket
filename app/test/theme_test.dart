@@ -22,4 +22,16 @@ void main() {
         ?.resolve({WidgetState.selected});
     expect(selectedSegment, LocketColors.surface);
   });
+
+  test('audit: focus and hover overlays are visible accent tints', () {
+    final theme = locketTheme();
+    expect(theme.focusColor, isNot(Colors.transparent));
+    expect(theme.focusColor.a, greaterThan(0.1));
+    expect(theme.hoverColor.a, greaterThan(0.04));
+    final iconOverlay = theme.iconButtonTheme.style?.overlayColor?.resolve({
+      WidgetState.focused,
+    });
+    expect(iconOverlay, isNotNull);
+    expect(iconOverlay!.a, greaterThan(0.1));
+  });
 }
