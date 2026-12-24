@@ -1,16 +1,25 @@
-import 'package:flutter/services.dart' show KeyDownEvent, LogicalKeyboardKey;
+import 'dart:async';
+import 'dart:math' show sin;
+
+import 'package:flutter/services.dart'
+    show HapticFeedback, KeyDownEvent, LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
+import '../core/app_lock.dart';
+import '../core/db/database.dart';
 import '../core/money.dart';
-import '../core/sample_settings.dart';
 import '../core/secure_window.dart';
 import '../core/theme.dart';
 import '../ui/components.dart' show LocketFocusRing;
 import 'shell.dart';
 
-/// PIN lock placeholder (R-019). Any 4 digits open the shell for now;
-/// real PIN storage, fingerprint, and attempt limits land with the
-/// encrypted local database phase (R-044).
+/// Real PIN setup and unlock (R-019, step 4.2). First run chooses a
+/// 4- or 6-digit PIN and confirms it; the random device key is
+/// wrapped by that PIN and kept in platform secure storage
+/// (see core/app_lock.dart). Later runs unlock by unwrapping the
+/// device key and opening the encrypted database with it. Wrong PINs
+/// shake the dots and lock the pad with a persisted backoff.
+/// Fingerprint arrives in step 4.3 and is not faked here.
 /// Maps a physical-keyboard key label to a PIN digit. Persian and
 /// Arabic-Indic digits count too: on a Persian Windows keyboard the
 /// digit row reports «۱»..«۹», and only Latin labels were accepted,
@@ -50,15 +59,46 @@ final _keyOverlay = WidgetStateProperty.resolveWith<Color?>(
       : null,
 );
 
+typedef DatabaseOpener = Future<LocketDatabase> Function(String passphrase);
+
+enum _LockMode { loading, setup, confirm, unlock, failed }
+
 class PinLockPage extends StatefulWidget {
-  const PinLockPage({super.key});
+  const PinLockPage({super.key, this.lockService, this.openDatabase});
+
+  /// Injectable for tests; production uses platform secure storage.
+  final AppLockService? lockService;
+
+  /// Injectable for tests; production opens the encrypted file DB.
+  final DatabaseOpener? openDatabase;
 
   @override
   State<PinLockPage> createState() => _PinLockPageState();
 }
 
-class _PinLockPageState extends State<PinLockPage> {
+class _PinLockPageState extends State<PinLockPage>
+    with SingleTickerProviderStateMixin {
+  late final AppLockService _lock =
+      widget.lockService ?? AppLockService.platform();
+  late final DatabaseOpener _openDatabase =
+      widget.openDatabase ?? openLocketDatabase;
+
+  _LockMode _mode = _LockMode.loading;
+  int _pinLength = 4;
   String _pin = '';
+  String _firstPin = '';
+  String? _error;
+  bool _busy = false;
+  DateTime? _lockedUntil;
+  Timer? _countdown;
+  late final AnimationController _shake = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 320),
+  );
+
+  bool get _lockedOut =>
+      _lockedUntil != null && _lockedUntil!.isAfter(DateTime.now());
+  bool get _padEnabled => !_busy && !_lockedOut && _mode != _LockMode.loading;
 
   @override
   void initState() {
@@ -66,30 +106,156 @@ class _PinLockPageState extends State<PinLockPage> {
     // No screenshots / recents preview of the PIN page
     // (design system 12, audit).
     SecureWindow.acquire();
+    _load();
   }
 
   @override
   void dispose() {
+    _countdown?.cancel();
+    _shake.dispose();
     SecureWindow.release();
     super.dispose();
   }
 
-  void _press(String digit) {
-    // Length follows the Settings choice (4 or 6, R-019); it was
-    // hard-coded to 4, so choosing 6 changed nothing (audit).
-    if (_pin.length >= samplePinLength.value) return;
-    setState(() => _pin += digit);
-    if (_pin.length == samplePinLength.value) {
-      Navigator.of(
-        context,
-      ).pushReplacement(MaterialPageRoute(builder: (_) => const LocketShell()));
+  Future<void> _load() async {
+    try {
+      final state = await _lock.state();
+      if (!mounted) return;
+      setState(() {
+        switch (state) {
+          case AppLockNotSetup():
+            _mode = _LockMode.setup;
+          case AppLockLocked(:final pinLength, :final lockedUntil):
+            _mode = _LockMode.unlock;
+            _pinLength = pinLength;
+            _lockedUntil = lockedUntil;
+        }
+      });
+      _armCountdown();
+    } catch (_) {
+      // Fail closed: without secure storage there is no safe way in,
+      // and no plaintext fallback is offered.
+      if (mounted) setState(() => _mode = _LockMode.failed);
     }
   }
 
+  void _armCountdown() {
+    _countdown?.cancel();
+    if (!_lockedOut) return;
+    _countdown = Timer.periodic(const Duration(milliseconds: 250), (_) {
+      if (!mounted) return;
+      setState(() {});
+      if (!_lockedOut) _countdown?.cancel();
+    });
+  }
+
+  void _press(String digit) {
+    if (!_padEnabled || _pin.length >= _pinLength) return;
+    setState(() {
+      _pin += digit;
+      _error = null;
+    });
+    if (_pin.length == _pinLength) _submit();
+  }
+
   void _backspace() {
-    if (_pin.isEmpty) return;
+    if (!_padEnabled || _pin.isEmpty) return;
     setState(() => _pin = _pin.substring(0, _pin.length - 1));
   }
+
+  Future<void> _submit() async {
+    final entered = _pin;
+    switch (_mode) {
+      case _LockMode.setup:
+        setState(() {
+          _firstPin = entered;
+          _pin = '';
+          _mode = _LockMode.confirm;
+        });
+      case _LockMode.confirm:
+        if (entered != _firstPin) {
+          _reject('دو رمز یکسان نیستند، از اول تلاش کنید');
+          setState(() {
+            _firstPin = '';
+            _mode = _LockMode.setup;
+          });
+          return;
+        }
+        await _finish(() => _lock.setupPin(entered));
+      case _LockMode.unlock:
+        await _finish(() => _lock.unlock(entered));
+      case _LockMode.loading:
+      case _LockMode.failed:
+        break;
+    }
+  }
+
+  /// Runs setup/unlock, opens the encrypted database with the device
+  /// key (proving the key works), then enters the shell.
+  Future<void> _finish(Future<String> Function() action) async {
+    setState(() => _busy = true);
+    try {
+      final passphrase = await action();
+      final database = await _openDatabase(passphrase);
+      await database.schemaVersionQuery();
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => LocketShell(database: database, lockService: _lock),
+        ),
+      );
+    } on WrongPinException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _lockedUntil = DateTime.now().add(e.lockout);
+      });
+      _reject('رمز نادرست است');
+      _armCountdown();
+    } on PinLockoutException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _lockedUntil = DateTime.now().add(e.remaining);
+        _pin = '';
+      });
+      _armCountdown();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _pin = '';
+        _error = 'باز کردن قفل انجام نشد، دوباره تلاش کنید';
+      });
+    }
+  }
+
+  void _reject(String message) {
+    HapticFeedback.heavyImpact();
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      _shake.forward(from: 0);
+    }
+    setState(() {
+      _pin = '';
+      _error = message;
+    });
+  }
+
+  String get _title => switch (_mode) {
+    _LockMode.setup => 'رمز ورود بسازید',
+    _LockMode.confirm => 'رمز را دوباره وارد کنید',
+    _LockMode.unlock => 'رمز ورود را وارد کنید',
+    _LockMode.loading => 'لاکت',
+    _LockMode.failed => 'ذخیره‌سازی امن در دسترس نیست',
+  };
+
+  String get _subtitle => switch (_mode) {
+    _LockMode.setup => 'برای ورود به لاکت روی این دستگاه',
+    _LockMode.confirm => 'برای اطمینان از درست بودن رمز',
+    _LockMode.unlock => 'برای ورود به لاکت',
+    _LockMode.loading => 'در حال آماده‌سازی',
+    _LockMode.failed => 'برنامه را ببندید و دوباره باز کنید',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -125,9 +291,9 @@ class _PinLockPageState extends State<PinLockPage> {
               // the taller prototype header pushed the keypad
               // below the fold (R-064).
               final compact = constraints.maxHeight < 680;
-              final iconSize = compact ? 54.0 : 78.0;
-              final keyCell = compact ? 68.0 : 84.0;
-              final keySize = compact ? 58.0 : 72.0;
+              final iconSize = compact ? 44.0 : 78.0;
+              final keyCell = compact ? 60.0 : 84.0;
+              final keySize = compact ? 52.0 : 72.0;
               return SingleChildScrollView(
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: constraints.maxHeight),
@@ -159,18 +325,37 @@ class _PinLockPageState extends State<PinLockPage> {
                         ),
                       ),
                       SizedBox(height: compact ? 12 : LocketSpace.x5),
-                      const Text(
-                        'رمز ورود را وارد کنید',
-                        style: TextStyle(
+                      Text(
+                        _title,
+                        style: const TextStyle(
                           fontSize: 21,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       const SizedBox(height: LocketSpace.x2),
-                      const Text(
-                        'برای ورود به لاکت',
-                        style: TextStyle(color: LocketColors.textSecondary),
+                      Text(
+                        _subtitle,
+                        style: const TextStyle(
+                          color: LocketColors.textSecondary,
+                        ),
                       ),
+                      if (_mode == _LockMode.setup) ...[
+                        const SizedBox(height: LocketSpace.x4),
+                        SegmentedButton<int>(
+                          showSelectedIcon: false,
+                          segments: const [
+                            ButtonSegment(value: 4, label: Text('۴ رقم')),
+                            ButtonSegment(value: 6, label: Text('۶ رقم')),
+                          ],
+                          selected: {_pinLength},
+                          onSelectionChanged: _busy
+                              ? null
+                              : (s) => setState(() {
+                                  _pinLength = s.first;
+                                  _pin = '';
+                                }),
+                        ),
+                      ],
                       const SizedBox(height: LocketSpace.x5),
                       // Dots fill left to right and the keypad keeps phone order
                       // (1-2-3 top row, backspace bottom-right, fingerprint slot
@@ -186,48 +371,65 @@ class _PinLockPageState extends State<PinLockPage> {
                             children: [
                               // Screen readers hear how many digits are
                               // in, never which ones (design system 12).
-                              Semantics(
-                                liveRegion: true,
-                                label:
-                                    '${toPersianDigits('${_pin.length}')} رقم '
-                                    'از ${toPersianDigits('${samplePinLength.value}')} '
-                                    'رقم وارد شده',
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    for (
-                                      var i = 0;
-                                      i < samplePinLength.value;
-                                      i++
-                                    )
-                                      AnimatedScale(
-                                        scale: i < _pin.length ? 1.25 : 1,
-                                        duration: const Duration(
-                                          milliseconds: 180,
-                                        ),
-                                        curve: Curves.easeOutBack,
-                                        child: Container(
-                                          width: 14,
-                                          height: 14,
-                                          margin: const EdgeInsets.symmetric(
-                                            horizontal: 8,
+                              AnimatedBuilder(
+                                animation: _shake,
+                                builder: (context, child) =>
+                                    Transform.translate(
+                                      offset: Offset(
+                                        sin(_shake.value * 4 * 3.14159) *
+                                            8 *
+                                            (1 - _shake.value),
+                                        0,
+                                      ),
+                                      child: child,
+                                    ),
+                                child: Semantics(
+                                  liveRegion: true,
+                                  label:
+                                      '${toPersianDigits('${_pin.length}')} رقم '
+                                      'از ${toPersianDigits('$_pinLength')} '
+                                      'رقم وارد شده',
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      for (var i = 0; i < _pinLength; i++)
+                                        AnimatedScale(
+                                          scale: i < _pin.length ? 1.25 : 1,
+                                          duration: const Duration(
+                                            milliseconds: 180,
                                           ),
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: i < _pin.length
-                                                ? LocketColors.accent
-                                                : LocketColors.sunken,
-                                            border: Border.all(
-                                              color: LocketColors.textSecondary,
-                                              width: 1.2,
+                                          curve: Curves.easeOutBack,
+                                          child: Container(
+                                            width: 14,
+                                            height: 14,
+                                            margin: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: _error != null
+                                                  ? LocketColors.danger
+                                                  : i < _pin.length
+                                                  ? LocketColors.accent
+                                                  : LocketColors.sunken,
+                                              border: Border.all(
+                                                color:
+                                                    LocketColors.textSecondary,
+                                                width: 1.2,
+                                              ),
                                             ),
                                           ),
                                         ),
-                                      ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
-                              SizedBox(height: compact ? 16 : LocketSpace.x6),
+                              SizedBox(height: compact ? 12 : LocketSpace.x4),
+                              // Status line: error, lockout countdown or
+                              // verifying; fixed height so the pad never
+                              // jumps when a message appears.
+                              SizedBox(height: 24, child: _statusLine()),
+                              SizedBox(height: compact ? 4 : LocketSpace.x2),
                               for (final row in [
                                 ['1', '2', '3'],
                                 ['4', '5', '6'],
@@ -252,7 +454,8 @@ class _PinLockPageState extends State<PinLockPage> {
                                                           // Disabled (dimmed) until a
                                                           // digit exists (audit).
                                                           onPressed:
-                                                              _pin.isEmpty
+                                                              _pin.isEmpty ||
+                                                                  !_padEnabled
                                                               ? null
                                                               : _backspace,
                                                           icon: const Icon(
@@ -288,8 +491,10 @@ class _PinLockPageState extends State<PinLockPage> {
                                                           ).copyWith(overlayColor: _keyOverlay),
                                                         )
                                                       : TextButton(
-                                                          onPressed: () =>
-                                                              _press(key),
+                                                          onPressed: _padEnabled
+                                                              ? () =>
+                                                                    _press(key)
+                                                              : null,
                                                           style:
                                                               TextButton.styleFrom(
                                                                 fixedSize: Size(
@@ -340,5 +545,38 @@ class _PinLockPageState extends State<PinLockPage> {
         ),
       ),
     );
+  }
+
+  Widget _statusLine() {
+    if (_busy) {
+      return const Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          SizedBox(width: 8),
+          Text('در حال بررسی'),
+        ],
+      );
+    }
+    if (_lockedOut) {
+      final seconds = _lockedUntil!
+          .difference(DateTime.now())
+          .inSeconds
+          .clamp(1, 3600);
+      return Text(
+        _error == null
+            ? '${toPersianDigits('$seconds')} ثانیه صبر کنید'
+            : '$_error، ${toPersianDigits('$seconds')} ثانیه صبر کنید',
+        style: const TextStyle(color: LocketColors.danger),
+      );
+    }
+    if (_error != null) {
+      return Text(_error!, style: const TextStyle(color: LocketColors.danger));
+    }
+    return const SizedBox.shrink();
   }
 }

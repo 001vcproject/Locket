@@ -1,10 +1,11 @@
+import 'lock_test_support.dart';
+
 import 'dart:io';
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/services.dart' show LogicalKeyboardKey, MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/features/lock.dart' show pinDigitForKeyLabel;
-import 'package:locket/main.dart';
 import 'package:locket/ui/components.dart' show LocketCard;
 
 import 'package:material_ui/material_ui.dart'
@@ -12,7 +13,8 @@ import 'package:material_ui/material_ui.dart'
 
 void main() {
   testWidgets('PIN lock opens the five-tab shell', (tester) async {
-    await tester.pumpWidget(const LocketApp());
+    await tester.pumpWidget(await testLockApp());
+    await tester.pumpAndSettle();
     expect(find.text('رمز ورود را وارد کنید'), findsOneWidget);
     for (final digit in ['۱', '۲', '۳', '۴']) {
       await tester.tap(find.text(digit));
@@ -26,7 +28,8 @@ void main() {
   });
 
   testWidgets('PIN keypad keeps phone order in RTL', (tester) async {
-    await tester.pumpWidget(const LocketApp());
+    await tester.pumpWidget(await testLockApp());
+    await tester.pumpAndSettle();
     // 1 left of 3, backspace bottom-right of 0 (design system 7).
     expect(
       tester.getCenter(find.text('۱')).dx,
@@ -39,7 +42,8 @@ void main() {
   });
 
   testWidgets('notebook and vault rows are not dead controls', (tester) async {
-    await tester.pumpWidget(const LocketApp());
+    await tester.pumpWidget(await testLockApp());
+    await tester.pumpAndSettle();
     for (final digit in ['۱', '۲', '۳', '۴']) {
       await tester.tap(find.text(digit));
       await tester.pump();
@@ -65,7 +69,8 @@ void main() {
   });
 
   testWidgets('tab state survives switching tabs (audit)', (tester) async {
-    await tester.pumpWidget(const LocketApp());
+    await tester.pumpWidget(await testLockApp());
+    await tester.pumpAndSettle();
     for (final digit in ['۱', '۲', '۳', '۴']) {
       await tester.tap(find.text(digit));
       await tester.pump();
@@ -98,7 +103,8 @@ void main() {
   testWidgets('audit: hiding amounts also hides home and card number', (
     tester,
   ) async {
-    await tester.pumpWidget(const LocketApp());
+    await tester.pumpWidget(await testLockApp());
+    await tester.pumpAndSettle();
     for (final digit in ['۱', '۲', '۳', '۴']) {
       await tester.tap(find.text(digit));
       await tester.pump();
@@ -130,7 +136,8 @@ void main() {
     tester.view.physicalSize = const Size(844, 390);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const LocketApp());
+    await tester.pumpWidget(await testLockApp());
+    await tester.pumpAndSettle();
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(find.text('رمز ورود را وارد کنید'), findsOneWidget);
@@ -144,7 +151,8 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await tester.pumpWidget(const LocketApp());
+    await tester.pumpWidget(await testLockApp());
+    await tester.pumpAndSettle();
     for (final digit in ['۱', '۲', '۳', '۴']) {
       await tester.tap(find.text(digit));
       await tester.pump();
@@ -167,16 +175,17 @@ void main() {
   testWidgets('audit: physical keyboard enters and edits the PIN', (
     tester,
   ) async {
-    await tester.pumpWidget(const LocketApp());
+    await tester.pumpWidget(await testLockApp());
+    await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.digit1);
     await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
     await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
     await tester.pump();
-    // Only one digit remains, so three more open the shell.
+    // Only one digit remains; 2-3-4 completes the real PIN 1234.
     for (final key in [
+      LogicalKeyboardKey.digit2,
       LogicalKeyboardKey.digit3,
       LogicalKeyboardKey.digit4,
-      LogicalKeyboardKey.digit5,
     ]) {
       await tester.sendKeyEvent(key);
     }
@@ -185,7 +194,8 @@ void main() {
   });
 
   testWidgets('audit: system back from a tab returns Home', (tester) async {
-    await tester.pumpWidget(const LocketApp());
+    await tester.pumpWidget(await testLockApp());
+    await tester.pumpAndSettle();
     for (final digit in ['۱', '۲', '۳', '۴']) {
       await tester.tap(find.text(digit));
       await tester.pump();
@@ -202,7 +212,8 @@ void main() {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const LocketApp());
+    await tester.pumpWidget(await testLockApp());
+    await tester.pumpAndSettle();
     for (final digit in ['۱', '۲', '۳', '۴']) {
       await tester.tap(find.text(digit));
       await tester.pump();
@@ -243,7 +254,8 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(const LocketApp());
+    await tester.pumpWidget(await testLockApp());
+    await tester.pumpAndSettle();
     await tester.tap(find.text('۷'));
     await tester.pump();
     expect(find.bySemanticsLabel('۱ رقم از ۴ رقم وارد شده'), findsOneWidget);
@@ -263,7 +275,8 @@ void main() {
   testWidgets('audit: Escape pops a pushed page, not the shell', (
     tester,
   ) async {
-    await tester.pumpWidget(const LocketApp());
+    await tester.pumpWidget(await testLockApp());
+    await tester.pumpAndSettle();
     for (final digit in ['۱', '۲', '۳', '۴']) {
       await tester.tap(find.text(digit));
       await tester.pump();
@@ -286,7 +299,8 @@ void main() {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(accessibleNavigation: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-    await tester.pumpWidget(const LocketApp());
+    await tester.pumpWidget(await testLockApp());
+    await tester.pumpAndSettle();
     // Design system 6.2: reduced motion includes accessibleNavigation.
     final media = MediaQuery.of(
       tester.element(find.text('رمز ورود را وارد کنید')),
@@ -306,7 +320,8 @@ void main() {
       () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, null),
     );
-    await tester.pumpWidget(const LocketApp());
+    await tester.pumpWidget(await testLockApp());
+    await tester.pumpAndSettle();
     await tester.pump();
     // Design system 12: FLAG_SECURE on PIN and vault screens.
     expect(calls, [true]);
@@ -328,7 +343,8 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(const LocketApp());
+    await tester.pumpWidget(await testLockApp());
+    await tester.pumpAndSettle();
     for (final digit in ['۱', '۲', '۳', '۴']) {
       await tester.tap(find.text(digit));
       await tester.pump();

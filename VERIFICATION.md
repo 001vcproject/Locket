@@ -105,3 +105,11 @@ Issues to fix:
 - Security: PASS (pattern scan over diff, no secrets; private SMS samples/redesign/zips not tracked)
 - Build: PASS via CI (GitHub Actions run 51563122923, debug APK arm64-v8a only, 86,886,076 bytes, SHA-256 89a77bd6f49915fd2fdeb0eff15caae42c5d0e608d0195f1d3153b57d5d9c398); local Gradle build remains BLOCKED in sandbox (do not retry)
 - Owner re-check of the new look on his phone: NOT RUN yet
+
+## Latest run (2026-12-24, step 4.2 PIN setup/unlock, R-019)
+- Analyze: PASS (flutter analyze, no issues)
+- Tests: PASS (79/79, including 9 new app-lock tests; coverage not measured this step)
+- Screenshots: PASS (setup/unlock/wrong-PIN at 390x844 rendered and reviewed; kept outside repo in locket-step42)
+- Security: PASS (pattern scan over diff, no secrets; wrapped-key record test proves neither PIN nor raw device key is stored)
+- Build: CI debug APK dispatch after push verifies Android native libs (flutter_secure_storage + sqlite3mc); local Gradle remains BLOCKED in sandbox
+- Target acceptance: NOT PERFORMED (real-phone PIN setup/unlock and Windows DPAPI still need owner device)

@@ -1,12 +1,14 @@
 // R-068 full video audit fixes.
+import 'lock_test_support.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/sample_settings.dart';
 import 'package:locket/features/sample_pages.dart';
-import 'package:locket/main.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<void> _unlock(WidgetTester tester) async {
-  await tester.pumpWidget(const LocketApp());
+  await tester.pumpWidget(await testLockApp());
+  await tester.pumpAndSettle();
   for (final d in ['۱', '۲', '۳', '۴']) {
     await tester.tap(find.text(d));
     await tester.pump();

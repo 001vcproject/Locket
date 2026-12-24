@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/app_lock.dart';
 import '../core/money.dart';
 import '../core/sample_settings.dart';
 import '../core/theme.dart';
@@ -88,18 +89,19 @@ bool _largeText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(14) / 14 >= 1.3;
 
 class MorePage extends StatelessWidget {
-  const MorePage({super.key, this.onLock});
+  const MorePage({super.key, this.onLock, this.lockService});
   final VoidCallback? onLock;
+  final AppLockService? lockService;
 
   @override
   Widget build(BuildContext context) {
     final groups = <List<_Row>>[
       [
-        const _Row(
+        _Row(
           Icons.settings_outlined,
           'تنظیمات',
           subtitle: 'همه تنظیمات برنامه',
-          page: SettingsPage(),
+          page: SettingsPage(lockService: lockService),
         ),
         _Row(
           Icons.notifications_outlined,
@@ -319,7 +321,12 @@ class MorePage extends StatelessWidget {
 }
 
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key});
+  const SettingsPage({super.key, this.lockService});
+
+  /// When present, the PIN-length row shows the real chosen length
+  /// read-only: changing it needs a change-PIN flow, so the control
+  /// must not pretend to work (step 4.2).
+  final AppLockService? lockService;
   @override
   State<SettingsPage> createState() => _SettingsPageState();
 }
@@ -329,6 +336,17 @@ class _SettingsPageState extends State<SettingsPage> {
   // shared sample settings so they survive leaving Settings: as
   // local state every toggle reset on re-entry (audit).
   int _pinLength = samplePinLength.value;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.lockService?.state().then((state) {
+      if (mounted && state is AppLockLocked) {
+        setState(() => _pinLength = state.pinLength);
+      }
+    });
+  }
+
   int _textScale = sampleTextScalePercent.value ?? 100;
   bool _textScaleInit = sampleTextScalePercent.value != null;
 
@@ -496,13 +514,17 @@ class _SettingsPageState extends State<SettingsPage> {
                 if (_large)
                   Column(
                     children: [
-                      const ListTile(
-                        leading: Icon(
+                      ListTile(
+                        leading: const Icon(
                           Icons.lock_outline,
                           color: LocketColors.accent,
                         ),
-                        title: Text('طول رمز قفل'),
-                        subtitle: Text('به انتخاب شما'),
+                        title: const Text('طول رمز قفل'),
+                        subtitle: Text(
+                          widget.lockService == null
+                              ? 'به انتخاب شما'
+                              : 'هنگام ساخت رمز انتخاب شده است',
+                        ),
                       ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -513,10 +535,12 @@ class _SettingsPageState extends State<SettingsPage> {
                             ButtonSegment(value: 6, label: Text('۶ رقم')),
                           ],
                           selected: {_pinLength},
-                          onSelectionChanged: (s) => setState(() {
-                            _pinLength = s.first;
-                            samplePinLength.value = s.first;
-                          }),
+                          onSelectionChanged: widget.lockService == null
+                              ? (s) => setState(() {
+                                  _pinLength = s.first;
+                                  samplePinLength.value = s.first;
+                                })
+                              : null,
                         ),
                       ),
                     ],
@@ -525,7 +549,11 @@ class _SettingsPageState extends State<SettingsPage> {
                   ListTile(
                     leading: const LocketIconChip(icon: Icons.lock_outline),
                     title: const Text('طول رمز قفل'),
-                    subtitle: const Text('به انتخاب شما'),
+                    subtitle: Text(
+                      widget.lockService == null
+                          ? 'به انتخاب شما'
+                          : 'هنگام ساخت رمز انتخاب شده است',
+                    ),
                     trailing: SegmentedButton<int>(
                       showSelectedIcon: false,
                       segments: const [
@@ -533,10 +561,12 @@ class _SettingsPageState extends State<SettingsPage> {
                         ButtonSegment(value: 6, label: Text('۶ رقم')),
                       ],
                       selected: {_pinLength},
-                      onSelectionChanged: (s) => setState(() {
-                        _pinLength = s.first;
-                        samplePinLength.value = s.first;
-                      }),
+                      onSelectionChanged: widget.lockService == null
+                          ? (s) => setState(() {
+                              _pinLength = s.first;
+                              samplePinLength.value = s.first;
+                            })
+                          : null,
                     ),
                   ),
                 ValueListenableBuilder<String>(

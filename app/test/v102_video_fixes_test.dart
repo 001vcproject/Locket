@@ -1,8 +1,9 @@
+import 'lock_test_support.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/jalali.dart';
 import 'package:locket/core/sample_settings.dart';
 import 'package:locket/features/sample_pages.dart';
-import 'package:locket/main.dart';
 import 'package:locket/ui/components.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,7 +11,7 @@ Future<void> unlock(WidgetTester t) async {
   t.view.physicalSize = const Size(390, 844);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
-  await t.pumpWidget(const LocketApp());
+  await t.pumpWidget(await testLockApp());
   await t.pumpAndSettle();
   for (final d in ['۱', '۲', '۳', '۴']) {
     await t.tap(find.text(d));
@@ -34,10 +35,7 @@ void main() {
   ) async {
     sampleUnreadNotifications.value = 3;
     await t.pumpWidget(
-      const MaterialApp(
-        locale: Locale('fa', 'IR'),
-        home: NotificationsPage(),
-      ),
+      const MaterialApp(locale: Locale('fa', 'IR'), home: NotificationsPage()),
     );
     expect(find.byIcon(Icons.construction_outlined), findsNothing);
     expect(find.textContaining('مغایرت موجودی'), findsOneWidget);
@@ -49,10 +47,7 @@ void main() {
 
   testWidgets('transactions filter and search work', (t) async {
     await t.pumpWidget(
-      const MaterialApp(
-        locale: Locale('fa', 'IR'),
-        home: TransactionsView(),
-      ),
+      const MaterialApp(locale: Locale('fa', 'IR'), home: TransactionsView()),
     );
     expect(find.text('واریز حقوق'), findsOneWidget);
     await t.tap(find.text('بدون دسته').first);

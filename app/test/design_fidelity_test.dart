@@ -1,6 +1,7 @@
+import 'lock_test_support.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:locket/main.dart';
 import 'package:locket/core/theme.dart';
 import 'package:locket/ui/components.dart';
 
@@ -11,9 +12,12 @@ void main() {
     t.view.physicalSize = const Size(390, 844);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(const LocketApp());
+    await t.pumpWidget(await testLockApp());
     await t.pumpAndSettle();
-    expect(find.byType(AmbientBackground), findsWidgets); // route paints its own (R-067)
+    expect(
+      find.byType(AmbientBackground),
+      findsWidgets,
+    ); // route paints its own (R-067)
     for (final d in ['۱', '۲', '۳', '۴']) {
       await t.tap(find.text(d));
       await t.pump();
@@ -47,7 +51,7 @@ void main() {
     t.view.physicalSize = const Size(390, 844);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(const LocketApp());
+    await t.pumpWidget(await testLockApp());
     await t.pumpAndSettle();
     for (final d in ['۱', '۲', '۳', '۴']) {
       await t.tap(find.text(d));

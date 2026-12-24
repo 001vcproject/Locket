@@ -1,6 +1,7 @@
+import 'lock_test_support.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/features/home.dart';
-import 'package:locket/main.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -74,7 +75,8 @@ void main() {
   });
 
   testWidgets('Home is first tab after unlock', (tester) async {
-    await tester.pumpWidget(const LocketApp());
+    await tester.pumpWidget(await testLockApp());
+    await tester.pumpAndSettle();
     for (final digit in ['۱', '۲', '۳', '۴']) {
       await tester.tap(find.text(digit));
       await tester.pump();

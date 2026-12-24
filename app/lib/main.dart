@@ -5,6 +5,7 @@ import 'package:cupertino_ui/cupertino_ui.dart'
 import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
 
+import 'core/app_lock.dart';
 import 'core/sample_settings.dart';
 import 'core/theme.dart';
 import 'features/lock.dart';
@@ -17,7 +18,11 @@ class _EscapeIntent extends Intent {
 }
 
 class LocketApp extends StatefulWidget {
-  const LocketApp({super.key});
+  const LocketApp({super.key, this.lockService, this.openDatabase});
+
+  /// Injectable for tests; production uses platform secure storage.
+  final AppLockService? lockService;
+  final DatabaseOpener? openDatabase;
 
   @override
   State<LocketApp> createState() => _LocketAppState();
@@ -99,7 +104,10 @@ class _LocketAppState extends State<LocketApp> {
           );
         },
       ),
-      home: const PinLockPage(),
+      home: PinLockPage(
+        lockService: widget.lockService,
+        openDatabase: widget.openDatabase,
+      ),
     );
   }
 }

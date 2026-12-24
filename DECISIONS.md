@@ -169,3 +169,13 @@ Routine fixes, tiny refactors, and easily reversible tweaks belong in Git commit
 - Evidence / links: Owner delegated build start on 2026-12-23 (R-059); engine choice was the recorded pre-scaffold decision in AGENTS.md section 10.
 - Revisit condition: If SQLCipher proves unusable on Windows in the Phase 3 spike, fall back to Drift over SQLite with an encrypted file layer and record a replacement decision before real data is stored.
 - Related requirements: R-006, R-040, R-044, R-048, R-059
+
+### D-013: PIN wraps a random device key; Argon2id + AES-256-GCM in platform secure storage
+- Date: 2026-12-24
+- Status: Active
+- Decision: The database passphrase is a random 32-byte device key, never derived from the PIN. The PIN (4 or 6 digits, owner-chosen) derives a key-encryption key with Argon2id (19 MiB, 2 iterations, 1 lane, OWASP baseline) and wraps the device key with AES-256-GCM. Only the wrapped record (salt, nonce, ciphertext, KDF parameters, failed-attempt counter, lockout deadline) is stored, inside platform secure storage (Android Keystore-backed ciphers, Windows DPAPI, via flutter_secure_storage). Wrong PINs fail AES-GCM authentication and trigger a persisted backoff (1s growing to a 5-minute cap) that survives restart. No plaintext fallback: unavailable secure storage fails closed. Fingerprint (step 4.3) will add a second wrap slot for the same device key.
+- Reason: A 4/6-digit PIN alone is brute-forceable offline; memory-hard Argon2id plus Keystore/DPAPI protection of the wrapped blob means an attacker needs both the secure-storage contents and the PIN, while daily unlock stays a short PIN (low friction, R-040 spirit).
+- Alternatives considered: PIN-derived database key directly (rejected: weak entropy, PIN change would re-encrypt the DB); device key in secure storage with a PIN hash check only (rejected: PIN not cryptographically bound, secure-storage extraction bypasses it); PBKDF2 (rejected: Argon2id is memory-hard and available in the cryptography package).
+- Evidence / links: Step 4.2 implementation app/lib/core/app_lock.dart, tests app/test/app_lock_test.dart (79/79).
+- Revisit condition: If Argon2id unlock feels slow on the owner's phone, tune parameters within OWASP guidance and record the change; if secure storage misbehaves on a target platform, revisit before real data.
+- Related requirements: R-019, R-040, R-044, D-012

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/app_lock.dart';
+import '../core/db/database.dart';
 import '../core/money.dart';
 import '../core/sample_settings.dart';
 import '../core/secure_window.dart';
@@ -35,7 +37,12 @@ int get sampleTotalRial =>
     sampleAccounts.fold(0, (sum, a) => sum + a.balanceRial);
 
 class LocketShell extends StatefulWidget {
-  const LocketShell({super.key});
+  const LocketShell({super.key, this.database, this.lockService});
+
+  /// Encrypted database opened by the PIN unlock (step 4.2); module
+  /// screens read it from their phases onward. Null in sample tests.
+  final LocketDatabase? database;
+  final AppLockService? lockService;
 
   @override
   State<LocketShell> createState() => _LocketShellState();
@@ -67,9 +74,18 @@ class _LocketShellState extends State<LocketShell> {
     const _NotebookPage(),
     const _VaultPage(),
     MorePage(
-      onLock: () => Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => const PinLockPage()),
-      ),
+      lockService: widget.lockService,
+      onLock: () async {
+        // Locking closes the encrypted database; the device key is
+        // dropped with it and the PIN is needed again (step 4.2).
+        await widget.database?.close();
+        if (!mounted) return;
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(
+            builder: (_) => PinLockPage(lockService: widget.lockService),
+          ),
+        );
+      },
     ),
   ];
 

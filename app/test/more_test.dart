@@ -3,7 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:locket/core/sample_settings.dart';
 import 'package:locket/features/lock.dart';
 import 'package:locket/core/theme.dart';
+import 'package:locket/core/app_lock.dart';
+import 'package:locket/core/db/database.dart';
 import 'package:locket/features/more.dart';
+
+import 'lock_test_support.dart';
 
 Widget wrap(Widget child) => MaterialApp(
   locale: const Locale('fa', 'IR'),
@@ -100,23 +104,26 @@ void main() {
     expect(scaler.scale(10), 20);
   });
 
-  testWidgets('PIN length choice reaches the lock page (audit)', (
+  testWidgets('six-digit PIN lock needs all six digits (step 4.2)', (
     tester,
   ) async {
-    addTearDown(() => samplePinLength.value = 4);
-    await tester.pumpWidget(wrap(const SettingsPage()));
-    await tester.scrollUntilVisible(find.text('طول رمز قفل'), 300);
+    final service = testLockService(MemorySecureStore());
+    await service.setupPin('123456');
+    await tester.pumpWidget(
+      wrap(
+        PinLockPage(
+          lockService: service,
+          openDatabase: (_) async => LocketDatabase.memory(),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('۶ رقم'));
-    await tester.pumpAndSettle();
-    expect(samplePinLength.value, 6);
-
-    await tester.pumpWidget(wrap(const PinLockPage()));
+    expect(find.text('رمز ورود را وارد کنید'), findsOneWidget);
     for (final d in ['۱', '۲', '۳', '۴']) {
       await tester.tap(find.text(d));
       await tester.pump();
     }
-    // Four digits no longer unlock when 6 was chosen.
+    // Four digits do not unlock a six-digit PIN.
     expect(find.text('رمز ورود را وارد کنید'), findsOneWidget);
     for (final d in ['۵', '۶']) {
       await tester.tap(find.text(d));

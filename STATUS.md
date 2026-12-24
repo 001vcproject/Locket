@@ -3,17 +3,17 @@
 This is the live snapshot of the project. Anyone who reads it -- human or AI -- should immediately understand what works (with evidence), what failed (do not retry), what was intentionally removed (do not recreate), and the exact next step. Update this file at the end of every work session. Written in English only.
 
 Last updated: 2026-12-24
-Updated by: Nox (step 4.1 Drift + SQLCipher skeleton, R-069/R-070 recorded)
+Updated by: Nox (step 4.2 PIN setup/unlock with wrapped device key)
 
 ---
 
 ## In one line
 
-"Phase 4 started (R-069: steps one by one through phase 10, audit after each phase). Step 4.1 done 2026-12-24: Drift + SQLCipher-format encrypted database skeleton (schema v1, app_meta + sync_outbox, sync-ready fields, injected passphrase, fail-closed without cipher), 70/70 tests, analyze clean. R-070 recorded: final app gets special chic iOS-style animations (phase 10 polish). Next step 4.2 PIN setup/unlock with secure device-key storage. Latest release still v1.0.3; no release for this internal skeleton step."
+"Phase 4 in progress (R-069: steps one by one through phase 10, audit after each phase). Steps 4.1 (encrypted Drift DB skeleton) and 4.2 done 2026-12-24: real PIN setup/unlock (4 or 6 digits, confirm), random device key wrapped by Argon2id + AES-256-GCM in platform secure storage, wrong-PIN persisted backoff, unlock opens the encrypted DB, locking closes it; 79/79 tests, analyze clean. Next step 4.3 fingerprint unlock + auto-lock (owner phone checkpoint). Latest release still v1.0.3; no release for these internal steps yet."
 
 ## Current phase
 
-Phase 4: Local data and app lock (see ROADMAP.md). Step 4.1 done; next 4.2.
+Phase 4: Local data and app lock (see ROADMAP.md). Steps 4.1-4.2 done; next 4.3.
 
 ## Done (what worked, with evidence)
 
@@ -114,6 +114,8 @@ Flutter app in `app/`: `cd app && flutter pub get && flutter test`. Android run 
 ## Session log
 
 Newest first, one short entry per session.
+
+- 2026-12-24 Nox: Step 4.2 PIN setup/unlock (R-019). Replaced any-PIN shell entry with real first-run setup (4/6 choice + confirm, mismatch restarts) and unlock. Device key: random 32 bytes, wrapped with AES-256-GCM under an Argon2id-derived KEK (OWASP baseline 19 MiB/2 iter/1 lane; ~0.18s unlock measured in the VM, phone timing unverified); only the wrapped record lives in flutter_secure_storage (Android Keystore-backed ciphers, Windows DPAPI), fail-closed with no plaintext fallback. Wrong PIN: danger dots + shake + haptic, persisted backoff 1s/2s/5s/15s/30s/60s/5min cap that survives restart and also delays the correct PIN; success resets the counter. Unlock opens the encrypted database and verifies it before entering the shell; More > lock closes the DB. Settings PIN-length row now shows the real length read-only when wired (change-PIN flow not in this step). Compact lock layout shrunk so the pad fits 320dp/200% text. 9 new tests in app_lock_test.dart (setup/unlock same key, stored record contains neither PIN nor raw key, 6-digit + restart, wrong PIN delay persisted, backoff schedule, invalid/double setup refused, unwrapped key opens encrypted DB file across restart, widget setup/mismatch/wrong); existing shell tests now enter through the real unlock with PIN 1234 via lock_test_support.dart. Analyze clean, 79/79 tests. Screenshots setup/unlock/wrong-PIN at 390x844 outside repo (locket-step42), reviewed. Unverified: real-phone secure storage behaviour and Argon2id timing, Windows DPAPI, fingerprint (4.3, not faked), settings persistence (4.5).
 
 - 2026-12-24 Nox: Step 4.1 (R-069). Owner approved starting Phase 4 and carrying steps one by one through phase 10 with an audit after each phase (R-069); final-app iOS-style animations recorded as R-070 (phase 10 polish, not built now). Added drift 2.36.0, sqlite3 3.9.4 (sqlite3mc hook = SQLCipher-format encryption, the current Drift-recommended route replacing sqlcipher_flutter_libs), path_provider, path; dev drift_dev + build_runner. app/lib/core/db/database.dart: schema v1 (app_meta, sync_outbox), SyncColumns mixin (UUID id, userId, createdAt, updatedAt, deletedAt), migration strategy, applySqlCipherKey (cipher=sqlcipher, legacy=4, escaped injected passphrase, StateError if cipher unavailable so it never writes plaintext), encryptedExecutor + openLocketDatabase (background isolate, app support dir). No production key hardcoded; step 4.2 supplies the device key from secure storage; UI not wired to the DB yet. Tests: 5 new database tests pass (encrypted open/write/close/reopen, file is not plain SQLite and contains no stored plaintext, wrong passphrase rejected, empty passphrase rejected, encrypted v0 file migrates to v1, soft delete); full suite 70/70, analyze clean, format applied. Unverified: encrypted DB on owner's real phone and on Windows (sqlite3mc build hooks; Windows run still untested), Android release build with new native libs (CI on next release).
 
