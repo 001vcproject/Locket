@@ -73,6 +73,18 @@ class MainActivity : FlutterFragmentActivity() {
                     result.success(null)
                 }
                 "drainInbox" -> result.success(SmsInboxStore.drain(this))
+                "fetchInbox" -> {
+                    // 3-month import (step 5.4): one page of the SMS
+                    // inbox, oldest first. Raw bodies go to Dart
+                    // memory only and are discarded after parsing.
+                    val args = call.arguments as? Map<*, *>
+                    val sinceMs = (args?.get("sinceMs") as? Number)?.toLong() ?: 0L
+                    val offset = (args?.get("offset") as? Number)?.toInt() ?: 0
+                    val limit = (args?.get("limit") as? Number)?.toInt() ?: 50
+                    result.success(
+                        SmsInboxStore.queryInbox(this, sinceMs, offset, limit),
+                    )
+                }
                 else -> result.notImplemented()
             }
         }

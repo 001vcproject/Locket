@@ -105,15 +105,15 @@ List<RawSms> assembleMultipart(List<SmsSegment> segments) {
   return result;
 }
 
-/// Stable one-way fingerprint for dedupe (R-043): sender, arrival
-/// minute and body. The body itself is never stored.
+/// Stable one-way fingerprint for dedupe (R-043): sender + body.
+/// Arrival time is deliberately excluded (step 5.4): live capture
+/// stamps the SMS service-center time while the inbox import reads
+/// the phone's received time, and the two can differ by minutes;
+/// bank bodies carry amount, balance and an in-text stamp, so an
+/// identical body from the same sender is the same transaction.
+/// The body itself is never stored.
 Future<String> smsFingerprint(RawSms sms) async {
-  final minute =
-      sms.receivedAt.toUtc().millisecondsSinceEpoch ~/
-      Duration.millisecondsPerMinute;
-  final hash = await Sha256().hash(
-    utf8.encode('${sms.sender}|$minute|${sms.body}'),
-  );
+  final hash = await Sha256().hash(utf8.encode('${sms.sender}|${sms.body}'));
   return hash.bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 }
 
@@ -209,6 +209,8 @@ class SmsDrainResult {
     required this.duplicates,
     this.recorded = 0,
     this.rejected = 0,
+    this.unparsed = 0,
+    this.newPendingSenders = 0,
   });
 
   final int pendingReview;
@@ -220,6 +222,14 @@ class SmsDrainResult {
 
   /// Items held in the rejected section (step 5.3).
   final int rejected;
+
+  /// Unparsed items held in review (subset of [pendingReview];
+  /// step 5.4 import counts).
+  final int unparsed;
+
+  /// Senders discovered for the first time by this drain (step
+  /// 5.4 import counts).
+  final int newPendingSenders;
 }
 
 /// Parses drained messages and routes them by sender approval
@@ -242,6 +252,8 @@ class SmsInboxProcessor {
     var duplicates = 0;
     var recorded = 0;
     var rejected = 0;
+    var unparsed = 0;
+    var newPendingSenders = 0;
     for (final sms in messages) {
       final fingerprint = await smsFingerprint(sms);
       final existing = await (_db.select(
@@ -252,11 +264,13 @@ class SmsInboxProcessor {
         continue;
       }
       final parsed = parseBankSms(sms.body, sender: sms.sender);
-      final senderStatus = await senders.noteSeen(
+      final seen = await senders.noteSeen(
         senderId: sms.sender,
         bankGuess: parsed.bank,
         seenAt: sms.receivedAt,
       );
+      final senderStatus = seen.status;
+      if (seen.isNew) newPendingSenders++;
       final now = DateTime.now().toUtc();
       final id = 'sms:$fingerprint';
       await _db
@@ -301,6 +315,7 @@ class SmsInboxProcessor {
         }
       } else {
         pending++;
+        if (parsed.kind == SmsKind.unparsed) unparsed++;
       }
     }
     await senders.refreshBadge();
@@ -310,6 +325,8 @@ class SmsInboxProcessor {
       duplicates: duplicates,
       recorded: recorded,
       rejected: rejected,
+      unparsed: unparsed,
+      newPendingSenders: newPendingSenders,
     );
   }
 
@@ -378,6 +395,33 @@ class SmsPlatform {
   Future<List<RawSms>> drainInbox() async {
     try {
       final raw = await _channel.invokeListMethod<Object?>('drainInbox');
+      if (raw == null) return const [];
+      return [
+        for (final entry in raw)
+          if (entry is Map) RawSms.fromJson(entry.cast<String, Object?>()),
+      ];
+    } on MissingPluginException {
+      return const [];
+    } on PlatformException {
+      return const [];
+    }
+  }
+
+  /// One page of the Android SMS inbox for the 3-month import
+  /// (step 5.4, R-026), oldest first. Raw bodies cross into Dart
+  /// memory only and are discarded after parsing (R-047). Empty
+  /// when unsupported (Windows) or permission is missing.
+  Future<List<RawSms>> fetchInboxPage({
+    required DateTime since,
+    required int offset,
+    required int limit,
+  }) async {
+    try {
+      final raw = await _channel.invokeListMethod<Object?>('fetchInbox', {
+        'sinceMs': since.millisecondsSinceEpoch,
+        'offset': offset,
+        'limit': limit,
+      });
       if (raw == null) return const [];
       return [
         for (final entry in raw)

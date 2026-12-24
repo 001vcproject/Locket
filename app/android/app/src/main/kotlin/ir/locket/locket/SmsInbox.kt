@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Build
+import android.os.Bundle
 import android.provider.Telephony
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -112,6 +113,81 @@ object SmsInboxStore {
                 // Corrupt/foreign entry: drop it rather than retry
                 // forever; catch-up scan (5.4) is the safety net.
                 file.delete()
+            }
+        }
+        return result
+    }
+
+    /**
+     * One page of the device SMS inbox at/after [sinceMs], oldest
+     * first, for the 3-month import (step 5.4, R-026). Needs
+     * READ_SMS (requested only from the explanation page); without
+     * it the query returns empty. Bodies are handed to Dart memory
+     * for parsing and never stored here (R-047).
+     */
+    fun queryInbox(
+        context: Context,
+        sinceMs: Long,
+        offset: Int,
+        limit: Int,
+    ): List<Map<String, Any>> {
+        val uri = Telephony.Sms.Inbox.CONTENT_URI
+        val projection = arrayOf(
+            Telephony.Sms.ADDRESS,
+            Telephony.Sms.BODY,
+            Telephony.Sms.DATE,
+        )
+        val selection = "${Telephony.Sms.DATE} >= ?"
+        val selectionArgs = arrayOf(sinceMs.toString())
+        val cursor = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val queryArgs = Bundle().apply {
+                    putString(
+                        android.content.ContentResolver.QUERY_ARG_SQL_SELECTION,
+                        selection,
+                    )
+                    putStringArray(
+                        android.content.ContentResolver
+                            .QUERY_ARG_SQL_SELECTION_ARGS,
+                        selectionArgs,
+                    )
+                    putString(
+                        android.content.ContentResolver.QUERY_ARG_SQL_SORT_ORDER,
+                        "${Telephony.Sms.DATE} ASC",
+                    )
+                    putInt(
+                        android.content.ContentResolver.QUERY_ARG_LIMIT, limit,
+                    )
+                    putInt(
+                        android.content.ContentResolver.QUERY_ARG_OFFSET, offset,
+                    )
+                }
+                context.contentResolver.query(uri, projection, queryArgs, null)
+            } else {
+                context.contentResolver.query(
+                    uri, projection, selection, selectionArgs,
+                    "${Telephony.Sms.DATE} ASC LIMIT $limit OFFSET $offset",
+                )
+            }
+        } catch (_: SecurityException) {
+            return emptyList()
+        } ?: return emptyList()
+        val result = mutableListOf<Map<String, Any>>()
+        cursor.use {
+            val addressAt = it.getColumnIndex(Telephony.Sms.ADDRESS)
+            val bodyAt = it.getColumnIndex(Telephony.Sms.BODY)
+            val dateAt = it.getColumnIndex(Telephony.Sms.DATE)
+            while (it.moveToNext()) {
+                val sender = if (addressAt >= 0) it.getString(addressAt) else null
+                val body = if (bodyAt >= 0) it.getString(bodyAt) else null
+                if (sender.isNullOrEmpty() || body.isNullOrEmpty()) continue
+                result.add(
+                    mapOf(
+                        "sender" to sender,
+                        "body" to body,
+                        "receivedAt" to if (dateAt >= 0) it.getLong(dateAt) else 0L,
+                    ),
+                )
             }
         }
         return result

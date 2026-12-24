@@ -9,6 +9,7 @@ import '../core/settings.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
 import 'accounting/senders_page.dart';
+import 'accounting/sms_import_page.dart';
 import 'accounting/sms_tracking_page.dart';
 import 'backup.dart';
 import 'gallery.dart';
@@ -741,6 +742,12 @@ class _SettingsPageState extends State<SettingsPage> {
                     value: v == 0 ? null : '${toPersianDigits('$v')} تازه',
                     page: SmsSendersPage(database: widget.database),
                   ),
+                ),
+                _nav(
+                  Icons.download_outlined,
+                  'وارد کردن سه ماه اخیر',
+                  subtitle: 'پیامک‌های بانکی گذشته گوشی',
+                  page: SmsImportPage(database: widget.database),
                 ),
               ]),
               _group('اعلان‌ها', [

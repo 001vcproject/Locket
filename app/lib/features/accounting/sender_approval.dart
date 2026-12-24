@@ -62,10 +62,12 @@ class SenderApprovalService {
   final LocketDatabase _db;
 
   /// Registers (or refreshes) a sender seen in a drained SMS and
-  /// returns its current status. New senders start pending; the
-  /// bank guess only improves while still pending, so an owner's
-  /// approved/rejected decision is never relabelled silently.
-  Future<SenderStatus> noteSeen({
+  /// returns its current status plus whether it was newly
+  /// discovered (step 5.4 import counts). New senders start
+  /// pending; the bank guess only improves while still pending, so
+  /// an owner's approved/rejected decision is never relabelled
+  /// silently.
+  Future<({SenderStatus status, bool isNew})> noteSeen({
     required String senderId,
     required BankId bankGuess,
     required DateTime seenAt,
@@ -89,7 +91,7 @@ class SenderApprovalService {
             ),
           );
       await refreshBadge();
-      return SenderStatus.pending;
+      return (status: SenderStatus.pending, isNew: true);
     }
     final status = senderStatusOf(existing.status);
     await (_db.update(
@@ -111,7 +113,7 @@ class SenderApprovalService {
         updatedAt: Value(now),
       ),
     );
-    return status;
+    return (status: status, isNew: false);
   }
 
   /// Approves a sender (from pending or from the rejected section,
