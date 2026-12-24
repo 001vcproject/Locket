@@ -354,7 +354,7 @@ void main() {
     final reopened = await ObligationsService(fileDb, clock: () => now).list();
     expect(reopened.single.obligation.title, 'ماندگار');
     expect(reopened.single.remainingRial, 7500000);
-    expect(await fileDb.schemaVersionQuery(), 13);
+    expect(await fileDb.schemaVersionQuery(), 14);
 
     final migFile = File(p.join(dir.path, 'v10.db'));
     final raw = sqlite.sqlite3.open(migFile.path);
@@ -370,7 +370,7 @@ void main() {
     raw.close();
     final migrated = LocketDatabase(NativeDatabase(migFile));
     addTearDown(migrated.close);
-    expect(await migrated.schemaVersionQuery(), 13);
+    expect(await migrated.schemaVersionQuery(), 14);
     expect(
       (await migrated.select(migrated.appMeta).get()).single.value,
       'synthetic',

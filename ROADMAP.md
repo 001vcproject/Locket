@@ -107,7 +107,7 @@ Goal: passwords, TOTP codes, service tokens, no separate lock (R-017, R-037).
 Exit: owner stores real entries; codes match authenticator apps; copy clears safely.
 Depends on: Phase 4. Risks: clipboard leakage; TOTP clock drift.
 
-- [ ] 7.1 Vault items CRUD: passwords, tokens, notes field, search (R-017). Done-check: create/edit/delete cycle + tests.
+- [x] 7.1 Vault items CRUD: passwords, tokens, notes field, search (R-017). Done 2026-12-25 (owner tries it at final testing, R-071): schema v14 sync-ready vault_items in the encrypted DB (kind password/token/totp-ready, title, username, secret, url, notes, favorite; backup includes them automatically), no separate vault lock (R-037), real Vault tab replaces sample items (search title/username/url only — secret and notes never searchable, filters all/favorites/passwords/tokens/trash, favorites first), detail always masked with fixed-length bullets (reveal/copy/generator are 7.2, live TOTP 7.3), editor with duplicate warning (same kind/title/username), trash/restore/confirmed delete-forever, Home «رمز جدید» opens the real editor, global search lists vault titles only. 10 new tests, 307/307 total, analyze clean, screenshots 390x844 outside repo (locket-step71). No release (R-071). Next: 7.2 generator/reveal/copy.
 - [ ] 7.2 Password generator + strength hint; reveal with eye; copy with auto-clear. Done-check: generated password meets chosen rules; clipboard cleared after timeout.
 - [ ] 7.3 TOTP: add by secret/QR text, live codes with countdown. Done-check: code matches a known test vector and owner's authenticator for one entry.
 

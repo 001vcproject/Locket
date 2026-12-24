@@ -40,12 +40,13 @@ void main() {
     ]) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
-    // Creation actions open their creation placeholder, not just
-    // the module list (audit).
+    // Creation actions open their editor, not just the module
+    // list (audit). The vault editor is real since step 7.1.
     await tester.tap(find.text('رمز جدید'));
     await tester.pumpAndSettle();
     expect(tab, -1);
-    expect(find.textContaining('داده نمونه'), findsWidgets);
+    expect(find.widgetWithText(TextField, 'نام سرویس'), findsOneWidget);
+    expect(find.textContaining('داده نمونه'), findsNothing);
     await tester.tap(find.byIcon(Icons.arrow_back));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('واریز حقوق'), 200);

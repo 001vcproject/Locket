@@ -5,7 +5,6 @@ import '../core/db/database.dart';
 import '../core/settings.dart';
 import '../core/settings_store.dart';
 import '../core/secure_window.dart';
-import '../core/theme.dart';
 import '../ui/components.dart';
 import 'accounting/accounts_page.dart';
 import 'accounting/sender_approval.dart';
@@ -16,7 +15,7 @@ import 'notebook/notebook_page.dart';
 import 'notebook/obligations.dart';
 import 'notebook/reminders.dart';
 import 'notebook/transaction_linking.dart';
-import 'sample_pages.dart';
+import 'vault/vault_page.dart';
 
 class LocketShell extends StatefulWidget {
   const LocketShell({super.key, this.database, this.lockService});
@@ -129,7 +128,7 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
     HomePage(onGoToTab: _selectTab, database: widget.database),
     AccountsPage(database: widget.database),
     NotebookPage(database: widget.database),
-    const _VaultPage(),
+    VaultPage(database: widget.database),
     MorePage(
       lockService: widget.lockService,
       onLock: _lockNow,
@@ -192,168 +191,6 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
             LocketTabItem(Icons.note_alt_outlined, Icons.note_alt, 'دفترچه'),
             LocketTabItem(Icons.lock_outline, Icons.lock, 'گاوصندوق'),
             LocketTabItem(Icons.more_horiz, Icons.more_horiz, 'بیشتر'),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _VaultPage extends StatelessWidget {
-  const _VaultPage();
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
-      children: [
-        Card(
-          child: ListTile(
-            onTap: () => _vaultDetail(context, 'رمز نمونه', 'sample-pass'),
-            leading: const LocketIconChip(icon: Icons.key_outlined),
-            title: const Text('رمز نمونه'),
-            // Masked secret is announced as hidden, not as a
-            // string of bullets (design system 12, audit).
-            subtitle: Semantics(
-              label: 'رمز پنهان است',
-              child: const ExcludeSemantics(child: Text('••••••••')),
-            ),
-            trailing: LocketFocusRing(
-              radius: LocketRadius.full,
-              child: IconButton(
-                tooltip: 'کپی رمز',
-                icon: const Icon(Icons.copy_outlined),
-                onPressed: () => copySample(context, 'sample-pass', 'رمز'),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: LocketSpace.x3),
-        Card(
-          child: ListTile(
-            onTap: () => _vaultDetail(context, 'کد یک‌بارمصرف', '123 456'),
-            leading: const LocketIconChip(icon: Icons.timer_outlined),
-            title: const Text('کد یک‌بارمصرف'),
-            subtitle: Semantics(
-              label: 'کد پنهان است',
-              child: const ExcludeSemantics(child: Text('••• •••')),
-            ),
-            trailing: LocketFocusRing(
-              radius: LocketRadius.full,
-              child: IconButton(
-                tooltip: 'کپی کد یک‌بارمصرف',
-                icon: const Icon(Icons.copy_outlined),
-                onPressed: () => copySample(context, '123456', 'کد'),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: LocketSpace.x3),
-        Card(
-          child: ListTile(
-            onTap: () => _vaultDetail(context, 'توکن نمونه', 'sample-token'),
-            leading: const LocketIconChip(icon: Icons.token_outlined),
-            title: const Text('توکن نمونه'),
-            subtitle: Semantics(
-              label: 'توکن پنهان است',
-              child: const ExcludeSemantics(child: Text('••••••••••••')),
-            ),
-            trailing: LocketFocusRing(
-              radius: LocketRadius.full,
-              child: IconButton(
-                tooltip: 'کپی توکن',
-                icon: const Icon(Icons.copy_outlined),
-                onPressed: () => copySample(context, 'sample-token', 'توکن'),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: LocketSpace.x3),
-        Card(
-          child: ListTile(
-            onTap: () =>
-                _vaultDetail(context, 'ایمیل کاری', 'sample-mail-pass'),
-            leading: const LocketIconChip(icon: Icons.mail_outline),
-            title: const Text('ایمیل کاری'),
-            subtitle: Semantics(
-              label: 'رمز پنهان است',
-              child: const ExcludeSemantics(child: Text('••••••••••')),
-            ),
-            trailing: LocketFocusRing(
-              radius: LocketRadius.full,
-              child: IconButton(
-                tooltip: 'کپی رمز ایمیل کاری',
-                icon: const Icon(Icons.copy_outlined),
-                onPressed: () =>
-                    copySample(context, 'sample-mail-pass', 'رمز ایمیل کاری'),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: LocketSpace.x4),
-        // Vault/notebook were half-empty with no way to add from the
-        // tab itself (R-068 audit).
-        LocketButton(
-          label: 'افزودن رمز جدید',
-          kind: LocketButtonKind.secondary,
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => const CreationPage(
-                title: 'رمز جدید',
-                hint: 'نام سرویس',
-                secondHint: 'رمز عبور',
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  void _vaultDetail(BuildContext context, String title, String secret) {
-    var revealed = false;
-    showLocketSheet<void>(
-      context,
-      child: StatefulBuilder(
-        builder: (context, setSheet) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              title,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: LocketSpace.x4),
-            Row(
-              children: [
-                Expanded(
-                  child: Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Text(
-                      revealed ? secret : '••••••••',
-                      style: const TextStyle(fontSize: 18),
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: revealed ? 'پنهان کردن' : 'نمایش',
-                  icon: Icon(
-                    revealed
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                  ),
-                  onPressed: () => setSheet(() => revealed = !revealed),
-                ),
-                IconButton(
-                  tooltip: 'کپی',
-                  icon: const Icon(Icons.copy_outlined),
-                  onPressed: () => copySample(context, secret, title),
-                ),
-              ],
-            ),
-            const SizedBox(height: LocketSpace.x3),
-            const Text(
-              'داده نمونه است؛ مقدار واقعی در فاز گاوصندوق ذخیره می‌شود.',
-              style: TextStyle(color: LocketColors.textSecondary),
-            ),
           ],
         ),
       ),

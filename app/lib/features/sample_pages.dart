@@ -17,6 +17,8 @@ import 'notebook/obligations.dart';
 import 'notebook/obligations_page.dart';
 import 'notebook/reminders.dart';
 import 'notebook/reminders_page.dart';
+import 'vault/vault.dart';
+import 'vault/vault_page.dart';
 
 /// Prototype-like sample screens replacing the wrench placeholders
 /// reachable from the main UI (R-067, owner video). Fake data only;
@@ -481,6 +483,7 @@ class _SearchPageState extends State<SearchPage> {
   List<ReminderEntry> _reminders = const [];
   List<ObligationEntry> _obligations = const [];
   List<TxRow> _transactions = const [];
+  List<VaultEntry> _vault = const [];
 
   @override
   void initState() {
@@ -520,6 +523,9 @@ class _SearchPageState extends State<SearchPage> {
           .then((rows) {
             if (mounted) setState(() => _transactions = rows);
           });
+      VaultService(db).list().then((items) {
+        if (mounted) setState(() => _vault = items);
+      });
     }
   }
 
@@ -600,13 +606,24 @@ class _SearchPageState extends State<SearchPage> {
           ),
         ),
       ),
-    (
-      Icons.key_outlined,
-      'رمز نمونه',
-      'گاوصندوق',
-      'رمز نمونه گاوصندوق',
-      () => _snack(context, 'رمز نمونه در تب گاوصندوق است'),
-    ),
+    // Vault rows show the title only (step 7.1): the secret and
+    // notes never appear in search, and only title + username
+    // are matched.
+    for (final entry in _vault)
+      (
+        vaultKindIcon(entry.kind),
+        entry.item.title,
+        'گاوصندوق',
+        '${entry.item.title} ${entry.item.username ?? ''}',
+        () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => VaultDetailPage(
+              service: VaultService(widget.database!),
+              itemId: entry.item.id,
+            ),
+          ),
+        ),
+      ),
     (
       Icons.settings_outlined,
       'تنظیمات',
@@ -633,7 +650,7 @@ class _SearchPageState extends State<SearchPage> {
       title: 'جست‌وجوی سراسری',
       subtitle: widget.database == null
           ? 'داده نمونه'
-          : 'یادداشت، یادآوری، بدهی، چک و تراکنش',
+          : 'یادداشت، یادآوری، بدهی، چک، تراکنش و گاوصندوق',
       children: [
         TextField(
           autofocus: true,

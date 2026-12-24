@@ -17,6 +17,8 @@ import 'notebook/reminders.dart';
 import 'notebook/obligations_page.dart';
 import 'notebook/reminders_page.dart';
 import 'sample_pages.dart';
+import 'vault/vault.dart';
+import 'vault/vault_page.dart';
 
 /// Home screen (R-053, R-054). Layout: profile top-right (RTL
 /// start), search + notifications top-left, total balance below
@@ -328,13 +330,15 @@ class HomePage extends StatelessWidget {
                     _QuickAction(
                       icon: Icons.key_outlined,
                       label: 'رمز جدید',
+                      // Real vault editor since step 7.1; sample
+                      // mode (no database) opens the vault tab.
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) => const CreationPage(
-                            title: 'رمز جدید',
-                            hint: 'نام سرویس',
-                            secondHint: 'رمز عبور',
-                          ),
+                          builder: (_) => database == null
+                              ? const VaultPage()
+                              : VaultEditorPage(
+                                  service: VaultService(database!),
+                                ),
                         ),
                       ),
                     ),

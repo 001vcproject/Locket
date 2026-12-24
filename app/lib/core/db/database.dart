@@ -436,6 +436,25 @@ class LinkRejections extends Table with SyncColumns {
   ];
 }
 
+/// Vault items (step 7.1, R-017/R-037): passwords, service
+/// tokens and TOTP seeds (live codes are step 7.3; the kind is
+/// stored ready). No separate vault lock: app PIN/fingerprint
+/// entry is enough (R-037). Secrets live only inside this
+/// encrypted database (and therefore inside encrypted backups);
+/// they are never logged, never put in notifications and never
+/// searchable. Trashing is the sync soft delete (deletedAt) so
+/// restore is exact; permanent delete removes the row.
+class VaultItems extends Table with SyncColumns {
+  /// password | token | totp.
+  TextColumn get kind => text().withDefault(const Constant('password'))();
+  TextColumn get title => text()();
+  TextColumn get username => text().nullable()();
+  TextColumn get secret => text()();
+  TextColumn get url => text().nullable()();
+  TextColumn get notes => text().nullable()();
+  BoolColumn get favorite => boolean().withDefault(const Constant(false))();
+}
+
 @DriftDatabase(
   tables: [
     AppMeta,
@@ -454,6 +473,7 @@ class LinkRejections extends Table with SyncColumns {
     Obligations,
     ObligationPayments,
     LinkRejections,
+    VaultItems,
   ],
 )
 class LocketDatabase extends _$LocketDatabase {
@@ -463,7 +483,7 @@ class LocketDatabase extends _$LocketDatabase {
   LocketDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -585,6 +605,10 @@ class LocketDatabase extends _$LocketDatabase {
             }
           }
           await m.createTable(linkRejections);
+        }
+        if (from < 14) {
+          // Step 7.1: vault items (R-017/R-037).
+          await m.createTable(vaultItems);
         }
         if (from < 13) {
           // Step 6.5: cash settlement stamp on reminders (R-046).

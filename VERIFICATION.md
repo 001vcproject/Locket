@@ -260,3 +260,11 @@ Issues to fix:
 - Security: PASS (pattern + long-number scan over diff clean, synthetic values only; notebook data stays in the encrypted database and its encrypted backups, linking still writes only after owner confirmation)
 - Build: NOT RUN (per R-071 no release at phase audit)
 - Target acceptance: DEFERRED per R-071 (reminder firing/exact-alarm/Xiaomi battery behavior, notes/debts/linking/cash on owner's phone, Kotlin compile via CI at next release)
+
+## Latest run (2026-12-25, step 7.1 vault items CRUD)
+- Analyze: PASS (flutter analyze, no issues; dart format clean)
+- Tests: PASS (307/307, including 10 new vault tests: password/token CRUD with favorite ordering and trash/restore/delete-forever, search matches title/username/url and Arabic variants but never the secret or notes, empty title/secret rejected without echoing the secret, duplicate detection by kind/title/username with trashed excluded, fixed-length mask leaks neither secret nor length, TOTP kind stored ready for 7.3, persistence across encrypted reopen with plaintext secret absent from the DB file, schema v13->v14 migration keeping data, widget list/search/detail-masked/delete-to-trash flow with no reveal/copy yet, widget editor duplicate warning; schema expectations updated to v14, historical sample-vault tests updated to the real empty vault)
+- Screenshots: PASS (vault list with masked items, masked detail, editor at 390x844 with real Vazirmatn/MaterialIcons fonts reviewed; outside repo in locket-step71)
+- Security: PASS (pattern + long-number scan over diff and new files clean, synthetic fake secrets only; vault secrets live only in the encrypted database and its encrypted backups, never logged, never in notifications, never searchable; global search shows titles only; no separate vault lock per R-037)
+- Build: NOT RUN this step (per R-071 no per-step release)
+- Target acceptance: DEFERRED per R-071 (owner storing real entries on his phone at final testing)

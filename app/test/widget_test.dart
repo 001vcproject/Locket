@@ -65,9 +65,11 @@ void main() {
     // Main tab screens do not repeat the section name as a large
     // title (R-051); only the tab label carries it (audit).
     expect(find.text('گاوصندوق'), findsOneWidget);
-    await tester.tap(find.text('کد یک‌بارمصرف'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('داده نمونه'), findsWidgets);
+    // Real vault since step 7.1: empty state + add actions, no
+    // sample items.
+    expect(find.textContaining('هنوز چیزی در گاوصندوق نیست'), findsOneWidget);
+    expect(find.text('رمز جدید'), findsOneWidget);
+    expect(find.text('رمز نمونه'), findsNothing);
   });
 
   testWidgets('tab state survives switching tabs (audit)', (tester) async {
@@ -382,13 +384,12 @@ void main() {
     );
     await tester.tap(find.text('گاوصندوق').last);
     await tester.pumpAndSettle();
-    // Two copy buttons must not share one ambiguous label, and the
-    // masked secret must not be announced as bullets.
-    expect(find.byTooltip('کپی رمز'), findsOneWidget);
-    expect(find.byTooltip('کپی کد یک‌بارمصرف'), findsOneWidget);
-    final vault = tester.getSemantics(find.text('رمز نمونه'));
-    expect(vault.label, contains('پنهان'));
-    expect(vault.label, isNot(contains('••')));
+    // Real vault since step 7.1: no sample items and no copy
+    // buttons yet (copy with auto-clear is step 7.2). The masked
+    // secret semantics are covered in vault_test.
+    expect(find.text('رمز نمونه'), findsNothing);
+    expect(find.byTooltip('کپی رمز'), findsNothing);
+    expect(find.text('رمز جدید'), findsOneWidget);
     handle.dispose();
   });
 }
