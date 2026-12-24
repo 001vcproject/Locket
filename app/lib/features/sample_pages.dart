@@ -9,6 +9,8 @@ import 'accounting/discrepancy_page.dart';
 import 'accounting/monthly_report_page.dart';
 import 'accounting/notifications_page.dart';
 import 'accounting/senders_page.dart';
+import 'accounting/transactions.dart';
+import 'accounting/transactions_page.dart';
 import 'notebook/notebook_page.dart';
 import 'notebook/notes.dart';
 import 'notebook/obligations.dart';
@@ -478,47 +480,88 @@ class _SearchPageState extends State<SearchPage> {
   List<NoteEntry> _notes = const [];
   List<ReminderEntry> _reminders = const [];
   List<ObligationEntry> _obligations = const [];
+  List<TxRow> _transactions = const [];
 
   @override
   void initState() {
     super.initState();
     final db = widget.database;
     if (db != null) {
-      NotesService(db).list().then((notes) {
-        if (mounted) setState(() => _notes = notes);
+      // Archived notes stay findable; trash does not.
+      Future.wait([
+        NotesService(db).list(),
+        NotesService(db).list(filter: NoteFilter.archived),
+      ]).then((lists) {
+        if (mounted) setState(() => _notes = [...lists[0], ...lists[1]]);
       });
       ObligationsService(db).list().then((items) {
         if (mounted) setState(() => _obligations = items);
       });
-      RemindersService(db).grouped().then((groups) {
+      RemindersService(db).grouped().then((groups) async {
+        // Obligation auto due-date reminders duplicate their
+        // obligation row in search; list the obligation only.
+        final obligations = await ObligationsService(db).list();
+        final autoIds = {
+          for (final item in obligations) item.obligation.reminderId,
+        };
         if (mounted) {
           setState(
             () => _reminders = [
-              for (final group in ReminderGroup.values) ...?groups[group],
+              for (final group in ReminderGroup.values)
+                ...?groups[group]?.where(
+                  (e) => !autoIds.contains(e.reminder.id),
+                ),
             ],
           );
         }
       });
+      TransactionsService(db)
+          .page(const TxFilter(), limit: 100, suggest: false)
+          .then((rows) {
+            if (mounted) setState(() => _transactions = rows);
+          });
     }
   }
 
-  // Search covers transactions too and rows navigate; searching
-  // «حقوق» found nothing and rows only snacked (R-068 audit).
-  List<(IconData, String, String, VoidCallback)> _all(BuildContext context) => [
-    for (final tx in sampleTransactions)
+  // Rows carry a hidden searchable text (note body and checklist
+  // rows, person names, merchant/reason) matched with the same
+  // Persian/Arabic normalization as notebook search. Sample
+  // transactions only appear in sample mode (no database); with
+  // a real database they would be fake money in search results.
+  List<(IconData, String, String, String, VoidCallback)> _all(
+    BuildContext context,
+  ) => [
+    if (widget.database == null)
+      for (final tx in sampleTransactions)
+        (
+          Icons.receipt_long_outlined,
+          tx.title,
+          'تراکنش، ${tx.bank}',
+          '${tx.title} ${tx.bank}',
+          () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const TransactionsView()),
+          ),
+        ),
+    for (final row in _transactions)
       (
         Icons.receipt_long_outlined,
-        tx.title,
-        'تراکنش، ${tx.bank}',
-        () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const TransactionsView()),
+        row.title,
+        'تراکنش، ${row.bank.name}',
+        '${row.title} ${row.bank.name} ${row.tx.merchant ?? ''} '
+            '${row.tx.reason ?? ''} ${row.tx.description ?? ''}',
+        () => showTransactionDetail(
+          context,
+          database: widget.database!,
+          row: row,
         ),
       ),
     for (final entry in _notes)
       (
         entry.isChecklist ? Icons.checklist_outlined : Icons.note_alt_outlined,
         entry.displayTitle,
-        'دفترچه',
+        entry.note.archived ? 'دفترچه، بایگانی' : 'دفترچه',
+        '${entry.note.title} ${entry.note.body} '
+            '${entry.items.map((i) => i.itemText).join(' ')}',
         () => Navigator.of(context).push(
           MaterialPageRoute<void>(
             builder: (_) => NoteEditorPage(
@@ -533,6 +576,8 @@ class _SearchPageState extends State<SearchPage> {
         reminderKindIcon(entry.kind),
         entry.reminder.title,
         'یادآوری، ${entry.kind.label}',
+        '${entry.reminder.title} ${entry.reminder.personName ?? ''} '
+            '${entry.reminder.note ?? ''} ${entry.kind.label}',
         () => Navigator.of(context).push(
           MaterialPageRoute<void>(
             builder: (_) => RemindersPage(database: widget.database),
@@ -544,6 +589,8 @@ class _SearchPageState extends State<SearchPage> {
         obligationKindIcon(entry.kind),
         entry.obligation.title,
         'بدهی‌ها و چک‌ها، ${entry.kindLabel}',
+        '${entry.obligation.title} ${entry.obligation.personName ?? ''} '
+            '${entry.obligation.note ?? ''} ${entry.kindLabel}',
         () => Navigator.of(context).push(
           MaterialPageRoute<void>(
             builder: (_) => ObligationDetailPage(
@@ -557,32 +604,36 @@ class _SearchPageState extends State<SearchPage> {
       Icons.key_outlined,
       'رمز نمونه',
       'گاوصندوق',
+      'رمز نمونه گاوصندوق',
       () => _snack(context, 'رمز نمونه در تب گاوصندوق است'),
-    ),
-    (
-      Icons.account_balance_wallet_outlined,
-      'بانک بلو',
-      'حساب‌ها',
-      () => _snack(context, 'بانک بلو در تب حساب‌ها است'),
     ),
     (
       Icons.settings_outlined,
       'تنظیمات',
       'بیشتر',
+      'تنظیمات بیشتر',
       () => _snack(context, 'تنظیمات در تب بیشتر است'),
     ),
   ];
   @override
   Widget build(BuildContext context) {
+    final query = normalizeNoteSearch(_query);
     final results = _all(context)
         .where(
           (e) =>
-              _query.isEmpty || e.$2.contains(_query) || e.$3.contains(_query),
+              query.isEmpty ||
+              query
+                  .split(RegExp(r'\s+'))
+                  .every(
+                    normalizeNoteSearch('${e.$2} ${e.$3} ${e.$4}').contains,
+                  ),
         )
         .toList();
     return SampleScaffold(
       title: 'جست‌وجوی سراسری',
-      subtitle: 'داده نمونه',
+      subtitle: widget.database == null
+          ? 'داده نمونه'
+          : 'یادداشت، یادآوری، بدهی، چک و تراکنش',
       children: [
         TextField(
           autofocus: true,
@@ -605,7 +656,7 @@ class _SearchPageState extends State<SearchPage> {
           )
         else
           sampleRowsCard(context, [
-            for (final e in results) SampleRow(e.$1, e.$2, e.$3, onTap: e.$4),
+            for (final e in results) SampleRow(e.$1, e.$2, e.$3, onTap: e.$5),
           ]),
       ],
     );

@@ -66,7 +66,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
         .page(const TxFilter(), limit: 10, suggest: false);
     final reminderGroups = await RemindersService(db).grouped();
     final obligations = await ObligationsService(db).list();
-    final linkSuggestions = await TransactionLinkingService(db).suggestions();
+    final linkSuggestions = await TransactionLinkingService(db)
+        .suggestions(limit: 1000);
     final linkedReminderIds = {
       for (final item in obligations) item.obligation.reminderId,
     };
@@ -103,12 +104,24 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   @override
   Widget build(BuildContext context) {
+    // One count per item needing attention: a link suggestion
+    // for an already-listed due reminder/obligation is the same
+    // item, not a second alert.
+    final dueReminderIds = {for (final e in _dueReminders) e.reminder.id};
+    final dueObligationIds = {for (final e in _dueObligations) e.obligation.id};
+    final extraSuggestions = _linkSuggestions
+        .where(
+          (s) =>
+              !dueReminderIds.contains(s.targetId) &&
+              !dueObligationIds.contains(s.targetId),
+        )
+        .length;
     final alerts =
         _pending.length +
         _openDiscrepancies.length +
         _dueReminders.length +
         _dueObligations.length +
-        _linkSuggestions.length;
+        extraSuggestions;
     return LocketWideCap(
       child: Scaffold(
         appBar: AppBar(
@@ -251,7 +264,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   ],
                   if (_linkSuggestions.isNotEmpty) ...[
                     _sectionTitle('پیشنهاد پیوند'),
-                    for (final suggestion in _linkSuggestions) ...[
+                    for (final suggestion in _linkSuggestions.take(20)) ...[
                       LinkSuggestionCard(
                         suggestion: suggestion,
                         onConfirm: () async {

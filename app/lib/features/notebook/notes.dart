@@ -73,13 +73,19 @@ String noteUpdatedLabel(DateTime updatedAtUtc, {DateTime? nowUtc}) {
 }
 
 /// Normalizes Persian/Arabic text for search: Arabic ي/ك become
-/// Persian ی/ک, ZWNJ and diacritics drop, digits unify, case folds.
+/// Persian ی/ک, alef variants fold to ا, ZWNJ and diacritics drop
+/// (so «می‌شود», «میشود» and «می شود» all match), digits unify,
+/// case folds.
 String normalizeNoteSearch(String input) {
   var s = input
       .replaceAll('ي', 'ی')
+      .replaceAll('ى', 'ی')
+      .replaceAll('ئ', 'ی')
       .replaceAll('ك', 'ک')
       .replaceAll('ة', 'ه')
-      .replaceAll('\u200c', ' ')
+      .replaceAll('ؤ', 'و')
+      .replaceAll(RegExp(r'[آأإ]'), 'ا')
+      .replaceAll('\u200c', '')
       .replaceAll(RegExp(r'[\u064b-\u0652\u0640]'), '');
   s = s.replaceAllMapped(RegExp(r'[۰-۹]'), (m) {
     const fa = '۰۱۲۳۴۵۶۷۸۹';

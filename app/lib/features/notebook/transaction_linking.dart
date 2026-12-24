@@ -291,6 +291,16 @@ class TransactionLinkingService {
           if (wasRejected(tx.id, LinkTargetKind.reminder, entry.reminder.id)) {
             continue;
           }
+          // A transaction from before the previous occurrence was
+          // cash-settled paid that occurrence; never offer it for
+          // the next one (daily bills would double-settle).
+          final cashAt = entry.reminder.cashSettledAt;
+          if (cashAt != null &&
+              entry.reminder.cashSettledOccurrenceIndex ==
+                  entry.pendingIndex - 1 &&
+              !_txAt(tx).isAfter(cashAt)) {
+            continue;
+          }
           if (!_nearDue(_txAt(tx), dueUtc)) continue;
           final diff = _diffRial(tx, targetRial);
           if (!_closeEnough(diff, targetRial)) continue;
@@ -324,9 +334,30 @@ class TransactionLinkingService {
 
   /// Refreshes the shared suggestion counter (Home attention,
   /// notifications badge). Best effort like the other badges.
+  /// A suggestion whose target already counts under the due
+  /// reminders/obligations badge is not counted twice, so the
+  /// notifications total stays one per item needing attention.
   Future<void> refreshBadge() async {
     try {
-      linkSuggestions.value = (await suggestions()).length;
+      final now = _clock();
+      final tehranNow = now.add(tehranOffset);
+      final tomorrowStartUtc = DateTime.utc(
+        tehranNow.year,
+        tehranNow.month,
+        tehranNow.day,
+      ).add(const Duration(days: 1)).subtract(tehranOffset);
+      bool alreadyCounted(LinkSuggestion s) {
+        final obligation = s.obligation;
+        if (obligation != null) {
+          final days = obligation.daysUntilDue;
+          return obligation.isBounced || (days != null && days <= 7);
+        }
+        final due = s.reminder!.pendingDueUtc;
+        return due != null && due.isBefore(tomorrowStartUtc);
+      }
+
+      final all = await suggestions(limit: 1000);
+      linkSuggestions.value = all.where((s) => !alreadyCounted(s)).length;
     } catch (_) {
       // Badge keeps its last honest value.
     }
@@ -450,6 +481,7 @@ class TransactionLinkingService {
 
   static const _linkReasonPrefixes = [
     'پرداخت قسط «',
+    'دریافت قسط «',
     'تسویه بدهی «',
     'دریافت طلب «',
     'پرداخت چک «',
@@ -499,9 +531,13 @@ class TransactionLinkingService {
       installmentIndex: installmentIndex,
     );
     final (categoryId, reason) = switch ((entry.kind, entry.iOwe)) {
-      (ObligationKind.installment, _) => (
+      (ObligationKind.installment, true) => (
         'category:installment',
         'پرداخت قسط «${entry.obligation.title}»',
+      ),
+      (ObligationKind.installment, false) => (
+        'category:received-person',
+        'دریافت قسط «${entry.obligation.title}»',
       ),
       (ObligationKind.debt, true) => (
         'category:debt-repayment',

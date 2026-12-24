@@ -26,16 +26,16 @@ void main() {
     autoLockSetting.value = '۵ دقیقه';
   });
 
-  testWidgets('global search finds transactions and navigates', (tester) async {
+  testWidgets('global search shows no sample transactions', (tester) async {
+    // Phase-6 audit: with a real database, global search lists
+    // real rows only; the old sample salary row is gone.
     await _unlock(tester);
     await tester.tap(find.byTooltip('جست‌وجو'));
     await tester.pumpAndSettle();
+    expect(find.text('داده نمونه'), findsNothing);
     await tester.enterText(find.byType(TextField).first, 'حقوق');
     await tester.pumpAndSettle();
-    expect(find.text('واریز حقوق'), findsOneWidget);
-    await tester.tap(find.text('واریز حقوق'));
-    await tester.pumpAndSettle();
-    expect(find.text('تراکنش‌ها'), findsWidgets);
+    expect(find.text('واریز حقوق'), findsNothing);
   });
 
   testWidgets('notebook is real notes since step 6.1, not sample rows', (

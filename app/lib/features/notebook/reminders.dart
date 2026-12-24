@@ -477,7 +477,7 @@ class RemindersService {
   Future<ReminderEntry?> get(String id) async {
     final row = await (db.select(
       db.reminders,
-    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    )..where((t) => t.id.equals(id) & t.deletedAt.isNull())).getSingleOrNull();
     return row == null ? null : _entry(row);
   }
 
@@ -526,11 +526,36 @@ class RemindersService {
   Future<ReminderEntry?> update(String id, ReminderDraft draft) async {
     final existing = await get(id);
     if (existing == null) return null;
-    // Editing the schedule re-arms a done one-time reminder only
-    // when its new due instant is in the future.
+    // Moving a completed one-time reminder to a new due instant
+    // re-arms it (owner rescheduled it, or an obligation's auto
+    // due-date reminder followed a payment to the next slot).
+    // Editing only the title keeps it done.
+    final old = existing.reminder;
+    final newDue = reminderOccurrenceUtc(
+      anchor: JalaliDate(
+        draft.dueYear,
+        draft.dueMonth,
+        min(draft.dueDay, jalaliMonthDays(draft.dueYear, draft.dueMonth)),
+      ),
+      hour: draft.dueHour.clamp(0, 23),
+      minute: draft.dueMinute.clamp(0, 59),
+      repeat: ReminderRepeat.none,
+      index: 0,
+    );
+    final oldDue = _occurrence(old, 0);
+    final lastDone = old.lastDoneAt;
+    final rearm =
+        draft.repeat == ReminderRepeat.none &&
+        lastDone != null &&
+        newDue != oldDue;
     await (db.update(db.reminders)..where((t) => t.id.equals(id))).write(
       _companion(draft, _clock()).copyWith(
-        status: const Value('active'),
+        status: Value(existing.isDone && !rearm ? old.status : 'active'),
+        lastDoneAt: rearm ? const Value(null) : const Value.absent(),
+        cashSettledAt: rearm ? const Value(null) : const Value.absent(),
+        cashSettledOccurrenceIndex: rearm
+            ? const Value(null)
+            : const Value.absent(),
         snoozedUntil: const Value(null),
       ),
     );
@@ -584,14 +609,29 @@ class RemindersService {
     return markDone(id);
   }
 
-  /// Reopens a done one-time reminder (undo).
+  /// Reopens a done reminder (undo). A repeating reminder undoes
+  /// only its last completed occurrence, never the whole series.
   Future<ReminderEntry?> reopen(String id) async {
+    final entry = await get(id);
+    if (entry == null) return null;
+    final r = entry.reminder;
+    DateTime? previousDone;
+    var clearCash = true;
+    if (entry.repeat != ReminderRepeat.none && r.lastDoneAt != null) {
+      final completedIndex = entry.pendingIndex - 1;
+      if (completedIndex >= 1) {
+        previousDone = _occurrence(r, completedIndex - 1);
+      }
+      clearCash = r.cashSettledOccurrenceIndex == completedIndex;
+    }
     await (db.update(db.reminders)..where((t) => t.id.equals(id))).write(
       RemindersCompanion(
         status: const Value('active'),
-        lastDoneAt: const Value(null),
-        cashSettledAt: const Value(null),
-        cashSettledOccurrenceIndex: const Value(null),
+        lastDoneAt: Value(previousDone),
+        cashSettledAt: clearCash ? const Value(null) : const Value.absent(),
+        cashSettledOccurrenceIndex: clearCash
+            ? const Value(null)
+            : const Value.absent(),
         updatedAt: Value(_clock()),
       ),
     );
@@ -652,7 +692,13 @@ class RemindersService {
         if (k == 0 && snoozed != null && snoozed.isAfter(fire)) {
           fire = snoozed;
         }
-        if (!fire.isAfter(now)) continue;
+        if (!fire.isAfter(now)) {
+          // Advance notice already missed (reminder created or
+          // edited inside its advance window): still notify at
+          // the due time instead of staying silent.
+          if (!due.isAfter(now)) continue;
+          fire = due;
+        }
         items.add(
           ScheduledReminder(
             id: '${r.id}#$index',

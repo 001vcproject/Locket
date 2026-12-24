@@ -251,3 +251,12 @@ Issues to fix:
 - Security: PASS (pattern scan over diff, no secrets, no 13+ digit numbers; cash payments live only in the encrypted database and its encrypted backups, no Accounting entry created)
 - Build: NOT RUN this step (per R-071 no per-step release)
 - Target acceptance: DEFERRED per R-071 (owner cash-settling on his phone at final testing)
+
+## Latest run (2026-12-25, phase-6 audit, R-069)
+- Analyze: PASS (flutter analyze, no issues; dart format applied)
+- Tests: PASS (297/297, including 12 new phase-6 audit regression tests in test/phase6_audit_test.dart: missed advance notice still fires at due time, editing a done reminder to a new date re-arms it, obligation auto due-reminder re-arms after done + partial payment, deleted auto reminder recreated on next change, reopen undoes only the last repeating occurrence, per-person totals merge Arabic/Persian spellings, returned-check mark cleared when edited into a debt, owed installment link stamps an income category, note search ignores ZWNJ and alef variants, badge does not double-count a due item with a link suggestion, cash-settled daily reminder never re-suggested, global search finds notebook body/person with no sample transactions; historical linking-badge and global-search tests updated to the audited behavior)
+- Coverage: 57.7% overall line coverage (flutter test --coverage; sample/vault surfaces lower it, core-logic target is step 10.1)
+- Screenshots: PASS (15 screens/states driven at 390x844 with a synthetic seeded DB: notebook list/filters, checklist editor, reminders list/editor, obligations list/detail/editor, debt detail, home attention, notifications, global search, plus 200% text notebook/obligations, 320dp reminders and wide-window obligations; no overflow exceptions; before/after outside repo in locket-phase6-audit; real Vazirmatn font, icon glyphs absent in harness font)
+- Security: PASS (pattern + long-number scan over diff clean, synthetic values only; notebook data stays in the encrypted database and its encrypted backups, linking still writes only after owner confirmation)
+- Build: NOT RUN (per R-071 no release at phase audit)
+- Target acceptance: DEFERRED per R-071 (reminder firing/exact-alarm/Xiaomi battery behavior, notes/debts/linking/cash on owner's phone, Kotlin compile via CI at next release)

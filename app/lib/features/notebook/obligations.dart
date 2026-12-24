@@ -6,6 +6,7 @@ import '../../core/db/database.dart';
 import '../../core/jalali.dart';
 import '../../core/money.dart';
 import '../../core/sample_state.dart';
+import 'notes.dart' show normalizeNoteSearch;
 import 'reminders.dart';
 
 /// Notebook financial items (step 6.3): debts, installment
@@ -424,23 +425,27 @@ class ObligationsService {
   }
 
   /// Per-person remaining totals, largest absolute net first.
-  /// Person names match after trimming; items without a person
-  /// are skipped here (they still count in [totals]).
+  /// Person names match after Persian/Arabic normalization, so
+  /// «علي كريمي» and «علی کریمی» are one person; items without a
+  /// person are skipped here (they still count in [totals]).
   Future<List<PersonTotals>> perPersonTotals() async {
     final owe = <String, int>{};
     final owed = <String, int>{};
+    final displayName = <String, String>{};
     for (final entry in await _all()) {
       if (entry.isSettled || entry.isReturned) continue;
       final person = entry.obligation.personName?.trim();
       if (person == null || person.isEmpty) continue;
+      final key = normalizeNoteSearch(person).replaceAll(RegExp(r'\s+'), ' ');
+      displayName.putIfAbsent(key, () => person);
       final map = entry.iOwe ? owe : owed;
-      map[person] = (map[person] ?? 0) + entry.remainingRial;
+      map[key] = (map[key] ?? 0) + entry.remainingRial;
     }
     final people = {...owe.keys, ...owed.keys};
     final result = [
       for (final person in people)
         PersonTotals(
-          personName: person,
+          personName: displayName[person]!,
           iOweRial: owe[person] ?? 0,
           owedToMeRial: owed[person] ?? 0,
         ),
@@ -494,6 +499,11 @@ class ObligationsService {
             : null,
       ),
       note: Value(_blankToNull(draft.note)),
+      // A bounced/returned mark belongs to checks only; editing
+      // the item into a debt or installment plan clears it.
+      manualStatus: draft.kind == ObligationKind.check
+          ? const Value.absent()
+          : const Value(null),
       updatedAt: Value(now),
     );
   }

@@ -138,7 +138,10 @@ void main() {
     expect((await linking.linkedTarget('t1')).isLinked, isFalse);
 
     await linking.refreshBadge();
-    expect(linkSuggestions.value, 1);
+    // Due within a week: already counted under due obligations,
+    // so the suggestion badge does not count it twice (phase-6
+    // audit).
+    expect(linkSuggestions.value, 0);
 
     // Confirm: bank payment recorded, remainder stays open,
     // category and reason stamped.
