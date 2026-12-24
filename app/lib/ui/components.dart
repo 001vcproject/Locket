@@ -83,10 +83,16 @@ class LocketTabBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Wide windows: the bar caps at the 720 content column instead
+    // of stretching edge to edge (design system section 10, audit).
+    final inset = ((MediaQuery.sizeOf(context).width - 720) / 2).clamp(
+      0.0,
+      double.infinity,
+    );
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        padding: EdgeInsets.fromLTRB(12 + inset, 0, 12 + inset, 12),
         child: GlassSurface(
           radius: LocketRadius.full,
           child: SizedBox(

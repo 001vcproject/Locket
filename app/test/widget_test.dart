@@ -1,5 +1,9 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/main.dart';
+import 'package:locket/ui/components.dart' show LocketCard;
 import 'package:material_ui/material_ui.dart' show Icons, Size;
 
 void main() {
@@ -150,5 +154,71 @@ void main() {
     // One scaled-down line, not a wrapped last group.
     expect(tester.getRect(number).height, lessThan(70));
     expect(tester.getRect(number).width, lessThanOrEqualTo(256));
+  });
+
+  testWidgets('audit: physical keyboard enters and edits the PIN', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const LocketApp());
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit1);
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.pump();
+    // Only one digit remains, so three more open the shell.
+    for (final key in [
+      LogicalKeyboardKey.digit3,
+      LogicalKeyboardKey.digit4,
+      LogicalKeyboardKey.digit5,
+    ]) {
+      await tester.sendKeyEvent(key);
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('سلام، میلاد'), findsOneWidget);
+  });
+
+  testWidgets('audit: system back from a tab returns Home', (tester) async {
+    await tester.pumpWidget(const LocketApp());
+    for (final digit in ['۱', '۲', '۳', '۴']) {
+      await tester.tap(find.text(digit));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('دفترچه').last);
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('سلام، میلاد'), findsOneWidget);
+  });
+
+  testWidgets('audit: wide window caps content at 720', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const LocketApp());
+    for (final digit in ['۱', '۲', '۳', '۴']) {
+      await tester.tap(find.text(digit));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getSize(find.byType(LocketCard).first).width,
+      lessThanOrEqualTo(720),
+    );
+  });
+
+  test('audit: Android identity is Locket, light, no auto-backup', () {
+    final manifest = File('android/app/src/main/AndroidManifest.xml')
+        .readAsStringSync();
+    expect(manifest, contains('android:label="Locket"'));
+    expect(manifest, contains('android:allowBackup="false"'));
+    final night = File('android/app/src/main/res/values-night/styles.xml')
+        .readAsStringSync();
+    expect(night, isNot(contains('Theme.Black')));
+    expect(
+      File('android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml')
+          .existsSync(),
+      isTrue,
+    );
   });
 }

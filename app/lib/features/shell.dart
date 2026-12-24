@@ -54,27 +54,48 @@ class _LocketShellState extends State<LocketShell> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      // IndexedStack keeps each tab's state (scroll position, hidden
-      // amounts, expanded account) across tab switches; swapping the
-      // body widget reset all of it (audit).
-      body: SafeArea(
-        child: IndexedStack(index: _tab, children: _pages),
-      ),
-      bottomNavigationBar: LocketTabBar(
-        selectedIndex: _tab,
-        onSelected: (i) => setState(() => _tab = i),
-        items: const [
-          LocketTabItem(Icons.home_outlined, Icons.home, 'خانه'),
-          LocketTabItem(
-            Icons.account_balance_wallet_outlined,
-            Icons.account_balance_wallet,
-            'حساب‌ها',
+    // System back from a non-home tab returns Home instead of
+    // leaving the app (audit); on Home it exits as usual.
+    return PopScope(
+      canPop: _tab == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _tab = 0);
+      },
+      child: Scaffold(
+        // IndexedStack keeps each tab's state (scroll position, hidden
+        // amounts, expanded account) across tab switches; swapping the
+        // body widget reset all of it (audit). Wide windows cap the
+        // column at 720 centred (design system section 10); full-width
+        // cards stretched edge to edge on Windows (audit).
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final inset = ((constraints.maxWidth - 720) / 2).clamp(
+                0.0,
+                double.infinity,
+              );
+              return Padding(
+                padding: EdgeInsets.symmetric(horizontal: inset),
+                child: IndexedStack(index: _tab, children: _pages),
+              );
+            },
           ),
-          LocketTabItem(Icons.note_alt_outlined, Icons.note_alt, 'دفترچه'),
-          LocketTabItem(Icons.lock_outline, Icons.lock, 'گاوصندوق'),
-          LocketTabItem(Icons.more_horiz, Icons.more_horiz, 'بیشتر'),
-        ],
+        ),
+        bottomNavigationBar: LocketTabBar(
+          selectedIndex: _tab,
+          onSelected: (i) => setState(() => _tab = i),
+          items: const [
+            LocketTabItem(Icons.home_outlined, Icons.home, 'خانه'),
+            LocketTabItem(
+              Icons.account_balance_wallet_outlined,
+              Icons.account_balance_wallet,
+              'حساب‌ها',
+            ),
+            LocketTabItem(Icons.note_alt_outlined, Icons.note_alt, 'دفترچه'),
+            LocketTabItem(Icons.lock_outline, Icons.lock, 'گاوصندوق'),
+            LocketTabItem(Icons.more_horiz, Icons.more_horiz, 'بیشتر'),
+          ],
+        ),
       ),
     );
   }

@@ -422,7 +422,21 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+          // Wide windows cap at the 720 column (design system 10).
+          padding: EdgeInsets.fromLTRB(
+            16 +
+                ((MediaQuery.sizeOf(context).width - 720) / 2).clamp(
+                  0.0,
+                  double.infinity,
+                ),
+            0,
+            16 +
+                ((MediaQuery.sizeOf(context).width - 720) / 2).clamp(
+                  0.0,
+                  double.infinity,
+                ),
+            32,
+          ),
           children: [
             _group('حساب', [
               _nav(
