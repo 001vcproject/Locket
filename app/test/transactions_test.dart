@@ -372,7 +372,7 @@ void main() {
     await fileDb.close();
 
     fileDb = LocketDatabase(encryptedExecutor(file, passphrase));
-    expect(await fileDb.schemaVersionQuery(), 8);
+    expect(await fileDb.schemaVersionQuery(), 9);
     final row = await fileDb.select(fileDb.bankTransactions).getSingle();
     expect(row.amountRial, 4200000);
     expect(row.transferGroupId, isNull);

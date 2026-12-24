@@ -252,9 +252,16 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      // Valid lifecycle path (step 6.1: the notebook search field
+      // registers a lifecycle listener, which asserts on a direct
+      // paused -> resumed jump).
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       // Frames do not run while paused; resume to let the lock
       // navigation land, as on a real phone returning to the app.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
       expect(find.byType(PinLockPage), findsOneWidget);

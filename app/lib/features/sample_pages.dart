@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 
+import '../core/db/database.dart';
 import '../core/settings.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
@@ -8,6 +9,8 @@ import 'accounting/discrepancy_page.dart';
 import 'accounting/monthly_report_page.dart';
 import 'accounting/notifications_page.dart';
 import 'accounting/senders_page.dart';
+import 'notebook/notebook_page.dart';
+import 'notebook/notes.dart';
 
 /// Prototype-like sample screens replacing the wrench placeholders
 /// reachable from the main UI (R-067, owner video). Fake data only;
@@ -456,13 +459,30 @@ Widget profilePage() => const SampleListPage(
 );
 
 class SearchPage extends StatefulWidget {
-  const SearchPage({super.key});
+  const SearchPage({super.key, this.database});
+
+  /// Real notes join global search since step 6.1; other modules
+  /// keep their sample rows until their phases land.
+  final LocketDatabase? database;
   @override
   State<SearchPage> createState() => _SearchPageState();
 }
 
 class _SearchPageState extends State<SearchPage> {
   String _query = '';
+  List<NoteEntry> _notes = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    final db = widget.database;
+    if (db != null) {
+      NotesService(db).list().then((notes) {
+        if (mounted) setState(() => _notes = notes);
+      });
+    }
+  }
+
   // Search covers transactions too and rows navigate; searching
   // «حقوق» found nothing and rows only snacked (R-068 audit).
   List<(IconData, String, String, VoidCallback)> _all(BuildContext context) => [
@@ -475,12 +495,20 @@ class _SearchPageState extends State<SearchPage> {
           MaterialPageRoute<void>(builder: (_) => const TransactionsView()),
         ),
       ),
-    (
-      Icons.note_alt_outlined,
-      'یادداشت نمونه',
-      'دفترچه',
-      () => openSamplePage(context, 'یادداشت نمونه'),
-    ),
+    for (final entry in _notes)
+      (
+        entry.isChecklist ? Icons.checklist_outlined : Icons.note_alt_outlined,
+        entry.displayTitle,
+        'دفترچه',
+        () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => NoteEditorPage(
+              service: NotesService(widget.database!),
+              entry: entry,
+            ),
+          ),
+        ),
+      ),
     (
       Icons.alarm_outlined,
       'سررسید قسط',
@@ -786,39 +814,6 @@ Widget samplePageFor(String title) => switch (title) {
           'داده‌ها روی سرور خوانا نیستند',
         ),
         SampleRow(Icons.sms_outlined, 'پیامک خام', 'فقط روی گوشی می‌ماند'),
-      ],
-    },
-  ),
-  'یادداشت نمونه' => const SampleListPage(
-    title: 'یادداشت نمونه',
-    sections: {
-      '': [
-        SampleRow(
-          Icons.push_pin_outlined,
-          'یادداشت نمونه',
-          'متن یادداشت اینجا است (نمونه)',
-        ),
-        SampleRow(Icons.schedule_outlined, 'آخرین ویرایش', 'امروز'),
-      ],
-    },
-  ),
-  'خرید هفتگی' => const SampleListPage(
-    title: 'خرید هفتگی',
-    sections: {
-      'چک‌لیست': [
-        SampleRow(Icons.check_circle_outline, 'نان', 'انجام شد'),
-        SampleRow(Icons.check_circle_outline, 'شیر', 'انجام شد'),
-        SampleRow(Icons.check_circle_outline, 'میوه', 'انجام شد'),
-        SampleRow(Icons.circle_outlined, 'برنج', 'مانده'),
-        SampleRow(Icons.circle_outlined, 'چای', 'مانده'),
-      ],
-    },
-  ),
-  'ایده‌های سفر' => const SampleListPage(
-    title: 'ایده‌های سفر',
-    sections: {
-      '': [
-        SampleRow(Icons.flight_outlined, 'ایده‌های سفر', 'یادداشت متنی نمونه'),
       ],
     },
   ),

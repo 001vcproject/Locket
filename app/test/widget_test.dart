@@ -53,7 +53,7 @@ void main() {
 
     await tester.tap(find.text('دفترچه').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('یادآوری نمونه'));
+    await tester.tap(find.text('یادآوری‌ها'));
     await tester.pumpAndSettle();
     expect(find.textContaining('داده نمونه'), findsWidgets);
     await tester.tap(find.byIcon(Icons.arrow_back));

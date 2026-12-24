@@ -147,8 +147,11 @@ class HomePage extends StatelessWidget {
                       ),
                       tooltip: 'جست‌وجو',
                       icon: const Icon(Icons.search),
-                      onPressed: () =>
-                          openSamplePage(context, 'جست‌وجوی سراسری'),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => SearchPage(database: database),
+                        ),
+                      ),
                     ),
                   ),
                   LocketFocusRing(

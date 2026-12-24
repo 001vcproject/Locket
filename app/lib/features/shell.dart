@@ -12,6 +12,7 @@ import 'accounting/sender_approval.dart';
 import 'home.dart';
 import 'lock.dart';
 import 'more.dart';
+import 'notebook/notebook_page.dart';
 import 'sample_pages.dart';
 
 class LocketShell extends StatefulWidget {
@@ -115,7 +116,7 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
   List<Widget> get _pages => [
     HomePage(onGoToTab: _selectTab, database: widget.database),
     AccountsPage(database: widget.database),
-    const _NotebookPage(),
+    NotebookPage(database: widget.database),
     const _VaultPage(),
     MorePage(
       lockService: widget.lockService,
@@ -182,86 +183,6 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _NotebookPage extends StatelessWidget {
-  const _NotebookPage();
-  @override
-  Widget build(BuildContext context) {
-    // No large repeated section title on main tabs (R-051).
-    // Sample lists instead of wrench placeholders (R-067).
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
-      children: [
-        // Notebook rows open their own note, not reminders/snack
-        // (R-068 audit: «یادداشت نمونه» landed on reminders).
-        sampleRowsCard(context, [
-          SampleRow(
-            Icons.push_pin_outlined,
-            'یادداشت نمونه',
-            'یادداشت‌ها و چک‌لیست‌ها اینجا می‌آیند',
-            onTap: () => openSamplePage(context, 'یادداشت نمونه'),
-          ),
-          SampleRow(
-            Icons.checklist_outlined,
-            'خرید هفتگی',
-            'چک‌لیست نمونه، ۳ از ۵ انجام شده',
-            onTap: () => openSamplePage(context, 'خرید هفتگی'),
-          ),
-          SampleRow(
-            Icons.note_alt_outlined,
-            'ایده‌های سفر',
-            'یادداشت متنی نمونه',
-            onTap: () => openSamplePage(context, 'ایده‌های سفر'),
-          ),
-        ]),
-        const SizedBox(height: LocketSpace.x4),
-        sampleRowsCard(context, [
-          SampleRow(
-            Icons.alarm_outlined,
-            'یادآوری نمونه',
-            'سررسید قسط، تولد و بقیه یادآوری‌ها',
-            onTap: () => openSamplePage(context, 'یادآوری‌ها'),
-          ),
-          SampleRow(
-            Icons.cake_outlined,
-            'تولد نمونه',
-            'با نمایش سن هنگام یادآوری',
-            onTap: () => openSamplePage(context, 'تولد نمونه'),
-          ),
-        ]),
-        const SizedBox(height: LocketSpace.x4),
-        sampleRowsCard(context, [
-          SampleRow(
-            Icons.receipt_long_outlined,
-            'بدهی و چک',
-            'وضعیت و مانده هر مورد',
-            onTap: () => openSamplePage(context, 'بدهی‌ها و چک‌ها'),
-          ),
-          SampleRow(
-            Icons.description_outlined,
-            'چک نمونه',
-            'در انتظار سررسید',
-            onTap: () => openSamplePage(context, 'چک نمونه'),
-          ),
-        ]),
-        const SizedBox(height: LocketSpace.x4),
-        LocketButton(
-          label: 'یادداشت جدید',
-          kind: LocketButtonKind.secondary,
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => const CreationPage(
-                title: 'یادداشت جدید',
-                hint: 'عنوان یادداشت',
-                secondHint: 'متن یادداشت',
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

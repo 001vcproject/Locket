@@ -281,6 +281,31 @@ class BalanceDiscrepancies extends Table with SyncColumns {
   ];
 }
 
+/// Notebook notes (step 6.1, R-014/R-033/R-036): text notes and
+/// checklists only, no attachments, no labels or colors. Kind is
+/// 'text' or 'checklist'; checklist rows live in
+/// [NoteChecklistItems]. Organization stays minimal: [pinned],
+/// [archived], search and simple type filters. Trashing sets the
+/// sync soft-delete column (deletedAt) so a trashed note can be
+/// restored; permanent delete removes the row for real.
+class Notes extends Table with SyncColumns {
+  TextColumn get kind => text().withDefault(const Constant('text'))();
+  TextColumn get title => text().withDefault(const Constant(''))();
+  TextColumn get body => text().withDefault(const Constant(''))();
+  BoolColumn get pinned => boolean().withDefault(const Constant(false))();
+  BoolColumn get archived => boolean().withDefault(const Constant(false))();
+}
+
+/// One checklist row of a checklist note (step 6.1, R-033).
+/// [sortOrder] is the owner-visible order (reorderable in the
+/// editor); done rows keep their place, struck through.
+class NoteChecklistItems extends Table with SyncColumns {
+  TextColumn get noteId => text()();
+  TextColumn get itemText => text().withDefault(const Constant(''))();
+  BoolColumn get done => boolean().withDefault(const Constant(false))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+}
+
 @DriftDatabase(
   tables: [
     AppMeta,
@@ -293,6 +318,8 @@ class BalanceDiscrepancies extends Table with SyncColumns {
     BalanceDiscrepancies,
     TxCategories,
     CategoryLearnings,
+    Notes,
+    NoteChecklistItems,
   ],
 )
 class LocketDatabase extends _$LocketDatabase {
@@ -302,7 +329,7 @@ class LocketDatabase extends _$LocketDatabase {
   LocketDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -392,6 +419,12 @@ class LocketDatabase extends _$LocketDatabase {
               bankTransactions.merchantSource,
             );
           }
+        }
+        if (from < 9) {
+          // Step 6.1: notebook notes + checklist items
+          // (R-014/R-033/R-036).
+          await m.createTable(notes);
+          await m.createTable(noteChecklistItems);
         }
       }
     },

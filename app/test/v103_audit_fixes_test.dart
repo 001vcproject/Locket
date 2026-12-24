@@ -38,15 +38,23 @@ void main() {
     expect(find.text('تراکنش‌ها'), findsWidgets);
   });
 
-  testWidgets('notebook note row opens the note, not reminders', (
+  testWidgets('notebook is real notes since step 6.1, not sample rows', (
     tester,
   ) async {
     await _unlock(tester);
     await tester.tap(find.text('دفترچه').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('یادداشت نمونه'));
+    expect(find.text('یادداشت نمونه'), findsNothing);
+    await tester.tap(find.text('یادداشت جدید'));
     await tester.pumpAndSettle();
-    expect(find.text('متن یادداشت اینجا است (نمونه)'), findsOneWidget);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'عنوان'),
+      'یادداشت واقعی',
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    expect(find.text('یادداشت واقعی'), findsOneWidget);
   });
 
   testWidgets('sender approve/reject are labeled and clear the badge count', (

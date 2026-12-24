@@ -211,3 +211,11 @@ Issues to fix:
 - Security: PASS (pattern scan over diff, no secrets, no 13-19 digit numbers in new files; preview shows masked tail only, raw SMS/OTP nowhere stored)
 - Build: NOT RUN this step (per R-071 no per-step release)
 - Target acceptance: DEFERRED per R-071 (real sender IDs and approval on owner's phone at phase-end/final testing)
+
+## Latest run (2026-12-25, step 6.1 notes + checklists, R-014/R-033/R-036)
+- Analyze: PASS (flutter analyze, no issues; dart format applied)
+- Tests: PASS (242/242, including 10 new notes tests: create/edit/pin/archive/trash/restore/delete-forever cycle with pinned-first ordering, checklist check/add/edit/reorder/delete with progress and row cleanup on delete-forever, normalized Persian search over title/body/items incl. Arabic-letter and digit variants, empty note/checklist discard vs kept, persistence across file-database reopen, schema v8->v9 migration keeping existing rows, Jalali Tehran updated label, widget create/edit/search/pin/trash/restore flow, widget checklist add/check/progress, empty new note leaves no trace; schema expectations updated to v9, historical notebook sample tests updated to real notes, biometric lifecycle test uses valid lifecycle transitions)
+- Screenshots: PASS (notebook list with pinned/checklist/text notes, checklist editor, note editor at 390x844 with real Vazirmatn font reviewed; icon glyphs absent in harness font, layout verified; outside repo in locket-step61)
+- Security: PASS (pattern scan over changed files, no secrets, no long digit strings; notes live only in the encrypted database and its encrypted backups)
+- Build: NOT RUN this step (per R-071 no per-step release)
+- Target acceptance: DEFERRED per R-071 (owner using notes/checklists on his phone at final testing)
