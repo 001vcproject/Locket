@@ -2,7 +2,7 @@
 
 This is the plan for the future: what gets built, in what order, and how we know each phase is complete. `STATUS.md` looks at the present and `REQUIREMENTS.md` records what the owner asked for, while this file looks ahead. Every item should trace back to a requirement. Written in English only.
 
-Last updated: 2026-12-24 (R-060: complete phasing, small steps)
+Last updated: 2026-12-24 (R-069: carry steps one by one through phase 10, audit after each phase; R-070: iOS-style animations in final app)
 
 ---
 
@@ -13,6 +13,7 @@ Last updated: 2026-12-24 (R-060: complete phasing, small steps)
 - After each step: short report to the owner in simple Persian, update `STATUS.md`, commit, push. The owner can stop, change direction, or approve the next step at every checkpoint.
 - **Current step is marked with `▶`**. Done steps are checked `[x]`.
 - No step starts before the previous step's done-check passes (or is honestly reported as blocked).
+- Owner rule R-069 (2026-12-24): carry steps one by one through the final phase (10), report after each step, pause only at owner checkpoints; after each phase completes, audit that phase and fix findings before the next phase.
 
 ## Planning gate flow
 
@@ -60,12 +61,12 @@ Depends on: Phase 2. Risks: Android SDK setup; font licensing (Vazirmatn is open
 - [x] 3.10 Video defect pass + Release v1.0.2 (R-067): fix every defect from the owner's v1.0.1 screen recording, replace main-UI wrench placeholders with prototype-like sample screens, publish v1.0.2 (arm64 APK + Locket.exe, same signing, upgrades over v1.0.1). Done 2026-12-24: 59/59 tests, analyze clean, before/after screenshots 390x844 outside repo (locket-v102-fix), Release v1.0.2 verified by API readback with exactly Locket-v1.0.2-arm64-v8a.apk (17,633,472 bytes, versionCode 3, label Locket, arm64-v8a only, same CN=Locket certificate as v1.0.1 so it upgrades in place) + Locket.exe (8,764,488 bytes).
 - [x] 3.11 Full video audit + Release v1.0.3 (R-068): drove every reachable screen/state at 390x844 with animation frames (128 frames, 100 stills), assembled MP4 tour, audited frames, fixed UI/UX/animation defects (search missing transactions, notebook rows opening wrong/snack pages, icon-only sender approve/reject + stale pending badge, monthly expense danger-red bar, instant tab/accordion/segmented switches, static skeleton, dead gallery buttons, choice pages not sticking, tx category not persisting, card settings resetting, notification tap with no detail, sparse notebook/vault with no add action, PIN dots static), 65/65 tests, Release v1.0.3 same signing upgrades over v1.0.2. Rendered frames, not a real device.
 
-## Phase 4: Local data and app lock
+## Phase 4: Local data and app lock — IN PROGRESS
 Goal: data stored safely on the device, app locked with PIN/fingerprint. No server yet.
 Exit: create/edit/delete works offline and survives restart; wrong PIN cannot enter; backup file restores data.
 Depends on: Phase 3. Risks: SQLCipher on Windows (fallback noted in D-012); key handling mistakes = data loss, so backup step comes before real data.
 
-- [ ] 4.1 Drift + SQLCipher database skeleton: schema v1, migrations, sync-ready fields (UUID, timestamps, soft delete) (D-012, R-044, R-048). Done-check: unit tests open/close/migrate an encrypted DB.
+- [x] 4.1 Drift + SQLCipher database skeleton: schema v1, migrations, sync-ready fields (UUID, timestamps, soft delete) (D-012, R-044, R-048). Done 2026-12-24: drift 2.36 + sqlite3 3.9 with sqlite3mc hook, SQLCipher-format pragmas (cipher=sqlcipher, legacy=4, injected passphrase, fail-closed if cipher missing), app_meta + sync_outbox tables, SyncColumns mixin; 5 new tests (encrypted open/write/close/reopen, plaintext absent from file, wrong passphrase rejected, empty passphrase rejected, v0->v1 migration, soft delete); 70/70 tests. No UI wiring yet (key arrives in 4.2).
 - [ ] 4.2 PIN setup and unlock (4 or 6 digits, owner-chosen) with secure storage of the device key (R-019). Done-check: set PIN, restart app, unlock; wrong PIN rejected with delay.
 - [ ] 4.3 Fingerprint unlock + auto-lock timing setting (R-019). Done-check: owner unlocks with fingerprint on his phone.
 - [ ] 4.4 Local backup/export and restore (encrypted file) (R-048). Done-check: export, wipe sample data, restore, data identical.
@@ -134,6 +135,7 @@ Depends on: Phases 5-9. Risks: Play SMS-permission policy and bank-logo rights i
 
 - [ ] 10.1 Core-logic coverage to 80%+: SMS parsing, balance chain, Jalali dates, money conversion, sync conflicts. Done-check: coverage report.
 - [ ] 10.2 Accessibility + performance pass: large text, contrast on glass, startup time, list scrolling. Done-check: measured results recorded.
+- [ ] 10.2b iOS-style animation pass (R-070): special, chic iOS-character animations across navigation, cards, sheets, lock and lists; reduce-motion honored. Done-check: recorded frames/video audit + owner real-phone review.
 - [ ] 10.3 Real-device beta with owner only, one week, bug-fix steps as needed. Done-check: owner confirms daily use OK.
 - [ ] 10.4 Invite rollout to first users; support/backup routine documented. Done-check: first invited user onboarded with recovery key.
 - [ ] 10.5 Android release toolchain: Android SDK + Java setup; release signing decision with owner (keystore created/stored only with owner approval, never committed) (R-061). Done-check: signed release build config ready, secrets absent from repo (scan).

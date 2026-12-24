@@ -3,17 +3,17 @@
 This is the live snapshot of the project. Anyone who reads it -- human or AI -- should immediately understand what works (with evidence), what failed (do not retry), what was intentionally removed (do not recreate), and the exact next step. Update this file at the end of every work session. Written in English only.
 
 Last updated: 2026-12-24
-Updated by: Nox (full video audit step 3.11 R-068, Release v1.0.3)
+Updated by: Nox (step 4.1 Drift + SQLCipher skeleton, R-069/R-070 recorded)
 
 ---
 
 ## In one line
 
-"Phase 3 foundation is complete through step 3.11 (full video audit R-068, Release v1.0.3, 65/65 tests); previously through step 3.9: prototype design fidelity (R-064), design-skills audit pass with Unslop/Hallmark (R-065, 54/54 tests), and first GitHub Release v1.0.1 (R-066) with exactly Locket-v1.0.1-arm64-v8a.apk (stable-signed, label Locket) and single-file portable Locket.exe. One final uninstall of the old debug build is unavoidable (ephemeral debug certificates); future versions upgrade in place. Next step is 4.1 Drift + SQLCipher skeleton. Repo 001vcproject/locket is public under the R-062 billing condition; no secrets, keystore, or private SMS samples are in it."
+"Phase 4 started (R-069: steps one by one through phase 10, audit after each phase). Step 4.1 done 2026-12-24: Drift + SQLCipher-format encrypted database skeleton (schema v1, app_meta + sync_outbox, sync-ready fields, injected passphrase, fail-closed without cipher), 70/70 tests, analyze clean. R-070 recorded: final app gets special chic iOS-style animations (phase 10 polish). Next step 4.2 PIN setup/unlock with secure device-key storage. Latest release still v1.0.3; no release for this internal skeleton step."
 
 ## Current phase
 
-Phase 3: Application foundation (see ROADMAP.md). Planning and prototype phases are complete.
+Phase 4: Local data and app lock (see ROADMAP.md). Step 4.1 done; next 4.2.
 
 ## Done (what worked, with evidence)
 
@@ -114,6 +114,8 @@ Flutter app in `app/`: `cd app && flutter pub get && flutter test`. Android run 
 ## Session log
 
 Newest first, one short entry per session.
+
+- 2026-12-24 Nox: Step 4.1 (R-069). Owner approved starting Phase 4 and carrying steps one by one through phase 10 with an audit after each phase (R-069); final-app iOS-style animations recorded as R-070 (phase 10 polish, not built now). Added drift 2.36.0, sqlite3 3.9.4 (sqlite3mc hook = SQLCipher-format encryption, the current Drift-recommended route replacing sqlcipher_flutter_libs), path_provider, path; dev drift_dev + build_runner. app/lib/core/db/database.dart: schema v1 (app_meta, sync_outbox), SyncColumns mixin (UUID id, userId, createdAt, updatedAt, deletedAt), migration strategy, applySqlCipherKey (cipher=sqlcipher, legacy=4, escaped injected passphrase, StateError if cipher unavailable so it never writes plaintext), encryptedExecutor + openLocketDatabase (background isolate, app support dir). No production key hardcoded; step 4.2 supplies the device key from secure storage; UI not wired to the DB yet. Tests: 5 new database tests pass (encrypted open/write/close/reopen, file is not plain SQLite and contains no stored plaintext, wrong passphrase rejected, empty passphrase rejected, encrypted v0 file migrates to v1, soft delete); full suite 70/70, analyze clean, format applied. Unverified: encrypted DB on owner's real phone and on Windows (sqlite3mc build hooks; Windows run still untested), Android release build with new native libs (CI on next release).
 
 - 2026-12-24 Nox: Step 3.11 full video audit (R-068). Drove every reachable screen/state at 390x844 via widget/golden rendering with animation frames (128 frames, 100 stills: lock/PIN, 5 tabs, notifications, search, profile, monthly report, each bank card, transactions+detail+filters, card settings sheet, notebook, reminders, debts/checks, vault copy/TOTP/token, More rows, Settings all groups + nav pages, gallery, sheets/dialog, creation forms, empty states), assembled MP4 tour outside repo (locket-v102-audit-tour.mp4, re-recorded after fixes, 93s), audited frames. Defects fixed: global search missed transactions and rows only snacked; notebook note row opened reminders and other rows were snack-only; sender approve/reject were unlabeled icons and pending badge/Home attention stayed stale after resolving; monthly expense bar was danger red; tab pill/body, accordion, segmented control and PIN dots snapped with no animation, skeleton was static; gallery buttons/retry dead; auto-lock/clipboard choice pages never stuck; tx category save did not persist; card settings reset per open; notification tap had no detail; notebook/vault half-empty with no add action. Analyze clean, 65/65 tests (6 new), secret scan clean, before/after screenshots outside repo (locket-v103-audit). Release v1.0.3 (versionCode 4) same stable signing, upgrades over v1.0.2. Unverified: real-device touch/animation feel, Locket.exe launch on Windows.
 
