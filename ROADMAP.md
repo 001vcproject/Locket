@@ -54,6 +54,10 @@ Depends on: Phase 2. Risks: Android SDK setup; font licensing (Vazirmatn is open
 
 - [x] 3.7 Prototype design-fidelity overhaul (R-064). Done 2026-12-24: ambient indigo/violet/peach gradient mesh, visible glass cards, hero balance directly on the mesh (no card), colored gradient bank cards with glass logo/actions, tinted icon chips everywhere, gradient avatars/lock squircle, segmented cards/transactions control; before/after screenshots at 390x844 compared with prototype v3; analyze clean, 53/53 tests; debug arm64 APK rebuilt via CI and delivered for owner re-check. Remaining differences are sample-data sparsity (phases 5-7), Persian card digits, and no fingerprint button yet (step 4.3).
 
+- [ ] 3.8 Design-skills audit pass (R-065): Unslop signs + RTL reference and Hallmark gates over all screens; fix defensible tells without breaking prototype decisions (R-064); before/after screenshots 390x844; tests, secret scan, CI APK. Astryx (React-only) skipped; 21st inspiration only, no unlock spent without owner choice.
+
+- [ ] 3.9 First GitHub Release (R-066): stable signing via Actions secret (keystore never in repo), version bump, release workflow building arm64-v8a APK (version in file name) + single-file portable Windows Locket.exe (7-Zip SFX), release with exactly those two assets; one final uninstall of the debug build is unavoidable (ephemeral debug certificates), future upgrades in place.
+
 ## Phase 4: Local data and app lock
 Goal: data stored safely on the device, app locked with PIN/fingerprint. No server yet.
 Exit: create/edit/delete works offline and survives restart; wrong PIN cannot enter; backup file restores data.

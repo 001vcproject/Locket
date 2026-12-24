@@ -160,21 +160,13 @@ class MorePage extends StatelessWidget {
                 height: 56,
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    begin: Alignment.topRight,
-                    end: Alignment.bottomLeft,
-                    colors: [
-                      Color(0xFF4A5FE8),
-                      Color(0xFF2B3FD6),
-                      Color(0xFF1B2A9E),
-                    ],
-                  ),
+                  color: LocketColors.accent,
                 ),
                 alignment: Alignment.center,
                 child: Text(
                   'م',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: LocketColors.onColor,
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
                   ),
@@ -368,7 +360,7 @@ class _SettingsPageState extends State<SettingsPage> {
     // of squeezing the title from the trailing side (audit).
     final stackValue = value != null && _large;
     final effectiveSubtitle = stackValue
-        ? (subtitle == null ? value : '$subtitle • $value')
+        ? (subtitle == null ? value : '$subtitle، $value')
         : subtitle;
     return ListTile(
       leading: LocketIconChip(icon: icon),
@@ -453,7 +445,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   Icons.person_outline,
                   'پروفایل',
                   // LTR isolate keeps the email one unbroken token.
-                  subtitle: 'میلاد • \u2066meelad@example.com\u2069',
+                  subtitle: 'میلاد، \u2066meelad@example.com\u2069',
                 ),
                 _nav(
                   Icons.smartphone_outlined,

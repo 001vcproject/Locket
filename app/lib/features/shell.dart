@@ -20,9 +20,14 @@ class SampleAccount {
 }
 
 const sampleAccounts = [
-  SampleAccount('بلو', '۶۲۱۹ ۸۶۱۹ ۰۰۰۰ ۰۰۰۱', 284500000, Color(0xFF2456E6)),
-  SampleAccount('ملت', '۶۱۰۴ ۳۳۷۸ ۰۰۰۰ ۰۰۰۲', 166500000, Color(0xFFC1272D)),
-  SampleAccount('ملی', '۶۰۳۷ ۹۹۱۹ ۰۰۰۰ ۰۰۰۳', 50150000, Color(0xFF0E7C86)),
+  SampleAccount('بلو', '۶۲۱۹ ۸۶۱۹ ۰۰۰۰ ۰۰۰۱', 284500000, LocketColors.bankBlu),
+  SampleAccount(
+    'ملت',
+    '۶۱۰۴ ۳۳۷۸ ۰۰۰۰ ۰۰۰۲',
+    166500000,
+    LocketColors.bankMellat,
+  ),
+  SampleAccount('ملی', '۶۰۳۷ ۹۹۱۹ ۰۰۰۰ ۰۰۰۳', 50150000, LocketColors.bankMelli),
 ];
 
 int get sampleTotalRial =>
@@ -143,10 +148,10 @@ class _AccountsPageState extends State<_AccountsPage> {
               child: Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.55),
+                  color: LocketColors.onColor.withValues(alpha: 0.55),
                   borderRadius: BorderRadius.circular(LocketRadius.full),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.8),
+                    color: LocketColors.onColor.withValues(alpha: 0.8),
                   ),
                 ),
                 child: Row(
@@ -155,14 +160,15 @@ class _AccountsPageState extends State<_AccountsPage> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 9),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: LocketColors.onColor,
                           borderRadius: BorderRadius.circular(
                             LocketRadius.full,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF0B1526)
-                                  .withValues(alpha: 0.08),
+                              color: LocketColors.shadowInk.withValues(
+                                alpha: 0.08,
+                              ),
                               blurRadius: 10,
                               offset: const Offset(0, 3),
                             ),
@@ -207,8 +213,10 @@ class _AccountsPageState extends State<_AccountsPage> {
               radius: LocketRadius.full,
               child: IconButton(
                 style: IconButton.styleFrom(
-                  backgroundColor: Colors.white.withValues(alpha: 0.72),
-                  side: BorderSide(color: Colors.white.withValues(alpha: 0.8)),
+                  backgroundColor: LocketColors.onColor.withValues(alpha: 0.72),
+                  side: BorderSide(
+                    color: LocketColors.onColor.withValues(alpha: 0.8),
+                  ),
                 ),
                 tooltip: _hidden ? 'نمایش مبالغ' : 'پنهان کردن مبالغ',
                 icon: Icon(_hidden ? Icons.visibility_off : Icons.visibility),
@@ -256,17 +264,17 @@ class _AccountsPageState extends State<_AccountsPage> {
     width: 48,
     height: 48,
     decoration: BoxDecoration(
-      color: onColor ? Colors.white.withValues(alpha: 0.22) : a.color,
+      color: onColor ? LocketColors.onColor.withValues(alpha: 0.22) : a.color,
       borderRadius: BorderRadius.circular(15),
       border: onColor
-          ? Border.all(color: Colors.white.withValues(alpha: 0.35))
+          ? Border.all(color: LocketColors.onColor.withValues(alpha: 0.35))
           : null,
     ),
     alignment: Alignment.center,
     child: Text(
       a.bank.characters.first,
       style: const TextStyle(
-        color: Colors.white,
+        color: LocketColors.onColor,
         fontSize: 19,
         fontWeight: FontWeight.w800,
       ),
@@ -278,7 +286,7 @@ class _AccountsPageState extends State<_AccountsPage> {
   /// balance and glass action circles.
   Widget _expandedCard(BuildContext context, int i) {
     final a = sampleAccounts[i];
-    final dark = Color.lerp(a.color, const Color(0xFF0B1030), 0.45)!;
+    final dark = Color.lerp(a.color, LocketColors.cardShade, 0.45)!;
     return MergeSemantics(
       child: Semantics(
         button: true,
@@ -319,7 +327,7 @@ class _AccountsPageState extends State<_AccountsPage> {
                           height: 220,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Colors.white.withValues(alpha: 0.10),
+                            color: LocketColors.onColor.withValues(alpha: 0.10),
                           ),
                         ),
                       ),
@@ -331,7 +339,7 @@ class _AccountsPageState extends State<_AccountsPage> {
                           height: 200,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Colors.white.withValues(alpha: 0.07),
+                            color: LocketColors.onColor.withValues(alpha: 0.07),
                           ),
                         ),
                       ),
@@ -352,7 +360,7 @@ class _AccountsPageState extends State<_AccountsPage> {
                                       Text(
                                         'بانک ${a.bank}',
                                         style: const TextStyle(
-                                          color: Colors.white,
+                                          color: LocketColors.onColor,
                                           fontSize: 17,
                                           fontWeight: FontWeight.w800,
                                         ),
@@ -360,9 +368,8 @@ class _AccountsPageState extends State<_AccountsPage> {
                                       Text(
                                         'سپرده کوتاه‌مدت',
                                         style: TextStyle(
-                                          color: Colors.white.withValues(
-                                            alpha: 0.75,
-                                          ),
+                                          color: LocketColors.onColor
+                                              .withValues(alpha: 0.75),
                                           fontSize: 12.5,
                                         ),
                                       ),
@@ -371,7 +378,7 @@ class _AccountsPageState extends State<_AccountsPage> {
                                 ),
                                 const Icon(
                                   Icons.expand_less,
-                                  color: Colors.white,
+                                  color: LocketColors.onColor,
                                 ),
                               ],
                             ),
@@ -390,7 +397,7 @@ class _AccountsPageState extends State<_AccountsPage> {
                                         : a.number,
                                     maxLines: 1,
                                     style: const TextStyle(
-                                      color: Colors.white,
+                                      color: LocketColors.onColor,
                                       fontSize: 20,
                                       fontWeight: FontWeight.w600,
                                       letterSpacing: 1.5,
@@ -403,7 +410,9 @@ class _AccountsPageState extends State<_AccountsPage> {
                             Text(
                               'موجودی',
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.75),
+                                color: LocketColors.onColor.withValues(
+                                  alpha: 0.75,
+                                ),
                                 fontSize: 12.5,
                               ),
                             ),
@@ -416,7 +425,7 @@ class _AccountsPageState extends State<_AccountsPage> {
                                     : '${formatToman(a.balanceRial)} تومان',
                                 maxLines: 1,
                                 style: const TextStyle(
-                                  color: Colors.white,
+                                  color: LocketColors.onColor,
                                   fontSize: 27,
                                   fontWeight: FontWeight.w800,
                                 ),
@@ -435,18 +444,18 @@ class _AccountsPageState extends State<_AccountsPage> {
                                     height: 44,
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
-                                      color: Colors.white.withValues(
+                                      color: LocketColors.onColor.withValues(
                                         alpha: 0.18,
                                       ),
                                       border: Border.all(
-                                        color: Colors.white.withValues(
+                                        color: LocketColors.onColor.withValues(
                                           alpha: 0.35,
                                         ),
                                       ),
                                     ),
                                     child: Icon(
                                       icon,
-                                      color: Colors.white,
+                                      color: LocketColors.onColor,
                                       size: 21,
                                       semanticLabel: tip,
                                     ),
@@ -552,7 +561,7 @@ class _NotebookPage extends StatelessWidget {
             onTap: () => openPlaceholder(context, 'یادداشت‌ها'),
             leading: const LocketIconChip(icon: Icons.push_pin_outlined),
             title: const Text('یادداشت نمونه'),
-            subtitle: const Text('یادداشت‌ها و چک‌لیست‌ها اینجا می‌آیند.'),
+            subtitle: const Text('یادداشت‌ها و چک‌لیست‌ها اینجا می‌آیند'),
             trailing: const Icon(Icons.chevron_right),
           ),
         ),
@@ -560,12 +569,9 @@ class _NotebookPage extends StatelessWidget {
         Card(
           child: ListTile(
             onTap: () => openPlaceholder(context, 'یادآوری‌ها'),
-            leading: const LocketIconChip(
-              icon: Icons.alarm_outlined,
-              color: Color(0xFF7C4DBD),
-            ),
+            leading: const LocketIconChip(icon: Icons.alarm_outlined),
             title: const Text('یادآوری نمونه'),
-            subtitle: const Text('سررسید قسط، تولد و بقیه یادآوری‌ها.'),
+            subtitle: const Text('سررسید قسط، تولد و بقیه یادآوری‌ها'),
             trailing: const Icon(Icons.chevron_right),
           ),
         ),
@@ -573,12 +579,9 @@ class _NotebookPage extends StatelessWidget {
         Card(
           child: ListTile(
             onTap: () => openPlaceholder(context, 'بدهی‌ها و چک‌ها'),
-            leading: const LocketIconChip(
-              icon: Icons.receipt_long_outlined,
-              color: Color(0xFF0E7C86),
-            ),
+            leading: const LocketIconChip(icon: Icons.receipt_long_outlined),
             title: const Text('بدهی و چک'),
-            subtitle: const Text('وضعیت و مانده هر مورد.'),
+            subtitle: const Text('وضعیت و مانده هر مورد'),
             trailing: const Icon(Icons.chevron_right),
           ),
         ),
@@ -620,10 +623,7 @@ class _VaultPage extends StatelessWidget {
         Card(
           child: ListTile(
             onTap: () => openPlaceholder(context, 'کدهای یک‌بارمصرف'),
-            leading: const LocketIconChip(
-              icon: Icons.timer_outlined,
-              color: Color(0xFF7C4DBD),
-            ),
+            leading: const LocketIconChip(icon: Icons.timer_outlined),
             title: const Text('کد یک‌بارمصرف'),
             subtitle: Semantics(
               label: 'کد پنهان است',

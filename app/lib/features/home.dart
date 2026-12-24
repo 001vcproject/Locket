@@ -45,27 +45,19 @@ class HomePage extends StatelessWidget {
                         onTap: () => openPlaceholder(context, 'پروفایل'),
                         child: Row(
                           children: [
-                            // Gradient avatar like the prototype.
+                            // Solid accent avatar (R-065: no gradient tile).
                             Container(
                               width: 52,
                               height: 52,
                               decoration: const BoxDecoration(
                                 shape: BoxShape.circle,
-                                gradient: LinearGradient(
-                                  begin: Alignment.topRight,
-                                  end: Alignment.bottomLeft,
-                                  colors: [
-                                    Color(0xFF4A5FE8),
-                                    Color(0xFF2B3FD6),
-                                    Color(0xFF1B2A9E),
-                                  ],
-                                ),
+                                color: LocketColors.accent,
                               ),
                               alignment: Alignment.center,
                               child: Text(
                                 'م',
                                 style: TextStyle(
-                                  color: Colors.white,
+                                  color: LocketColors.onColor,
                                   fontSize: 20,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -110,9 +102,11 @@ class HomePage extends StatelessWidget {
                 radius: LocketRadius.full,
                 child: IconButton(
                   style: IconButton.styleFrom(
-                    backgroundColor: Colors.white.withValues(alpha: 0.72),
+                    backgroundColor: LocketColors.onColor.withValues(
+                      alpha: 0.72,
+                    ),
                     side: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.8),
+                      color: LocketColors.onColor.withValues(alpha: 0.8),
                     ),
                   ),
                   tooltip: 'جست‌وجو',
@@ -124,9 +118,11 @@ class HomePage extends StatelessWidget {
                 radius: LocketRadius.full,
                 child: IconButton(
                   style: IconButton.styleFrom(
-                    backgroundColor: Colors.white.withValues(alpha: 0.72),
+                    backgroundColor: LocketColors.onColor.withValues(
+                      alpha: 0.72,
+                    ),
                     side: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.8),
+                      color: LocketColors.onColor.withValues(alpha: 0.8),
                     ),
                   ),
                   // Count in the label: the badge alone was announced
@@ -163,12 +159,14 @@ class HomePage extends StatelessWidget {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.65),
+                            color: LocketColors.onColor.withValues(alpha: 0.65),
                             borderRadius: BorderRadius.circular(
                               LocketRadius.full,
                             ),
                             border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.8),
+                              color: LocketColors.onColor.withValues(
+                                alpha: 0.8,
+                              ),
                             ),
                           ),
                           child: Row(
@@ -212,7 +210,7 @@ class HomePage extends StatelessWidget {
                 ),
                 const SizedBox(height: LocketSpace.x2),
                 const Text(
-                  'مجموع ۳ حساب بانکی • داده نمونه',
+                  'مجموع ۳ حساب بانکی (داده نمونه)',
                   style: TextStyle(
                     fontSize: 13,
                     color: LocketColors.textSecondary,
@@ -282,7 +280,7 @@ class HomePage extends StatelessWidget {
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                       Text(
-                        'برای شروع ردیابی، تأیید شما لازم است.',
+                        'برای شروع ردیابی، تأیید شما لازم است',
                         style: TextStyle(color: LocketColors.textSecondary),
                       ),
                     ],
@@ -308,7 +306,7 @@ class HomePage extends StatelessWidget {
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                       Text(
-                        '۱۵ دی • قسط ششم از دوازده',
+                        '۱۵ دی، قسط ششم از دوازده',
                         style: TextStyle(color: LocketColors.textSecondary),
                       ),
                     ],

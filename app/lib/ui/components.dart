@@ -36,7 +36,11 @@ class _AmbientPainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFEEF0FB), Color(0xFFF6F5FA), Color(0xFFF2F3F8)],
+          colors: [
+            LocketColors.meshBaseTop,
+            LocketColors.meshBaseMid,
+            LocketColors.meshBaseBottom,
+          ],
         ).createShader(rect),
     );
     void glow(Offset center, double radius, Color color, double alpha) {
@@ -56,25 +60,25 @@ class _AmbientPainter extends CustomPainter {
     glow(
       Offset(size.width * 0.02, -size.height * 0.04),
       size.width * 0.95,
-      const Color(0xFFF6C9B8),
+      LocketColors.meshPeach,
       0.55,
     );
     glow(
       Offset(size.width * 1.02, -size.height * 0.06),
       size.width * 1.05,
-      const Color(0xFFB9C4F7),
+      LocketColors.meshPeriwinkle,
       0.65,
     );
     glow(
       Offset(size.width * 0.85, size.height * 0.42),
       size.width * 0.8,
-      const Color(0xFFD9CFF5),
+      LocketColors.meshLavender,
       0.35,
     );
     glow(
       Offset(size.width * 0.05, size.height * 0.78),
       size.width * 0.75,
-      const Color(0xFFC9E4DC),
+      LocketColors.meshMint,
       0.28,
     );
   }
@@ -143,11 +147,11 @@ class GlassSurface extends StatelessWidget {
   Widget _surface(BorderRadius borderRadius, bool reduceTransparency) {
     final content = Container(
       decoration: BoxDecoration(
-        color: Colors.white.withValues(
+        color: LocketColors.onColor.withValues(
           alpha: reduceTransparency ? 1 : tintAlpha,
         ),
         borderRadius: borderRadius,
-        border: Border.all(color: Colors.white.withValues(alpha: 0.75)),
+        border: Border.all(color: LocketColors.onColor.withValues(alpha: 0.75)),
       ),
       child: child,
     );
@@ -156,7 +160,7 @@ class GlassSurface extends StatelessWidget {
         borderRadius: borderRadius,
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0B1526).withValues(alpha: 0.10),
+            color: LocketColors.shadowInk.withValues(alpha: 0.10),
             offset: const Offset(0, 8),
             blurRadius: 24,
             blurStyle: BlurStyle.outer,
@@ -361,14 +365,14 @@ class LocketCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(LocketRadius.lg),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF2B3FD6).withValues(alpha: 0.07),
+              color: LocketColors.accent.withValues(alpha: 0.07),
               offset: const Offset(0, 6),
               blurRadius: 20,
             ),
           ],
         ),
         child: Material(
-          color: Colors.white.withValues(alpha: 0.78),
+          color: LocketColors.onColor.withValues(alpha: 0.78),
           borderRadius: BorderRadius.circular(LocketRadius.lg),
           child: InkWell(
             borderRadius: BorderRadius.circular(LocketRadius.lg),
@@ -378,7 +382,9 @@ class LocketCard extends StatelessWidget {
             child: Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(LocketRadius.lg),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.7)),
+                border: Border.all(
+                  color: LocketColors.onColor.withValues(alpha: 0.7),
+                ),
               ),
               child: content,
             ),
@@ -414,12 +420,15 @@ class LocketButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !loading;
     final (bg, fg) = switch (kind) {
-      LocketButtonKind.primary => (LocketColors.accent, Colors.white),
+      LocketButtonKind.primary => (LocketColors.accent, LocketColors.onColor),
       LocketButtonKind.secondary => (
         LocketColors.sunken,
         LocketColors.textPrimary,
       ),
-      LocketButtonKind.destructive => (LocketColors.danger, Colors.white),
+      LocketButtonKind.destructive => (
+        LocketColors.danger,
+        LocketColors.onColor,
+      ),
     };
     // 52 is a minimum height, never fixed: at 200% text a long label
     // was clipped mid-phrase inside the fixed height (design system
@@ -454,7 +463,7 @@ class LocketButton extends StatelessWidget {
                 overlayColor: WidgetStateProperty.resolveWith((states) {
                   final tint = kind == LocketButtonKind.secondary
                       ? LocketColors.accent
-                      : Colors.white;
+                      : LocketColors.onColor;
                   if (states.contains(WidgetState.focused)) {
                     return tint.withValues(alpha: 0.24);
                   }
@@ -488,7 +497,7 @@ Future<T?> showLocketSheet<T>(BuildContext context, {required Widget child}) {
     // section 10); the Material default let it reach ~670 (audit).
     constraints: const BoxConstraints(maxWidth: 560),
     backgroundColor: Colors.transparent,
-    barrierColor: const Color(0xFF0B1526).withValues(alpha: 0.32),
+    barrierColor: LocketColors.shadowInk.withValues(alpha: 0.32),
     isScrollControlled: true,
     builder: (context) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -514,7 +523,7 @@ Future<T?> showLocketSheet<T>(BuildContext context, {required Widget child}) {
                       width: 36,
                       height: 5,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF7A818E),
+                        color: LocketColors.sheetHandle,
                         borderRadius: BorderRadius.circular(LocketRadius.full),
                       ),
                     ),

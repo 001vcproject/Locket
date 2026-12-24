@@ -134,25 +134,17 @@ class _PinLockPageState extends State<PinLockPage> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      // Gradient lock squircle like the prototype.
+                      // Solid accent lock squircle, neutral shadow (R-065).
                       Container(
                         width: iconSize,
                         height: iconSize,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(iconSize * 0.34),
-                          gradient: const LinearGradient(
-                            begin: Alignment.topRight,
-                            end: Alignment.bottomLeft,
-                            colors: [
-                              Color(0xFF4A5FE8),
-                              Color(0xFF2B3FD6),
-                              Color(0xFF1B2A9E),
-                            ],
-                          ),
+                          color: LocketColors.accent,
                           boxShadow: [
                             BoxShadow(
-                              color: LocketColors.accent.withValues(
-                                alpha: 0.35,
+                              color: LocketColors.shadowInk.withValues(
+                                alpha: 0.18,
                               ),
                               offset: const Offset(0, 10),
                               blurRadius: 22,
@@ -163,7 +155,7 @@ class _PinLockPageState extends State<PinLockPage> {
                         child: Icon(
                           Icons.lock_outline,
                           size: iconSize * 0.46,
-                          color: Colors.white,
+                          color: LocketColors.onColor,
                         ),
                       ),
                       SizedBox(height: compact ? 12 : LocketSpace.x5),
@@ -171,7 +163,7 @@ class _PinLockPageState extends State<PinLockPage> {
                         'رمز ورود را وارد کنید',
                         style: TextStyle(
                           fontSize: 21,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       const SizedBox(height: LocketSpace.x2),
@@ -267,7 +259,8 @@ class _PinLockPageState extends State<PinLockPage> {
                                                                   72,
                                                                 ),
                                                             backgroundColor:
-                                                                Colors.white
+                                                                LocketColors
+                                                                    .onColor
                                                                     .withValues(
                                                                       alpha:
                                                                           0.8,
@@ -297,7 +290,8 @@ class _PinLockPageState extends State<PinLockPage> {
                                                                   keySize,
                                                                 ),
                                                                 backgroundColor:
-                                                                    Colors.white
+                                                                    LocketColors
+                                                                        .onColor
                                                                         .withValues(
                                                                           alpha:
                                                                               0.8,

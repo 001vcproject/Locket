@@ -1,0 +1,141 @@
+name: Release (Android arm64 + Windows portable)
+
+# R-066: a release contains exactly two assets:
+#   Locket-vX.Y.Z-arm64-v8a.apk  (installed name stays "Locket")
+#   Locket.exe                   (single-file portable Windows)
+# Android is signed with the stable release key from Actions secrets
+# so future versions upgrade in place. The keystore is never in git.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version, e.g. v1.0.1 (must match pubspec)"
+        required: true
+        default: "v1.0.1"
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Restore signing key from secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > app/android/app/upload-keystore.jks
+          cat > app/android/key.properties <<EOF
+          storePassword=$KEYSTORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=upload-keystore.jks
+          EOF
+      - name: Analyze and test
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+      - name: Build release APK (arm64-v8a only)
+        working-directory: app
+        run: flutter build apk --release --target-platform android-arm64
+      - name: Name asset with version
+        run: |
+          mkdir -p dist
+          cp app/build/app/outputs/flutter-apk/app-release.apk \
+            "dist/Locket-${{ inputs.version }}-arm64-v8a.apk"
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-android
+          path: dist/*.apk
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build Windows release
+        working-directory: app
+        shell: pwsh
+        run: |
+          flutter config --enable-windows-desktop
+          flutter pub get
+          flutter build windows --release
+      - name: Package single-file portable Locket.exe (7-Zip SFX)
+        shell: pwsh
+        run: |
+          $release = "app/build/windows/x64/runner/Release"
+          if (-not (Test-Path "$release/Locket.exe")) {
+            Get-ChildItem $release
+            throw "Locket.exe not found in $release"
+          }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          # SFX config: extract to temp and run the inner Locket.exe.
+          @"
+          ;!@Install@!UTF-8!
+          Title="Locket"
+          RunProgram="Locket.exe"
+          ;!@InstallEnd@!
+          "@ | Set-Content -Encoding UTF8 sfx-config.txt
+          & "C:\Program Files\7-Zip\7z.exe" a -t7z payload.7z ".\$release\*"
+          if ($LASTEXITCODE -ne 0) { throw "7z archive failed" }
+          cmd /c copy /b "C:\Program Files\7-Zip\7z.sfx" + sfx-config.txt + payload.7z dist\Locket.exe
+          Get-ChildItem dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: dist/Locket.exe
+          if-no-files-found: error
+
+  release:
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create GitHub Release with exactly two assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la dist
+          cat > notes.md <<'EOF'
+          ## Locket ${{ inputs.version }}
+
+          نسخه تازه لاکت. داده‌ها هنوز نمونه‌اند و بخش‌های اصلی در فازهای بعدی کامل می‌شوند.
+
+          - **Android (arm64-v8a):** `Locket-${{ inputs.version }}-arm64-v8a.apk` — after installing, the app name stays **Locket**.
+          - **Windows portable:** `Locket.exe` — a single file, no installation needed.
+
+          > Important, one time only: earlier test builds were signed with temporary debug keys, so Android cannot install this release over them. Uninstall the old test version once, install this one, and every future version will upgrade in place.
+          >
+          > مهم، فقط یک بار: نسخه‌های آزمایشی قبلی امضای موقت داشتند، پس اندروید اجازه نصب این نسخه روی آن‌ها را نمی‌دهد. نسخه آزمایشی قدیمی را یک بار حذف و این نسخه را نصب کنید؛ از این به بعد همه نسخه‌های بعدی روی همین نصب می‌شوند.
+
+          Sample data only; Accounting, Notebook and Vault features land in later phases.
+          EOF
+          gh release create "${{ inputs.version }}" \
+            --repo "${{ github.repository }}" \
+            --title "Locket ${{ inputs.version }}" \
+            --notes-file notes.md \
+            dist/Locket-${{ inputs.version }}-arm64-v8a.apk \
+            dist/Locket.exe

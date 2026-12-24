@@ -18,6 +18,27 @@ abstract final class LocketColors {
   static const warning = Color(0xFF855000);
   static const warningSoft = Color(0xFFFFF2D9);
   static const separator = Color(0xFFE3E5EA);
+  // Design-skills pass (R-065): literal colours that used to sit in
+  // feature/component code now live here as tokens (Hallmark floor).
+  static const onColor = Color(0xFFFFFFFF);
+  static const shadowInk = Color(0xFF0B1526);
+  static const cardShade = Color(0xFF0B1030);
+  static const switchOffTrack = Color(0xFFD6DAE4);
+  static const switchOffOutline = Color(0xFFC3C9D6);
+  static const sheetHandle = Color(0xFF7A818E);
+  static const meshBaseTop = Color(0xFFEEF0FB);
+  static const meshBaseMid = Color(0xFFF6F5FA);
+  static const meshBaseBottom = Color(0xFFF2F3F8);
+  static const meshPeach = Color(0xFFF6C9B8);
+  static const meshPeriwinkle = Color(0xFFB9C4F7);
+  static const meshLavender = Color(0xFFD9CFF5);
+  static const meshMint = Color(0xFFC9E4DC);
+  // Bank brand colours: real material on the bank cards, kept as
+  // tokens so no feature file invents its own hex (R-052 later
+  // bundles the full bank set).
+  static const bankBlu = Color(0xFF2456E6);
+  static const bankMellat = Color(0xFFC1272D);
+  static const bankMelli = Color(0xFF0E7C86);
 }
 
 abstract final class LocketSpace {
@@ -91,7 +112,7 @@ ThemeData locketTheme() {
     cardTheme: CardThemeData(
       // Translucent white over the ambient mesh = the prototype
       // glass card; opaque white read as flat Material (R-064).
-      color: Colors.white.withValues(alpha: 0.78),
+      color: LocketColors.surface.withValues(alpha: 0.78),
       elevation: 0,
       // No default 4dp margin: account/notebook/vault cards sat 4dp
       // inside the screen padding and misaligned with their titles
@@ -99,7 +120,7 @@ ThemeData locketTheme() {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(LocketRadius.lg),
-        side: BorderSide(color: Colors.white.withValues(alpha: 0.65)),
+        side: BorderSide(color: LocketColors.surface.withValues(alpha: 0.65)),
       ),
     ),
     // Switches use the accent token, not the seed-derived slate the
@@ -107,16 +128,16 @@ ThemeData locketTheme() {
     // off track is a clearly visible grey like the prototype; sunken
     // on white with a separator outline was almost invisible (audit).
     switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.all(Colors.white),
+      thumbColor: WidgetStateProperty.all(LocketColors.onColor),
       trackColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
             ? LocketColors.accent
-            : const Color(0xFFD6DAE4),
+            : LocketColors.switchOffTrack,
       ),
       trackOutlineColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
             ? LocketColors.accent
-            : const Color(0xFFC3C9D6),
+            : LocketColors.switchOffOutline,
       ),
     ),
     // Segmented control: sunken track with a white selected thumb,

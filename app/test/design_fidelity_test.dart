@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/main.dart';
+import 'package:locket/core/theme.dart';
 import 'package:locket/ui/components.dart';
 
 void main() {
@@ -38,5 +39,35 @@ void main() {
     );
     expect(gradients, findsWidgets);
     expect(find.text('کارت‌ها'), findsOneWidget);
+  });
+
+  testWidgets('design skills pass: quiet chrome, no template tells (R-065)', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(const LocketApp());
+    await t.pumpAndSettle();
+    for (final d in ['۱', '۲', '۳', '۴']) {
+      await t.tap(find.text(d));
+      await t.pump();
+    }
+    await t.pumpAndSettle();
+    // Hallmark gate 63: no middle-dot meta strings on Home.
+    expect(find.textContaining(' • '), findsNothing);
+    expect(find.textContaining('داده نمونه'), findsWidgets);
+    // Unslop icons pass: notebook/vault chips share the one accent.
+    for (final tab in ['دفترچه', 'گاوصندوق']) {
+      await t.tap(find.text(tab).last);
+      await t.pumpAndSettle();
+      final chips = t.widgetList<LocketIconChip>(find.byType(LocketIconChip));
+      expect(chips, isNotEmpty);
+      for (final chip in chips) {
+        expect(chip.color, LocketColors.accent);
+      }
+      // No trailing period on short row subtitles.
+      expect(find.textContaining('می‌آیند.'), findsNothing);
+    }
   });
 }
