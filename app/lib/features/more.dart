@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/sample_settings.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
 import 'gallery.dart';
@@ -257,8 +258,31 @@ class _SettingsPageState extends State<SettingsPage> {
     'reduceTransparency': false,
     'reduceMotion': false,
   };
-  int _pinLength = 4;
+  int _pinLength = samplePinLength.value;
   int _textScale = 100;
+  bool _textScaleInit = false;
+
+  /// Effective large-text state inside Settings, where the chosen
+  /// text size is applied (see build). The state context sits above
+  /// that override, so _largeText(context) would read the system
+  /// scale instead of the selected one.
+  bool get _large => _textScale >= 130;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_textScaleInit) return;
+    _textScaleInit = true;
+    // Start from the system text scale so opening Settings does not
+    // suddenly shrink text on a large-text phone (audit).
+    final system = MediaQuery.textScalerOf(context).scale(100);
+    _textScale = [
+      100,
+      130,
+      160,
+      200,
+    ].reduce((a, b) => (system - a).abs() <= (system - b).abs() ? a : b);
+  }
 
   Widget _group(String title, List<Widget> rows) {
     return Column(
@@ -293,7 +317,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget _nav(IconData icon, String title, {String? subtitle, String? value}) {
     // At large text scales the value joins the subtitle line instead
     // of squeezing the title from the trailing side (audit).
-    final stackValue = value != null && _largeText(context);
+    final stackValue = value != null && _large;
     final effectiveSubtitle = stackValue
         ? (subtitle == null ? value : '$subtitle • $value')
         : subtitle;
@@ -304,7 +328,9 @@ class _SettingsPageState extends State<SettingsPage> {
           ? null
           : Text(
               effectiveSubtitle,
-              maxLines: stackValue ? 2 : 1,
+              // Two lines at large text: one-line ellipsis cut the
+              // privacy subtitle mid-sentence at 200% (audit).
+              maxLines: _large ? 2 : 1,
               overflow: TextOverflow.ellipsis,
             ),
       trailing: Row(
@@ -331,199 +357,218 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('تنظیمات'),
-            Text(
-              'همه تنظیمات برنامه',
-              style: TextStyle(fontSize: 12, color: LocketColors.textSecondary),
-            ),
-          ],
+    // The text-size choice applies immediately here as a preview;
+    // selecting 200% changed nothing at all (audit). App-wide
+    // application arrives with settings persistence (step 4.5).
+    return MediaQuery(
+      data: MediaQuery.of(context)
+          .copyWith(textScaler: TextScaler.linear(_textScale / 100)),
+      child: Scaffold(
+        appBar: AppBar(
+          // Title + subtitle must fit at large text: in the fixed
+          // 56 bar the subtitle was clipped and overlapped the
+          // first group at 200% (audit).
+          toolbarHeight: (46 * _textScale / 100 + 10).clamp(56, 120),
+          title: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('تنظیمات'),
+              Text(
+                'همه تنظیمات برنامه',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: LocketColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-        children: [
-          _group('حساب', [
-            _nav(
-              Icons.person_outline,
-              'پروفایل',
-              // LTR isolate keeps the email one unbroken token.
-              subtitle: 'میلاد • \u2066meelad@example.com\u2069',
-            ),
-            _nav(
-              Icons.smartphone_outlined,
-              'دستگاه‌ها و نشست‌ها',
-              subtitle: '۳ دستگاه فعال',
-            ),
-          ]),
-          _group('امنیت و قفل', [
-            _toggle(
-              'fingerprint',
-              Icons.fingerprint,
-              'ورود با اثر انگشت',
-              subtitle: 'در کنار رمز قفل',
-            ),
-            // At large text scales the segmented control stacks below
-            // the title full-width (design system section 12); trailing,
-            // it squeezed the title and broke the subtitle mid-word
-            // (audit).
-            if (_largeText(context))
-              Column(
-                children: [
-                  const ListTile(
-                    leading: Icon(
-                      Icons.lock_outline,
-                      color: LocketColors.accent,
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+          children: [
+            _group('حساب', [
+              _nav(
+                Icons.person_outline,
+                'پروفایل',
+                // LTR isolate keeps the email one unbroken token.
+                subtitle: 'میلاد • \u2066meelad@example.com\u2069',
+              ),
+              _nav(
+                Icons.smartphone_outlined,
+                'دستگاه‌ها و نشست‌ها',
+                subtitle: '۳ دستگاه فعال',
+              ),
+            ]),
+            _group('امنیت و قفل', [
+              _toggle(
+                'fingerprint',
+                Icons.fingerprint,
+                'ورود با اثر انگشت',
+                subtitle: 'در کنار رمز قفل',
+              ),
+              // At large text scales the segmented control stacks below
+              // the title full-width (design system section 12); trailing,
+              // it squeezed the title and broke the subtitle mid-word
+              // (audit).
+              if (_large)
+                Column(
+                  children: [
+                    const ListTile(
+                      leading: Icon(
+                        Icons.lock_outline,
+                        color: LocketColors.accent,
+                      ),
+                      title: Text('طول رمز قفل'),
+                      subtitle: Text('به انتخاب شما'),
                     ),
-                    title: Text('طول رمز قفل'),
-                    subtitle: Text('به انتخاب شما'),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                    child: SegmentedButton<int>(
-                      showSelectedIcon: false,
-                      segments: const [
-                        ButtonSegment(value: 4, label: Text('۴ رقم')),
-                        ButtonSegment(value: 6, label: Text('۶ رقم')),
-                      ],
-                      selected: {_pinLength},
-                      onSelectionChanged: (s) =>
-                          setState(() => _pinLength = s.first),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      child: SegmentedButton<int>(
+                        showSelectedIcon: false,
+                        segments: const [
+                          ButtonSegment(value: 4, label: Text('۴ رقم')),
+                          ButtonSegment(value: 6, label: Text('۶ رقم')),
+                        ],
+                        selected: {_pinLength},
+                        onSelectionChanged: (s) => setState(() {
+                          _pinLength = s.first;
+                          samplePinLength.value = s.first;
+                        }),
+                      ),
                     ),
+                  ],
+                )
+              else
+                ListTile(
+                  leading: const Icon(
+                    Icons.lock_outline,
+                    color: LocketColors.accent,
                   ),
-                ],
-              )
-            else
+                  title: const Text('طول رمز قفل'),
+                  subtitle: const Text('به انتخاب شما'),
+                  trailing: SegmentedButton<int>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(value: 4, label: Text('۴ رقم')),
+                      ButtonSegment(value: 6, label: Text('۶ رقم')),
+                    ],
+                    selected: {_pinLength},
+                    onSelectionChanged: (s) => setState(() {
+                      _pinLength = s.first;
+                      samplePinLength.value = s.first;
+                    }),
+                  ),
+                ),
+              _nav(Icons.schedule_outlined, 'قفل خودکار', value: '۵ دقیقه'),
+              _nav(
+                Icons.content_paste_off_outlined,
+                'پاک‌سازی کلیپ‌بورد',
+                value: '۳۰ ثانیه',
+              ),
+              _nav(
+                Icons.key_outlined,
+                'کلید بازیابی',
+                subtitle: 'مشاهده فقط با تأیید شما',
+              ),
+            ]),
+            _group('حسابداری', [
+              _toggle(
+                'categorySuggest',
+                Icons.sell_outlined,
+                'پیشنهاد خودکار دسته',
+                subtitle: 'یادگیری از انتخاب‌های قبلی',
+              ),
+              _toggle(
+                'transferDetect',
+                Icons.swap_horiz,
+                'شناسایی انتقال بین حساب‌ها',
+                subtitle: 'بر اساس مبلغ و زمان',
+              ),
+              _nav(Icons.sms_outlined, 'فرستنده‌های پیامک', value: '۲ تازه'),
+            ]),
+            _group('اعلان‌ها', [
+              _toggle(
+                'silentNotif',
+                Icons.notifications_off_outlined,
+                'اعلان بی‌صدا برای تراکنش‌ها',
+              ),
+              _nav(
+                Icons.nightlight_outlined,
+                'ساعت سکوت',
+                value: '۲۳:۰۰ تا ۰۷:۰۰',
+              ),
+            ]),
+            _group('همگام‌سازی و پشتیبان', [
+              _toggle(
+                'autoSync',
+                Icons.cloud_outlined,
+                'همگام‌سازی خودکار',
+                subtitle: 'با Supabase',
+              ),
+              _toggle('wifiOnly', Icons.bolt_outlined, 'فقط با وای‌فای'),
+              _toggle(
+                'offlineSim',
+                Icons.wifi_off_outlined,
+                'شبیه‌سازی آفلاین',
+                subtitle: 'برای آزمودن حالت بدون اینترنت',
+              ),
+              _nav(
+                Icons.download_outlined,
+                'پشتیبان‌گیری و خروجی',
+                subtitle: 'آخرین: ۲ دی ۱۴۰۵، ۰۲:۰۰',
+              ),
+            ]),
+            _group('ظاهر و دسترسی‌پذیری', [
+              _toggle(
+                'reduceTransparency',
+                Icons.tune_outlined,
+                'کاهش شفافیت',
+                subtitle: 'سطح‌های شیشه‌ای کدر می‌شوند',
+              ),
+              _toggle(
+                'reduceMotion',
+                Icons.accessibility_new_outlined,
+                'کاهش حرکت',
+                subtitle: 'فقط محو شدن ساده',
+              ),
               ListTile(
                 leading: const Icon(
-                  Icons.lock_outline,
+                  Icons.text_fields_outlined,
                   color: LocketColors.accent,
                 ),
-                title: const Text('طول رمز قفل'),
-                subtitle: const Text('به انتخاب شما'),
-                trailing: SegmentedButton<int>(
+                title: const Text('اندازه متن'),
+                subtitle: const Text('تا ۲۰۰٪'),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: SegmentedButton<int>(
                   showSelectedIcon: false,
                   segments: const [
-                    ButtonSegment(value: 4, label: Text('۴ رقم')),
-                    ButtonSegment(value: 6, label: Text('۶ رقم')),
+                    ButtonSegment(value: 100, label: Text('۱۰۰٪')),
+                    ButtonSegment(value: 130, label: Text('۱۳۰٪')),
+                    ButtonSegment(value: 160, label: Text('۱۶۰٪')),
+                    ButtonSegment(value: 200, label: Text('۲۰۰٪')),
                   ],
-                  selected: {_pinLength},
+                  selected: {_textScale},
                   onSelectionChanged: (s) =>
-                      setState(() => _pinLength = s.first),
+                      setState(() => _textScale = s.first),
                 ),
               ),
-            _nav(Icons.schedule_outlined, 'قفل خودکار', value: '۵ دقیقه'),
-            _nav(
-              Icons.content_paste_off_outlined,
-              'پاک‌سازی کلیپ‌بورد',
-              value: '۳۰ ثانیه',
-            ),
-            _nav(
-              Icons.key_outlined,
-              'کلید بازیابی',
-              subtitle: 'مشاهده فقط با تأیید شما',
-            ),
-          ]),
-          _group('حسابداری', [
-            _toggle(
-              'categorySuggest',
-              Icons.sell_outlined,
-              'پیشنهاد خودکار دسته',
-              subtitle: 'یادگیری از انتخاب‌های قبلی',
-            ),
-            _toggle(
-              'transferDetect',
-              Icons.swap_horiz,
-              'شناسایی انتقال بین حساب‌ها',
-              subtitle: 'بر اساس مبلغ و زمان',
-            ),
-            _nav(Icons.sms_outlined, 'فرستنده‌های پیامک', value: '۲ تازه'),
-          ]),
-          _group('اعلان‌ها', [
-            _toggle(
-              'silentNotif',
-              Icons.notifications_off_outlined,
-              'اعلان بی‌صدا برای تراکنش‌ها',
-            ),
-            _nav(
-              Icons.nightlight_outlined,
-              'ساعت سکوت',
-              value: '۲۳:۰۰ تا ۰۷:۰۰',
-            ),
-          ]),
-          _group('همگام‌سازی و پشتیبان', [
-            _toggle(
-              'autoSync',
-              Icons.cloud_outlined,
-              'همگام‌سازی خودکار',
-              subtitle: 'با Supabase',
-            ),
-            _toggle('wifiOnly', Icons.bolt_outlined, 'فقط با وای‌فای'),
-            _toggle(
-              'offlineSim',
-              Icons.wifi_off_outlined,
-              'شبیه‌سازی آفلاین',
-              subtitle: 'برای آزمودن حالت بدون اینترنت',
-            ),
-            _nav(
-              Icons.download_outlined,
-              'پشتیبان‌گیری و خروجی',
-              subtitle: 'آخرین: ۲ دی ۱۴۰۵، ۰۲:۰۰',
-            ),
-          ]),
-          _group('ظاهر و دسترسی‌پذیری', [
-            _toggle(
-              'reduceTransparency',
-              Icons.tune_outlined,
-              'کاهش شفافیت',
-              subtitle: 'سطح‌های شیشه‌ای کدر می‌شوند',
-            ),
-            _toggle(
-              'reduceMotion',
-              Icons.accessibility_new_outlined,
-              'کاهش حرکت',
-              subtitle: 'فقط محو شدن ساده',
-            ),
-            ListTile(
-              leading: const Icon(
-                Icons.text_fields_outlined,
-                color: LocketColors.accent,
+            ]),
+            _group('درباره', [
+              const ListTile(
+                leading: Icon(Icons.info_outline, color: LocketColors.accent),
+                title: Text('نسخه'),
+                trailing: Text('۱٫۰٫۰ (نمایشی)'),
               ),
-              title: const Text('اندازه متن'),
-              subtitle: const Text('تا ۲۰۰٪'),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: SegmentedButton<int>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: 100, label: Text('۱۰۰٪')),
-                  ButtonSegment(value: 130, label: Text('۱۳۰٪')),
-                  ButtonSegment(value: 160, label: Text('۱۶۰٪')),
-                  ButtonSegment(value: 200, label: Text('۲۰۰٪')),
-                ],
-                selected: {_textScale},
-                onSelectionChanged: (s) => setState(() => _textScale = s.first),
+              _nav(
+                Icons.shield_outlined,
+                'حریم خصوصی و داده‌ها',
+                subtitle: 'داده‌ها روی دستگاه رمزنگاری می‌شوند',
               ),
-            ),
-          ]),
-          _group('درباره', [
-            const ListTile(
-              leading: Icon(Icons.info_outline, color: LocketColors.accent),
-              title: Text('نسخه'),
-              trailing: Text('۱٫۰٫۰ (نمایشی)'),
-            ),
-            _nav(
-              Icons.shield_outlined,
-              'حریم خصوصی و داده‌ها',
-              subtitle: 'داده‌ها روی دستگاه رمزنگاری می‌شوند',
-            ),
-          ]),
-        ],
+            ]),
+          ],
+        ),
       ),
     );
   }

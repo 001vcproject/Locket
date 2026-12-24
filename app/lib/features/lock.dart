@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/money.dart';
+import '../core/sample_settings.dart';
 import '../core/theme.dart';
 import 'shell.dart';
 
@@ -18,9 +19,11 @@ class _PinLockPageState extends State<PinLockPage> {
   String _pin = '';
 
   void _press(String digit) {
-    if (_pin.length >= 4) return;
+    // Length follows the Settings choice (4 or 6, R-019); it was
+    // hard-coded to 4, so choosing 6 changed nothing (audit).
+    if (_pin.length >= samplePinLength.value) return;
     setState(() => _pin += digit);
-    if (_pin.length == 4) {
+    if (_pin.length == samplePinLength.value) {
       Navigator.of(
         context,
       ).pushReplacement(MaterialPageRoute(builder: (_) => const LocketShell()));
@@ -60,7 +63,7 @@ class _PinLockPageState extends State<PinLockPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        for (var i = 0; i < 4; i++)
+                        for (var i = 0; i < samplePinLength.value; i++)
                           Container(
                             width: 14,
                             height: 14,

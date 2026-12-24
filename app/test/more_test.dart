@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:locket/core/sample_settings.dart';
+import 'package:locket/features/lock.dart';
 import 'package:locket/features/more.dart';
 
 Widget wrap(Widget child) => MaterialApp(
@@ -78,6 +80,58 @@ void main() {
     expect(
       tester.getTopLeft(find.byType(SegmentedButton<int>).first).dy,
       greaterThan(tester.getBottomLeft(find.text('طول رمز قفل')).dy - 1),
+    );
+  });
+
+  testWidgets('text-size choice applies in settings (audit)', (tester) async {
+    await tester.pumpWidget(wrap(const SettingsPage()));
+    await tester.scrollUntilVisible(find.text('اندازه متن'), 300);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('۲۰۰٪'));
+    await tester.pumpAndSettle();
+    final scaler = MediaQuery.of(tester.element(find.text('اندازه متن')))
+        .textScaler;
+    expect(scaler.scale(10), 20);
+  });
+
+  testWidgets('PIN length choice reaches the lock page (audit)', (
+    tester,
+  ) async {
+    addTearDown(() => samplePinLength.value = 4);
+    await tester.pumpWidget(wrap(const SettingsPage()));
+    await tester.scrollUntilVisible(find.text('طول رمز قفل'), 300);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('۶ رقم'));
+    await tester.pumpAndSettle();
+    expect(samplePinLength.value, 6);
+
+    await tester.pumpWidget(wrap(const PinLockPage()));
+    for (final d in ['۱', '۲', '۳', '۴']) {
+      await tester.tap(find.text(d));
+      await tester.pump();
+    }
+    // Four digits no longer unlock when 6 was chosen.
+    expect(find.text('رمز ورود را وارد کنید'), findsOneWidget);
+    for (final d in ['۵', '۶']) {
+      await tester.tap(find.text(d));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('رمز ورود را وارد کنید'), findsNothing);
+  });
+
+  testWidgets('settings app bar fits title and subtitle at 200% (audit)', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(wrap(const SettingsPage()));
+    await tester.pumpAndSettle();
+    final bar = tester.widget<AppBar>(find.byType(AppBar));
+    expect(bar.toolbarHeight, greaterThan(56));
+    expect(
+      tester.getBottomLeft(find.text('همه تنظیمات برنامه')).dy,
+      lessThanOrEqualTo(tester.getBottomLeft(find.byType(AppBar)).dy),
     );
   });
 }
