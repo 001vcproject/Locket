@@ -23,8 +23,10 @@ import 'senders_page.dart';
 import 'transactions.dart';
 import '../notebook/obligations.dart';
 import '../notebook/obligations_page.dart';
+import '../notebook/link_suggestions_ui.dart';
 import '../notebook/reminders.dart';
 import '../notebook/reminders_page.dart';
+import '../notebook/transaction_linking.dart';
 import 'transactions_page.dart';
 
 class NotificationsPage extends StatefulWidget {
@@ -43,6 +45,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
   List<ReminderEntry> _dueReminders = const [];
   List<ObligationEntry> _dueObligations = const [];
   List<TxRow> _recent = const [];
+  List<LinkSuggestion> _linkSuggestions = const [];
   bool _loaded = false;
 
   @override
@@ -63,6 +66,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
         .page(const TxFilter(), limit: 10, suggest: false);
     final reminderGroups = await RemindersService(db).grouped();
     final obligations = await ObligationsService(db).list();
+    final linkSuggestions = await TransactionLinkingService(db).suggestions();
     final linkedReminderIds = {
       for (final item in obligations) item.obligation.reminderId,
     };
@@ -86,6 +90,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   (item.daysUntilDue != null && item.daysUntilDue! <= 7)))
             item,
       ];
+      _linkSuggestions = linkSuggestions;
       _loaded = true;
     });
   }
@@ -102,7 +107,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
         _pending.length +
         _openDiscrepancies.length +
         _dueReminders.length +
-        _dueObligations.length;
+        _dueObligations.length +
+        _linkSuggestions.length;
     return LocketWideCap(
       child: Scaffold(
         appBar: AppBar(
@@ -131,6 +137,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       _openDiscrepancies.isEmpty &&
                       _dueReminders.isEmpty &&
                       _dueObligations.isEmpty &&
+                      _linkSuggestions.isEmpty &&
                       _recent.isEmpty)
                     const LocketEmptyState(
                       icon: Icons.notifications_none_outlined,
@@ -241,6 +248,33 @@ class _NotificationsPageState extends State<NotificationsPage> {
                         ],
                       ),
                     ),
+                  ],
+                  if (_linkSuggestions.isNotEmpty) ...[
+                    _sectionTitle('پیشنهاد پیوند'),
+                    for (final suggestion in _linkSuggestions) ...[
+                      LinkSuggestionCard(
+                        suggestion: suggestion,
+                        onConfirm: () async {
+                          final db = widget.database;
+                          if (db == null) return;
+                          final messenger = ScaffoldMessenger.of(context);
+                          await TransactionLinkingService(db)
+                              .confirm(suggestion);
+                          messenger.showSnackBar(
+                            const SnackBar(content: Text('پیوند ثبت شد')),
+                          );
+                          await _load();
+                        },
+                        onReject: () async {
+                          final db = widget.database;
+                          if (db == null) return;
+                          await TransactionLinkingService(db)
+                              .reject(suggestion);
+                          await _load();
+                        },
+                      ),
+                      const SizedBox(height: LocketSpace.x3),
+                    ],
                   ],
                   if (_recent.isNotEmpty) ...[
                     _sectionTitle('تراکنش‌های اخیر'),

@@ -241,7 +241,7 @@ void main() {
 
     fileDb = LocketDatabase(encryptedExecutor(file, passphrase));
     addTearDown(fileDb.close);
-    expect(await fileDb.schemaVersionQuery(), 11);
+    expect(await fileDb.schemaVersionQuery(), 12);
     final row = await fileDb.select(fileDb.bankTransactions).getSingle();
     expect(row.amountRial, 750000);
     expect(row.merchantSource, isNull);

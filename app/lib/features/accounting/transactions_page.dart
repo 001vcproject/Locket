@@ -22,6 +22,8 @@ import '../../ui/components.dart';
 import 'accounts.dart';
 import 'accounts_page.dart' show jalaliDateTimeLabel;
 import 'banks.dart';
+import '../notebook/link_suggestions_ui.dart';
+import '../notebook/transaction_linking.dart';
 import 'categories.dart';
 import 'transactions.dart';
 
@@ -490,6 +492,8 @@ class _TransactionDetailState extends State<_TransactionDetail> {
   late BankTransaction _tx;
   List<TxCategory> _categories = const [];
   TxCategory? _suggestion;
+  List<LinkSuggestion> _linkSuggestions = const [];
+  LinkedTarget _linked = const LinkedTarget();
   final _reason = TextEditingController();
   bool _busy = false;
 
@@ -504,6 +508,74 @@ class _TransactionDetailState extends State<_TransactionDetail> {
     _reason.text = _tx.reason ?? '';
     _suggestion = widget.initial.suggestionCategory;
     _loadCategories();
+    _loadLinking();
+  }
+
+  TransactionLinkingService get _linking =>
+      TransactionLinkingService(widget.database);
+
+  Future<void> _loadLinking() async {
+    final linked = await _linking.linkedTarget(_tx.id);
+    final suggestions = linked.isLinked
+        ? const <LinkSuggestion>[]
+        : await _linking.suggestions(transactionId: _tx.id);
+    if (!mounted) return;
+    setState(() {
+      _linked = linked;
+      _linkSuggestions = suggestions;
+    });
+  }
+
+  Future<void> _manualLink() async {
+    final chosen = await showTxTargetPicker(
+      context,
+      database: widget.database,
+      tx: _tx,
+    );
+    if (chosen == null || !mounted) return;
+    final (kind, targetId) = chosen;
+    try {
+      if (kind == LinkTargetKind.obligation) {
+        final targets = await _linking.targetsForTransaction(_tx);
+        final entry = targets.obligations
+            .where((e) => e.obligation.id == targetId)
+            .firstOrNull;
+        if (entry == null || !mounted) return;
+        final payment = _tx.amountRial < entry.remainingRial
+            ? _tx.amountRial
+            : entry.remainingRial;
+        final ok = await confirmManualLink(
+          context,
+          targetTitle: entry.obligation.title,
+          paymentRial: payment,
+          remainingRial: entry.remainingRial,
+        );
+        if (!ok || !mounted) return;
+        await _linking.linkObligation(_tx.id, targetId);
+      } else {
+        await _linking.linkReminder(_tx.id, targetId);
+      }
+      if (mounted) _snack('پیوند ثبت شد');
+    } on StateError {
+      if (mounted) _snack('این تراکنش قبلاً پیوند خورده است');
+    } on ArgumentError {
+      if (mounted) _snack('جهت این تراکنش با آن مورد نمی‌خواند');
+    }
+    await _refreshTx();
+    await _loadLinking();
+  }
+
+  Future<void> _unlink() async {
+    final payment = _linked.payment;
+    final reminder = _linked.reminder;
+    if (payment != null) {
+      await _linking.unlinkObligationPayment(payment.id);
+    } else if (reminder != null) {
+      await _linking.unlinkReminder(reminder.reminder.id);
+    }
+    if (mounted) _snack('پیوند برداشته شد');
+    await _refreshTx();
+    await _loadLinking();
   }
 
   @override
@@ -807,6 +879,54 @@ class _TransactionDetailState extends State<_TransactionDetail> {
             ),
             const SizedBox(height: LocketSpace.x3),
             LocketButton(label: 'ثبت دلیل', onPressed: _saveReason),
+            if (!_isInternal && _tx.source != 'adjustment') ...[
+              const SizedBox(height: LocketSpace.x5),
+              const Text(
+                'پیوند دفترچه',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: LocketSpace.x2),
+              if (_linked.isLinked) ...[
+                Container(
+                  padding: const EdgeInsets.all(LocketSpace.x3),
+                  decoration: BoxDecoration(
+                    color: LocketColors.accentSoft,
+                    borderRadius: BorderRadius.circular(LocketRadius.md),
+                  ),
+                  child: Text(
+                    'به ${_linked.kindLabel} «${_linked.title}» پیوند خورده است',
+                  ),
+                ),
+                const SizedBox(height: LocketSpace.x2),
+                LocketButton(
+                  label: 'برداشتن پیوند',
+                  kind: LocketButtonKind.secondary,
+                  onPressed: _busy ? null : _unlink,
+                ),
+              ] else ...[
+                for (final suggestion in _linkSuggestions) ...[
+                  LinkSuggestionCard(
+                    suggestion: suggestion,
+                    onConfirm: () async {
+                      await _linking.confirm(suggestion);
+                      if (mounted) _snack('پیوند ثبت شد');
+                      await _refreshTx();
+                      await _loadLinking();
+                    },
+                    onReject: () async {
+                      await _linking.reject(suggestion);
+                      await _loadLinking();
+                    },
+                  ),
+                  const SizedBox(height: LocketSpace.x3),
+                ],
+                LocketButton(
+                  label: 'پیوند دستی به بدهی، قسط، چک یا قبض',
+                  kind: LocketButtonKind.secondary,
+                  onPressed: _busy ? null : _manualLink,
+                ),
+              ],
+            ],
           ],
         ),
       ),

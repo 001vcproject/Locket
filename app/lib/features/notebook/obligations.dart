@@ -579,6 +579,61 @@ class ObligationsService {
     return get(id);
   }
 
+  /// Records a payment settled by a bank transaction the owner
+  /// confirmed as linked (step 6.4, R-035). [amountRial] is exact
+  /// Rial from the transaction, capped by the caller at the
+  /// remaining amount; overpaying is rejected here too so the
+  /// remaining math can never go negative. The same transaction
+  /// can never settle two items.
+  Future<ObligationEntry?> recordBankPayment(
+    String id, {
+    required int amountRial,
+    required DateTime paidAt,
+    required String transactionId,
+    int? installmentIndex,
+  }) async {
+    final entry = await get(id);
+    if (entry == null) return null;
+    if (amountRial <= 0) {
+      throw ArgumentError.value(amountRial, 'amountRial', 'must be positive');
+    }
+    if (amountRial > entry.remainingRial) {
+      throw ArgumentError.value(
+        amountRial,
+        'amountRial',
+        'payment exceeds the remaining amount',
+      );
+    }
+    final already =
+        await (db.select(db.obligationPayments)..where(
+              (t) =>
+                  t.linkedTransactionId.equals(transactionId) &
+                  t.deletedAt.isNull(),
+            ))
+            .get();
+    if (already.isNotEmpty) {
+      throw StateError('transaction is already linked to an obligation');
+    }
+    final now = _clock();
+    await db
+        .into(db.obligationPayments)
+        .insert(
+          ObligationPaymentsCompanion.insert(
+            id: _newId('obligation-payment'),
+            createdAt: now,
+            updatedAt: now,
+            obligationId: id,
+            amountRial: amountRial,
+            paidAt: paidAt,
+            settleKind: const Value('bank'),
+            linkedTransactionId: Value(transactionId),
+            installmentIndex: Value(installmentIndex),
+          ),
+        );
+    await _afterChange(id);
+    return get(id);
+  }
+
   /// Undoes one recorded payment (soft delete).
   Future<ObligationEntry?> deletePayment(String paymentId) async {
     final payment = await (db.select(

@@ -15,6 +15,7 @@ import 'more.dart';
 import 'notebook/notebook_page.dart';
 import 'notebook/obligations.dart';
 import 'notebook/reminders.dart';
+import 'notebook/transaction_linking.dart';
 import 'sample_pages.dart';
 
 class LocketShell extends StatefulWidget {
@@ -57,6 +58,9 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
       RemindersService(database).resync();
       // Step 6.3: overdue/due-soon obligations badge.
       ObligationsService(database).refreshBadge();
+      // Step 6.4: near-amount link suggestions awaiting the
+      // owner's confirmation (never auto-linked, R-035).
+      TransactionLinkingService(database).refreshBadge();
     }
   }
 

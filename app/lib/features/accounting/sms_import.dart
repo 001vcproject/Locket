@@ -24,6 +24,7 @@ import 'package:drift/drift.dart' show OrderingTerm;
 
 import '../../core/db/database.dart';
 import '../../core/settings.dart';
+import '../notebook/transaction_linking.dart';
 import 'reconciliation.dart';
 import 'sms_inbox.dart';
 import 'sms_parser.dart';
@@ -240,6 +241,9 @@ class SmsImportService {
       await ReconciliationService(_db).reconcileAll(fullHistory: true);
       await TransactionsService(_db)
           .detectInternalTransfers(enabled: transferDetectSetting.value);
+      // Imported history may match open Notebook items (step
+      // 6.4, R-035); suggestions wait for owner confirmation.
+      await TransactionLinkingService(_db).refreshBadge();
     }
   }
 }

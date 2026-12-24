@@ -6,8 +6,10 @@ import '../../core/money.dart';
 import '../../core/settings.dart';
 import '../../core/theme.dart';
 import '../../ui/components.dart';
+import 'link_suggestions_ui.dart';
 import 'obligations.dart';
 import 'reminders.dart';
+import 'transaction_linking.dart';
 
 /// Debts, installments and checks (step 6.3): list with filters,
 /// remaining totals and per-person net positions, detail with
@@ -350,7 +352,13 @@ class ObligationDetailPage extends StatefulWidget {
 
 class _ObligationDetailPageState extends State<ObligationDetailPage> {
   ObligationEntry? _entry;
+  List<LinkSuggestion> _suggestions = const [];
   bool _loading = true;
+
+  TransactionLinkingService get _linking => TransactionLinkingService(
+    widget.service.db,
+    scheduler: widget.service.scheduler,
+  );
 
   @override
   void initState() {
@@ -360,11 +368,46 @@ class _ObligationDetailPageState extends State<ObligationDetailPage> {
 
   Future<void> _reload() async {
     final entry = await widget.service.get(widget.obligationId);
+    final suggestions = entry == null || entry.isSettled || entry.isReturned
+        ? const <LinkSuggestion>[]
+        : await _linking.suggestions(obligationId: widget.obligationId);
     if (!mounted) return;
     setState(() {
       _entry = entry;
+      _suggestions = suggestions;
       _loading = false;
     });
+  }
+
+  /// Manual link (step 6.4): pick a bank transaction, see the
+  /// effect on the remaining amount, then confirm. Different
+  /// amounts are allowed; the remainder stays open.
+  Future<void> _manualLink(ObligationEntry entry) async {
+    final txId = await showObligationTxPicker(
+      context,
+      database: widget.service.db,
+      entry: entry,
+    );
+    if (txId == null || !mounted) return;
+    final candidates = await _linking.transactionsForObligation(entry);
+    final chosen = candidates.where((c) => c.tx.id == txId).firstOrNull;
+    if (chosen == null || !mounted) return;
+    final ok = await confirmManualLink(
+      context,
+      targetTitle: entry.obligation.title,
+      paymentRial: chosen.paymentRial,
+      remainingRial: entry.remainingRial,
+    );
+    if (!ok || !mounted) return;
+    try {
+      await _linking.linkObligation(txId, entry.obligation.id);
+      if (mounted) _snack('پیوند ثبت شد');
+    } on StateError {
+      if (mounted) _snack('این تراکنش قبلاً پیوند خورده است');
+    } on ArgumentError {
+      if (mounted) _snack('جهت این تراکنش با این مورد نمی‌خواند');
+    }
+    await _reload();
   }
 
   void _snack(String message) {
@@ -563,6 +606,29 @@ class _ObligationDetailPageState extends State<ObligationDetailPage> {
                     ],
                   ),
                 ],
+                if (_suggestions.isNotEmpty) ...[
+                  const SizedBox(height: LocketSpace.x5),
+                  const Text(
+                    'پیشنهاد پیوند',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: LocketSpace.x3),
+                  for (final suggestion in _suggestions) ...[
+                    LinkSuggestionCard(
+                      suggestion: suggestion,
+                      onConfirm: () async {
+                        await _linking.confirm(suggestion);
+                        if (mounted) _snack('پیوند ثبت شد');
+                        await _reload();
+                      },
+                      onReject: () async {
+                        await _linking.reject(suggestion);
+                        await _reload();
+                      },
+                    ),
+                    const SizedBox(height: LocketSpace.x3),
+                  ],
+                ],
                 if (entry.schedule.isNotEmpty) ...[
                   const SizedBox(height: LocketSpace.x5),
                   const Text(
@@ -610,6 +676,12 @@ class _ObligationDetailPageState extends State<ObligationDetailPage> {
                   LocketButton(
                     label: 'ثبت پرداخت',
                     onPressed: () => _recordPayment(entry),
+                  ),
+                  const SizedBox(height: LocketSpace.x3),
+                  LocketButton(
+                    label: 'پیوند با تراکنش بانکی',
+                    kind: LocketButtonKind.secondary,
+                    onPressed: () => _manualLink(entry),
                   ),
                 ],
               ],
@@ -774,7 +846,8 @@ class _ObligationDetailPageState extends State<ObligationDetailPage> {
                 ),
                 Text(
                   '\u200f${toPersianDigits('${j.day}')} ${j.monthName} '
-                  '${toPersianDigits('${j.year}')}',
+                  '${toPersianDigits('${j.year}')}'
+                  '${payment.linkedTransactionId != null ? '، تراکنش بانکی' : ''}',
                   style: const TextStyle(
                     fontSize: 12,
                     color: LocketColors.textSecondary,
@@ -784,11 +857,18 @@ class _ObligationDetailPageState extends State<ObligationDetailPage> {
             ),
           ),
           IconButton(
-            tooltip: 'واگردانی پرداخت',
+            tooltip: payment.linkedTransactionId != null
+                ? 'برداشتن پیوند'
+                : 'واگردانی پرداخت',
             icon: const Icon(Icons.undo_outlined),
             onPressed: () async {
-              await widget.service.deletePayment(payment.id);
-              if (mounted) _snack('پرداخت واگردانده شد');
+              if (payment.linkedTransactionId != null) {
+                await _linking.unlinkObligationPayment(payment.id);
+                if (mounted) _snack('پیوند برداشته شد و مانده برگشت');
+              } else {
+                await widget.service.deletePayment(payment.id);
+                if (mounted) _snack('پرداخت واگردانده شد');
+              }
               await _reload();
             },
           ),

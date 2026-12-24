@@ -167,7 +167,7 @@ class HomePage extends StatelessWidget {
                         openDiscrepancies,
                         dueReminders,
                         dueObligations,
-                        dueObligations,
+                        linkSuggestions,
                       ]),
                       builder: (context, _) => IconButton(
                         style: IconButton.styleFrom(
@@ -366,16 +366,19 @@ class HomePage extends StatelessWidget {
                   openDiscrepancies,
                   dueReminders,
                   dueObligations,
+                  linkSuggestions,
                 ]),
                 builder: (context, _) {
                   final pending = pendingSmsSenders.value;
                   final discrepancies = openDiscrepancies.value;
                   final due = dueReminders.value;
                   final dueObligationCount = dueObligations.value;
+                  final linkCount = linkSuggestions.value;
                   if (pending == 0 &&
                       discrepancies == 0 &&
                       due == 0 &&
-                      dueObligationCount == 0) {
+                      dueObligationCount == 0 &&
+                      linkCount == 0) {
                     return const SizedBox.shrink();
                   }
                   return Column(
@@ -489,6 +492,48 @@ class HomePage extends StatelessWidget {
                                     Text(
                                       '${toPersianDigits('$due')} '
                                       'یادآوری امروز یا عقب‌افتاده داری',
+                                      style: const TextStyle(
+                                        color: LocketColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const Icon(Icons.chevron_right),
+                            ],
+                          ),
+                        ),
+                      ],
+                      if (linkCount > 0) ...[
+                        const SizedBox(height: LocketSpace.x3),
+                        LocketCard(
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  NotificationsPage(database: database),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const LocketIconChip(
+                                icon: Icons.link_outlined,
+                                color: LocketColors.warning,
+                              ),
+                              const SizedBox(width: LocketSpace.x3),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'پیشنهاد پیوند تراکنش',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    Text(
+                                      '${toPersianDigits('$linkCount')} '
+                                      'تراکنش شبیه قسط یا بدهی است؛ '
+                                      'تأیید شما لازم است',
                                       style: const TextStyle(
                                         color: LocketColors.textSecondary,
                                       ),

@@ -235,3 +235,11 @@ Issues to fix:
 - Security: PASS (pattern scan over changed files, no secrets, no 13+ digit numbers; check serial tail only, obligations live only in the encrypted database and its encrypted backups, nothing links to transactions automatically)
 - Build: NOT RUN this step (per R-071 no per-step release)
 - Target acceptance: DEFERRED per R-071 (owner using debts/installments/checks on his phone at final testing)
+
+## Latest run (2026-12-25, step 6.4 transaction linking with owner confirmation)
+- Analyze: PASS (flutter analyze, no issues; dart format applied, format check clean)
+- Tests: PASS (276/276, including 12 new transaction-linking tests: close-amount suggestion appears with nothing linked before confirm and confirm records exact-Rial bank payment with category/reason stamped, amount-plus-fee exact match with fee excluded from payment, direction mismatch/far amount/far date/internal-transfer/adjustment exclusions, claim matches credit only, reject remembered per pair while other targets still suggest, manual different-amount link with double-link and direction refusal and unlink restoring remaining + category/reason, over-remaining transaction capped and settles, bill reminder confirm marks done and unlink reopens, repeating reminder advances one occurrence and unlink rewinds, obligation auto-reminder not suggested separately, schema v11->v12 migration keeping data, widget notifications-center confirm flow, widget transaction-detail manual picker with effect dialog; schema expectations updated to v12)
+- Screenshots: PASS (notifications center suggestion card and obligation detail with suggestion above the installment schedule at 390x844, real Vazirmatn/MaterialIcons fonts reviewed; suggestion section moved above the schedule after screenshot review; outside repo in locket-step64)
+- Security: PASS (pattern scan over diff, no secrets, no 13+ digit numbers; linking only ever writes after owner confirmation, rejected pairs and links live only in the encrypted database and its encrypted backups)
+- Build: NOT RUN this step (per R-071 no per-step release)
+- Target acceptance: DEFERRED per R-071 (owner confirming real transaction links on his phone at final testing)

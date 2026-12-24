@@ -29,6 +29,7 @@ import '../../core/db/database.dart';
 import '../../core/jalali.dart';
 import '../../core/money.dart';
 import '../../core/settings.dart';
+import '../notebook/transaction_linking.dart';
 import 'otp_merchant.dart';
 import 'reconciliation.dart';
 import 'sender_approval.dart';
@@ -392,6 +393,10 @@ class SmsInboxProcessor {
       // (step 5.7, R-025), when the owner left detection on.
       await TransactionsService(_db)
           .detectInternalTransfers(enabled: transferDetectSetting.value);
+      // A fresh transaction may match an open installment, debt,
+      // check or bill (step 6.4, R-035): refresh the suggestion
+      // badge; linking itself waits for the owner's tap.
+      await TransactionLinkingService(_db).refreshBadge();
     }
     return SmsDrainResult(
       pendingReview: pending,

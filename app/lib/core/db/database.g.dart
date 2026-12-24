@@ -9188,6 +9188,27 @@ class $RemindersTable extends Reminders
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _linkedTransactionIdMeta =
+      const VerificationMeta('linkedTransactionId');
+  @override
+  late final GeneratedColumn<String> linkedTransactionId =
+      GeneratedColumn<String>(
+        'linked_transaction_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _linkedOccurrenceIndexMeta =
+      const VerificationMeta('linkedOccurrenceIndex');
+  @override
+  late final GeneratedColumn<int> linkedOccurrenceIndex = GeneratedColumn<int>(
+    'linked_occurrence_index',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -9211,6 +9232,8 @@ class $RemindersTable extends Reminders
     status,
     lastDoneAt,
     snoozedUntil,
+    linkedTransactionId,
+    linkedOccurrenceIndex,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -9373,6 +9396,24 @@ class $RemindersTable extends Reminders
         ),
       );
     }
+    if (data.containsKey('linked_transaction_id')) {
+      context.handle(
+        _linkedTransactionIdMeta,
+        linkedTransactionId.isAcceptableOrUnknown(
+          data['linked_transaction_id']!,
+          _linkedTransactionIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('linked_occurrence_index')) {
+      context.handle(
+        _linkedOccurrenceIndexMeta,
+        linkedOccurrenceIndex.isAcceptableOrUnknown(
+          data['linked_occurrence_index']!,
+          _linkedOccurrenceIndexMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -9466,6 +9507,14 @@ class $RemindersTable extends Reminders
         DriftSqlType.dateTime,
         data['${effectivePrefix}snoozed_until'],
       ),
+      linkedTransactionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}linked_transaction_id'],
+      ),
+      linkedOccurrenceIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}linked_occurrence_index'],
+      ),
     );
   }
 
@@ -9503,6 +9552,13 @@ class Reminder extends DataClass implements Insertable<Reminder> {
   final String status;
   final DateTime? lastDoneAt;
   final DateTime? snoozedUntil;
+
+  /// Bank transaction the owner confirmed as paying this
+  /// reminder's occurrence (step 6.4, R-035), with the occurrence
+  /// index it settled so a repeating reminder can link its next
+  /// occurrence to a new transaction. Never set automatically.
+  final String? linkedTransactionId;
+  final int? linkedOccurrenceIndex;
   const Reminder({
     required this.id,
     this.userId,
@@ -9525,6 +9581,8 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     required this.status,
     this.lastDoneAt,
     this.snoozedUntil,
+    this.linkedTransactionId,
+    this.linkedOccurrenceIndex,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -9566,6 +9624,12 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     if (!nullToAbsent || snoozedUntil != null) {
       map['snoozed_until'] = Variable<DateTime>(snoozedUntil);
     }
+    if (!nullToAbsent || linkedTransactionId != null) {
+      map['linked_transaction_id'] = Variable<String>(linkedTransactionId);
+    }
+    if (!nullToAbsent || linkedOccurrenceIndex != null) {
+      map['linked_occurrence_index'] = Variable<int>(linkedOccurrenceIndex);
+    }
     return map;
   }
 
@@ -9606,6 +9670,12 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       snoozedUntil: snoozedUntil == null && nullToAbsent
           ? const Value.absent()
           : Value(snoozedUntil),
+      linkedTransactionId: linkedTransactionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkedTransactionId),
+      linkedOccurrenceIndex: linkedOccurrenceIndex == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkedOccurrenceIndex),
     );
   }
 
@@ -9636,6 +9706,12 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       status: serializer.fromJson<String>(json['status']),
       lastDoneAt: serializer.fromJson<DateTime?>(json['lastDoneAt']),
       snoozedUntil: serializer.fromJson<DateTime?>(json['snoozedUntil']),
+      linkedTransactionId: serializer.fromJson<String?>(
+        json['linkedTransactionId'],
+      ),
+      linkedOccurrenceIndex: serializer.fromJson<int?>(
+        json['linkedOccurrenceIndex'],
+      ),
     );
   }
   @override
@@ -9663,6 +9739,8 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       'status': serializer.toJson<String>(status),
       'lastDoneAt': serializer.toJson<DateTime?>(lastDoneAt),
       'snoozedUntil': serializer.toJson<DateTime?>(snoozedUntil),
+      'linkedTransactionId': serializer.toJson<String?>(linkedTransactionId),
+      'linkedOccurrenceIndex': serializer.toJson<int?>(linkedOccurrenceIndex),
     };
   }
 
@@ -9688,6 +9766,8 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     String? status,
     Value<DateTime?> lastDoneAt = const Value.absent(),
     Value<DateTime?> snoozedUntil = const Value.absent(),
+    Value<String?> linkedTransactionId = const Value.absent(),
+    Value<int?> linkedOccurrenceIndex = const Value.absent(),
   }) => Reminder(
     id: id ?? this.id,
     userId: userId.present ? userId.value : this.userId,
@@ -9710,6 +9790,12 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     status: status ?? this.status,
     lastDoneAt: lastDoneAt.present ? lastDoneAt.value : this.lastDoneAt,
     snoozedUntil: snoozedUntil.present ? snoozedUntil.value : this.snoozedUntil,
+    linkedTransactionId: linkedTransactionId.present
+        ? linkedTransactionId.value
+        : this.linkedTransactionId,
+    linkedOccurrenceIndex: linkedOccurrenceIndex.present
+        ? linkedOccurrenceIndex.value
+        : this.linkedOccurrenceIndex,
   );
   Reminder copyWithCompanion(RemindersCompanion data) {
     return Reminder(
@@ -9744,6 +9830,12 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       snoozedUntil: data.snoozedUntil.present
           ? data.snoozedUntil.value
           : this.snoozedUntil,
+      linkedTransactionId: data.linkedTransactionId.present
+          ? data.linkedTransactionId.value
+          : this.linkedTransactionId,
+      linkedOccurrenceIndex: data.linkedOccurrenceIndex.present
+          ? data.linkedOccurrenceIndex.value
+          : this.linkedOccurrenceIndex,
     );
   }
 
@@ -9770,7 +9862,9 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           ..write('birthYear: $birthYear, ')
           ..write('status: $status, ')
           ..write('lastDoneAt: $lastDoneAt, ')
-          ..write('snoozedUntil: $snoozedUntil')
+          ..write('snoozedUntil: $snoozedUntil, ')
+          ..write('linkedTransactionId: $linkedTransactionId, ')
+          ..write('linkedOccurrenceIndex: $linkedOccurrenceIndex')
           ..write(')'))
         .toString();
   }
@@ -9798,6 +9892,8 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     status,
     lastDoneAt,
     snoozedUntil,
+    linkedTransactionId,
+    linkedOccurrenceIndex,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -9823,7 +9919,9 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           other.birthYear == this.birthYear &&
           other.status == this.status &&
           other.lastDoneAt == this.lastDoneAt &&
-          other.snoozedUntil == this.snoozedUntil);
+          other.snoozedUntil == this.snoozedUntil &&
+          other.linkedTransactionId == this.linkedTransactionId &&
+          other.linkedOccurrenceIndex == this.linkedOccurrenceIndex);
 }
 
 class RemindersCompanion extends UpdateCompanion<Reminder> {
@@ -9848,6 +9946,8 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
   final Value<String> status;
   final Value<DateTime?> lastDoneAt;
   final Value<DateTime?> snoozedUntil;
+  final Value<String?> linkedTransactionId;
+  final Value<int?> linkedOccurrenceIndex;
   final Value<int> rowid;
   const RemindersCompanion({
     this.id = const Value.absent(),
@@ -9871,6 +9971,8 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     this.status = const Value.absent(),
     this.lastDoneAt = const Value.absent(),
     this.snoozedUntil = const Value.absent(),
+    this.linkedTransactionId = const Value.absent(),
+    this.linkedOccurrenceIndex = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RemindersCompanion.insert({
@@ -9895,6 +9997,8 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     this.status = const Value.absent(),
     this.lastDoneAt = const Value.absent(),
     this.snoozedUntil = const Value.absent(),
+    this.linkedTransactionId = const Value.absent(),
+    this.linkedOccurrenceIndex = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -9925,6 +10029,8 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     Expression<String>? status,
     Expression<DateTime>? lastDoneAt,
     Expression<DateTime>? snoozedUntil,
+    Expression<String>? linkedTransactionId,
+    Expression<int>? linkedOccurrenceIndex,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -9949,6 +10055,10 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       if (status != null) 'status': status,
       if (lastDoneAt != null) 'last_done_at': lastDoneAt,
       if (snoozedUntil != null) 'snoozed_until': snoozedUntil,
+      if (linkedTransactionId != null)
+        'linked_transaction_id': linkedTransactionId,
+      if (linkedOccurrenceIndex != null)
+        'linked_occurrence_index': linkedOccurrenceIndex,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -9975,6 +10085,8 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     Value<String>? status,
     Value<DateTime?>? lastDoneAt,
     Value<DateTime?>? snoozedUntil,
+    Value<String?>? linkedTransactionId,
+    Value<int?>? linkedOccurrenceIndex,
     Value<int>? rowid,
   }) {
     return RemindersCompanion(
@@ -9999,6 +10111,9 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       status: status ?? this.status,
       lastDoneAt: lastDoneAt ?? this.lastDoneAt,
       snoozedUntil: snoozedUntil ?? this.snoozedUntil,
+      linkedTransactionId: linkedTransactionId ?? this.linkedTransactionId,
+      linkedOccurrenceIndex:
+          linkedOccurrenceIndex ?? this.linkedOccurrenceIndex,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -10069,6 +10184,16 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     if (snoozedUntil.present) {
       map['snoozed_until'] = Variable<DateTime>(snoozedUntil.value);
     }
+    if (linkedTransactionId.present) {
+      map['linked_transaction_id'] = Variable<String>(
+        linkedTransactionId.value,
+      );
+    }
+    if (linkedOccurrenceIndex.present) {
+      map['linked_occurrence_index'] = Variable<int>(
+        linkedOccurrenceIndex.value,
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -10099,6 +10224,8 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
           ..write('status: $status, ')
           ..write('lastDoneAt: $lastDoneAt, ')
           ..write('snoozedUntil: $snoozedUntil, ')
+          ..write('linkedTransactionId: $linkedTransactionId, ')
+          ..write('linkedOccurrenceIndex: $linkedOccurrenceIndex, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -11948,6 +12075,529 @@ class ObligationPaymentsCompanion extends UpdateCompanion<ObligationPayment> {
   }
 }
 
+class $LinkRejectionsTable extends LinkRejections
+    with TableInfo<$LinkRejectionsTable, LinkRejection> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LinkRejectionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _transactionIdMeta = const VerificationMeta(
+    'transactionId',
+  );
+  @override
+  late final GeneratedColumn<String> transactionId = GeneratedColumn<String>(
+    'transaction_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _targetKindMeta = const VerificationMeta(
+    'targetKind',
+  );
+  @override
+  late final GeneratedColumn<String> targetKind = GeneratedColumn<String>(
+    'target_kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _targetIdMeta = const VerificationMeta(
+    'targetId',
+  );
+  @override
+  late final GeneratedColumn<String> targetId = GeneratedColumn<String>(
+    'target_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    transactionId,
+    targetKind,
+    targetId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'link_rejections';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LinkRejection> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('transaction_id')) {
+      context.handle(
+        _transactionIdMeta,
+        transactionId.isAcceptableOrUnknown(
+          data['transaction_id']!,
+          _transactionIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_transactionIdMeta);
+    }
+    if (data.containsKey('target_kind')) {
+      context.handle(
+        _targetKindMeta,
+        targetKind.isAcceptableOrUnknown(data['target_kind']!, _targetKindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_targetKindMeta);
+    }
+    if (data.containsKey('target_id')) {
+      context.handle(
+        _targetIdMeta,
+        targetId.isAcceptableOrUnknown(data['target_id']!, _targetIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_targetIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {transactionId, targetKind, targetId},
+  ];
+  @override
+  LinkRejection map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LinkRejection(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      transactionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transaction_id'],
+      )!,
+      targetKind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_kind'],
+      )!,
+      targetId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_id'],
+      )!,
+    );
+  }
+
+  @override
+  $LinkRejectionsTable createAlias(String alias) {
+    return $LinkRejectionsTable(attachedDatabase, alias);
+  }
+}
+
+class LinkRejection extends DataClass implements Insertable<LinkRejection> {
+  final String id;
+  final String? userId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String transactionId;
+  final String targetKind;
+  final String targetId;
+  const LinkRejection({
+    required this.id,
+    this.userId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.transactionId,
+    required this.targetKind,
+    required this.targetId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || userId != null) {
+      map['user_id'] = Variable<String>(userId);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['transaction_id'] = Variable<String>(transactionId);
+    map['target_kind'] = Variable<String>(targetKind);
+    map['target_id'] = Variable<String>(targetId);
+    return map;
+  }
+
+  LinkRejectionsCompanion toCompanion(bool nullToAbsent) {
+    return LinkRejectionsCompanion(
+      id: Value(id),
+      userId: userId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(userId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      transactionId: Value(transactionId),
+      targetKind: Value(targetKind),
+      targetId: Value(targetId),
+    );
+  }
+
+  factory LinkRejection.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LinkRejection(
+      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String?>(json['userId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      transactionId: serializer.fromJson<String>(json['transactionId']),
+      targetKind: serializer.fromJson<String>(json['targetKind']),
+      targetId: serializer.fromJson<String>(json['targetId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String?>(userId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'transactionId': serializer.toJson<String>(transactionId),
+      'targetKind': serializer.toJson<String>(targetKind),
+      'targetId': serializer.toJson<String>(targetId),
+    };
+  }
+
+  LinkRejection copyWith({
+    String? id,
+    Value<String?> userId = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? transactionId,
+    String? targetKind,
+    String? targetId,
+  }) => LinkRejection(
+    id: id ?? this.id,
+    userId: userId.present ? userId.value : this.userId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    transactionId: transactionId ?? this.transactionId,
+    targetKind: targetKind ?? this.targetKind,
+    targetId: targetId ?? this.targetId,
+  );
+  LinkRejection copyWithCompanion(LinkRejectionsCompanion data) {
+    return LinkRejection(
+      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      transactionId: data.transactionId.present
+          ? data.transactionId.value
+          : this.transactionId,
+      targetKind: data.targetKind.present
+          ? data.targetKind.value
+          : this.targetKind,
+      targetId: data.targetId.present ? data.targetId.value : this.targetId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LinkRejection(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('targetKind: $targetKind, ')
+          ..write('targetId: $targetId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    userId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    transactionId,
+    targetKind,
+    targetId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LinkRejection &&
+          other.id == this.id &&
+          other.userId == this.userId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.transactionId == this.transactionId &&
+          other.targetKind == this.targetKind &&
+          other.targetId == this.targetId);
+}
+
+class LinkRejectionsCompanion extends UpdateCompanion<LinkRejection> {
+  final Value<String> id;
+  final Value<String?> userId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> transactionId;
+  final Value<String> targetKind;
+  final Value<String> targetId;
+  final Value<int> rowid;
+  const LinkRejectionsCompanion({
+    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.transactionId = const Value.absent(),
+    this.targetKind = const Value.absent(),
+    this.targetId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LinkRejectionsCompanion.insert({
+    required String id,
+    this.userId = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String transactionId,
+    required String targetKind,
+    required String targetId,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       transactionId = Value(transactionId),
+       targetKind = Value(targetKind),
+       targetId = Value(targetId);
+  static Insertable<LinkRejection> custom({
+    Expression<String>? id,
+    Expression<String>? userId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? transactionId,
+    Expression<String>? targetKind,
+    Expression<String>? targetId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (transactionId != null) 'transaction_id': transactionId,
+      if (targetKind != null) 'target_kind': targetKind,
+      if (targetId != null) 'target_id': targetId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LinkRejectionsCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? userId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? transactionId,
+    Value<String>? targetKind,
+    Value<String>? targetId,
+    Value<int>? rowid,
+  }) {
+    return LinkRejectionsCompanion(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      transactionId: transactionId ?? this.transactionId,
+      targetKind: targetKind ?? this.targetKind,
+      targetId: targetId ?? this.targetId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (transactionId.present) {
+      map['transaction_id'] = Variable<String>(transactionId.value);
+    }
+    if (targetKind.present) {
+      map['target_kind'] = Variable<String>(targetKind.value);
+    }
+    if (targetId.present) {
+      map['target_id'] = Variable<String>(targetId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LinkRejectionsCompanion(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('targetKind: $targetKind, ')
+          ..write('targetId: $targetId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LocketDatabase extends GeneratedDatabase {
   _$LocketDatabase(QueryExecutor e) : super(e);
   $LocketDatabaseManager get managers => $LocketDatabaseManager(this);
@@ -11972,6 +12622,7 @@ abstract class _$LocketDatabase extends GeneratedDatabase {
   late final $ObligationsTable obligations = $ObligationsTable(this);
   late final $ObligationPaymentsTable obligationPayments =
       $ObligationPaymentsTable(this);
+  late final $LinkRejectionsTable linkRejections = $LinkRejectionsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -11992,6 +12643,7 @@ abstract class _$LocketDatabase extends GeneratedDatabase {
     reminders,
     obligations,
     obligationPayments,
+    linkRejections,
   ];
 }
 
@@ -16351,6 +17003,8 @@ typedef $$RemindersTableCreateCompanionBuilder = RemindersCompanion Function({
   Value<String> status,
   Value<DateTime?> lastDoneAt,
   Value<DateTime?> snoozedUntil,
+  Value<String?> linkedTransactionId,
+  Value<int?> linkedOccurrenceIndex,
   Value<int> rowid,
 });
 typedef $$RemindersTableUpdateCompanionBuilder = RemindersCompanion Function({
@@ -16375,6 +17029,8 @@ typedef $$RemindersTableUpdateCompanionBuilder = RemindersCompanion Function({
   Value<String> status,
   Value<DateTime?> lastDoneAt,
   Value<DateTime?> snoozedUntil,
+  Value<String?> linkedTransactionId,
+  Value<int?> linkedOccurrenceIndex,
   Value<int> rowid,
 });
 
@@ -16489,6 +17145,16 @@ class $$RemindersTableFilterComposer
 
   ColumnFilters<DateTime> get snoozedUntil => $composableBuilder(
     column: $table.snoozedUntil,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get linkedTransactionId => $composableBuilder(
+    column: $table.linkedTransactionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get linkedOccurrenceIndex => $composableBuilder(
+    column: $table.linkedOccurrenceIndex,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -16606,6 +17272,16 @@ class $$RemindersTableOrderingComposer
     column: $table.snoozedUntil,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get linkedTransactionId => $composableBuilder(
+    column: $table.linkedTransactionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get linkedOccurrenceIndex => $composableBuilder(
+    column: $table.linkedOccurrenceIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$RemindersTableAnnotationComposer
@@ -16689,6 +17365,16 @@ class $$RemindersTableAnnotationComposer
     column: $table.snoozedUntil,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get linkedTransactionId => $composableBuilder(
+    column: $table.linkedTransactionId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get linkedOccurrenceIndex => $composableBuilder(
+    column: $table.linkedOccurrenceIndex,
+    builder: (column) => column,
+  );
 }
 
 class $$RemindersTableTableManager
@@ -16743,6 +17429,8 @@ class $$RemindersTableTableManager
                 Value<String> status = const Value.absent(),
                 Value<DateTime?> lastDoneAt = const Value.absent(),
                 Value<DateTime?> snoozedUntil = const Value.absent(),
+                Value<String?> linkedTransactionId = const Value.absent(),
+                Value<int?> linkedOccurrenceIndex = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RemindersCompanion(
                 id: id,
@@ -16766,6 +17454,8 @@ class $$RemindersTableTableManager
                 status: status,
                 lastDoneAt: lastDoneAt,
                 snoozedUntil: snoozedUntil,
+                linkedTransactionId: linkedTransactionId,
+                linkedOccurrenceIndex: linkedOccurrenceIndex,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -16791,6 +17481,8 @@ class $$RemindersTableTableManager
                 Value<String> status = const Value.absent(),
                 Value<DateTime?> lastDoneAt = const Value.absent(),
                 Value<DateTime?> snoozedUntil = const Value.absent(),
+                Value<String?> linkedTransactionId = const Value.absent(),
+                Value<int?> linkedOccurrenceIndex = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RemindersCompanion.insert(
                 id: id,
@@ -16814,6 +17506,8 @@ class $$RemindersTableTableManager
                 status: status,
                 lastDoneAt: lastDoneAt,
                 snoozedUntil: snoozedUntil,
+                linkedTransactionId: linkedTransactionId,
+                linkedOccurrenceIndex: linkedOccurrenceIndex,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -17720,6 +18414,282 @@ typedef $$ObligationPaymentsTableProcessedTableManager =
       ObligationPayment,
       PrefetchHooks Function()
     >;
+typedef $$LinkRejectionsTableCreateCompanionBuilder =
+    LinkRejectionsCompanion Function({
+      required String id,
+      Value<String?> userId,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      required String transactionId,
+      required String targetKind,
+      required String targetId,
+      Value<int> rowid,
+    });
+typedef $$LinkRejectionsTableUpdateCompanionBuilder =
+    LinkRejectionsCompanion Function({
+      Value<String> id,
+      Value<String?> userId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> transactionId,
+      Value<String> targetKind,
+      Value<String> targetId,
+      Value<int> rowid,
+    });
+
+class $$LinkRejectionsTableFilterComposer
+    extends Composer<_$LocketDatabase, $LinkRejectionsTable> {
+  $$LinkRejectionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get transactionId => $composableBuilder(
+    column: $table.transactionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get targetKind => $composableBuilder(
+    column: $table.targetKind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get targetId => $composableBuilder(
+    column: $table.targetId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LinkRejectionsTableOrderingComposer
+    extends Composer<_$LocketDatabase, $LinkRejectionsTable> {
+  $$LinkRejectionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get transactionId => $composableBuilder(
+    column: $table.transactionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get targetKind => $composableBuilder(
+    column: $table.targetKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get targetId => $composableBuilder(
+    column: $table.targetId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LinkRejectionsTableAnnotationComposer
+    extends Composer<_$LocketDatabase, $LinkRejectionsTable> {
+  $$LinkRejectionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get transactionId => $composableBuilder(
+    column: $table.transactionId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get targetKind => $composableBuilder(
+    column: $table.targetKind,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get targetId =>
+      $composableBuilder(column: $table.targetId, builder: (column) => column);
+}
+
+class $$LinkRejectionsTableTableManager
+    extends
+        RootTableManager<
+          _$LocketDatabase,
+          $LinkRejectionsTable,
+          LinkRejection,
+          $$LinkRejectionsTableFilterComposer,
+          $$LinkRejectionsTableOrderingComposer,
+          $$LinkRejectionsTableAnnotationComposer,
+          $$LinkRejectionsTableCreateCompanionBuilder,
+          $$LinkRejectionsTableUpdateCompanionBuilder,
+          (
+            LinkRejection,
+            BaseReferences<
+              _$LocketDatabase,
+              $LinkRejectionsTable,
+              LinkRejection
+            >,
+          ),
+          LinkRejection,
+          PrefetchHooks Function()
+        > {
+  $$LinkRejectionsTableTableManager(
+    _$LocketDatabase db,
+    $LinkRejectionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LinkRejectionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LinkRejectionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LinkRejectionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> userId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> transactionId = const Value.absent(),
+                Value<String> targetKind = const Value.absent(),
+                Value<String> targetId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LinkRejectionsCompanion(
+                id: id,
+                userId: userId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                transactionId: transactionId,
+                targetKind: targetKind,
+                targetId: targetId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> userId = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String transactionId,
+                required String targetKind,
+                required String targetId,
+                Value<int> rowid = const Value.absent(),
+              }) => LinkRejectionsCompanion.insert(
+                id: id,
+                userId: userId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                transactionId: transactionId,
+                targetKind: targetKind,
+                targetId: targetId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LinkRejectionsTable, LinkRejection>(table),
+                  BaseReferences<
+                    _$LocketDatabase,
+                    $LinkRejectionsTable,
+                    LinkRejection
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LinkRejectionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocketDatabase,
+      $LinkRejectionsTable,
+      LinkRejection,
+      $$LinkRejectionsTableFilterComposer,
+      $$LinkRejectionsTableOrderingComposer,
+      $$LinkRejectionsTableAnnotationComposer,
+      $$LinkRejectionsTableCreateCompanionBuilder,
+      $$LinkRejectionsTableUpdateCompanionBuilder,
+      (
+        LinkRejection,
+        BaseReferences<_$LocketDatabase, $LinkRejectionsTable, LinkRejection>,
+      ),
+      LinkRejection,
+      PrefetchHooks Function()
+    >;
 
 class $LocketDatabaseManager {
   final _$LocketDatabase _db;
@@ -17754,4 +18724,6 @@ class $LocketDatabaseManager {
       $$ObligationsTableTableManager(_db, _db.obligations);
   $$ObligationPaymentsTableTableManager get obligationPayments =>
       $$ObligationPaymentsTableTableManager(_db, _db.obligationPayments);
+  $$LinkRejectionsTableTableManager get linkRejections =>
+      $$LinkRejectionsTableTableManager(_db, _db.linkRejections);
 }

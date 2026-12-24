@@ -25,9 +25,15 @@ final dueReminders = ValueNotifier<int>(0);
 /// every change and unlock.
 final dueObligations = ValueNotifier<int>(0);
 
+/// Near-amount transaction-link suggestions awaiting owner
+/// confirmation (step 6.4, R-035). TransactionLinkingService
+/// refreshes it; nothing links without the owner's tap.
+final linkSuggestions = ValueNotifier<int>(0);
+
 /// Notifications badge: items that genuinely need the owner.
 int get accountingAlertCount =>
     pendingSmsSenders.value +
     openDiscrepancies.value +
     dueReminders.value +
-    dueObligations.value;
+    dueObligations.value +
+    linkSuggestions.value;

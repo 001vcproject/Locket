@@ -344,6 +344,13 @@ class Reminders extends Table with SyncColumns {
   TextColumn get status => text().withDefault(const Constant('active'))();
   DateTimeColumn get lastDoneAt => dateTime().nullable()();
   DateTimeColumn get snoozedUntil => dateTime().nullable()();
+
+  /// Bank transaction the owner confirmed as paying this
+  /// reminder's occurrence (step 6.4, R-035), with the occurrence
+  /// index it settled so a repeating reminder can link its next
+  /// occurrence to a new transaction. Never set automatically.
+  TextColumn get linkedTransactionId => text().nullable()();
+  IntColumn get linkedOccurrenceIndex => integer().nullable()();
 }
 
 /// Notebook financial items (step 6.3): debts, installment
@@ -404,6 +411,22 @@ class ObligationPayments extends Table with SyncColumns {
   TextColumn get note => text().nullable()();
 }
 
+/// Owner-rejected transaction-link suggestions (step 6.4,
+/// R-035): a near-amount pair the owner dismissed is never
+/// suggested again. [targetKind] is 'obligation' or 'reminder'.
+/// Confirming a link writes the payment/reminder link instead;
+/// nothing here ever creates a link by itself.
+class LinkRejections extends Table with SyncColumns {
+  TextColumn get transactionId => text()();
+  TextColumn get targetKind => text()();
+  TextColumn get targetId => text()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {transactionId, targetKind, targetId},
+  ];
+}
+
 @DriftDatabase(
   tables: [
     AppMeta,
@@ -421,6 +444,7 @@ class ObligationPayments extends Table with SyncColumns {
     Reminders,
     Obligations,
     ObligationPayments,
+    LinkRejections,
   ],
 )
 class LocketDatabase extends _$LocketDatabase {
@@ -430,7 +454,7 @@ class LocketDatabase extends _$LocketDatabase {
   LocketDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -535,6 +559,23 @@ class LocketDatabase extends _$LocketDatabase {
           // Step 6.3: debts, installments, checks + payments.
           await m.createTable(obligations);
           await m.createTable(obligationPayments);
+        }
+        if (from < 12) {
+          // Step 6.4: transaction linking with owner confirmation
+          // (R-035): rejected-suggestion memory + reminder link
+          // columns. A pre-v10 upgrade created reminders above
+          // with the new columns already present.
+          if (from >= 10) {
+            final hasReminders = await customSelect(
+              "SELECT name FROM sqlite_master "
+              "WHERE type = 'table' AND name = 'reminders'",
+            ).get();
+            if (hasReminders.isNotEmpty) {
+              await m.addColumn(reminders, reminders.linkedTransactionId);
+              await m.addColumn(reminders, reminders.linkedOccurrenceIndex);
+            }
+          }
+          await m.createTable(linkRejections);
         }
       }
     },
