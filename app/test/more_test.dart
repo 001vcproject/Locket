@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:locket/core/sample_state.dart';
 import 'package:locket/core/settings.dart';
 import 'package:locket/features/lock.dart';
 import 'package:locket/core/theme.dart';
@@ -72,6 +73,9 @@ void main() {
   testWidgets('large text: badge and PIN segmented stack below the title', (
     tester,
   ) async {
+    // Real pending-sender badge (step 5.3); set it for layout.
+    pendingSmsSenders.value = 2;
+    addTearDown(() => pendingSmsSenders.value = 0);
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpWidget(wrap(const MorePage()));
@@ -136,6 +140,9 @@ void main() {
   testWidgets('settings app bar fits title and subtitle at 200% (audit)', (
     tester,
   ) async {
+    // Real pending-sender badge (step 5.3); set it for layout.
+    pendingSmsSenders.value = 2;
+    addTearDown(() => pendingSmsSenders.value = 0);
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpWidget(wrap(const SettingsPage()));
@@ -149,6 +156,8 @@ void main() {
   });
 
   testWidgets('badges are soft pills, not grey chips (audit)', (tester) async {
+    pendingSmsSenders.value = 2;
+    addTearDown(() => pendingSmsSenders.value = 0);
     await tester.pumpWidget(wrap(const MorePage()));
     expect(find.byType(Chip), findsNothing);
     final badge = tester.widget<Text>(find.text('۳ تازه'));

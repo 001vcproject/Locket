@@ -1,0 +1,297 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/db/database.dart';
+import '../../core/money.dart';
+import '../../core/settings.dart';
+import '../../core/theme.dart';
+import '../../ui/components.dart';
+import 'sender_approval.dart';
+
+/// Real SMS sender approval screen (step 5.3, R-010/R-021),
+/// replacing the sample page. Pending senders wait here with a
+/// parsed preview (amount in Toman + masked tail only, never raw
+/// SMS); nothing is tracked until the owner approves. Rejected
+/// senders live in their own section and can be approved or
+/// restored from there; approved senders can be revoked.
+class SmsSendersPage extends StatefulWidget {
+  const SmsSendersPage({super.key, this.database});
+
+  /// Encrypted database opened at unlock; null in sample tests.
+  final LocketDatabase? database;
+
+  @override
+  State<SmsSendersPage> createState() => _SmsSendersPageState();
+}
+
+class _SmsSendersPageState extends State<SmsSendersPage> {
+  Map<SenderStatus, List<SenderReview>>? _review;
+  bool _busy = false;
+
+  SenderApprovalService? get _service =>
+      widget.database == null ? null : SenderApprovalService(widget.database!);
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final service = _service;
+    if (service == null) return;
+    final review = await service.review();
+    if (mounted) setState(() => _review = review);
+  }
+
+  Future<void> _act(
+    Future<String> Function(SenderApprovalService) action,
+  ) async {
+    final service = _service;
+    if (service == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      final message = await action(service);
+      await _load();
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(message)));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final review = _review;
+    return LocketWideCap(
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('فرستنده‌های پیامک'),
+              Text(
+                'تأیید و رد فرستنده‌های بانکی',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: LocketColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        body: widget.database == null
+            ? const Center(
+                child: LocketEmptyState(
+                  icon: Icons.sms_outlined,
+                  message: 'برای دیدن فرستنده‌ها، اول قفل برنامه را باز کنید.',
+                ),
+              )
+            : review == null
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 4),
+                    child: Text(
+                      'تا وقتی فرستنده‌ای را تأیید نکنید، پیامک‌هایش '
+                      'به‌عنوان تراکنش ثبت نمی‌شوند.',
+                      style: TextStyle(
+                        color: LocketColors.textSecondary,
+                        height: 1.7,
+                      ),
+                    ),
+                  ),
+                  _sectionTitle('در انتظار تأیید'),
+                  if (review[SenderStatus.pending]!.isEmpty)
+                    const LocketEmptyState(
+                      icon: Icons.mark_email_read_outlined,
+                      message: 'فرستنده‌ای در انتظار تأیید نیست.',
+                    )
+                  else
+                    _card([
+                      for (final item in review[SenderStatus.pending]!)
+                        _pendingTile(item),
+                    ]),
+                  _sectionTitle('تأییدشده'),
+                  if (review[SenderStatus.approved]!.isEmpty)
+                    const LocketEmptyState(
+                      icon: Icons.sms_outlined,
+                      message: 'هنوز فرستنده‌ای تأیید نشده است.',
+                    )
+                  else
+                    _card([
+                      for (final item in review[SenderStatus.approved]!)
+                        _approvedTile(item),
+                    ]),
+                  if (review[SenderStatus.rejected]!.isNotEmpty) ...[
+                    _sectionTitle('ردشده'),
+                    _card([
+                      for (final item in review[SenderStatus.rejected]!)
+                        _rejectedTile(item),
+                    ]),
+                  ],
+                ],
+              ),
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String title) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+    child: Text(
+      title,
+      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+    ),
+  );
+
+  Widget _card(List<Widget> tiles) => LocketCard(
+    padding: EdgeInsets.zero,
+    child: Column(
+      children: [
+        for (var i = 0; i < tiles.length; i++) ...[
+          if (i > 0) const Divider(height: 1, indent: 56),
+          tiles[i],
+        ],
+      ],
+    ),
+  );
+
+  String _subtitle(SenderReview item) {
+    final bank = bankDisplayName(item.sender.bank);
+    final held = item.heldCount == 0
+        ? 'پیامک بانکی تازه دیده شد'
+        : '${toPersianDigits('${item.heldCount}')} پیامک در انتظار';
+    final preview = item.previewAmountRial;
+    if (preview == null) return '$bank، $held';
+    final tail = item.previewTail == null
+        ? ''
+        : '، حساب ••••${toPersianDigits(item.previewTail!)}';
+    if (hideAmountsSetting.value) return '$bank، $held$tail';
+    return '$bank، $held\n'
+        'آخرین تراکنش: ${formatToman(preview, showPlus: true)} تومان$tail';
+  }
+
+  Widget _senderTitle(SenderReview item) => Directionality(
+    textDirection: TextDirection.ltr,
+    child: Text(item.sender.senderId, textAlign: TextAlign.right),
+  );
+
+  Widget _pendingTile(SenderReview item) => ListTile(
+    leading: const LocketIconChip(
+      icon: Icons.sms_outlined,
+      color: LocketColors.warning,
+    ),
+    title: _senderTitle(item),
+    subtitle: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(_subtitle(item)),
+        const SizedBox(height: 8),
+        // Labeled buttons: bare check/cross icons left the owner
+        // guessing which was which (R-068). They sit under the
+        // text so the preview line keeps the full width.
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            TextButton(
+              onPressed: _busy
+                  ? null
+                  : () => _act((s) async {
+                      await s.reject(item.sender.senderId);
+                      return 'فرستنده رد شد و در بخش ردشده می‌ماند.';
+                    }),
+              style: TextButton.styleFrom(foregroundColor: LocketColors.danger),
+              child: const Text('رد'),
+            ),
+            FilledButton(
+              onPressed: _busy
+                  ? null
+                  : () => _act((s) async {
+                      final recorded = await s.approve(item.sender.senderId);
+                      return recorded == 0
+                          ? 'فرستنده تأیید شد؛ ردیابی از حالا فعال است.'
+                          : 'فرستنده تأیید شد و '
+                                '${toPersianDigits('$recorded')} تراکنش ثبت شد.';
+                    }),
+              style: FilledButton.styleFrom(
+                backgroundColor: LocketColors.positive,
+                foregroundColor: LocketColors.onColor,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+              ),
+              child: const Text('تأیید'),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  Widget _approvedTile(SenderReview item) => ListTile(
+    leading: const LocketIconChip(
+      icon: Icons.sms_outlined,
+      color: LocketColors.positive,
+    ),
+    title: _senderTitle(item),
+    subtitle: Text('${bankDisplayName(item.sender.bank)}، ردیابی فعال است'),
+    trailing: TextButton(
+      onPressed: _busy
+          ? null
+          : () => _act((s) async {
+              await s.revoke(item.sender.senderId);
+              return 'تأیید فرستنده لغو شد؛ ردیابی متوقف شد.';
+            }),
+      style: TextButton.styleFrom(foregroundColor: LocketColors.danger),
+      child: const Text('لغو تأیید'),
+    ),
+  );
+
+  Widget _rejectedTile(SenderReview item) => ListTile(
+    leading: const LocketIconChip(
+      icon: Icons.block_outlined,
+      color: LocketColors.danger,
+    ),
+    title: _senderTitle(item),
+    subtitle: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('${bankDisplayName(item.sender.bank)}، پیامک‌هایش ثبت نمی‌شوند'),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            TextButton(
+              onPressed: _busy
+                  ? null
+                  : () => _act((s) async {
+                      await s.restore(item.sender.senderId);
+                      return 'فرستنده به بخش در انتظار تأیید برگشت.';
+                    }),
+              child: const Text('بازگردانی'),
+            ),
+            FilledButton(
+              onPressed: _busy
+                  ? null
+                  : () => _act((s) async {
+                      final recorded = await s.approve(item.sender.senderId);
+                      return recorded == 0
+                          ? 'فرستنده تأیید شد؛ ردیابی از حالا فعال است.'
+                          : 'فرستنده تأیید شد و '
+                                '${toPersianDigits('$recorded')} تراکنش ثبت شد.';
+                    }),
+              style: FilledButton.styleFrom(
+                backgroundColor: LocketColors.positive,
+                foregroundColor: LocketColors.onColor,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+              ),
+              child: const Text('تأیید'),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+}

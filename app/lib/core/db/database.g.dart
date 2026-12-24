@@ -2504,6 +2504,2467 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
   }
 }
 
+class $SmsSendersTable extends SmsSenders
+    with TableInfo<$SmsSendersTable, SmsSender> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SmsSendersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _senderIdMeta = const VerificationMeta(
+    'senderId',
+  );
+  @override
+  late final GeneratedColumn<String> senderId = GeneratedColumn<String>(
+    'sender_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bankMeta = const VerificationMeta('bank');
+  @override
+  late final GeneratedColumn<String> bank = GeneratedColumn<String>(
+    'bank',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _firstSeenAtMeta = const VerificationMeta(
+    'firstSeenAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> firstSeenAt = GeneratedColumn<DateTime>(
+    'first_seen_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lastSeenAtMeta = const VerificationMeta(
+    'lastSeenAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastSeenAt = GeneratedColumn<DateTime>(
+    'last_seen_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _messageCountMeta = const VerificationMeta(
+    'messageCount',
+  );
+  @override
+  late final GeneratedColumn<int> messageCount = GeneratedColumn<int>(
+    'message_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    senderId,
+    bank,
+    status,
+    firstSeenAt,
+    lastSeenAt,
+    messageCount,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sms_senders';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SmsSender> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('sender_id')) {
+      context.handle(
+        _senderIdMeta,
+        senderId.isAcceptableOrUnknown(data['sender_id']!, _senderIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_senderIdMeta);
+    }
+    if (data.containsKey('bank')) {
+      context.handle(
+        _bankMeta,
+        bank.isAcceptableOrUnknown(data['bank']!, _bankMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bankMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('first_seen_at')) {
+      context.handle(
+        _firstSeenAtMeta,
+        firstSeenAt.isAcceptableOrUnknown(
+          data['first_seen_at']!,
+          _firstSeenAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_firstSeenAtMeta);
+    }
+    if (data.containsKey('last_seen_at')) {
+      context.handle(
+        _lastSeenAtMeta,
+        lastSeenAt.isAcceptableOrUnknown(
+          data['last_seen_at']!,
+          _lastSeenAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_lastSeenAtMeta);
+    }
+    if (data.containsKey('message_count')) {
+      context.handle(
+        _messageCountMeta,
+        messageCount.isAcceptableOrUnknown(
+          data['message_count']!,
+          _messageCountMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {senderId},
+  ];
+  @override
+  SmsSender map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SmsSender(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      senderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sender_id'],
+      )!,
+      bank: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bank'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      firstSeenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}first_seen_at'],
+      )!,
+      lastSeenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_seen_at'],
+      )!,
+      messageCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}message_count'],
+      )!,
+    );
+  }
+
+  @override
+  $SmsSendersTable createAlias(String alias) {
+    return $SmsSendersTable(attachedDatabase, alias);
+  }
+}
+
+class SmsSender extends DataClass implements Insertable<SmsSender> {
+  final String id;
+  final String? userId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String senderId;
+  final String bank;
+  final String status;
+  final DateTime firstSeenAt;
+  final DateTime lastSeenAt;
+  final int messageCount;
+  const SmsSender({
+    required this.id,
+    this.userId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.senderId,
+    required this.bank,
+    required this.status,
+    required this.firstSeenAt,
+    required this.lastSeenAt,
+    required this.messageCount,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || userId != null) {
+      map['user_id'] = Variable<String>(userId);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['sender_id'] = Variable<String>(senderId);
+    map['bank'] = Variable<String>(bank);
+    map['status'] = Variable<String>(status);
+    map['first_seen_at'] = Variable<DateTime>(firstSeenAt);
+    map['last_seen_at'] = Variable<DateTime>(lastSeenAt);
+    map['message_count'] = Variable<int>(messageCount);
+    return map;
+  }
+
+  SmsSendersCompanion toCompanion(bool nullToAbsent) {
+    return SmsSendersCompanion(
+      id: Value(id),
+      userId: userId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(userId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      senderId: Value(senderId),
+      bank: Value(bank),
+      status: Value(status),
+      firstSeenAt: Value(firstSeenAt),
+      lastSeenAt: Value(lastSeenAt),
+      messageCount: Value(messageCount),
+    );
+  }
+
+  factory SmsSender.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SmsSender(
+      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String?>(json['userId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      senderId: serializer.fromJson<String>(json['senderId']),
+      bank: serializer.fromJson<String>(json['bank']),
+      status: serializer.fromJson<String>(json['status']),
+      firstSeenAt: serializer.fromJson<DateTime>(json['firstSeenAt']),
+      lastSeenAt: serializer.fromJson<DateTime>(json['lastSeenAt']),
+      messageCount: serializer.fromJson<int>(json['messageCount']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String?>(userId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'senderId': serializer.toJson<String>(senderId),
+      'bank': serializer.toJson<String>(bank),
+      'status': serializer.toJson<String>(status),
+      'firstSeenAt': serializer.toJson<DateTime>(firstSeenAt),
+      'lastSeenAt': serializer.toJson<DateTime>(lastSeenAt),
+      'messageCount': serializer.toJson<int>(messageCount),
+    };
+  }
+
+  SmsSender copyWith({
+    String? id,
+    Value<String?> userId = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? senderId,
+    String? bank,
+    String? status,
+    DateTime? firstSeenAt,
+    DateTime? lastSeenAt,
+    int? messageCount,
+  }) => SmsSender(
+    id: id ?? this.id,
+    userId: userId.present ? userId.value : this.userId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    senderId: senderId ?? this.senderId,
+    bank: bank ?? this.bank,
+    status: status ?? this.status,
+    firstSeenAt: firstSeenAt ?? this.firstSeenAt,
+    lastSeenAt: lastSeenAt ?? this.lastSeenAt,
+    messageCount: messageCount ?? this.messageCount,
+  );
+  SmsSender copyWithCompanion(SmsSendersCompanion data) {
+    return SmsSender(
+      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      senderId: data.senderId.present ? data.senderId.value : this.senderId,
+      bank: data.bank.present ? data.bank.value : this.bank,
+      status: data.status.present ? data.status.value : this.status,
+      firstSeenAt: data.firstSeenAt.present
+          ? data.firstSeenAt.value
+          : this.firstSeenAt,
+      lastSeenAt: data.lastSeenAt.present
+          ? data.lastSeenAt.value
+          : this.lastSeenAt,
+      messageCount: data.messageCount.present
+          ? data.messageCount.value
+          : this.messageCount,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SmsSender(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('senderId: $senderId, ')
+          ..write('bank: $bank, ')
+          ..write('status: $status, ')
+          ..write('firstSeenAt: $firstSeenAt, ')
+          ..write('lastSeenAt: $lastSeenAt, ')
+          ..write('messageCount: $messageCount')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    userId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    senderId,
+    bank,
+    status,
+    firstSeenAt,
+    lastSeenAt,
+    messageCount,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SmsSender &&
+          other.id == this.id &&
+          other.userId == this.userId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.senderId == this.senderId &&
+          other.bank == this.bank &&
+          other.status == this.status &&
+          other.firstSeenAt == this.firstSeenAt &&
+          other.lastSeenAt == this.lastSeenAt &&
+          other.messageCount == this.messageCount);
+}
+
+class SmsSendersCompanion extends UpdateCompanion<SmsSender> {
+  final Value<String> id;
+  final Value<String?> userId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> senderId;
+  final Value<String> bank;
+  final Value<String> status;
+  final Value<DateTime> firstSeenAt;
+  final Value<DateTime> lastSeenAt;
+  final Value<int> messageCount;
+  final Value<int> rowid;
+  const SmsSendersCompanion({
+    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.senderId = const Value.absent(),
+    this.bank = const Value.absent(),
+    this.status = const Value.absent(),
+    this.firstSeenAt = const Value.absent(),
+    this.lastSeenAt = const Value.absent(),
+    this.messageCount = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SmsSendersCompanion.insert({
+    required String id,
+    this.userId = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String senderId,
+    required String bank,
+    required String status,
+    required DateTime firstSeenAt,
+    required DateTime lastSeenAt,
+    this.messageCount = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       senderId = Value(senderId),
+       bank = Value(bank),
+       status = Value(status),
+       firstSeenAt = Value(firstSeenAt),
+       lastSeenAt = Value(lastSeenAt);
+  static Insertable<SmsSender> custom({
+    Expression<String>? id,
+    Expression<String>? userId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? senderId,
+    Expression<String>? bank,
+    Expression<String>? status,
+    Expression<DateTime>? firstSeenAt,
+    Expression<DateTime>? lastSeenAt,
+    Expression<int>? messageCount,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (senderId != null) 'sender_id': senderId,
+      if (bank != null) 'bank': bank,
+      if (status != null) 'status': status,
+      if (firstSeenAt != null) 'first_seen_at': firstSeenAt,
+      if (lastSeenAt != null) 'last_seen_at': lastSeenAt,
+      if (messageCount != null) 'message_count': messageCount,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SmsSendersCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? userId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? senderId,
+    Value<String>? bank,
+    Value<String>? status,
+    Value<DateTime>? firstSeenAt,
+    Value<DateTime>? lastSeenAt,
+    Value<int>? messageCount,
+    Value<int>? rowid,
+  }) {
+    return SmsSendersCompanion(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      senderId: senderId ?? this.senderId,
+      bank: bank ?? this.bank,
+      status: status ?? this.status,
+      firstSeenAt: firstSeenAt ?? this.firstSeenAt,
+      lastSeenAt: lastSeenAt ?? this.lastSeenAt,
+      messageCount: messageCount ?? this.messageCount,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (senderId.present) {
+      map['sender_id'] = Variable<String>(senderId.value);
+    }
+    if (bank.present) {
+      map['bank'] = Variable<String>(bank.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (firstSeenAt.present) {
+      map['first_seen_at'] = Variable<DateTime>(firstSeenAt.value);
+    }
+    if (lastSeenAt.present) {
+      map['last_seen_at'] = Variable<DateTime>(lastSeenAt.value);
+    }
+    if (messageCount.present) {
+      map['message_count'] = Variable<int>(messageCount.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SmsSendersCompanion(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('senderId: $senderId, ')
+          ..write('bank: $bank, ')
+          ..write('status: $status, ')
+          ..write('firstSeenAt: $firstSeenAt, ')
+          ..write('lastSeenAt: $lastSeenAt, ')
+          ..write('messageCount: $messageCount, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BankAccountsTable extends BankAccounts
+    with TableInfo<$BankAccountsTable, BankAccount> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BankAccountsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _bankMeta = const VerificationMeta('bank');
+  @override
+  late final GeneratedColumn<String> bank = GeneratedColumn<String>(
+    'bank',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _accountTailMeta = const VerificationMeta(
+    'accountTail',
+  );
+  @override
+  late final GeneratedColumn<String> accountTail = GeneratedColumn<String>(
+    'account_tail',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _displayNameMeta = const VerificationMeta(
+    'displayName',
+  );
+  @override
+  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
+    'display_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _balanceRialMeta = const VerificationMeta(
+    'balanceRial',
+  );
+  @override
+  late final GeneratedColumn<int> balanceRial = GeneratedColumn<int>(
+    'balance_rial',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastBalanceAtMeta = const VerificationMeta(
+    'lastBalanceAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastBalanceAt =
+      GeneratedColumn<DateTime>(
+        'last_balance_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _archivedMeta = const VerificationMeta(
+    'archived',
+  );
+  @override
+  late final GeneratedColumn<bool> archived = GeneratedColumn<bool>(
+    'archived',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("archived" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    bank,
+    accountTail,
+    displayName,
+    balanceRial,
+    lastBalanceAt,
+    archived,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bank_accounts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BankAccount> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('bank')) {
+      context.handle(
+        _bankMeta,
+        bank.isAcceptableOrUnknown(data['bank']!, _bankMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bankMeta);
+    }
+    if (data.containsKey('account_tail')) {
+      context.handle(
+        _accountTailMeta,
+        accountTail.isAcceptableOrUnknown(
+          data['account_tail']!,
+          _accountTailMeta,
+        ),
+      );
+    }
+    if (data.containsKey('display_name')) {
+      context.handle(
+        _displayNameMeta,
+        displayName.isAcceptableOrUnknown(
+          data['display_name']!,
+          _displayNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('balance_rial')) {
+      context.handle(
+        _balanceRialMeta,
+        balanceRial.isAcceptableOrUnknown(
+          data['balance_rial']!,
+          _balanceRialMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_balance_at')) {
+      context.handle(
+        _lastBalanceAtMeta,
+        lastBalanceAt.isAcceptableOrUnknown(
+          data['last_balance_at']!,
+          _lastBalanceAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('archived')) {
+      context.handle(
+        _archivedMeta,
+        archived.isAcceptableOrUnknown(data['archived']!, _archivedMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BankAccount map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BankAccount(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      bank: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bank'],
+      )!,
+      accountTail: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_tail'],
+      ),
+      displayName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_name'],
+      ),
+      balanceRial: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}balance_rial'],
+      ),
+      lastBalanceAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_balance_at'],
+      ),
+      archived: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}archived'],
+      )!,
+    );
+  }
+
+  @override
+  $BankAccountsTable createAlias(String alias) {
+    return $BankAccountsTable(attachedDatabase, alias);
+  }
+}
+
+class BankAccount extends DataClass implements Insertable<BankAccount> {
+  final String id;
+  final String? userId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String bank;
+  final String? accountTail;
+  final String? displayName;
+  final int? balanceRial;
+  final DateTime? lastBalanceAt;
+  final bool archived;
+  const BankAccount({
+    required this.id,
+    this.userId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.bank,
+    this.accountTail,
+    this.displayName,
+    this.balanceRial,
+    this.lastBalanceAt,
+    required this.archived,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || userId != null) {
+      map['user_id'] = Variable<String>(userId);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['bank'] = Variable<String>(bank);
+    if (!nullToAbsent || accountTail != null) {
+      map['account_tail'] = Variable<String>(accountTail);
+    }
+    if (!nullToAbsent || displayName != null) {
+      map['display_name'] = Variable<String>(displayName);
+    }
+    if (!nullToAbsent || balanceRial != null) {
+      map['balance_rial'] = Variable<int>(balanceRial);
+    }
+    if (!nullToAbsent || lastBalanceAt != null) {
+      map['last_balance_at'] = Variable<DateTime>(lastBalanceAt);
+    }
+    map['archived'] = Variable<bool>(archived);
+    return map;
+  }
+
+  BankAccountsCompanion toCompanion(bool nullToAbsent) {
+    return BankAccountsCompanion(
+      id: Value(id),
+      userId: userId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(userId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      bank: Value(bank),
+      accountTail: accountTail == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountTail),
+      displayName: displayName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(displayName),
+      balanceRial: balanceRial == null && nullToAbsent
+          ? const Value.absent()
+          : Value(balanceRial),
+      lastBalanceAt: lastBalanceAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastBalanceAt),
+      archived: Value(archived),
+    );
+  }
+
+  factory BankAccount.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BankAccount(
+      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String?>(json['userId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      bank: serializer.fromJson<String>(json['bank']),
+      accountTail: serializer.fromJson<String?>(json['accountTail']),
+      displayName: serializer.fromJson<String?>(json['displayName']),
+      balanceRial: serializer.fromJson<int?>(json['balanceRial']),
+      lastBalanceAt: serializer.fromJson<DateTime?>(json['lastBalanceAt']),
+      archived: serializer.fromJson<bool>(json['archived']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String?>(userId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'bank': serializer.toJson<String>(bank),
+      'accountTail': serializer.toJson<String?>(accountTail),
+      'displayName': serializer.toJson<String?>(displayName),
+      'balanceRial': serializer.toJson<int?>(balanceRial),
+      'lastBalanceAt': serializer.toJson<DateTime?>(lastBalanceAt),
+      'archived': serializer.toJson<bool>(archived),
+    };
+  }
+
+  BankAccount copyWith({
+    String? id,
+    Value<String?> userId = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? bank,
+    Value<String?> accountTail = const Value.absent(),
+    Value<String?> displayName = const Value.absent(),
+    Value<int?> balanceRial = const Value.absent(),
+    Value<DateTime?> lastBalanceAt = const Value.absent(),
+    bool? archived,
+  }) => BankAccount(
+    id: id ?? this.id,
+    userId: userId.present ? userId.value : this.userId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    bank: bank ?? this.bank,
+    accountTail: accountTail.present ? accountTail.value : this.accountTail,
+    displayName: displayName.present ? displayName.value : this.displayName,
+    balanceRial: balanceRial.present ? balanceRial.value : this.balanceRial,
+    lastBalanceAt: lastBalanceAt.present
+        ? lastBalanceAt.value
+        : this.lastBalanceAt,
+    archived: archived ?? this.archived,
+  );
+  BankAccount copyWithCompanion(BankAccountsCompanion data) {
+    return BankAccount(
+      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      bank: data.bank.present ? data.bank.value : this.bank,
+      accountTail: data.accountTail.present
+          ? data.accountTail.value
+          : this.accountTail,
+      displayName: data.displayName.present
+          ? data.displayName.value
+          : this.displayName,
+      balanceRial: data.balanceRial.present
+          ? data.balanceRial.value
+          : this.balanceRial,
+      lastBalanceAt: data.lastBalanceAt.present
+          ? data.lastBalanceAt.value
+          : this.lastBalanceAt,
+      archived: data.archived.present ? data.archived.value : this.archived,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BankAccount(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('bank: $bank, ')
+          ..write('accountTail: $accountTail, ')
+          ..write('displayName: $displayName, ')
+          ..write('balanceRial: $balanceRial, ')
+          ..write('lastBalanceAt: $lastBalanceAt, ')
+          ..write('archived: $archived')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    userId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    bank,
+    accountTail,
+    displayName,
+    balanceRial,
+    lastBalanceAt,
+    archived,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BankAccount &&
+          other.id == this.id &&
+          other.userId == this.userId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.bank == this.bank &&
+          other.accountTail == this.accountTail &&
+          other.displayName == this.displayName &&
+          other.balanceRial == this.balanceRial &&
+          other.lastBalanceAt == this.lastBalanceAt &&
+          other.archived == this.archived);
+}
+
+class BankAccountsCompanion extends UpdateCompanion<BankAccount> {
+  final Value<String> id;
+  final Value<String?> userId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> bank;
+  final Value<String?> accountTail;
+  final Value<String?> displayName;
+  final Value<int?> balanceRial;
+  final Value<DateTime?> lastBalanceAt;
+  final Value<bool> archived;
+  final Value<int> rowid;
+  const BankAccountsCompanion({
+    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.bank = const Value.absent(),
+    this.accountTail = const Value.absent(),
+    this.displayName = const Value.absent(),
+    this.balanceRial = const Value.absent(),
+    this.lastBalanceAt = const Value.absent(),
+    this.archived = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BankAccountsCompanion.insert({
+    required String id,
+    this.userId = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String bank,
+    this.accountTail = const Value.absent(),
+    this.displayName = const Value.absent(),
+    this.balanceRial = const Value.absent(),
+    this.lastBalanceAt = const Value.absent(),
+    this.archived = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       bank = Value(bank);
+  static Insertable<BankAccount> custom({
+    Expression<String>? id,
+    Expression<String>? userId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? bank,
+    Expression<String>? accountTail,
+    Expression<String>? displayName,
+    Expression<int>? balanceRial,
+    Expression<DateTime>? lastBalanceAt,
+    Expression<bool>? archived,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (bank != null) 'bank': bank,
+      if (accountTail != null) 'account_tail': accountTail,
+      if (displayName != null) 'display_name': displayName,
+      if (balanceRial != null) 'balance_rial': balanceRial,
+      if (lastBalanceAt != null) 'last_balance_at': lastBalanceAt,
+      if (archived != null) 'archived': archived,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BankAccountsCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? userId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? bank,
+    Value<String?>? accountTail,
+    Value<String?>? displayName,
+    Value<int?>? balanceRial,
+    Value<DateTime?>? lastBalanceAt,
+    Value<bool>? archived,
+    Value<int>? rowid,
+  }) {
+    return BankAccountsCompanion(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      bank: bank ?? this.bank,
+      accountTail: accountTail ?? this.accountTail,
+      displayName: displayName ?? this.displayName,
+      balanceRial: balanceRial ?? this.balanceRial,
+      lastBalanceAt: lastBalanceAt ?? this.lastBalanceAt,
+      archived: archived ?? this.archived,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (bank.present) {
+      map['bank'] = Variable<String>(bank.value);
+    }
+    if (accountTail.present) {
+      map['account_tail'] = Variable<String>(accountTail.value);
+    }
+    if (displayName.present) {
+      map['display_name'] = Variable<String>(displayName.value);
+    }
+    if (balanceRial.present) {
+      map['balance_rial'] = Variable<int>(balanceRial.value);
+    }
+    if (lastBalanceAt.present) {
+      map['last_balance_at'] = Variable<DateTime>(lastBalanceAt.value);
+    }
+    if (archived.present) {
+      map['archived'] = Variable<bool>(archived.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BankAccountsCompanion(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('bank: $bank, ')
+          ..write('accountTail: $accountTail, ')
+          ..write('displayName: $displayName, ')
+          ..write('balanceRial: $balanceRial, ')
+          ..write('lastBalanceAt: $lastBalanceAt, ')
+          ..write('archived: $archived, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BankTransactionsTable extends BankTransactions
+    with TableInfo<$BankTransactionsTable, BankTransaction> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BankTransactionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _senderIdMeta = const VerificationMeta(
+    'senderId',
+  );
+  @override
+  late final GeneratedColumn<String> senderId = GeneratedColumn<String>(
+    'sender_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fingerprintMeta = const VerificationMeta(
+    'fingerprint',
+  );
+  @override
+  late final GeneratedColumn<String> fingerprint = GeneratedColumn<String>(
+    'fingerprint',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _directionMeta = const VerificationMeta(
+    'direction',
+  );
+  @override
+  late final GeneratedColumn<String> direction = GeneratedColumn<String>(
+    'direction',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountRialMeta = const VerificationMeta(
+    'amountRial',
+  );
+  @override
+  late final GeneratedColumn<int> amountRial = GeneratedColumn<int>(
+    'amount_rial',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _balanceRialMeta = const VerificationMeta(
+    'balanceRial',
+  );
+  @override
+  late final GeneratedColumn<int> balanceRial = GeneratedColumn<int>(
+    'balance_rial',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _feeRialMeta = const VerificationMeta(
+    'feeRial',
+  );
+  @override
+  late final GeneratedColumn<int> feeRial = GeneratedColumn<int>(
+    'fee_rial',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _typeHintMeta = const VerificationMeta(
+    'typeHint',
+  );
+  @override
+  late final GeneratedColumn<String> typeHint = GeneratedColumn<String>(
+    'type_hint',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _merchantMeta = const VerificationMeta(
+    'merchant',
+  );
+  @override
+  late final GeneratedColumn<String> merchant = GeneratedColumn<String>(
+    'merchant',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _occurredAtMeta = const VerificationMeta(
+    'occurredAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> occurredAt = GeneratedColumn<DateTime>(
+    'occurred_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('sms'),
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('recorded'),
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _reasonMeta = const VerificationMeta('reason');
+  @override
+  late final GeneratedColumn<String> reason = GeneratedColumn<String>(
+    'reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    accountId,
+    senderId,
+    fingerprint,
+    direction,
+    amountRial,
+    balanceRial,
+    feeRial,
+    typeHint,
+    merchant,
+    description,
+    occurredAt,
+    source,
+    status,
+    categoryId,
+    reason,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bank_transactions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BankTransaction> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('sender_id')) {
+      context.handle(
+        _senderIdMeta,
+        senderId.isAcceptableOrUnknown(data['sender_id']!, _senderIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_senderIdMeta);
+    }
+    if (data.containsKey('fingerprint')) {
+      context.handle(
+        _fingerprintMeta,
+        fingerprint.isAcceptableOrUnknown(
+          data['fingerprint']!,
+          _fingerprintMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_fingerprintMeta);
+    }
+    if (data.containsKey('direction')) {
+      context.handle(
+        _directionMeta,
+        direction.isAcceptableOrUnknown(data['direction']!, _directionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_directionMeta);
+    }
+    if (data.containsKey('amount_rial')) {
+      context.handle(
+        _amountRialMeta,
+        amountRial.isAcceptableOrUnknown(data['amount_rial']!, _amountRialMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountRialMeta);
+    }
+    if (data.containsKey('balance_rial')) {
+      context.handle(
+        _balanceRialMeta,
+        balanceRial.isAcceptableOrUnknown(
+          data['balance_rial']!,
+          _balanceRialMeta,
+        ),
+      );
+    }
+    if (data.containsKey('fee_rial')) {
+      context.handle(
+        _feeRialMeta,
+        feeRial.isAcceptableOrUnknown(data['fee_rial']!, _feeRialMeta),
+      );
+    }
+    if (data.containsKey('type_hint')) {
+      context.handle(
+        _typeHintMeta,
+        typeHint.isAcceptableOrUnknown(data['type_hint']!, _typeHintMeta),
+      );
+    }
+    if (data.containsKey('merchant')) {
+      context.handle(
+        _merchantMeta,
+        merchant.isAcceptableOrUnknown(data['merchant']!, _merchantMeta),
+      );
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('occurred_at')) {
+      context.handle(
+        _occurredAtMeta,
+        occurredAt.isAcceptableOrUnknown(data['occurred_at']!, _occurredAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_occurredAtMeta);
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
+    if (data.containsKey('reason')) {
+      context.handle(
+        _reasonMeta,
+        reason.isAcceptableOrUnknown(data['reason']!, _reasonMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {fingerprint},
+  ];
+  @override
+  BankTransaction map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BankTransaction(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      senderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sender_id'],
+      )!,
+      fingerprint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fingerprint'],
+      )!,
+      direction: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}direction'],
+      )!,
+      amountRial: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_rial'],
+      )!,
+      balanceRial: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}balance_rial'],
+      ),
+      feeRial: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fee_rial'],
+      ),
+      typeHint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type_hint'],
+      ),
+      merchant: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}merchant'],
+      ),
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      ),
+      occurredAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}occurred_at'],
+      )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      ),
+      reason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reason'],
+      ),
+    );
+  }
+
+  @override
+  $BankTransactionsTable createAlias(String alias) {
+    return $BankTransactionsTable(attachedDatabase, alias);
+  }
+}
+
+class BankTransaction extends DataClass implements Insertable<BankTransaction> {
+  final String id;
+  final String? userId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String accountId;
+  final String senderId;
+  final String fingerprint;
+  final String direction;
+  final int amountRial;
+  final int? balanceRial;
+  final int? feeRial;
+  final String? typeHint;
+  final String? merchant;
+  final String? description;
+  final DateTime occurredAt;
+  final String source;
+  final String status;
+  final String? categoryId;
+  final String? reason;
+  const BankTransaction({
+    required this.id,
+    this.userId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.accountId,
+    required this.senderId,
+    required this.fingerprint,
+    required this.direction,
+    required this.amountRial,
+    this.balanceRial,
+    this.feeRial,
+    this.typeHint,
+    this.merchant,
+    this.description,
+    required this.occurredAt,
+    required this.source,
+    required this.status,
+    this.categoryId,
+    this.reason,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || userId != null) {
+      map['user_id'] = Variable<String>(userId);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['account_id'] = Variable<String>(accountId);
+    map['sender_id'] = Variable<String>(senderId);
+    map['fingerprint'] = Variable<String>(fingerprint);
+    map['direction'] = Variable<String>(direction);
+    map['amount_rial'] = Variable<int>(amountRial);
+    if (!nullToAbsent || balanceRial != null) {
+      map['balance_rial'] = Variable<int>(balanceRial);
+    }
+    if (!nullToAbsent || feeRial != null) {
+      map['fee_rial'] = Variable<int>(feeRial);
+    }
+    if (!nullToAbsent || typeHint != null) {
+      map['type_hint'] = Variable<String>(typeHint);
+    }
+    if (!nullToAbsent || merchant != null) {
+      map['merchant'] = Variable<String>(merchant);
+    }
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
+    map['occurred_at'] = Variable<DateTime>(occurredAt);
+    map['source'] = Variable<String>(source);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || categoryId != null) {
+      map['category_id'] = Variable<String>(categoryId);
+    }
+    if (!nullToAbsent || reason != null) {
+      map['reason'] = Variable<String>(reason);
+    }
+    return map;
+  }
+
+  BankTransactionsCompanion toCompanion(bool nullToAbsent) {
+    return BankTransactionsCompanion(
+      id: Value(id),
+      userId: userId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(userId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      accountId: Value(accountId),
+      senderId: Value(senderId),
+      fingerprint: Value(fingerprint),
+      direction: Value(direction),
+      amountRial: Value(amountRial),
+      balanceRial: balanceRial == null && nullToAbsent
+          ? const Value.absent()
+          : Value(balanceRial),
+      feeRial: feeRial == null && nullToAbsent
+          ? const Value.absent()
+          : Value(feeRial),
+      typeHint: typeHint == null && nullToAbsent
+          ? const Value.absent()
+          : Value(typeHint),
+      merchant: merchant == null && nullToAbsent
+          ? const Value.absent()
+          : Value(merchant),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
+      occurredAt: Value(occurredAt),
+      source: Value(source),
+      status: Value(status),
+      categoryId: categoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryId),
+      reason: reason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reason),
+    );
+  }
+
+  factory BankTransaction.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BankTransaction(
+      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String?>(json['userId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      accountId: serializer.fromJson<String>(json['accountId']),
+      senderId: serializer.fromJson<String>(json['senderId']),
+      fingerprint: serializer.fromJson<String>(json['fingerprint']),
+      direction: serializer.fromJson<String>(json['direction']),
+      amountRial: serializer.fromJson<int>(json['amountRial']),
+      balanceRial: serializer.fromJson<int?>(json['balanceRial']),
+      feeRial: serializer.fromJson<int?>(json['feeRial']),
+      typeHint: serializer.fromJson<String?>(json['typeHint']),
+      merchant: serializer.fromJson<String?>(json['merchant']),
+      description: serializer.fromJson<String?>(json['description']),
+      occurredAt: serializer.fromJson<DateTime>(json['occurredAt']),
+      source: serializer.fromJson<String>(json['source']),
+      status: serializer.fromJson<String>(json['status']),
+      categoryId: serializer.fromJson<String?>(json['categoryId']),
+      reason: serializer.fromJson<String?>(json['reason']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String?>(userId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'accountId': serializer.toJson<String>(accountId),
+      'senderId': serializer.toJson<String>(senderId),
+      'fingerprint': serializer.toJson<String>(fingerprint),
+      'direction': serializer.toJson<String>(direction),
+      'amountRial': serializer.toJson<int>(amountRial),
+      'balanceRial': serializer.toJson<int?>(balanceRial),
+      'feeRial': serializer.toJson<int?>(feeRial),
+      'typeHint': serializer.toJson<String?>(typeHint),
+      'merchant': serializer.toJson<String?>(merchant),
+      'description': serializer.toJson<String?>(description),
+      'occurredAt': serializer.toJson<DateTime>(occurredAt),
+      'source': serializer.toJson<String>(source),
+      'status': serializer.toJson<String>(status),
+      'categoryId': serializer.toJson<String?>(categoryId),
+      'reason': serializer.toJson<String?>(reason),
+    };
+  }
+
+  BankTransaction copyWith({
+    String? id,
+    Value<String?> userId = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? accountId,
+    String? senderId,
+    String? fingerprint,
+    String? direction,
+    int? amountRial,
+    Value<int?> balanceRial = const Value.absent(),
+    Value<int?> feeRial = const Value.absent(),
+    Value<String?> typeHint = const Value.absent(),
+    Value<String?> merchant = const Value.absent(),
+    Value<String?> description = const Value.absent(),
+    DateTime? occurredAt,
+    String? source,
+    String? status,
+    Value<String?> categoryId = const Value.absent(),
+    Value<String?> reason = const Value.absent(),
+  }) => BankTransaction(
+    id: id ?? this.id,
+    userId: userId.present ? userId.value : this.userId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    accountId: accountId ?? this.accountId,
+    senderId: senderId ?? this.senderId,
+    fingerprint: fingerprint ?? this.fingerprint,
+    direction: direction ?? this.direction,
+    amountRial: amountRial ?? this.amountRial,
+    balanceRial: balanceRial.present ? balanceRial.value : this.balanceRial,
+    feeRial: feeRial.present ? feeRial.value : this.feeRial,
+    typeHint: typeHint.present ? typeHint.value : this.typeHint,
+    merchant: merchant.present ? merchant.value : this.merchant,
+    description: description.present ? description.value : this.description,
+    occurredAt: occurredAt ?? this.occurredAt,
+    source: source ?? this.source,
+    status: status ?? this.status,
+    categoryId: categoryId.present ? categoryId.value : this.categoryId,
+    reason: reason.present ? reason.value : this.reason,
+  );
+  BankTransaction copyWithCompanion(BankTransactionsCompanion data) {
+    return BankTransaction(
+      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      senderId: data.senderId.present ? data.senderId.value : this.senderId,
+      fingerprint: data.fingerprint.present
+          ? data.fingerprint.value
+          : this.fingerprint,
+      direction: data.direction.present ? data.direction.value : this.direction,
+      amountRial: data.amountRial.present
+          ? data.amountRial.value
+          : this.amountRial,
+      balanceRial: data.balanceRial.present
+          ? data.balanceRial.value
+          : this.balanceRial,
+      feeRial: data.feeRial.present ? data.feeRial.value : this.feeRial,
+      typeHint: data.typeHint.present ? data.typeHint.value : this.typeHint,
+      merchant: data.merchant.present ? data.merchant.value : this.merchant,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      occurredAt: data.occurredAt.present
+          ? data.occurredAt.value
+          : this.occurredAt,
+      source: data.source.present ? data.source.value : this.source,
+      status: data.status.present ? data.status.value : this.status,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      reason: data.reason.present ? data.reason.value : this.reason,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BankTransaction(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('accountId: $accountId, ')
+          ..write('senderId: $senderId, ')
+          ..write('fingerprint: $fingerprint, ')
+          ..write('direction: $direction, ')
+          ..write('amountRial: $amountRial, ')
+          ..write('balanceRial: $balanceRial, ')
+          ..write('feeRial: $feeRial, ')
+          ..write('typeHint: $typeHint, ')
+          ..write('merchant: $merchant, ')
+          ..write('description: $description, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('source: $source, ')
+          ..write('status: $status, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('reason: $reason')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    userId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    accountId,
+    senderId,
+    fingerprint,
+    direction,
+    amountRial,
+    balanceRial,
+    feeRial,
+    typeHint,
+    merchant,
+    description,
+    occurredAt,
+    source,
+    status,
+    categoryId,
+    reason,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BankTransaction &&
+          other.id == this.id &&
+          other.userId == this.userId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.accountId == this.accountId &&
+          other.senderId == this.senderId &&
+          other.fingerprint == this.fingerprint &&
+          other.direction == this.direction &&
+          other.amountRial == this.amountRial &&
+          other.balanceRial == this.balanceRial &&
+          other.feeRial == this.feeRial &&
+          other.typeHint == this.typeHint &&
+          other.merchant == this.merchant &&
+          other.description == this.description &&
+          other.occurredAt == this.occurredAt &&
+          other.source == this.source &&
+          other.status == this.status &&
+          other.categoryId == this.categoryId &&
+          other.reason == this.reason);
+}
+
+class BankTransactionsCompanion extends UpdateCompanion<BankTransaction> {
+  final Value<String> id;
+  final Value<String?> userId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> accountId;
+  final Value<String> senderId;
+  final Value<String> fingerprint;
+  final Value<String> direction;
+  final Value<int> amountRial;
+  final Value<int?> balanceRial;
+  final Value<int?> feeRial;
+  final Value<String?> typeHint;
+  final Value<String?> merchant;
+  final Value<String?> description;
+  final Value<DateTime> occurredAt;
+  final Value<String> source;
+  final Value<String> status;
+  final Value<String?> categoryId;
+  final Value<String?> reason;
+  final Value<int> rowid;
+  const BankTransactionsCompanion({
+    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.senderId = const Value.absent(),
+    this.fingerprint = const Value.absent(),
+    this.direction = const Value.absent(),
+    this.amountRial = const Value.absent(),
+    this.balanceRial = const Value.absent(),
+    this.feeRial = const Value.absent(),
+    this.typeHint = const Value.absent(),
+    this.merchant = const Value.absent(),
+    this.description = const Value.absent(),
+    this.occurredAt = const Value.absent(),
+    this.source = const Value.absent(),
+    this.status = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BankTransactionsCompanion.insert({
+    required String id,
+    this.userId = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String accountId,
+    required String senderId,
+    required String fingerprint,
+    required String direction,
+    required int amountRial,
+    this.balanceRial = const Value.absent(),
+    this.feeRial = const Value.absent(),
+    this.typeHint = const Value.absent(),
+    this.merchant = const Value.absent(),
+    this.description = const Value.absent(),
+    required DateTime occurredAt,
+    this.source = const Value.absent(),
+    this.status = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       accountId = Value(accountId),
+       senderId = Value(senderId),
+       fingerprint = Value(fingerprint),
+       direction = Value(direction),
+       amountRial = Value(amountRial),
+       occurredAt = Value(occurredAt);
+  static Insertable<BankTransaction> custom({
+    Expression<String>? id,
+    Expression<String>? userId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? accountId,
+    Expression<String>? senderId,
+    Expression<String>? fingerprint,
+    Expression<String>? direction,
+    Expression<int>? amountRial,
+    Expression<int>? balanceRial,
+    Expression<int>? feeRial,
+    Expression<String>? typeHint,
+    Expression<String>? merchant,
+    Expression<String>? description,
+    Expression<DateTime>? occurredAt,
+    Expression<String>? source,
+    Expression<String>? status,
+    Expression<String>? categoryId,
+    Expression<String>? reason,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (accountId != null) 'account_id': accountId,
+      if (senderId != null) 'sender_id': senderId,
+      if (fingerprint != null) 'fingerprint': fingerprint,
+      if (direction != null) 'direction': direction,
+      if (amountRial != null) 'amount_rial': amountRial,
+      if (balanceRial != null) 'balance_rial': balanceRial,
+      if (feeRial != null) 'fee_rial': feeRial,
+      if (typeHint != null) 'type_hint': typeHint,
+      if (merchant != null) 'merchant': merchant,
+      if (description != null) 'description': description,
+      if (occurredAt != null) 'occurred_at': occurredAt,
+      if (source != null) 'source': source,
+      if (status != null) 'status': status,
+      if (categoryId != null) 'category_id': categoryId,
+      if (reason != null) 'reason': reason,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BankTransactionsCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? userId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? accountId,
+    Value<String>? senderId,
+    Value<String>? fingerprint,
+    Value<String>? direction,
+    Value<int>? amountRial,
+    Value<int?>? balanceRial,
+    Value<int?>? feeRial,
+    Value<String?>? typeHint,
+    Value<String?>? merchant,
+    Value<String?>? description,
+    Value<DateTime>? occurredAt,
+    Value<String>? source,
+    Value<String>? status,
+    Value<String?>? categoryId,
+    Value<String?>? reason,
+    Value<int>? rowid,
+  }) {
+    return BankTransactionsCompanion(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      accountId: accountId ?? this.accountId,
+      senderId: senderId ?? this.senderId,
+      fingerprint: fingerprint ?? this.fingerprint,
+      direction: direction ?? this.direction,
+      amountRial: amountRial ?? this.amountRial,
+      balanceRial: balanceRial ?? this.balanceRial,
+      feeRial: feeRial ?? this.feeRial,
+      typeHint: typeHint ?? this.typeHint,
+      merchant: merchant ?? this.merchant,
+      description: description ?? this.description,
+      occurredAt: occurredAt ?? this.occurredAt,
+      source: source ?? this.source,
+      status: status ?? this.status,
+      categoryId: categoryId ?? this.categoryId,
+      reason: reason ?? this.reason,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (senderId.present) {
+      map['sender_id'] = Variable<String>(senderId.value);
+    }
+    if (fingerprint.present) {
+      map['fingerprint'] = Variable<String>(fingerprint.value);
+    }
+    if (direction.present) {
+      map['direction'] = Variable<String>(direction.value);
+    }
+    if (amountRial.present) {
+      map['amount_rial'] = Variable<int>(amountRial.value);
+    }
+    if (balanceRial.present) {
+      map['balance_rial'] = Variable<int>(balanceRial.value);
+    }
+    if (feeRial.present) {
+      map['fee_rial'] = Variable<int>(feeRial.value);
+    }
+    if (typeHint.present) {
+      map['type_hint'] = Variable<String>(typeHint.value);
+    }
+    if (merchant.present) {
+      map['merchant'] = Variable<String>(merchant.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (occurredAt.present) {
+      map['occurred_at'] = Variable<DateTime>(occurredAt.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (reason.present) {
+      map['reason'] = Variable<String>(reason.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BankTransactionsCompanion(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('accountId: $accountId, ')
+          ..write('senderId: $senderId, ')
+          ..write('fingerprint: $fingerprint, ')
+          ..write('direction: $direction, ')
+          ..write('amountRial: $amountRial, ')
+          ..write('balanceRial: $balanceRial, ')
+          ..write('feeRial: $feeRial, ')
+          ..write('typeHint: $typeHint, ')
+          ..write('merchant: $merchant, ')
+          ..write('description: $description, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('source: $source, ')
+          ..write('status: $status, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('reason: $reason, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LocketDatabase extends GeneratedDatabase {
   _$LocketDatabase(QueryExecutor e) : super(e);
   $LocketDatabaseManager get managers => $LocketDatabaseManager(this);
@@ -2511,6 +4972,11 @@ abstract class _$LocketDatabase extends GeneratedDatabase {
   late final $SyncOutboxTable syncOutbox = $SyncOutboxTable(this);
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
   late final $SmsInboxItemsTable smsInboxItems = $SmsInboxItemsTable(this);
+  late final $SmsSendersTable smsSenders = $SmsSendersTable(this);
+  late final $BankAccountsTable bankAccounts = $BankAccountsTable(this);
+  late final $BankTransactionsTable bankTransactions = $BankTransactionsTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2520,6 +4986,9 @@ abstract class _$LocketDatabase extends GeneratedDatabase {
     syncOutbox,
     appSettings,
     smsInboxItems,
+    smsSenders,
+    bankAccounts,
+    bankTransactions,
   ];
 }
 
@@ -3772,6 +6241,1180 @@ typedef $$SmsInboxItemsTableProcessedTableManager =
       SmsInboxItem,
       PrefetchHooks Function()
     >;
+typedef $$SmsSendersTableCreateCompanionBuilder = SmsSendersCompanion Function({
+  required String id,
+  Value<String?> userId,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<DateTime?> deletedAt,
+  required String senderId,
+  required String bank,
+  required String status,
+  required DateTime firstSeenAt,
+  required DateTime lastSeenAt,
+  Value<int> messageCount,
+  Value<int> rowid,
+});
+typedef $$SmsSendersTableUpdateCompanionBuilder = SmsSendersCompanion Function({
+  Value<String> id,
+  Value<String?> userId,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<String> senderId,
+  Value<String> bank,
+  Value<String> status,
+  Value<DateTime> firstSeenAt,
+  Value<DateTime> lastSeenAt,
+  Value<int> messageCount,
+  Value<int> rowid,
+});
+
+class $$SmsSendersTableFilterComposer
+    extends Composer<_$LocketDatabase, $SmsSendersTable> {
+  $$SmsSendersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get senderId => $composableBuilder(
+    column: $table.senderId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bank => $composableBuilder(
+    column: $table.bank,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get firstSeenAt => $composableBuilder(
+    column: $table.firstSeenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastSeenAt => $composableBuilder(
+    column: $table.lastSeenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get messageCount => $composableBuilder(
+    column: $table.messageCount,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SmsSendersTableOrderingComposer
+    extends Composer<_$LocketDatabase, $SmsSendersTable> {
+  $$SmsSendersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get senderId => $composableBuilder(
+    column: $table.senderId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get bank => $composableBuilder(
+    column: $table.bank,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get firstSeenAt => $composableBuilder(
+    column: $table.firstSeenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastSeenAt => $composableBuilder(
+    column: $table.lastSeenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get messageCount => $composableBuilder(
+    column: $table.messageCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SmsSendersTableAnnotationComposer
+    extends Composer<_$LocketDatabase, $SmsSendersTable> {
+  $$SmsSendersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get senderId =>
+      $composableBuilder(column: $table.senderId, builder: (column) => column);
+
+  GeneratedColumn<String> get bank =>
+      $composableBuilder(column: $table.bank, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get firstSeenAt => $composableBuilder(
+    column: $table.firstSeenAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastSeenAt => $composableBuilder(
+    column: $table.lastSeenAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get messageCount => $composableBuilder(
+    column: $table.messageCount,
+    builder: (column) => column,
+  );
+}
+
+class $$SmsSendersTableTableManager
+    extends
+        RootTableManager<
+          _$LocketDatabase,
+          $SmsSendersTable,
+          SmsSender,
+          $$SmsSendersTableFilterComposer,
+          $$SmsSendersTableOrderingComposer,
+          $$SmsSendersTableAnnotationComposer,
+          $$SmsSendersTableCreateCompanionBuilder,
+          $$SmsSendersTableUpdateCompanionBuilder,
+          (
+            SmsSender,
+            BaseReferences<_$LocketDatabase, $SmsSendersTable, SmsSender>,
+          ),
+          SmsSender,
+          PrefetchHooks Function()
+        > {
+  $$SmsSendersTableTableManager(_$LocketDatabase db, $SmsSendersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SmsSendersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SmsSendersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SmsSendersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> userId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> senderId = const Value.absent(),
+                Value<String> bank = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<DateTime> firstSeenAt = const Value.absent(),
+                Value<DateTime> lastSeenAt = const Value.absent(),
+                Value<int> messageCount = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SmsSendersCompanion(
+                id: id,
+                userId: userId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                senderId: senderId,
+                bank: bank,
+                status: status,
+                firstSeenAt: firstSeenAt,
+                lastSeenAt: lastSeenAt,
+                messageCount: messageCount,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> userId = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String senderId,
+                required String bank,
+                required String status,
+                required DateTime firstSeenAt,
+                required DateTime lastSeenAt,
+                Value<int> messageCount = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SmsSendersCompanion.insert(
+                id: id,
+                userId: userId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                senderId: senderId,
+                bank: bank,
+                status: status,
+                firstSeenAt: firstSeenAt,
+                lastSeenAt: lastSeenAt,
+                messageCount: messageCount,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SmsSendersTable, SmsSender>(table),
+                  BaseReferences<_$LocketDatabase, $SmsSendersTable, SmsSender>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SmsSendersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocketDatabase,
+      $SmsSendersTable,
+      SmsSender,
+      $$SmsSendersTableFilterComposer,
+      $$SmsSendersTableOrderingComposer,
+      $$SmsSendersTableAnnotationComposer,
+      $$SmsSendersTableCreateCompanionBuilder,
+      $$SmsSendersTableUpdateCompanionBuilder,
+      (
+        SmsSender,
+        BaseReferences<_$LocketDatabase, $SmsSendersTable, SmsSender>,
+      ),
+      SmsSender,
+      PrefetchHooks Function()
+    >;
+typedef $$BankAccountsTableCreateCompanionBuilder =
+    BankAccountsCompanion Function({
+      required String id,
+      Value<String?> userId,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      required String bank,
+      Value<String?> accountTail,
+      Value<String?> displayName,
+      Value<int?> balanceRial,
+      Value<DateTime?> lastBalanceAt,
+      Value<bool> archived,
+      Value<int> rowid,
+    });
+typedef $$BankAccountsTableUpdateCompanionBuilder =
+    BankAccountsCompanion Function({
+      Value<String> id,
+      Value<String?> userId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> bank,
+      Value<String?> accountTail,
+      Value<String?> displayName,
+      Value<int?> balanceRial,
+      Value<DateTime?> lastBalanceAt,
+      Value<bool> archived,
+      Value<int> rowid,
+    });
+
+class $$BankAccountsTableFilterComposer
+    extends Composer<_$LocketDatabase, $BankAccountsTable> {
+  $$BankAccountsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bank => $composableBuilder(
+    column: $table.bank,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountTail => $composableBuilder(
+    column: $table.accountTail,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get balanceRial => $composableBuilder(
+    column: $table.balanceRial,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastBalanceAt => $composableBuilder(
+    column: $table.lastBalanceAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get archived => $composableBuilder(
+    column: $table.archived,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BankAccountsTableOrderingComposer
+    extends Composer<_$LocketDatabase, $BankAccountsTable> {
+  $$BankAccountsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get bank => $composableBuilder(
+    column: $table.bank,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountTail => $composableBuilder(
+    column: $table.accountTail,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get balanceRial => $composableBuilder(
+    column: $table.balanceRial,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastBalanceAt => $composableBuilder(
+    column: $table.lastBalanceAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get archived => $composableBuilder(
+    column: $table.archived,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BankAccountsTableAnnotationComposer
+    extends Composer<_$LocketDatabase, $BankAccountsTable> {
+  $$BankAccountsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get bank =>
+      $composableBuilder(column: $table.bank, builder: (column) => column);
+
+  GeneratedColumn<String> get accountTail => $composableBuilder(
+    column: $table.accountTail,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get balanceRial => $composableBuilder(
+    column: $table.balanceRial,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastBalanceAt => $composableBuilder(
+    column: $table.lastBalanceAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get archived =>
+      $composableBuilder(column: $table.archived, builder: (column) => column);
+}
+
+class $$BankAccountsTableTableManager
+    extends
+        RootTableManager<
+          _$LocketDatabase,
+          $BankAccountsTable,
+          BankAccount,
+          $$BankAccountsTableFilterComposer,
+          $$BankAccountsTableOrderingComposer,
+          $$BankAccountsTableAnnotationComposer,
+          $$BankAccountsTableCreateCompanionBuilder,
+          $$BankAccountsTableUpdateCompanionBuilder,
+          (
+            BankAccount,
+            BaseReferences<_$LocketDatabase, $BankAccountsTable, BankAccount>,
+          ),
+          BankAccount,
+          PrefetchHooks Function()
+        > {
+  $$BankAccountsTableTableManager(_$LocketDatabase db, $BankAccountsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BankAccountsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BankAccountsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BankAccountsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> userId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> bank = const Value.absent(),
+                Value<String?> accountTail = const Value.absent(),
+                Value<String?> displayName = const Value.absent(),
+                Value<int?> balanceRial = const Value.absent(),
+                Value<DateTime?> lastBalanceAt = const Value.absent(),
+                Value<bool> archived = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BankAccountsCompanion(
+                id: id,
+                userId: userId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                bank: bank,
+                accountTail: accountTail,
+                displayName: displayName,
+                balanceRial: balanceRial,
+                lastBalanceAt: lastBalanceAt,
+                archived: archived,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> userId = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String bank,
+                Value<String?> accountTail = const Value.absent(),
+                Value<String?> displayName = const Value.absent(),
+                Value<int?> balanceRial = const Value.absent(),
+                Value<DateTime?> lastBalanceAt = const Value.absent(),
+                Value<bool> archived = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BankAccountsCompanion.insert(
+                id: id,
+                userId: userId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                bank: bank,
+                accountTail: accountTail,
+                displayName: displayName,
+                balanceRial: balanceRial,
+                lastBalanceAt: lastBalanceAt,
+                archived: archived,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BankAccountsTable, BankAccount>(table),
+                  BaseReferences<
+                    _$LocketDatabase,
+                    $BankAccountsTable,
+                    BankAccount
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BankAccountsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocketDatabase,
+      $BankAccountsTable,
+      BankAccount,
+      $$BankAccountsTableFilterComposer,
+      $$BankAccountsTableOrderingComposer,
+      $$BankAccountsTableAnnotationComposer,
+      $$BankAccountsTableCreateCompanionBuilder,
+      $$BankAccountsTableUpdateCompanionBuilder,
+      (
+        BankAccount,
+        BaseReferences<_$LocketDatabase, $BankAccountsTable, BankAccount>,
+      ),
+      BankAccount,
+      PrefetchHooks Function()
+    >;
+typedef $$BankTransactionsTableCreateCompanionBuilder =
+    BankTransactionsCompanion Function({
+      required String id,
+      Value<String?> userId,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      required String accountId,
+      required String senderId,
+      required String fingerprint,
+      required String direction,
+      required int amountRial,
+      Value<int?> balanceRial,
+      Value<int?> feeRial,
+      Value<String?> typeHint,
+      Value<String?> merchant,
+      Value<String?> description,
+      required DateTime occurredAt,
+      Value<String> source,
+      Value<String> status,
+      Value<String?> categoryId,
+      Value<String?> reason,
+      Value<int> rowid,
+    });
+typedef $$BankTransactionsTableUpdateCompanionBuilder =
+    BankTransactionsCompanion Function({
+      Value<String> id,
+      Value<String?> userId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> accountId,
+      Value<String> senderId,
+      Value<String> fingerprint,
+      Value<String> direction,
+      Value<int> amountRial,
+      Value<int?> balanceRial,
+      Value<int?> feeRial,
+      Value<String?> typeHint,
+      Value<String?> merchant,
+      Value<String?> description,
+      Value<DateTime> occurredAt,
+      Value<String> source,
+      Value<String> status,
+      Value<String?> categoryId,
+      Value<String?> reason,
+      Value<int> rowid,
+    });
+
+class $$BankTransactionsTableFilterComposer
+    extends Composer<_$LocketDatabase, $BankTransactionsTable> {
+  $$BankTransactionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get senderId => $composableBuilder(
+    column: $table.senderId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountRial => $composableBuilder(
+    column: $table.amountRial,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get balanceRial => $composableBuilder(
+    column: $table.balanceRial,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get feeRial => $composableBuilder(
+    column: $table.feeRial,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get typeHint => $composableBuilder(
+    column: $table.typeHint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get merchant => $composableBuilder(
+    column: $table.merchant,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BankTransactionsTableOrderingComposer
+    extends Composer<_$LocketDatabase, $BankTransactionsTable> {
+  $$BankTransactionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get senderId => $composableBuilder(
+    column: $table.senderId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountRial => $composableBuilder(
+    column: $table.amountRial,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get balanceRial => $composableBuilder(
+    column: $table.balanceRial,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get feeRial => $composableBuilder(
+    column: $table.feeRial,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get typeHint => $composableBuilder(
+    column: $table.typeHint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get merchant => $composableBuilder(
+    column: $table.merchant,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BankTransactionsTableAnnotationComposer
+    extends Composer<_$LocketDatabase, $BankTransactionsTable> {
+  $$BankTransactionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get senderId =>
+      $composableBuilder(column: $table.senderId, builder: (column) => column);
+
+  GeneratedColumn<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get direction =>
+      $composableBuilder(column: $table.direction, builder: (column) => column);
+
+  GeneratedColumn<int> get amountRial => $composableBuilder(
+    column: $table.amountRial,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get balanceRial => $composableBuilder(
+    column: $table.balanceRial,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get feeRial =>
+      $composableBuilder(column: $table.feeRial, builder: (column) => column);
+
+  GeneratedColumn<String> get typeHint =>
+      $composableBuilder(column: $table.typeHint, builder: (column) => column);
+
+  GeneratedColumn<String> get merchant =>
+      $composableBuilder(column: $table.merchant, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get reason =>
+      $composableBuilder(column: $table.reason, builder: (column) => column);
+}
+
+class $$BankTransactionsTableTableManager
+    extends
+        RootTableManager<
+          _$LocketDatabase,
+          $BankTransactionsTable,
+          BankTransaction,
+          $$BankTransactionsTableFilterComposer,
+          $$BankTransactionsTableOrderingComposer,
+          $$BankTransactionsTableAnnotationComposer,
+          $$BankTransactionsTableCreateCompanionBuilder,
+          $$BankTransactionsTableUpdateCompanionBuilder,
+          (
+            BankTransaction,
+            BaseReferences<
+              _$LocketDatabase,
+              $BankTransactionsTable,
+              BankTransaction
+            >,
+          ),
+          BankTransaction,
+          PrefetchHooks Function()
+        > {
+  $$BankTransactionsTableTableManager(
+    _$LocketDatabase db,
+    $BankTransactionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BankTransactionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BankTransactionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BankTransactionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> userId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> accountId = const Value.absent(),
+                Value<String> senderId = const Value.absent(),
+                Value<String> fingerprint = const Value.absent(),
+                Value<String> direction = const Value.absent(),
+                Value<int> amountRial = const Value.absent(),
+                Value<int?> balanceRial = const Value.absent(),
+                Value<int?> feeRial = const Value.absent(),
+                Value<String?> typeHint = const Value.absent(),
+                Value<String?> merchant = const Value.absent(),
+                Value<String?> description = const Value.absent(),
+                Value<DateTime> occurredAt = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                Value<String?> reason = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BankTransactionsCompanion(
+                id: id,
+                userId: userId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                accountId: accountId,
+                senderId: senderId,
+                fingerprint: fingerprint,
+                direction: direction,
+                amountRial: amountRial,
+                balanceRial: balanceRial,
+                feeRial: feeRial,
+                typeHint: typeHint,
+                merchant: merchant,
+                description: description,
+                occurredAt: occurredAt,
+                source: source,
+                status: status,
+                categoryId: categoryId,
+                reason: reason,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> userId = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String accountId,
+                required String senderId,
+                required String fingerprint,
+                required String direction,
+                required int amountRial,
+                Value<int?> balanceRial = const Value.absent(),
+                Value<int?> feeRial = const Value.absent(),
+                Value<String?> typeHint = const Value.absent(),
+                Value<String?> merchant = const Value.absent(),
+                Value<String?> description = const Value.absent(),
+                required DateTime occurredAt,
+                Value<String> source = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                Value<String?> reason = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BankTransactionsCompanion.insert(
+                id: id,
+                userId: userId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                accountId: accountId,
+                senderId: senderId,
+                fingerprint: fingerprint,
+                direction: direction,
+                amountRial: amountRial,
+                balanceRial: balanceRial,
+                feeRial: feeRial,
+                typeHint: typeHint,
+                merchant: merchant,
+                description: description,
+                occurredAt: occurredAt,
+                source: source,
+                status: status,
+                categoryId: categoryId,
+                reason: reason,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BankTransactionsTable, BankTransaction>(table),
+                  BaseReferences<
+                    _$LocketDatabase,
+                    $BankTransactionsTable,
+                    BankTransaction
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BankTransactionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocketDatabase,
+      $BankTransactionsTable,
+      BankTransaction,
+      $$BankTransactionsTableFilterComposer,
+      $$BankTransactionsTableOrderingComposer,
+      $$BankTransactionsTableAnnotationComposer,
+      $$BankTransactionsTableCreateCompanionBuilder,
+      $$BankTransactionsTableUpdateCompanionBuilder,
+      (
+        BankTransaction,
+        BaseReferences<
+          _$LocketDatabase,
+          $BankTransactionsTable,
+          BankTransaction
+        >,
+      ),
+      BankTransaction,
+      PrefetchHooks Function()
+    >;
 
 class $LocketDatabaseManager {
   final _$LocketDatabase _db;
@@ -3784,4 +7427,10 @@ class $LocketDatabaseManager {
       $$AppSettingsTableTableManager(_db, _db.appSettings);
   $$SmsInboxItemsTableTableManager get smsInboxItems =>
       $$SmsInboxItemsTableTableManager(_db, _db.smsInboxItems);
+  $$SmsSendersTableTableManager get smsSenders =>
+      $$SmsSendersTableTableManager(_db, _db.smsSenders);
+  $$BankAccountsTableTableManager get bankAccounts =>
+      $$BankAccountsTableTableManager(_db, _db.bankAccounts);
+  $$BankTransactionsTableTableManager get bankTransactions =>
+      $$BankTransactionsTableTableManager(_db, _db.bankTransactions);
 }

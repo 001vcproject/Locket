@@ -65,7 +65,9 @@ class AppSettings extends Table with SyncColumns {
 /// Parsed bank-SMS items awaiting sender approval / reconciliation
 /// (step 5.2). Raw SMS text is never stored (R-047): only parsed
 /// fields, the masked tail and a one-way fingerprint for dedupe
-/// (R-043). Status: pendingReview | ignored (non-transaction).
+/// (R-043). Status: pendingReview | ignored (non-transaction) |
+/// converted (recorded as a transaction, step 5.3) | rejected
+/// (sender rejected, held in the separate review section).
 /// Sync-ready like module tables; raw text never syncs.
 class SmsInboxItems extends Table with SyncColumns {
   TextColumn get sender => text()();
@@ -90,7 +92,79 @@ class SmsInboxItems extends Table with SyncColumns {
   ];
 }
 
-@DriftDatabase(tables: [AppMeta, SyncOutbox, AppSettings, SmsInboxItems])
+/// SMS sender registry (step 5.3, R-010/R-021): one row per sender
+/// ID ever seen. Status: pending | approved | rejected. Nothing is
+/// tracked before approval; rejected senders stay in their own
+/// section for later reconsideration and are never re-proposed.
+/// [bank] is the parser's guess until the owner confirms by
+/// approving. Sync-ready like module tables.
+class SmsSenders extends Table with SyncColumns {
+  TextColumn get senderId => text()();
+  TextColumn get bank => text()();
+  TextColumn get status => text()();
+  DateTimeColumn get firstSeenAt => dateTime()();
+  DateTimeColumn get lastSeenAt => dateTime()();
+  IntColumn get messageCount => integer().withDefault(const Constant(0))();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {senderId},
+  ];
+}
+
+/// Bank accounts derived from approved-sender SMS (step 5.3
+/// minimal schema; the real accounts screen is step 5.6). Only the
+/// masked tail is stored (R-047); a sender whose messages carry no
+/// tail (Blu) routes to a sender-scoped account with a null tail.
+/// Money is exact Rial (R-029/R-031).
+class BankAccounts extends Table with SyncColumns {
+  TextColumn get bank => text()();
+  TextColumn get accountTail => text().nullable()();
+  TextColumn get displayName => text().nullable()();
+  IntColumn get balanceRial => integer().nullable()();
+  DateTimeColumn get lastBalanceAt => dateTime().nullable()();
+  BoolColumn get archived => boolean().withDefault(const Constant(false))();
+}
+
+/// Recorded transactions from approved-sender SMS (step 5.3
+/// minimal schema; list/detail/categories are step 5.7,
+/// reconciliation step 5.5). Exact Rial, masked tail only via the
+/// account, stable SMS fingerprint for dedupe (R-043). Source is
+/// 'sms' now; the system balance adjustment (R-041) joins later.
+class BankTransactions extends Table with SyncColumns {
+  TextColumn get accountId => text()();
+  TextColumn get senderId => text()();
+  TextColumn get fingerprint => text()();
+  TextColumn get direction => text()();
+  IntColumn get amountRial => integer()();
+  IntColumn get balanceRial => integer().nullable()();
+  IntColumn get feeRial => integer().nullable()();
+  TextColumn get typeHint => text().nullable()();
+  TextColumn get merchant => text().nullable()();
+  TextColumn get description => text().nullable()();
+  DateTimeColumn get occurredAt => dateTime()();
+  TextColumn get source => text().withDefault(const Constant('sms'))();
+  TextColumn get status => text().withDefault(const Constant('recorded'))();
+  TextColumn get categoryId => text().nullable()();
+  TextColumn get reason => text().nullable()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {fingerprint},
+  ];
+}
+
+@DriftDatabase(
+  tables: [
+    AppMeta,
+    SyncOutbox,
+    AppSettings,
+    SmsInboxItems,
+    SmsSenders,
+    BankAccounts,
+    BankTransactions,
+  ],
+)
 class LocketDatabase extends _$LocketDatabase {
   LocketDatabase(super.executor);
 
@@ -98,7 +172,7 @@ class LocketDatabase extends _$LocketDatabase {
   LocketDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -115,6 +189,12 @@ class LocketDatabase extends _$LocketDatabase {
         if (from < 3) {
           // Step 5.2: parsed SMS inbox / pending-review items.
           await m.createTable(smsInboxItems);
+        }
+        if (from < 4) {
+          // Step 5.3: sender registry + minimal accounts/transactions.
+          await m.createTable(smsSenders);
+          await m.createTable(bankAccounts);
+          await m.createTable(bankTransactions);
         }
       }
     },

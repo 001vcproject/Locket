@@ -9,6 +9,8 @@ import '../core/settings_store.dart';
 import '../core/secure_window.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
+import 'accounting/sender_approval.dart';
+import 'accounting/senders_page.dart';
 import 'home.dart';
 import 'lock.dart';
 import 'more.dart';
@@ -68,6 +70,11 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
       autoLockSetting.value = option.label;
     });
     autoLockSetting.addListener(_autoLockChanged);
+    // Real pending-sender badge (step 5.3).
+    final database = widget.database;
+    if (database != null) {
+      SenderApprovalService(database).refreshBadge();
+    }
   }
 
   void _autoLockChanged() {
@@ -132,8 +139,12 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
   }
 
   List<Widget> get _pages => [
-    HomePage(totalRial: sampleTotalRial, onGoToTab: _selectTab),
-    const _AccountsPage(),
+    HomePage(
+      totalRial: sampleTotalRial,
+      onGoToTab: _selectTab,
+      database: widget.database,
+    ),
+    _AccountsPage(database: widget.database),
     const _NotebookPage(),
     const _VaultPage(),
     MorePage(
@@ -206,7 +217,9 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
 }
 
 class _AccountsPage extends StatefulWidget {
-  const _AccountsPage();
+  const _AccountsPage({this.database});
+
+  final LocketDatabase? database;
   @override
   State<_AccountsPage> createState() => _AccountsPageState();
 }
@@ -282,7 +295,11 @@ class _AccountsPageState extends State<_AccountsPage> {
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.of(context).pop();
-                openSamplePage(this.context, 'فرستنده‌های پیامک');
+                Navigator.of(this.context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SmsSendersPage(database: widget.database),
+                  ),
+                );
               },
             ),
           ],

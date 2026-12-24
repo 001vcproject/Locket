@@ -7,6 +7,7 @@ import '../core/sample_state.dart';
 import '../core/settings.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
+import 'accounting/senders_page.dart';
 
 /// Prototype-like sample screens replacing the wrench placeholders
 /// reachable from the main UI (R-067, owner video). Fake data only;
@@ -635,99 +636,6 @@ Widget profilePage() => const SampleListPage(
   },
 );
 
-Widget sendersPage() => _SendersPage();
-
-class _SendersPage extends StatefulWidget {
-  @override
-  State<_SendersPage> createState() => _SendersPageState();
-}
-
-class _SendersPageState extends State<_SendersPage> {
-  final _pending = ['SEPAH', 'RefahBank'];
-  final _approved = ['BluBank', 'BankMellat', 'BankMelli'];
-  final _rejected = <String>[];
-
-  void _resolve(String name, bool approve) {
-    setState(() {
-      _pending.remove(name);
-      (approve ? _approved : _rejected).add(name);
-    });
-    // Badges elsewhere follow the real pending count (R-068).
-    samplePendingSenders.value = _pending.length;
-  }
-
-  @override
-  Widget build(BuildContext context) => SampleScaffold(
-    title: 'فرستنده‌های پیامک',
-    subtitle: 'تأیید و رد فرستنده‌های بانکی (داده نمونه)',
-    children: [
-      _sectionTitle('در انتظار تأیید'),
-      if (_pending.isEmpty)
-        const LocketEmptyState(
-          icon: Icons.mark_email_read_outlined,
-          message: 'فرستنده‌ای در انتظار تأیید نیست.',
-        )
-      else
-        LocketCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              for (final name in _pending)
-                ListTile(
-                  leading: const LocketIconChip(
-                    icon: Icons.sms_outlined,
-                    color: LocketColors.warning,
-                  ),
-                  title: Text(name),
-                  subtitle: const Text('پیامک بانکی تازه دیده شد'),
-                  // Labeled buttons: bare check/cross icons left
-                  // the owner guessing which was which (R-068).
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      TextButton(
-                        onPressed: () => _resolve(name, false),
-                        style: TextButton.styleFrom(
-                          foregroundColor: LocketColors.danger,
-                        ),
-                        child: const Text('رد'),
-                      ),
-                      FilledButton(
-                        onPressed: () => _resolve(name, true),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: LocketColors.positive,
-                          foregroundColor: LocketColors.onColor,
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                        ),
-                        child: const Text('تأیید'),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
-      _sectionTitle('تأییدشده'),
-      sampleRowsCard(context, [
-        for (final name in _approved)
-          SampleRow(Icons.sms_outlined, name, 'ردیابی فعال است'),
-      ]),
-      if (_rejected.isNotEmpty) ...[
-        _sectionTitle('ردشده'),
-        sampleRowsCard(context, [
-          for (final name in _rejected)
-            SampleRow(
-              Icons.block_outlined,
-              name,
-              'پیامک‌هایش ثبت نمی‌شوند',
-              color: LocketColors.danger,
-            ),
-        ]),
-      ],
-    ],
-  );
-}
-
 Widget discrepancyPage() => _DiscrepancyPage();
 
 class _DiscrepancyPage extends StatefulWidget {
@@ -1100,7 +1008,7 @@ Widget samplePageFor(String title) => switch (title) {
   'اعلان‌ها' => const NotificationsPage(),
   'جست‌وجوی سراسری' => const SearchPage(),
   'گزارش ماهانه' => monthlyReportPage(),
-  'فرستنده‌های پیامک' => sendersPage(),
+  'فرستنده‌های پیامک' => const SmsSendersPage(),
   'بازبینی مغایرت‌ها' => discrepancyPage(),
   'پروفایل' => profilePage(),
   'یادآوری‌ها' => const SampleListPage(

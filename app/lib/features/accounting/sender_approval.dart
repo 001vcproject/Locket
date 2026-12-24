@@ -1,0 +1,335 @@
+/// Sender approval flow (step 5.3, R-010/R-021).
+///
+/// Trust rule (Accounting PRD section 7): an amount is trusted only
+/// when the sender ID is known AND the owner approved that sender.
+/// A bank-shaped SMS from an unknown sender queues for review and
+/// never creates a transaction; a rejected sender's messages are
+/// held in the separate rejected section, silently, until the
+/// owner reconsiders. Approving converts the sender's held
+/// transaction items into recorded transactions (minimal
+/// accounts/transactions schema; accounts screen is step 5.6,
+/// reconciliation step 5.5, categories step 5.7).
+///
+/// Privacy: only parsed fields and the masked tail ever persist
+/// (R-047); raw SMS and OTP codes have nowhere to live (R-030).
+library;
+
+import 'package:drift/drift.dart';
+
+import '../../core/db/database.dart';
+import '../../core/sample_state.dart';
+import 'sms_parser.dart';
+
+enum SenderStatus { pending, approved, rejected }
+
+SenderStatus senderStatusOf(String value) => switch (value) {
+  'approved' => SenderStatus.approved,
+  'rejected' => SenderStatus.rejected,
+  _ => SenderStatus.pending,
+};
+
+/// Persian bank display names for the parser's bank guess.
+String bankDisplayName(String bank) => switch (bank) {
+  'blu' => 'بلوبانک',
+  'melli' => 'بانک ملی',
+  'tejarat' => 'بانک تجارت',
+  'sepah' => 'بانک سپه',
+  'refah' => 'بانک رفاه',
+  'mellat' => 'بانک ملت',
+  _ => 'بانک نامشخص',
+};
+
+/// One sender row plus its held-item preview for the review screen.
+/// The preview is parsed fields only: signed amount in exact Rial
+/// and the masked tail, never raw SMS text.
+class SenderReview {
+  const SenderReview({
+    required this.sender,
+    required this.heldCount,
+    this.previewAmountRial,
+    this.previewTail,
+  });
+
+  final SmsSender sender;
+  final int heldCount;
+  final int? previewAmountRial;
+  final String? previewTail;
+}
+
+class SenderApprovalService {
+  SenderApprovalService(this._db);
+
+  final LocketDatabase _db;
+
+  /// Registers (or refreshes) a sender seen in a drained SMS and
+  /// returns its current status. New senders start pending; the
+  /// bank guess only improves while still pending, so an owner's
+  /// approved/rejected decision is never relabelled silently.
+  Future<SenderStatus> noteSeen({
+    required String senderId,
+    required BankId bankGuess,
+    required DateTime seenAt,
+  }) async {
+    final existing = await _senderRow(senderId);
+    final now = DateTime.now().toUtc();
+    if (existing == null) {
+      await _db
+          .into(_db.smsSenders)
+          .insert(
+            SmsSendersCompanion.insert(
+              id: 'sender:$senderId',
+              createdAt: now,
+              updatedAt: now,
+              senderId: senderId,
+              bank: bankGuess.name,
+              status: SenderStatus.pending.name,
+              firstSeenAt: seenAt.toUtc(),
+              lastSeenAt: seenAt.toUtc(),
+              messageCount: const Value(1),
+            ),
+          );
+      await refreshBadge();
+      return SenderStatus.pending;
+    }
+    final status = senderStatusOf(existing.status);
+    await (_db.update(
+      _db.smsSenders,
+    )..where((t) => t.id.equals(existing.id))).write(
+      SmsSendersCompanion(
+        bank:
+            status == SenderStatus.pending &&
+                existing.bank == BankId.unknown.name &&
+                bankGuess != BankId.unknown
+            ? Value(bankGuess.name)
+            : const Value.absent(),
+        lastSeenAt: Value(
+          seenAt.toUtc().isAfter(existing.lastSeenAt)
+              ? seenAt.toUtc()
+              : existing.lastSeenAt,
+        ),
+        messageCount: Value(existing.messageCount + 1),
+        updatedAt: Value(now),
+      ),
+    );
+    return status;
+  }
+
+  /// Approves a sender (from pending or from the rejected section,
+  /// R-021) and converts its held transaction items into recorded
+  /// transactions. Unparsed items stay in review. Returns how many
+  /// transactions were recorded.
+  Future<int> approve(String senderId) async {
+    await _setStatus(senderId, SenderStatus.approved);
+    final held =
+        await (_db.select(_db.smsInboxItems)..where(
+              (t) =>
+                  t.sender.equals(senderId) &
+                  t.status.isIn(['pendingReview', 'rejected']),
+            ))
+            .get();
+    var converted = 0;
+    for (final item in held) {
+      if (await _convert(item)) converted++;
+    }
+    await refreshBadge();
+    return converted;
+  }
+
+  /// Rejects a sender: held items move to the rejected section and
+  /// future messages are held there silently. Already-recorded
+  /// transactions are history and stay untouched.
+  Future<void> reject(String senderId) async {
+    await _setStatus(senderId, SenderStatus.rejected);
+    await (_db.update(_db.smsInboxItems)..where(
+          (t) => t.sender.equals(senderId) & t.status.equals('pendingReview'),
+        ))
+        .write(
+          SmsInboxItemsCompanion(
+            status: const Value('rejected'),
+            updatedAt: Value(DateTime.now().toUtc()),
+          ),
+        );
+    await refreshBadge();
+  }
+
+  /// Revokes an approval: tracking stops and the sender lands in
+  /// the rejected section, where it can be approved again later
+  /// (it is not re-proposed in the main flow, PRD 5.1).
+  Future<void> revoke(String senderId) => reject(senderId);
+
+  /// Restores a rejected sender to pending so it is proposed again
+  /// for a fresh decision; its held items return to pending review.
+  Future<void> restore(String senderId) async {
+    await _setStatus(senderId, SenderStatus.pending);
+    await (_db.update(_db.smsInboxItems)..where(
+          (t) => t.sender.equals(senderId) & t.status.equals('rejected'),
+        ))
+        .write(
+          SmsInboxItemsCompanion(
+            status: const Value('pendingReview'),
+            updatedAt: Value(DateTime.now().toUtc()),
+          ),
+        );
+    await refreshBadge();
+  }
+
+  /// Records one parsed transaction item from an approved sender.
+  /// Returns false when the item is not a convertible transaction
+  /// (unparsed / OTP / missing amount), leaving it in review.
+  /// Idempotent on the SMS fingerprint (R-043).
+  Future<bool> recordTransaction(SmsInboxItem item) => _convert(item);
+
+  Future<bool> _convert(SmsInboxItem item) async {
+    if (item.kind != SmsKind.transaction.name ||
+        item.direction == null ||
+        item.amountRial == null) {
+      return false;
+    }
+    final now = DateTime.now().toUtc();
+    final accountId = await _accountFor(item, now);
+    await _db
+        .into(_db.bankTransactions)
+        .insert(
+          BankTransactionsCompanion.insert(
+            id: 'tx:${item.fingerprint}',
+            createdAt: now,
+            updatedAt: now,
+            accountId: accountId,
+            senderId: item.sender,
+            fingerprint: item.fingerprint,
+            direction: item.direction!,
+            amountRial: item.amountRial!,
+            balanceRial: Value(item.balanceRial),
+            feeRial: Value(item.feeRial),
+            typeHint: Value(item.typeHint),
+            merchant: Value(item.merchant),
+            description: Value(item.description),
+            // Arrival time for now; in-text stamp authority and
+            // balance-chain ordering arrive with reconciliation
+            // (step 5.5, R-042).
+            occurredAt: item.receivedAt,
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+    if (item.balanceRial != null) {
+      final account = await (_db.select(
+        _db.bankAccounts,
+      )..where((t) => t.id.equals(accountId))).getSingle();
+      if (account.lastBalanceAt == null ||
+          !item.receivedAt.isBefore(account.lastBalanceAt!)) {
+        await (_db.update(
+          _db.bankAccounts,
+        )..where((t) => t.id.equals(accountId))).write(
+          BankAccountsCompanion(
+            balanceRial: Value(item.balanceRial),
+            lastBalanceAt: Value(item.receivedAt),
+            updatedAt: Value(now),
+          ),
+        );
+      }
+    }
+    await (_db.update(
+      _db.smsInboxItems,
+    )..where((t) => t.id.equals(item.id))).write(
+      SmsInboxItemsCompanion(
+        status: const Value('converted'),
+        updatedAt: Value(now),
+      ),
+    );
+    return true;
+  }
+
+  /// Deterministic account identity: bank + masked tail, or bank +
+  /// sender when messages carry no tail (Blu, PRD Appendix A.1).
+  Future<String> _accountFor(SmsInboxItem item, DateTime now) async {
+    final tail = item.accountTail;
+    final id = tail != null
+        ? 'account:${item.bank}:$tail'
+        : 'account:${item.bank}:sender:${item.sender}';
+    await _db
+        .into(_db.bankAccounts)
+        .insert(
+          BankAccountsCompanion.insert(
+            id: id,
+            createdAt: now,
+            updatedAt: now,
+            bank: item.bank,
+            accountTail: Value(tail),
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+    return id;
+  }
+
+  /// Senders grouped for the review screen, newest activity first,
+  /// each with held-item count and a parsed preview of the latest
+  /// held transaction.
+  Future<Map<SenderStatus, List<SenderReview>>> review() async {
+    final senders = await (_db.select(
+      _db.smsSenders,
+    )..orderBy([(t) => OrderingTerm.desc(t.lastSeenAt)])).get();
+    final result = <SenderStatus, List<SenderReview>>{
+      for (final status in SenderStatus.values) status: [],
+    };
+    for (final sender in senders) {
+      final held =
+          await (_db.select(_db.smsInboxItems)
+                ..where(
+                  (t) =>
+                      t.sender.equals(sender.senderId) &
+                      t.status.isIn(['pendingReview', 'rejected']),
+                )
+                ..orderBy([(t) => OrderingTerm.desc(t.receivedAt)]))
+              .get();
+      SmsInboxItem? preview;
+      for (final item in held) {
+        if (item.kind == SmsKind.transaction.name &&
+            item.amountRial != null &&
+            item.direction != null) {
+          preview = item;
+          break;
+        }
+      }
+      result[senderStatusOf(sender.status)]!.add(
+        SenderReview(
+          sender: sender,
+          heldCount: held.length,
+          previewAmountRial: preview == null
+              ? null
+              : (preview.direction == TxDirection.credit.name
+                    ? preview.amountRial
+                    : -preview.amountRial!),
+          previewTail: preview?.accountTail,
+        ),
+      );
+    }
+    return result;
+  }
+
+  Future<int> pendingCount() async {
+    final rows = await (_db.select(
+      _db.smsSenders,
+    )..where((t) => t.status.equals(SenderStatus.pending.name))).get();
+    return rows.length;
+  }
+
+  /// Keeps the shared badge notifier honest (Home/More/Settings).
+  Future<void> refreshBadge() async {
+    pendingSmsSenders.value = await pendingCount();
+  }
+
+  Future<SmsSender?> _senderRow(String senderId) => (_db.select(
+    _db.smsSenders,
+  )..where((t) => t.senderId.equals(senderId))).getSingleOrNull();
+
+  Future<void> _setStatus(String senderId, SenderStatus status) async {
+    await (_db.update(
+      _db.smsSenders,
+    )..where((t) => t.senderId.equals(senderId))).write(
+      SmsSendersCompanion(
+        status: Value(status.name),
+        updatedAt: Value(DateTime.now().toUtc()),
+      ),
+    );
+  }
+}

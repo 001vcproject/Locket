@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/db/database.dart';
 import '../core/jalali.dart';
 import '../core/money.dart';
 import '../core/sample_state.dart';
 import '../core/settings.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
+import 'accounting/senders_page.dart';
 import 'sample_pages.dart';
 
 /// Home screen with sample data (step 3.4, R-053, R-054).
@@ -14,11 +16,20 @@ import 'sample_pages.dart';
 /// need attention, monthly summary. Amounts are exact Rial; display is
 /// integer Toman (R-031). Real data arrives in Phases 4-5.
 class HomePage extends StatelessWidget {
-  const HomePage({super.key, required this.onGoToTab, required this.totalRial});
+  const HomePage({
+    super.key,
+    required this.onGoToTab,
+    required this.totalRial,
+    this.database,
+  });
 
   /// Switches the shell tab (1 accounts, 2 notebook, 3 vault, 4 more).
   final ValueChanged<int> onGoToTab;
   final int totalRial;
+
+  /// Encrypted database for real module pages (sender approval,
+  /// step 5.3); null in sample tests.
+  final LocketDatabase? database;
 
   static const _monthIncomeRial = 185000000;
   static const _monthExpenseRial = 64200000;
@@ -299,14 +310,18 @@ class HomePage extends StatelessWidget {
             },
           ),
           ValueListenableBuilder<int>(
-            valueListenable: samplePendingSenders,
+            valueListenable: pendingSmsSenders,
             builder: (context, pending, _) => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const _Title('نیازمند توجه'),
                 if (pending > 0) ...[
                   LocketCard(
-                    onTap: () => openSamplePage(context, 'فرستنده‌های پیامک'),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => SmsSendersPage(database: database),
+                      ),
+                    ),
                     child: Row(
                       children: [
                         LocketIconChip(

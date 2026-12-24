@@ -8,6 +8,7 @@ import '../core/sample_state.dart';
 import '../core/settings.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
+import 'accounting/senders_page.dart';
 import 'accounting/sms_tracking_page.dart';
 import 'backup.dart';
 import 'gallery.dart';
@@ -135,9 +136,10 @@ class MorePage extends StatelessWidget {
           Icons.sms_outlined,
           'فرستنده‌های پیامک',
           subtitle: 'تأیید و رد فرستنده‌های بانکی',
-          badge: samplePendingSenders.value == 0
+          page: SmsSendersPage(database: database),
+          badge: pendingSmsSenders.value == 0
               ? null
-              : '${toPersianDigits('${samplePendingSenders.value}')} در انتظار',
+              : '${toPersianDigits('${pendingSmsSenders.value}')} در انتظار',
         ),
         const _Row(
           Icons.info_outline,
@@ -732,11 +734,12 @@ class _SettingsPageState extends State<SettingsPage> {
                   subtitle: 'بر اساس مبلغ و زمان',
                 ),
                 ValueListenableBuilder<int>(
-                  valueListenable: samplePendingSenders,
+                  valueListenable: pendingSmsSenders,
                   builder: (context, v, _) => _nav(
                     Icons.sms_outlined,
                     'فرستنده‌های پیامک',
                     value: v == 0 ? null : '${toPersianDigits('$v')} تازه',
+                    page: SmsSendersPage(database: widget.database),
                   ),
                 ),
               ]),

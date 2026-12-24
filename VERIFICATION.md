@@ -146,3 +146,11 @@ Issues to fix:
 - Security: PASS (pattern scan over tracked files, no secrets, no keystore/private samples tracked; PIN/fingerprint/backup/settings/auto-lock code paths reviewed, 3 defects fixed above)
 - Build: NOT RUN (per R-071 no release at phase audit)
 - Target acceptance: DEFERRED per R-071 (real-device backup dialogs, settings restart persistence, Windows DPAPI/SQLCipher run at final testing)
+
+## Latest run (2026-12-24, step 5.3 sender approval, R-010/R-021)
+- Analyze: PASS (flutter analyze, no issues; dart format applied)
+- Tests: PASS (155/155, including 12 new sender-approval tests: unknown sender queues pending with no transaction/account, approve converts held items to exact-Rial transactions with latest balance, approved sender auto-records and fingerprint dedupe prevents doubles, rejected sender held in separate section and never records, approve-from-rejected converts, restore returns to pending, revoke stops tracking with history untouched, tail-less Blu sender-scoped account, unparsed from approved sender waits in review, preview amount/tail only, widget approve/revoke flow, hide-amounts hides preview amount; schema expectations updated to v4)
+- Screenshots: PASS (senders page at 390x844 with real Vazirmatn/MaterialIcons fonts, pending/approved/rejected sections reviewed; outside repo in locket-step53)
+- Security: PASS (pattern scan over diff, no secrets, no 13-19 digit numbers in new files; preview shows masked tail only, raw SMS/OTP nowhere stored)
+- Build: NOT RUN this step (per R-071 no per-step release)
+- Target acceptance: DEFERRED per R-071 (real sender IDs and approval on owner's phone at phase-end/final testing)

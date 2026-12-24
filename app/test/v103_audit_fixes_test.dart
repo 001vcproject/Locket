@@ -2,8 +2,11 @@
 import 'lock_test_support.dart';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:locket/core/db/database.dart';
 import 'package:locket/core/sample_state.dart';
 import 'package:locket/core/settings.dart';
+import 'package:locket/features/accounting/senders_page.dart';
+import 'package:locket/features/accounting/sms_inbox.dart';
 import 'package:locket/features/sample_pages.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,7 +22,7 @@ Future<void> _unlock(WidgetTester tester) async {
 
 void main() {
   setUp(() {
-    samplePendingSenders.value = 2;
+    pendingSmsSenders.value = 0;
     autoLockSetting.value = '۵ دقیقه';
   });
 
@@ -49,23 +52,43 @@ void main() {
   testWidgets('sender approve/reject are labeled and clear the badge count', (
     tester,
   ) async {
+    // Step 5.3: the page is real now; seed two pending senders
+    // through the inbox processor with synthetic messages.
+    final db = LocketDatabase.memory();
+    addTearDown(db.close);
+    const body =
+        'بلوبانک\nواریز به حساب\n'
+        'مبلغ ۱٬۰۰۰٬۰۰۰ ریال به حساب شما واریز شد\n'
+        'موجودی: ۵٬۰۰۰٬۰۰۰ ریال\n۱۴.۳۲\n۱۴۰۵.۱۰.۰۳';
+    await SmsInboxProcessor(db).process([
+      RawSms(sender: 'SEPAH', body: body, receivedAt: DateTime.utc(2026)),
+      RawSms(
+        sender: 'RefahBank',
+        body: body,
+        receivedAt: DateTime.utc(2026, 1, 2),
+      ),
+    ]);
+    expect(pendingSmsSenders.value, 2);
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         home: Directionality(
           textDirection: TextDirection.rtl,
-          child: _SendersHost(),
+          child: SmsSendersPage(database: db),
         ),
       ),
     );
+    await tester.pumpAndSettle();
     expect(find.text('تأیید'), findsNWidgets(2));
     expect(find.text('رد'), findsNWidgets(2));
     await tester.tap(find.text('تأیید').first);
     await tester.pumpAndSettle();
-    expect(samplePendingSenders.value, 1);
+    expect(pendingSmsSenders.value, 1);
     await tester.tap(find.text('رد'));
     await tester.pumpAndSettle();
-    expect(samplePendingSenders.value, 0);
+    expect(pendingSmsSenders.value, 0);
     expect(find.text('فرستنده‌ای در انتظار تأیید نیست.'), findsOneWidget);
+    // Rejected sender sits in its own section (R-021).
+    expect(find.text('ردشده'), findsOneWidget);
   });
 
   testWidgets('choice page pick sticks in shared settings', (tester) async {
@@ -118,10 +141,4 @@ void main() {
     expect(find.text('مغایرت موجودی بانک ملی'), findsNWidgets(2));
     expect(sampleUnreadNotifications.value, 2);
   });
-}
-
-class _SendersHost extends StatelessWidget {
-  const _SendersHost();
-  @override
-  Widget build(BuildContext context) => sendersPage();
 }

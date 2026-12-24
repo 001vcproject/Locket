@@ -9,13 +9,14 @@
 /// stored in plaintext and never leaves the phone (R-047).
 ///
 /// After the next unlock, [SmsInboxProcessor] drains the inbox:
-/// each message is parsed by the step 5.1 parser and stored in the
-/// encrypted database as a pending-review item. Sender approval is
-/// step 5.3, so nothing here creates a transaction yet; unknown
-/// senders in particular only ever queue for review (R-021). The
-/// raw body is discarded after parsing; only parsed fields, the
-/// masked tail and a one-way fingerprint (R-043 dedupe) persist.
-/// OTP codes have no field to live in (R-030).
+/// each message is parsed by the step 5.1 parser and routed by the
+/// sender registry (step 5.3): approved senders record
+/// transactions, unknown senders queue for approval and never
+/// create a transaction (R-010/R-021), rejected senders are held
+/// in the separate rejected section. The raw body is discarded
+/// after parsing; only parsed fields, the masked tail and a
+/// one-way fingerprint (R-043 dedupe) persist. OTP codes have no
+/// field to live in (R-030).
 library;
 
 import 'dart:convert';
@@ -26,6 +27,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/db/database.dart';
 import '../../core/money.dart';
+import 'sender_approval.dart';
 import 'sms_parser.dart';
 
 /// One raw SMS as delivered by the platform (already assembled
@@ -205,26 +207,41 @@ class SmsDrainResult {
     required this.pendingReview,
     required this.ignored,
     required this.duplicates,
+    this.recorded = 0,
+    this.rejected = 0,
   });
 
   final int pendingReview;
   final int ignored;
   final int duplicates;
+
+  /// Transactions recorded from approved senders (step 5.3).
+  final int recorded;
+
+  /// Items held in the rejected section (step 5.3).
+  final int rejected;
 }
 
-/// Parses drained messages into pending-review rows. Nothing here
-/// creates a transaction: sender approval (5.3) and reconciliation
-/// (5.5) own that. Non-transaction messages are kept as ignored so
-/// misclassification stays visible (PRD 5.2).
+/// Parses drained messages and routes them by sender approval
+/// (step 5.3): approved sender + transaction records a transaction
+/// at once; unknown sender queues pending approval and never
+/// creates a transaction (R-010); rejected sender is held in the
+/// rejected section silently (R-021); unparsed items always wait
+/// in review, even from approved senders. Non-transaction messages
+/// are kept as ignored so misclassification stays visible (PRD
+/// 5.2); OTP merchant hints stay on the ignored row for step 5.9.
 class SmsInboxProcessor {
   SmsInboxProcessor(this._db);
 
   final LocketDatabase _db;
 
   Future<SmsDrainResult> process(List<RawSms> messages) async {
+    final senders = SenderApprovalService(_db);
     var pending = 0;
     var ignored = 0;
     var duplicates = 0;
+    var recorded = 0;
+    var rejected = 0;
     for (final sms in messages) {
       final fingerprint = await smsFingerprint(sms);
       final existing = await (_db.select(
@@ -235,13 +252,18 @@ class SmsInboxProcessor {
         continue;
       }
       final parsed = parseBankSms(sms.body, sender: sms.sender);
-      final isPending = parsed.kind != SmsKind.nonTransaction;
+      final senderStatus = await senders.noteSeen(
+        senderId: sms.sender,
+        bankGuess: parsed.bank,
+        seenAt: sms.receivedAt,
+      );
       final now = DateTime.now().toUtc();
+      final id = 'sms:$fingerprint';
       await _db
           .into(_db.smsInboxItems)
           .insert(
             SmsInboxItemsCompanion.insert(
-              id: 'sms:$fingerprint',
+              id: id,
               createdAt: now,
               updatedAt: now,
               sender: sms.sender,
@@ -249,7 +271,7 @@ class SmsInboxProcessor {
               kind: parsed.kind.name,
               fingerprint: fingerprint,
               receivedAt: sms.receivedAt.toUtc(),
-              status: isPending ? 'pendingReview' : 'ignored',
+              status: 'pendingReview',
               direction: Value(parsed.direction?.name),
               amountRial: Value(parsed.amountRial),
               balanceRial: Value(parsed.balanceRial),
@@ -261,18 +283,43 @@ class SmsInboxProcessor {
               issues: Value(parsed.issues.join('; ')),
             ),
           );
-      if (isPending) {
-        pending++;
-      } else {
+      if (parsed.kind == SmsKind.nonTransaction || parsed.kind == SmsKind.otp) {
+        await _setItemStatus(id, 'ignored');
         ignored++;
+      } else if (senderStatus == SenderStatus.rejected) {
+        await _setItemStatus(id, 'rejected');
+        rejected++;
+      } else if (senderStatus == SenderStatus.approved &&
+          parsed.kind == SmsKind.transaction) {
+        final item = await (_db.select(
+          _db.smsInboxItems,
+        )..where((t) => t.id.equals(id))).getSingle();
+        if (await senders.recordTransaction(item)) {
+          recorded++;
+        } else {
+          pending++;
+        }
+      } else {
+        pending++;
       }
     }
+    await senders.refreshBadge();
     return SmsDrainResult(
       pendingReview: pending,
       ignored: ignored,
       duplicates: duplicates,
+      recorded: recorded,
+      rejected: rejected,
     );
   }
+
+  Future<void> _setItemStatus(String id, String status) =>
+      (_db.update(_db.smsInboxItems)..where((t) => t.id.equals(id))).write(
+        SmsInboxItemsCompanion(
+          status: Value(status),
+          updatedAt: Value(DateTime.now().toUtc()),
+        ),
+      );
 }
 
 /// Platform bridge to the Android receiver/permissions. Every call
