@@ -1,19 +1,33 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/db/database.dart';
+import '../../core/money.dart' show toPersianDigits;
 import '../../core/theme.dart';
 import '../../ui/components.dart';
+import 'password_tools.dart';
 import 'vault.dart';
 
-/// Vault tab (step 7.1, R-017/R-037): real passwords and tokens
-/// from the encrypted database. No separate vault lock — app
-/// PIN/fingerprint entry is enough (R-037). Secrets are always
-/// shown masked in this step; reveal, copy with auto-clear and
-/// the generator are step 7.2, live TOTP codes step 7.3.
+/// How long a revealed secret stays visible before it hides
+/// itself again (step 7.2). Backgrounding the app hides it at
+/// once, whatever the timer says.
+const vaultRevealTimeout = Duration(seconds: 30);
+
+/// Vault tab (steps 7.1-7.2, R-017/R-037): real passwords and
+/// tokens from the encrypted database. No separate vault lock —
+/// app PIN/fingerprint entry is enough (R-037). Secrets are
+/// masked by default; the detail page reveals with the eye
+/// (auto re-hide), copies with clipboard auto-clear, and the
+/// editor can generate a password with a strength hint. Live
+/// TOTP codes are step 7.3.
 class VaultPage extends StatefulWidget {
-  const VaultPage({super.key, this.database});
+  const VaultPage({super.key, this.database, this.clipboard});
 
   final LocketDatabase? database;
+
+  /// Injectable for tests; defaults to the shared clipboard.
+  final VaultClipboard? clipboard;
 
   @override
   State<VaultPage> createState() => _VaultPageState();
@@ -27,6 +41,18 @@ class _VaultPageState extends State<VaultPage> {
 
   VaultService? get _service =>
       widget.database == null ? null : VaultService(widget.database!);
+
+  VaultClipboard get _clipboard => widget.clipboard ?? vaultClipboard;
+
+  /// Copy without ever putting the value in the feedback text.
+  Future<void> _copy(String value, String label) async {
+    final delay = await _clipboard.copy(value);
+    if (!mounted) return;
+    _snack(
+      '$label کپی شد؛ کلیپ‌بورد پس از '
+      '${toPersianDigits('${delay.inSeconds}')} ثانیه پاک می‌شود',
+    );
+  }
 
   @override
   void initState() {
@@ -59,8 +85,11 @@ class _VaultPageState extends State<VaultPage> {
     if (service == null) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            VaultDetailPage(service: service, itemId: entry.item.id),
+        builder: (_) => VaultDetailPage(
+          service: service,
+          itemId: entry.item.id,
+          clipboard: _clipboard,
+        ),
       ),
     );
     await _reload();
@@ -266,6 +295,12 @@ class _VaultPageState extends State<VaultPage> {
               ],
             ),
           ),
+          if (!entry.trashed)
+            IconButton(
+              tooltip: 'کپی ${entry.kind.label}',
+              icon: const Icon(Icons.copy_outlined),
+              onPressed: () => _copy(item.secret, entry.kind.label),
+            ),
           PopupMenuButton<String>(
             tooltip: 'گزینه‌های مورد',
             onSelected: (action) async {
@@ -314,31 +349,82 @@ IconData vaultKindIcon(VaultKind kind) => switch (kind) {
   VaultKind.totp => Icons.timer_outlined,
 };
 
-/// Vault item detail: everything masked by default in step 7.1;
-/// reveal/copy arrive in step 7.2. Trashed items open read-only
-/// with restore / delete-forever.
+/// Vault item detail: masked by default; the eye reveals for
+/// [vaultRevealTimeout] and backgrounding hides at once (step
+/// 7.2). Copy clears the clipboard after the owner's setting.
+/// Trashed items open read-only with restore / delete-forever
+/// and no reveal or copy.
 class VaultDetailPage extends StatefulWidget {
   const VaultDetailPage({
     super.key,
     required this.service,
     required this.itemId,
+    this.clipboard,
+    this.revealTimeout = vaultRevealTimeout,
   });
 
   final VaultService service;
   final String itemId;
+  final VaultClipboard? clipboard;
+  final Duration revealTimeout;
 
   @override
   State<VaultDetailPage> createState() => _VaultDetailPageState();
 }
 
-class _VaultDetailPageState extends State<VaultDetailPage> {
+class _VaultDetailPageState extends State<VaultDetailPage>
+    with WidgetsBindingObserver {
   VaultEntry? _entry;
   bool _loading = true;
+  bool _revealed = false;
+  Timer? _hideTimer;
+
+  VaultClipboard get _clipboard => widget.clipboard ?? vaultClipboard;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _reload();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _hideTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // App switcher, lock screen, another app: hide immediately
+    // so the secret is not sitting in the recents preview.
+    if (state != AppLifecycleState.resumed) _hide();
+  }
+
+  void _hide() {
+    _hideTimer?.cancel();
+    _hideTimer = null;
+    if (_revealed && mounted) setState(() => _revealed = false);
+  }
+
+  void _toggleReveal() {
+    if (_revealed) {
+      _hide();
+      return;
+    }
+    setState(() => _revealed = true);
+    _hideTimer?.cancel();
+    _hideTimer = Timer(widget.revealTimeout, _hide);
+  }
+
+  Future<void> _copy(String value, String label) async {
+    final delay = await _clipboard.copy(value);
+    if (!mounted) return;
+    _snack(
+      '$label کپی شد؛ کلیپ‌بورد پس از '
+      '${toPersianDigits('${delay.inSeconds}')} ثانیه پاک می‌شود',
+    );
   }
 
   Future<void> _reload() async {
@@ -477,8 +563,13 @@ class _VaultDetailPageState extends State<VaultDetailPage> {
                       children: [
                         _row('نوع', entry.kind.label),
                         if ((entry.item.username ?? '').isNotEmpty)
-                          _row('نام کاربری', entry.item.username!, ltr: true),
-                        _maskedRow(entry),
+                          _copyableRow(
+                            'نام کاربری',
+                            entry.item.username!,
+                            copyLabel: 'نام کاربری',
+                            canCopy: !entry.trashed,
+                          ),
+                        _secretRow(entry),
                         if ((entry.item.url ?? '').isNotEmpty)
                           _row('نشانی', entry.item.url!, ltr: true),
                         if ((entry.item.notes ?? '').isNotEmpty)
@@ -534,7 +625,51 @@ class _VaultDetailPageState extends State<VaultDetailPage> {
     );
   }
 
-  Widget _maskedRow(VaultEntry entry) {
+  Widget _copyableRow(
+    String label,
+    String value, {
+    required String copyLabel,
+    required bool canCopy,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: LocketSpace.x2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 12,
+              color: LocketColors.textSecondary,
+            ),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text(
+                    value,
+                    style: const TextStyle(fontSize: 16),
+                    textAlign: TextAlign.right,
+                  ),
+                ),
+              ),
+              if (canCopy)
+                IconButton(
+                  tooltip: 'کپی $copyLabel',
+                  icon: const Icon(Icons.copy_outlined),
+                  onPressed: () => _copy(value, copyLabel),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _secretRow(VaultEntry entry) {
+    final revealed = _revealed && !entry.trashed;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: LocketSpace.x2),
       child: Column(
@@ -547,28 +682,69 @@ class _VaultDetailPageState extends State<VaultDetailPage> {
               color: LocketColors.textSecondary,
             ),
           ),
-          const SizedBox(height: 2),
-          Semantics(
-            label: '${entry.kind.label} پنهان است',
-            child: ExcludeSemantics(
-              child: Directionality(
-                textDirection: TextDirection.ltr,
-                child: Text(
-                  entry.maskedSecret,
-                  style: const TextStyle(fontSize: 18),
+          Row(
+            children: [
+              Expanded(
+                child: revealed
+                    ? Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: SelectableText(
+                          entry.item.secret,
+                          style: const TextStyle(fontSize: 18),
+                          textAlign: TextAlign.right,
+                        ),
+                      )
+                    : Semantics(
+                        label: '${entry.kind.label} پنهان است',
+                        child: ExcludeSemantics(
+                          child: Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Text(
+                              entry.maskedSecret,
+                              style: const TextStyle(fontSize: 18),
+                              textAlign: TextAlign.right,
+                            ),
+                          ),
+                        ),
+                      ),
+              ),
+              if (!entry.trashed) ...[
+                IconButton(
+                  tooltip: revealed ? 'پنهان کردن' : 'نمایش',
+                  icon: Icon(
+                    revealed
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                  ),
+                  onPressed: _toggleReveal,
                 ),
+                IconButton(
+                  tooltip: 'کپی ${entry.kind.label}',
+                  icon: const Icon(Icons.copy_outlined),
+                  onPressed: () => _copy(entry.item.secret, entry.kind.label),
+                ),
+              ],
+            ],
+          ),
+          if (revealed)
+            Text(
+              'پس از ${toPersianDigits('${widget.revealTimeout.inSeconds}')} '
+              'ثانیه خودش پنهان می‌شود',
+              style: const TextStyle(
+                fontSize: 12,
+                color: LocketColors.textSecondary,
               ),
             ),
-          ),
         ],
       ),
     );
   }
 }
 
-/// Vault item editor. The secret field stays obscured in step
-/// 7.1 (reveal is step 7.2). Saving a near-duplicate (same
-/// kind, title and username) asks first.
+/// Vault item editor. The secret field is obscured with an eye
+/// toggle, a strength hint for passwords and a generator sheet
+/// (step 7.2). Saving a near-duplicate (same kind, title and
+/// username) asks first.
 class VaultEditorPage extends StatefulWidget {
   const VaultEditorPage({
     super.key,
@@ -596,6 +772,7 @@ class _VaultEditorPageState extends State<VaultEditorPage> {
   late final TextEditingController _url;
   late final TextEditingController _notes;
   bool _saving = false;
+  bool _secretVisible = false;
 
   bool get _isNew => widget.item == null;
 
@@ -624,6 +801,21 @@ class _VaultEditorPageState extends State<VaultEditorPage> {
 
   bool get _canSave =>
       _title.text.trim().isNotEmpty && _secret.text.isNotEmpty && !_saving;
+
+  Future<void> _openGenerator() async {
+    final generated = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const PasswordGeneratorSheet(),
+    );
+    if (generated == null || !mounted) return;
+    setState(() {
+      _secret.text = generated;
+      // Show what was generated so the owner can check it
+      // before saving; the eye can hide it again.
+      _secretVisible = true;
+    });
+  }
 
   Future<void> _save() async {
     // Duplicate check first: the loading spinner must not spin
@@ -746,16 +938,44 @@ class _VaultEditorPageState extends State<VaultEditorPage> {
                   const SizedBox(height: LocketSpace.x4),
                   TextField(
                     controller: _secret,
-                    obscureText: true,
+                    obscureText: !_secretVisible,
                     enableSuggestions: false,
                     autocorrect: false,
                     decoration: InputDecoration(
                       labelText: _kind.label,
                       border: const OutlineInputBorder(),
+                      suffixIcon: IconButton(
+                        tooltip: _secretVisible ? 'پنهان کردن' : 'نمایش',
+                        icon: Icon(
+                          _secretVisible
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                        ),
+                        onPressed: () =>
+                            setState(() => _secretVisible = !_secretVisible),
+                      ),
                     ),
                     textDirection: TextDirection.ltr,
                     onChanged: (_) => setState(() {}),
                   ),
+                  if (_kind == VaultKind.password &&
+                      _secret.text.isNotEmpty) ...[
+                    const SizedBox(height: LocketSpace.x2),
+                    PasswordStrengthMeter(
+                      strength: estimatePasswordStrength(_secret.text),
+                    ),
+                  ],
+                  if (_kind == VaultKind.password) ...[
+                    const SizedBox(height: LocketSpace.x2),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        onPressed: _openGenerator,
+                        icon: const Icon(Icons.auto_fix_high_outlined),
+                        label: const Text('ساختن رمز قوی'),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: LocketSpace.x4),
                   TextField(
                     controller: _url,
@@ -791,6 +1011,208 @@ class _VaultEditorPageState extends State<VaultEditorPage> {
                   ),
                 ],
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Strength bar + Persian label (step 7.2). The estimate is
+/// computed locally; nothing about the password leaves the app.
+class PasswordStrengthMeter extends StatelessWidget {
+  const PasswordStrengthMeter({super.key, required this.strength});
+
+  final PasswordStrength strength;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = switch (strength.score) {
+      0 || 1 => LocketColors.danger,
+      2 => LocketColors.warning,
+      _ => LocketColors.accent,
+    };
+    return Semantics(
+      label: 'قدرت رمز: ${strength.label}',
+      child: ExcludeSemantics(
+        child: Row(
+          children: [
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(LocketRadius.full),
+                child: LinearProgressIndicator(
+                  value: strength.fraction,
+                  minHeight: 6,
+                  color: color,
+                  backgroundColor: LocketColors.accentSoft,
+                ),
+              ),
+            ),
+            const SizedBox(width: LocketSpace.x2),
+            Text(strength.label, style: TextStyle(fontSize: 12, color: color)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Generator sheet (step 7.2): length and character classes,
+/// regenerate, strength of the candidate, then use it. Pops
+/// with the chosen password or null.
+class PasswordGeneratorSheet extends StatefulWidget {
+  const PasswordGeneratorSheet({super.key});
+
+  @override
+  State<PasswordGeneratorSheet> createState() => _PasswordGeneratorSheetState();
+}
+
+class _PasswordGeneratorSheetState extends State<PasswordGeneratorSheet> {
+  PasswordGeneratorOptions _options = const PasswordGeneratorOptions();
+  late String _candidate = generatePassword(_options);
+
+  void _regenerate([PasswordGeneratorOptions? options]) {
+    setState(() {
+      if (options != null) _options = options;
+      _candidate = generatePassword(_options);
+    });
+  }
+
+  void _toggle(
+    bool Function(PasswordGeneratorOptions) read,
+    PasswordGeneratorOptions Function(bool value) write,
+    bool value,
+  ) {
+    final next = write(value);
+    // At least one character class must stay on.
+    if (next.classCount == 0) return;
+    _regenerate(next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          16 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'ساختن رمز قوی',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: LocketSpace.x4),
+            LocketCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: SelectableText(
+                      _candidate,
+                      style: const TextStyle(fontSize: 18),
+                      textAlign: TextAlign.right,
+                    ),
+                  ),
+                  const SizedBox(height: LocketSpace.x3),
+                  PasswordStrengthMeter(
+                    strength: estimatePasswordStrength(_candidate),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: LocketSpace.x4),
+            Row(
+              children: [
+                const Text('طول رمز'),
+                const SizedBox(width: LocketSpace.x2),
+                Text(toPersianDigits('${_options.length}')),
+                Expanded(
+                  child: Slider(
+                    value: _options.length.toDouble(),
+                    min: 8,
+                    max: 32,
+                    divisions: 24,
+                    label: toPersianDigits('${_options.length}'),
+                    onChanged: (v) =>
+                        _regenerate(_options.copyWith(length: v.round())),
+                  ),
+                ),
+              ],
+            ),
+            Wrap(
+              spacing: LocketSpace.x2,
+              runSpacing: LocketSpace.x2,
+              children: [
+                FilterChip(
+                  label: const Text('حروف کوچک'),
+                  selected: _options.lowercase,
+                  onSelected: (v) => _toggle(
+                    (o) => o.lowercase,
+                    (v) => _options.copyWith(lowercase: v),
+                    v,
+                  ),
+                ),
+                FilterChip(
+                  label: const Text('حروف بزرگ'),
+                  selected: _options.uppercase,
+                  onSelected: (v) => _toggle(
+                    (o) => o.uppercase,
+                    (v) => _options.copyWith(uppercase: v),
+                    v,
+                  ),
+                ),
+                FilterChip(
+                  label: const Text('عدد'),
+                  selected: _options.digits,
+                  onSelected: (v) => _toggle(
+                    (o) => o.digits,
+                    (v) => _options.copyWith(digits: v),
+                    v,
+                  ),
+                ),
+                FilterChip(
+                  label: const Text('نشانه'),
+                  selected: _options.symbols,
+                  onSelected: (v) => _toggle(
+                    (o) => o.symbols,
+                    (v) => _options.copyWith(symbols: v),
+                    v,
+                  ),
+                ),
+                FilterChip(
+                  label: const Text('بدون نویسه‌های شبیه هم'),
+                  selected: _options.excludeAmbiguous,
+                  onSelected: (v) =>
+                      _regenerate(_options.copyWith(excludeAmbiguous: v)),
+                ),
+              ],
+            ),
+            const SizedBox(height: LocketSpace.x4),
+            Row(
+              children: [
+                Expanded(
+                  child: LocketButton(
+                    label: 'یکی دیگر بساز',
+                    kind: LocketButtonKind.secondary,
+                    onPressed: () => _regenerate(),
+                  ),
+                ),
+                const SizedBox(width: LocketSpace.x3),
+                Expanded(
+                  child: LocketButton(
+                    label: 'استفاده از این رمز',
+                    onPressed: () => Navigator.of(context).pop(_candidate),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

@@ -14,11 +14,12 @@ import '../notebook/notes.dart' show normalizeNoteSearch;
 /// travel inside encrypted backups and will sync device-side
 /// encrypted in phase 8 (R-040). Secrets are never logged, never
 /// put in notifications and never searchable; search covers
-/// title, username and URL only. Reveal, copy with auto-clear
-/// and the password generator are step 7.2, so every surface
-/// here shows a fixed-length mask that leaks neither the secret
-/// nor its length. Trashing is the sync soft delete (deletedAt)
-/// so restore is exact; permanent delete removes the row.
+/// title, username and URL only. Surfaces mask by default with
+/// a fixed-length mask that leaks neither the secret nor its
+/// length; reveal/copy/generator live in password_tools.dart
+/// and vault_page.dart (step 7.2). Trashing is the sync soft
+/// delete (deletedAt) so restore is exact; permanent delete
+/// removes the row.
 enum VaultKind {
   password('رمز عبور'),
   token('توکن'),

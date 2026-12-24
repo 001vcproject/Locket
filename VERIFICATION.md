@@ -268,3 +268,11 @@ Issues to fix:
 - Security: PASS (pattern + long-number scan over diff and new files clean, synthetic fake secrets only; vault secrets live only in the encrypted database and its encrypted backups, never logged, never in notifications, never searchable; global search shows titles only; no separate vault lock per R-037)
 - Build: NOT RUN this step (per R-071 no per-step release)
 - Target acceptance: DEFERRED per R-071 (owner storing real entries on his phone at final testing)
+
+## Latest run (2026-12-25, step 7.2 generator/reveal/copy)
+- Analyze: PASS (flutter analyze, no issues; dart format clean)
+- Tests: PASS (319/319, including 12 new vault-tools tests: generator length/classes/one-per-class guarantee, digits-only and exclude-ambiguous honored, secure default non-constant and impossible options rejected, strength weak<medium<strong with common-password and sequence punishment, repeats/digits-only weak, clipboard setting parse with fallback, clipboard clears after timeout when unchanged, keeps a value copied afterwards, newer copy replaces older schedule, widget list copy with setting-delay clear and secret-free feedback, detail eye reveal with 30s auto re-hide and username copy, backgrounding hides a revealed secret at once, editor strength label and generator sheet filling a 16-character password; historical detail test updated to masked-first with reveal/copy present)
+- Screenshots: PASS (vault list with copy buttons, masked detail, revealed detail with auto-hide note, editor with strength meter, generator sheet at 390x844, real Vazirmatn font reviewed, icon glyphs absent in harness font; outside repo in locket-step72)
+- Security: PASS (pattern + long-number scan over diff clean, synthetic fake secrets only; secrets never in feedback text, logs or notifications; reveal auto-hides and hides on background; clipboard clears only its own value)
+- Build: NOT RUN this step (per R-071 no per-step release)
+- Target acceptance: DEFERRED per R-071 (clipboard/reveal behavior on owner's phone at final testing; clear timer cannot run if the app is killed first)

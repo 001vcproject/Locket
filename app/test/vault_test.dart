@@ -329,13 +329,14 @@ void main() {
     await tester.enterText(find.byType(TextField).first, '');
     await tester.pumpAndSettle();
 
-    // Detail stays masked; no reveal/copy until step 7.2.
+    // Detail starts masked; reveal/copy exist since step 7.2
+    // but nothing shows until the eye is tapped.
     await tester.tap(find.text('ایمیل کاری'));
     await tester.pumpAndSettle();
     expect(find.text('••••••••'), findsOneWidget);
     expect(find.textContaining(_fakeSecret), findsNothing);
-    expect(find.byTooltip('نمایش'), findsNothing);
-    expect(find.byTooltip('کپی'), findsNothing);
+    expect(find.byTooltip('نمایش'), findsOneWidget);
+    expect(find.byTooltip('کپی رمز عبور'), findsOneWidget);
 
     // Delete asks first, then the item sits in trash.
     await tester.tap(find.byTooltip('حذف'));
