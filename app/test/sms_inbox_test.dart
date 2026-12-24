@@ -154,7 +154,7 @@ void main() {
       final result = await SmsInboxProcessor(db)
           .process([_sms(body: 'بلوبانک\nورود شما به اپلیکیشن ثبت شد')]);
       expect(result.ignored, 1);
-      expect(await db.schemaVersionQuery(), 5);
+      expect(await db.schemaVersionQuery(), 6);
     });
   });
 

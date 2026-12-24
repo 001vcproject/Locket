@@ -12,7 +12,7 @@ Future<void> unlock(WidgetTester t) async {
   t.view.physicalSize = const Size(390, 844);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
-  await t.pumpWidget(await testLockApp());
+  await t.pumpWidget(await testLockApp(seedAccounts: true));
   await t.pumpAndSettle();
   for (final d in ['۱', '۲', '۳', '۴']) {
     await t.tap(find.text(d));
@@ -63,7 +63,8 @@ void main() {
     await unlock(t);
     await t.tap(find.text('حساب‌ها').last);
     await t.pumpAndSettle();
-    expect(find.textContaining('6219 8619'), findsOneWidget);
+    // Only the masked tail is stored (R-047): Latin digits, no full number.
+    expect(find.textContaining('•••• •••• •••• 0001'), findsOneWidget);
     // Eye button hides amounts.
     await t.tap(find.byTooltip('پنهان کردن موجودی'));
     await t.pumpAndSettle();
@@ -77,9 +78,10 @@ void main() {
     expect(find.text('اعلان تراکنش'), findsOneWidget);
     await t.tap(find.text('مشاهده تراکنش‌ها'));
     await t.pumpAndSettle();
-    // Transactions are in-page now, not a wrench placeholder.
+    // Transactions are the real recorded list in-page (step 5.6;
+    // search/categories arrive in step 5.7).
     expect(find.byIcon(Icons.construction_outlined), findsNothing);
-    expect(find.text('جست‌وجو در تراکنش‌ها'), findsOneWidget);
+    expect(find.text('واریز حقوق'), findsOneWidget);
   });
 
   testWidgets('home header shows the current Jalali date', (t) async {

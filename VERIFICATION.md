@@ -147,6 +147,14 @@ Issues to fix:
 - Build: NOT RUN (per R-071 no release at phase audit)
 - Target acceptance: DEFERRED per R-071 (real-device backup dialogs, settings restart persistence, Windows DPAPI/SQLCipher run at final testing)
 
+## Latest run (2026-12-24, step 5.6 real accounts screen, R-051/R-052)
+- Analyze: PASS (flutter analyze, no issues; dart format applied)
+- Tests: PASS (192/192, including 14 new accounts tests: bank registry covers parsed + major banks with distinct brand colours and unknown fallback, logo marks render offline, exact-Rial total converted once vs summed displayed Toman rows, hidden/uncounted cards leave total, Jalali-month summary bounds with fees in expense and adjustments excluded, per-card settings persist + rename fallback, refresh reconciles, masked-tail card line, Persian empty state with no sample cards, accordion exactly one expanded, eye hides amounts + tail on Accounts and Home, rename + sender link widget flow, refresh Persian confirmation, schema v5->v6 migration keeping balance; shell/Home/design tests now seed synthetic real accounts)
+- Screenshots: PASS (accounts expanded/collapsed, Home real totals, empty state at 390x844 with real Vazirmatn font reviewed; icon glyphs absent in harness font, layout verified; outside repo in locket-step56)
+- Security: PASS (pattern scan over changed files, no secrets, no 13-19 digit numbers; only masked tail stored/shown, no scraped logo assets)
+- Build: NOT RUN this step (per R-071 no per-step release)
+- Target acceptance: DEFERRED per R-071 (owner's real cards and balances vs bank app at final testing)
+
 ## Latest run (2026-12-24, step 5.5 balance chain + reconciliation, R-022/R-041/R-042)
 - Analyze: PASS (flutter analyze, no issues; dart format applied)
 - Tests: PASS (178/178, including 13 new reconciliation tests: clean chain, missing-SMS gap produces discrepancy with exact expected/actual/diff and no silent fix or adjustment, separate fee in chain arithmetic, out-of-order arrival reordered by balance chain, in-text time tiebreak before arrival, variable window minimum 5 expanding to last certain balance, duplicate-looking transaction flagged, Jalali stamp resolution incl. year-less fill, service records open discrepancy with account balance = last certain, owner-confirmed adjustment closes chain and undo reopens, reject/reviewed dismiss without adjustment and survive re-reconciliation, late SMS resolves open record, widget confirm-dialog flow; schema expectations updated to v5)

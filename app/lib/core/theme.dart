@@ -33,12 +33,42 @@ abstract final class LocketColors {
   static const meshPeriwinkle = Color(0xFFB9C4F7);
   static const meshLavender = Color(0xFFD9CFF5);
   static const meshMint = Color(0xFFC9E4DC);
-  // Bank brand colours: real material on the bank cards, kept as
-  // tokens so no feature file invents its own hex (R-052 later
-  // bundles the full bank set).
+  // Bank brand colours (step 5.6, R-052): real material on the
+  // bank cards, kept as tokens so no feature file invents its own
+  // hex. The registry in features/accounting/banks.dart pairs each
+  // colour with a code-drawn logo mark; no scraped logo assets.
   static const bankBlu = Color(0xFF2456E6);
   static const bankMellat = Color(0xFFC1272D);
   static const bankMelli = Color(0xFF0E7C86);
+  static const bankTejarat = Color(0xFF0057A8);
+  static const bankSepah = Color(0xFF0B6E4F);
+  static const bankRefah = Color(0xFF7A1E5A);
+  static const bankSaderat = Color(0xFF1D4E9E);
+  static const bankParsian = Color(0xFFB8860B);
+  static const bankPasargad = Color(0xFF8A6D1F);
+  static const bankSaman = Color(0xFF00A0B0);
+  static const bankEghtesadNovin = Color(0xFF5B2D8E);
+  static const bankKarafarin = Color(0xFF007A5E);
+  static const bankSina = Color(0xFF2E7D32);
+  static const bankShahr = Color(0xFFD84315);
+  static const bankAyandeh = Color(0xFF6A1B9A);
+  static const bankDey = Color(0xFF00838F);
+  static const bankGardeshgari = Color(0xFFAD1457);
+  static const bankIranZamin = Color(0xFF283593);
+  static const bankSarmayeh = Color(0xFF4E342E);
+  static const bankMaskan = Color(0xFFE65100);
+  static const bankKeshavarzi = Color(0xFF33691E);
+  static const bankSanatMadan = Color(0xFF37474F);
+  static const bankToseeSaderat = Color(0xFF1565C0);
+  static const bankPost = Color(0xFFF9A825);
+  static const bankMehrIran = Color(0xFF00897B);
+  static const bankResalat = Color(0xFF4527A0);
+  static const bankToseeTaavon = Color(0xFF0277BD);
+  static const bankKhavarMianeh = Color(0xFF795548);
+  static const bankDima = Color(0xFF8E24AA);
+  static const bankBankino = Color(0xFF3949AB);
+  static const bankWepod = Color(0xFF00ACC1);
+  static const bankUnknown = Color(0xFF5A6272);
 }
 
 abstract final class LocketSpace {

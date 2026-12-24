@@ -1,6 +1,7 @@
 import 'lock_test_support.dart';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:locket/core/db/database.dart';
 import 'package:locket/features/home.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,20 +10,24 @@ void main() {
     tester,
   ) async {
     var tab = -1;
+    final db = LocketDatabase.memory();
+    addTearDown(db.close);
+    await seedSyntheticAccounts(db);
     await tester.pumpWidget(
       MaterialApp(
         home: Directionality(
           textDirection: TextDirection.rtl,
           child: Scaffold(
-            body: HomePage(totalRial: 501500000, onGoToTab: (i) => tab = i),
+            body: HomePage(database: db, onGoToTab: (i) => tab = i),
           ),
         ),
       ),
     );
+    await tester.pumpAndSettle();
     expect(find.text('سلام، میلاد'), findsOneWidget);
     expect(find.byTooltip('جست‌وجو'), findsOneWidget);
     expect(find.byTooltip('اعلان‌ها، ۳ تازه'), findsOneWidget);
-    expect(find.text('\u2066۵۰٬۱۵۰٬۰۰۰\u2069 تومان'), findsOneWidget);
+    expect(find.textContaining('۵۰٬۱۱۵٬۰۰۰'), findsOneWidget);
     for (final label in [
       'یادداشت جدید',
       'یادآوری',
@@ -48,6 +53,9 @@ void main() {
   testWidgets('large text: summary amount stacks below its label', (
     tester,
   ) async {
+    final db = LocketDatabase.memory();
+    addTearDown(db.close);
+    await seedSyntheticAccounts(db);
     await tester.pumpWidget(
       MaterialApp(
         builder: (context, child) => MediaQuery(
@@ -58,19 +66,19 @@ void main() {
         home: Directionality(
           textDirection: TextDirection.rtl,
           child: Scaffold(
-            body: HomePage(totalRial: 501500000, onGoToTab: (_) {}),
+            body: HomePage(database: db, onGoToTab: (_) {}),
           ),
         ),
       ),
     );
-    await tester.scrollUntilVisible(find.text('برداشت دی'), 300);
     await tester.pumpAndSettle();
-    final amount = find.textContaining('۶٬۴۲۰٬۰۰۰');
-    expect(amount, findsOneWidget);
+    await tester.scrollUntilVisible(find.textContaining('برداشت '), 300);
+    await tester.pumpAndSettle();
+    final amount = find.textContaining('۶٬۴۲۰٬۰۰۰').first;
     // Amount below the label instead of touching it (audit).
     expect(
       tester.getTopLeft(amount).dy,
-      greaterThan(tester.getBottomLeft(find.text('برداشت دی')).dy - 1),
+      greaterThan(tester.getBottomLeft(find.textContaining('برداشت ')).dy - 1),
     );
   });
 

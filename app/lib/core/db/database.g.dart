@@ -3351,6 +3351,59 @@ class $BankAccountsTable extends BankAccounts
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _hiddenMeta = const VerificationMeta('hidden');
+  @override
+  late final GeneratedColumn<bool> hidden = GeneratedColumn<bool>(
+    'hidden',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("hidden" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _countedInTotalMeta = const VerificationMeta(
+    'countedInTotal',
+  );
+  @override
+  late final GeneratedColumn<bool> countedInTotal = GeneratedColumn<bool>(
+    'counted_in_total',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("counted_in_total" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _notifyTransactionsMeta =
+      const VerificationMeta('notifyTransactions');
+  @override
+  late final GeneratedColumn<bool> notifyTransactions = GeneratedColumn<bool>(
+    'notify_transactions',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("notify_transactions" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _senderIdMeta = const VerificationMeta(
+    'senderId',
+  );
+  @override
+  late final GeneratedColumn<String> senderId = GeneratedColumn<String>(
+    'sender_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3364,6 +3417,10 @@ class $BankAccountsTable extends BankAccounts
     balanceRial,
     lastBalanceAt,
     archived,
+    hidden,
+    countedInTotal,
+    notifyTransactions,
+    senderId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3460,6 +3517,36 @@ class $BankAccountsTable extends BankAccounts
         archived.isAcceptableOrUnknown(data['archived']!, _archivedMeta),
       );
     }
+    if (data.containsKey('hidden')) {
+      context.handle(
+        _hiddenMeta,
+        hidden.isAcceptableOrUnknown(data['hidden']!, _hiddenMeta),
+      );
+    }
+    if (data.containsKey('counted_in_total')) {
+      context.handle(
+        _countedInTotalMeta,
+        countedInTotal.isAcceptableOrUnknown(
+          data['counted_in_total']!,
+          _countedInTotalMeta,
+        ),
+      );
+    }
+    if (data.containsKey('notify_transactions')) {
+      context.handle(
+        _notifyTransactionsMeta,
+        notifyTransactions.isAcceptableOrUnknown(
+          data['notify_transactions']!,
+          _notifyTransactionsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sender_id')) {
+      context.handle(
+        _senderIdMeta,
+        senderId.isAcceptableOrUnknown(data['sender_id']!, _senderIdMeta),
+      );
+    }
     return context;
   }
 
@@ -3513,6 +3600,22 @@ class $BankAccountsTable extends BankAccounts
         DriftSqlType.bool,
         data['${effectivePrefix}archived'],
       )!,
+      hidden: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}hidden'],
+      )!,
+      countedInTotal: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}counted_in_total'],
+      )!,
+      notifyTransactions: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}notify_transactions'],
+      )!,
+      senderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sender_id'],
+      ),
     );
   }
 
@@ -3530,10 +3633,26 @@ class BankAccount extends DataClass implements Insertable<BankAccount> {
   final DateTime? deletedAt;
   final String bank;
   final String? accountTail;
+
+  /// Owner-chosen card name (step 5.6 rename); null shows the bank
+  /// name from the registry.
   final String? displayName;
   final int? balanceRial;
   final DateTime? lastBalanceAt;
   final bool archived;
+
+  /// Per-card settings (step 5.6): hidden cards leave the main
+  /// list and the total; [countedInTotal] excludes a visible card
+  /// from the total only; [notifyTransactions] gates the silent
+  /// per-transaction notification for this account.
+  final bool hidden;
+  final bool countedInTotal;
+  final bool notifyTransactions;
+
+  /// SMS sender that created this account (step 5.6 sender link);
+  /// null for accounts created before the column existed, the
+  /// settings sheet then derives it from transactions.
+  final String? senderId;
   const BankAccount({
     required this.id,
     this.userId,
@@ -3546,6 +3665,10 @@ class BankAccount extends DataClass implements Insertable<BankAccount> {
     this.balanceRial,
     this.lastBalanceAt,
     required this.archived,
+    required this.hidden,
+    required this.countedInTotal,
+    required this.notifyTransactions,
+    this.senderId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3573,6 +3696,12 @@ class BankAccount extends DataClass implements Insertable<BankAccount> {
       map['last_balance_at'] = Variable<DateTime>(lastBalanceAt);
     }
     map['archived'] = Variable<bool>(archived);
+    map['hidden'] = Variable<bool>(hidden);
+    map['counted_in_total'] = Variable<bool>(countedInTotal);
+    map['notify_transactions'] = Variable<bool>(notifyTransactions);
+    if (!nullToAbsent || senderId != null) {
+      map['sender_id'] = Variable<String>(senderId);
+    }
     return map;
   }
 
@@ -3601,6 +3730,12 @@ class BankAccount extends DataClass implements Insertable<BankAccount> {
           ? const Value.absent()
           : Value(lastBalanceAt),
       archived: Value(archived),
+      hidden: Value(hidden),
+      countedInTotal: Value(countedInTotal),
+      notifyTransactions: Value(notifyTransactions),
+      senderId: senderId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(senderId),
     );
   }
 
@@ -3621,6 +3756,10 @@ class BankAccount extends DataClass implements Insertable<BankAccount> {
       balanceRial: serializer.fromJson<int?>(json['balanceRial']),
       lastBalanceAt: serializer.fromJson<DateTime?>(json['lastBalanceAt']),
       archived: serializer.fromJson<bool>(json['archived']),
+      hidden: serializer.fromJson<bool>(json['hidden']),
+      countedInTotal: serializer.fromJson<bool>(json['countedInTotal']),
+      notifyTransactions: serializer.fromJson<bool>(json['notifyTransactions']),
+      senderId: serializer.fromJson<String?>(json['senderId']),
     );
   }
   @override
@@ -3638,6 +3777,10 @@ class BankAccount extends DataClass implements Insertable<BankAccount> {
       'balanceRial': serializer.toJson<int?>(balanceRial),
       'lastBalanceAt': serializer.toJson<DateTime?>(lastBalanceAt),
       'archived': serializer.toJson<bool>(archived),
+      'hidden': serializer.toJson<bool>(hidden),
+      'countedInTotal': serializer.toJson<bool>(countedInTotal),
+      'notifyTransactions': serializer.toJson<bool>(notifyTransactions),
+      'senderId': serializer.toJson<String?>(senderId),
     };
   }
 
@@ -3653,6 +3796,10 @@ class BankAccount extends DataClass implements Insertable<BankAccount> {
     Value<int?> balanceRial = const Value.absent(),
     Value<DateTime?> lastBalanceAt = const Value.absent(),
     bool? archived,
+    bool? hidden,
+    bool? countedInTotal,
+    bool? notifyTransactions,
+    Value<String?> senderId = const Value.absent(),
   }) => BankAccount(
     id: id ?? this.id,
     userId: userId.present ? userId.value : this.userId,
@@ -3667,6 +3814,10 @@ class BankAccount extends DataClass implements Insertable<BankAccount> {
         ? lastBalanceAt.value
         : this.lastBalanceAt,
     archived: archived ?? this.archived,
+    hidden: hidden ?? this.hidden,
+    countedInTotal: countedInTotal ?? this.countedInTotal,
+    notifyTransactions: notifyTransactions ?? this.notifyTransactions,
+    senderId: senderId.present ? senderId.value : this.senderId,
   );
   BankAccount copyWithCompanion(BankAccountsCompanion data) {
     return BankAccount(
@@ -3689,6 +3840,14 @@ class BankAccount extends DataClass implements Insertable<BankAccount> {
           ? data.lastBalanceAt.value
           : this.lastBalanceAt,
       archived: data.archived.present ? data.archived.value : this.archived,
+      hidden: data.hidden.present ? data.hidden.value : this.hidden,
+      countedInTotal: data.countedInTotal.present
+          ? data.countedInTotal.value
+          : this.countedInTotal,
+      notifyTransactions: data.notifyTransactions.present
+          ? data.notifyTransactions.value
+          : this.notifyTransactions,
+      senderId: data.senderId.present ? data.senderId.value : this.senderId,
     );
   }
 
@@ -3705,7 +3864,11 @@ class BankAccount extends DataClass implements Insertable<BankAccount> {
           ..write('displayName: $displayName, ')
           ..write('balanceRial: $balanceRial, ')
           ..write('lastBalanceAt: $lastBalanceAt, ')
-          ..write('archived: $archived')
+          ..write('archived: $archived, ')
+          ..write('hidden: $hidden, ')
+          ..write('countedInTotal: $countedInTotal, ')
+          ..write('notifyTransactions: $notifyTransactions, ')
+          ..write('senderId: $senderId')
           ..write(')'))
         .toString();
   }
@@ -3723,6 +3886,10 @@ class BankAccount extends DataClass implements Insertable<BankAccount> {
     balanceRial,
     lastBalanceAt,
     archived,
+    hidden,
+    countedInTotal,
+    notifyTransactions,
+    senderId,
   );
   @override
   bool operator ==(Object other) =>
@@ -3738,7 +3905,11 @@ class BankAccount extends DataClass implements Insertable<BankAccount> {
           other.displayName == this.displayName &&
           other.balanceRial == this.balanceRial &&
           other.lastBalanceAt == this.lastBalanceAt &&
-          other.archived == this.archived);
+          other.archived == this.archived &&
+          other.hidden == this.hidden &&
+          other.countedInTotal == this.countedInTotal &&
+          other.notifyTransactions == this.notifyTransactions &&
+          other.senderId == this.senderId);
 }
 
 class BankAccountsCompanion extends UpdateCompanion<BankAccount> {
@@ -3753,6 +3924,10 @@ class BankAccountsCompanion extends UpdateCompanion<BankAccount> {
   final Value<int?> balanceRial;
   final Value<DateTime?> lastBalanceAt;
   final Value<bool> archived;
+  final Value<bool> hidden;
+  final Value<bool> countedInTotal;
+  final Value<bool> notifyTransactions;
+  final Value<String?> senderId;
   final Value<int> rowid;
   const BankAccountsCompanion({
     this.id = const Value.absent(),
@@ -3766,6 +3941,10 @@ class BankAccountsCompanion extends UpdateCompanion<BankAccount> {
     this.balanceRial = const Value.absent(),
     this.lastBalanceAt = const Value.absent(),
     this.archived = const Value.absent(),
+    this.hidden = const Value.absent(),
+    this.countedInTotal = const Value.absent(),
+    this.notifyTransactions = const Value.absent(),
+    this.senderId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BankAccountsCompanion.insert({
@@ -3780,6 +3959,10 @@ class BankAccountsCompanion extends UpdateCompanion<BankAccount> {
     this.balanceRial = const Value.absent(),
     this.lastBalanceAt = const Value.absent(),
     this.archived = const Value.absent(),
+    this.hidden = const Value.absent(),
+    this.countedInTotal = const Value.absent(),
+    this.notifyTransactions = const Value.absent(),
+    this.senderId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -3797,6 +3980,10 @@ class BankAccountsCompanion extends UpdateCompanion<BankAccount> {
     Expression<int>? balanceRial,
     Expression<DateTime>? lastBalanceAt,
     Expression<bool>? archived,
+    Expression<bool>? hidden,
+    Expression<bool>? countedInTotal,
+    Expression<bool>? notifyTransactions,
+    Expression<String>? senderId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3811,6 +3998,10 @@ class BankAccountsCompanion extends UpdateCompanion<BankAccount> {
       if (balanceRial != null) 'balance_rial': balanceRial,
       if (lastBalanceAt != null) 'last_balance_at': lastBalanceAt,
       if (archived != null) 'archived': archived,
+      if (hidden != null) 'hidden': hidden,
+      if (countedInTotal != null) 'counted_in_total': countedInTotal,
+      if (notifyTransactions != null) 'notify_transactions': notifyTransactions,
+      if (senderId != null) 'sender_id': senderId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3827,6 +4018,10 @@ class BankAccountsCompanion extends UpdateCompanion<BankAccount> {
     Value<int?>? balanceRial,
     Value<DateTime?>? lastBalanceAt,
     Value<bool>? archived,
+    Value<bool>? hidden,
+    Value<bool>? countedInTotal,
+    Value<bool>? notifyTransactions,
+    Value<String?>? senderId,
     Value<int>? rowid,
   }) {
     return BankAccountsCompanion(
@@ -3841,6 +4036,10 @@ class BankAccountsCompanion extends UpdateCompanion<BankAccount> {
       balanceRial: balanceRial ?? this.balanceRial,
       lastBalanceAt: lastBalanceAt ?? this.lastBalanceAt,
       archived: archived ?? this.archived,
+      hidden: hidden ?? this.hidden,
+      countedInTotal: countedInTotal ?? this.countedInTotal,
+      notifyTransactions: notifyTransactions ?? this.notifyTransactions,
+      senderId: senderId ?? this.senderId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3881,6 +4080,18 @@ class BankAccountsCompanion extends UpdateCompanion<BankAccount> {
     if (archived.present) {
       map['archived'] = Variable<bool>(archived.value);
     }
+    if (hidden.present) {
+      map['hidden'] = Variable<bool>(hidden.value);
+    }
+    if (countedInTotal.present) {
+      map['counted_in_total'] = Variable<bool>(countedInTotal.value);
+    }
+    if (notifyTransactions.present) {
+      map['notify_transactions'] = Variable<bool>(notifyTransactions.value);
+    }
+    if (senderId.present) {
+      map['sender_id'] = Variable<String>(senderId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3901,6 +4112,10 @@ class BankAccountsCompanion extends UpdateCompanion<BankAccount> {
           ..write('balanceRial: $balanceRial, ')
           ..write('lastBalanceAt: $lastBalanceAt, ')
           ..write('archived: $archived, ')
+          ..write('hidden: $hidden, ')
+          ..write('countedInTotal: $countedInTotal, ')
+          ..write('notifyTransactions: $notifyTransactions, ')
+          ..write('senderId: $senderId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -7656,6 +7871,10 @@ typedef $$BankAccountsTableCreateCompanionBuilder =
       Value<int?> balanceRial,
       Value<DateTime?> lastBalanceAt,
       Value<bool> archived,
+      Value<bool> hidden,
+      Value<bool> countedInTotal,
+      Value<bool> notifyTransactions,
+      Value<String?> senderId,
       Value<int> rowid,
     });
 typedef $$BankAccountsTableUpdateCompanionBuilder =
@@ -7671,6 +7890,10 @@ typedef $$BankAccountsTableUpdateCompanionBuilder =
       Value<int?> balanceRial,
       Value<DateTime?> lastBalanceAt,
       Value<bool> archived,
+      Value<bool> hidden,
+      Value<bool> countedInTotal,
+      Value<bool> notifyTransactions,
+      Value<String?> senderId,
       Value<int> rowid,
     });
 
@@ -7735,6 +7958,26 @@ class $$BankAccountsTableFilterComposer
 
   ColumnFilters<bool> get archived => $composableBuilder(
     column: $table.archived,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get hidden => $composableBuilder(
+    column: $table.hidden,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get countedInTotal => $composableBuilder(
+    column: $table.countedInTotal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get notifyTransactions => $composableBuilder(
+    column: $table.notifyTransactions,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get senderId => $composableBuilder(
+    column: $table.senderId,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -7802,6 +8045,26 @@ class $$BankAccountsTableOrderingComposer
     column: $table.archived,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get hidden => $composableBuilder(
+    column: $table.hidden,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get countedInTotal => $composableBuilder(
+    column: $table.countedInTotal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get notifyTransactions => $composableBuilder(
+    column: $table.notifyTransactions,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get senderId => $composableBuilder(
+    column: $table.senderId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$BankAccountsTableAnnotationComposer
@@ -7853,6 +8116,22 @@ class $$BankAccountsTableAnnotationComposer
 
   GeneratedColumn<bool> get archived =>
       $composableBuilder(column: $table.archived, builder: (column) => column);
+
+  GeneratedColumn<bool> get hidden =>
+      $composableBuilder(column: $table.hidden, builder: (column) => column);
+
+  GeneratedColumn<bool> get countedInTotal => $composableBuilder(
+    column: $table.countedInTotal,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get notifyTransactions => $composableBuilder(
+    column: $table.notifyTransactions,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get senderId =>
+      $composableBuilder(column: $table.senderId, builder: (column) => column);
 }
 
 class $$BankAccountsTableTableManager
@@ -7897,6 +8176,10 @@ class $$BankAccountsTableTableManager
                 Value<int?> balanceRial = const Value.absent(),
                 Value<DateTime?> lastBalanceAt = const Value.absent(),
                 Value<bool> archived = const Value.absent(),
+                Value<bool> hidden = const Value.absent(),
+                Value<bool> countedInTotal = const Value.absent(),
+                Value<bool> notifyTransactions = const Value.absent(),
+                Value<String?> senderId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BankAccountsCompanion(
                 id: id,
@@ -7910,6 +8193,10 @@ class $$BankAccountsTableTableManager
                 balanceRial: balanceRial,
                 lastBalanceAt: lastBalanceAt,
                 archived: archived,
+                hidden: hidden,
+                countedInTotal: countedInTotal,
+                notifyTransactions: notifyTransactions,
+                senderId: senderId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7925,6 +8212,10 @@ class $$BankAccountsTableTableManager
                 Value<int?> balanceRial = const Value.absent(),
                 Value<DateTime?> lastBalanceAt = const Value.absent(),
                 Value<bool> archived = const Value.absent(),
+                Value<bool> hidden = const Value.absent(),
+                Value<bool> countedInTotal = const Value.absent(),
+                Value<bool> notifyTransactions = const Value.absent(),
+                Value<String?> senderId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BankAccountsCompanion.insert(
                 id: id,
@@ -7938,6 +8229,10 @@ class $$BankAccountsTableTableManager
                 balanceRial: balanceRial,
                 lastBalanceAt: lastBalanceAt,
                 archived: archived,
+                hidden: hidden,
+                countedInTotal: countedInTotal,
+                notifyTransactions: notifyTransactions,
+                senderId: senderId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

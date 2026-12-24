@@ -12,7 +12,7 @@ void main() {
     t.view.physicalSize = const Size(390, 844);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(await testLockApp());
+    await t.pumpWidget(await testLockApp(seedAccounts: true));
     await t.pumpAndSettle();
     expect(
       find.byType(AmbientBackground),
@@ -60,7 +60,8 @@ void main() {
     await t.pumpAndSettle();
     // Hallmark gate 63: no middle-dot meta strings on Home.
     expect(find.textContaining(' • '), findsNothing);
-    expect(find.textContaining('داده نمونه'), findsWidgets);
+    // Home money is real since step 5.6; no sample label remains.
+    expect(find.textContaining('داده نمونه'), findsNothing);
     // Unslop icons pass: notebook/vault chips share the one accent.
     for (final tab in ['دفترچه', 'گاوصندوق']) {
       await t.tap(find.text(tab).last);

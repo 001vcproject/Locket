@@ -124,10 +124,28 @@ class SmsSenders extends Table with SyncColumns {
 class BankAccounts extends Table with SyncColumns {
   TextColumn get bank => text()();
   TextColumn get accountTail => text().nullable()();
+
+  /// Owner-chosen card name (step 5.6 rename); null shows the bank
+  /// name from the registry.
   TextColumn get displayName => text().nullable()();
   IntColumn get balanceRial => integer().nullable()();
   DateTimeColumn get lastBalanceAt => dateTime().nullable()();
   BoolColumn get archived => boolean().withDefault(const Constant(false))();
+
+  /// Per-card settings (step 5.6): hidden cards leave the main
+  /// list and the total; [countedInTotal] excludes a visible card
+  /// from the total only; [notifyTransactions] gates the silent
+  /// per-transaction notification for this account.
+  BoolColumn get hidden => boolean().withDefault(const Constant(false))();
+  BoolColumn get countedInTotal =>
+      boolean().withDefault(const Constant(true))();
+  BoolColumn get notifyTransactions =>
+      boolean().withDefault(const Constant(true))();
+
+  /// SMS sender that created this account (step 5.6 sender link);
+  /// null for accounts created before the column existed, the
+  /// settings sheet then derives it from transactions.
+  TextColumn get senderId => text().nullable()();
 }
 
 /// Recorded transactions from approved-sender SMS (step 5.3
@@ -213,7 +231,7 @@ class LocketDatabase extends _$LocketDatabase {
   LocketDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -251,6 +269,17 @@ class LocketDatabase extends _$LocketDatabase {
             await m.addColumn(bankTransactions, bankTransactions.chainSeq);
           }
           await m.createTable(balanceDiscrepancies);
+        }
+        if (from < 6) {
+          // Step 5.6: per-card settings + sender link on accounts.
+          // A pre-v4 upgrade created bank_accounts above with the
+          // new columns already present.
+          if (from >= 4) {
+            await m.addColumn(bankAccounts, bankAccounts.hidden);
+            await m.addColumn(bankAccounts, bankAccounts.countedInTotal);
+            await m.addColumn(bankAccounts, bankAccounts.notifyTransactions);
+            await m.addColumn(bankAccounts, bankAccounts.senderId);
+          }
         }
       }
     },

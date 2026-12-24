@@ -18,6 +18,7 @@ import 'package:drift/drift.dart';
 
 import '../../core/db/database.dart';
 import '../../core/sample_state.dart';
+import 'banks.dart';
 import 'reconciliation.dart';
 import 'sms_parser.dart';
 
@@ -29,16 +30,9 @@ SenderStatus senderStatusOf(String value) => switch (value) {
   _ => SenderStatus.pending,
 };
 
-/// Persian bank display names for the parser's bank guess.
-String bankDisplayName(String bank) => switch (bank) {
-  'blu' => 'بلوبانک',
-  'melli' => 'بانک ملی',
-  'tejarat' => 'بانک تجارت',
-  'sepah' => 'بانک سپه',
-  'refah' => 'بانک رفاه',
-  'mellat' => 'بانک ملت',
-  _ => 'بانک نامشخص',
-};
+/// Persian bank display names for the parser's bank guess; the
+/// registry (step 5.6, R-052) is the single source.
+String bankDisplayName(String bank) => bankInfoOf(bank).name;
 
 /// One sender row plus its held-item preview for the review screen.
 /// The preview is parsed fields only: signed amount in exact Rial
@@ -263,9 +257,15 @@ class SenderApprovalService {
             updatedAt: now,
             bank: item.bank,
             accountTail: Value(tail),
+            senderId: Value(item.sender),
           ),
           mode: InsertMode.insertOrIgnore,
         );
+    // Backfill the sender link on accounts created before schema
+    // v6 (step 5.6); never overwrite an existing link.
+    await (_db.update(_db.bankAccounts)
+          ..where((t) => t.id.equals(id) & t.senderId.isNull()))
+        .write(BankAccountsCompanion(senderId: Value(item.sender)));
     return id;
   }
 

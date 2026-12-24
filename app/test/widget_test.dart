@@ -13,7 +13,7 @@ import 'package:material_ui/material_ui.dart'
 
 void main() {
   testWidgets('PIN lock opens the five-tab shell', (tester) async {
-    await tester.pumpWidget(await testLockApp());
+    await tester.pumpWidget(await testLockApp(seedAccounts: true));
     await tester.pumpAndSettle();
     expect(find.text('رمز ورود را وارد کنید'), findsOneWidget);
     for (final digit in ['۱', '۲', '۳', '۴']) {
@@ -28,7 +28,7 @@ void main() {
   });
 
   testWidgets('PIN keypad keeps phone order in RTL', (tester) async {
-    await tester.pumpWidget(await testLockApp());
+    await tester.pumpWidget(await testLockApp(seedAccounts: true));
     await tester.pumpAndSettle();
     // 1 left of 3, backspace bottom-right of 0 (design system 7).
     expect(
@@ -42,7 +42,7 @@ void main() {
   });
 
   testWidgets('notebook and vault rows are not dead controls', (tester) async {
-    await tester.pumpWidget(await testLockApp());
+    await tester.pumpWidget(await testLockApp(seedAccounts: true));
     await tester.pumpAndSettle();
     for (final digit in ['۱', '۲', '۳', '۴']) {
       await tester.tap(find.text(digit));
@@ -69,7 +69,7 @@ void main() {
   });
 
   testWidgets('tab state survives switching tabs (audit)', (tester) async {
-    await tester.pumpWidget(await testLockApp());
+    await tester.pumpWidget(await testLockApp(seedAccounts: true));
     await tester.pumpAndSettle();
     for (final digit in ['۱', '۲', '۳', '۴']) {
       await tester.tap(find.text(digit));
@@ -103,7 +103,7 @@ void main() {
   testWidgets('audit: hiding amounts also hides home and card number', (
     tester,
   ) async {
-    await tester.pumpWidget(await testLockApp());
+    await tester.pumpWidget(await testLockApp(seedAccounts: true));
     await tester.pumpAndSettle();
     for (final digit in ['۱', '۲', '۳', '۴']) {
       await tester.tap(find.text(digit));
@@ -116,9 +116,8 @@ void main() {
     expect(find.text('حساب‌ها'), findsOneWidget);
     await tester.tap(find.byTooltip('پنهان کردن مبالغ'));
     await tester.pumpAndSettle();
-    // Eye hides the card number too, keeping the last group (R-051).
-    expect(find.textContaining('6219'), findsNothing);
-    expect(find.textContaining('0001'), findsWidgets);
+    // Eye hides the card tail too (only the tail is stored, R-047).
+    expect(find.textContaining('0001'), findsNothing);
     await tester.tap(find.text('خانه').last);
     await tester.pumpAndSettle();
     // Home total, summary and transactions must not leak amounts.
@@ -136,7 +135,7 @@ void main() {
     tester.view.physicalSize = const Size(844, 390);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(await testLockApp());
+    await tester.pumpWidget(await testLockApp(seedAccounts: true));
     await tester.pumpAndSettle();
     await tester.pump();
     expect(tester.takeException(), isNull);
@@ -151,7 +150,7 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await tester.pumpWidget(await testLockApp());
+    await tester.pumpWidget(await testLockApp(seedAccounts: true));
     await tester.pumpAndSettle();
     for (final digit in ['۱', '۲', '۳', '۴']) {
       await tester.tap(find.text(digit));
@@ -165,7 +164,7 @@ void main() {
     // 320dp/200%; scroll to it like a user would (R-064).
     await tester.drag(find.byType(ListView).first, const Offset(0, -300));
     await tester.pumpAndSettle();
-    final number = find.textContaining('6219');
+    final number = find.textContaining('0001');
     expect(number, findsOneWidget);
     // One scaled-down line, not a wrapped last group.
     expect(tester.getRect(number).height, lessThan(70));
@@ -175,7 +174,7 @@ void main() {
   testWidgets('audit: physical keyboard enters and edits the PIN', (
     tester,
   ) async {
-    await tester.pumpWidget(await testLockApp());
+    await tester.pumpWidget(await testLockApp(seedAccounts: true));
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.digit1);
     await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
@@ -194,7 +193,7 @@ void main() {
   });
 
   testWidgets('audit: system back from a tab returns Home', (tester) async {
-    await tester.pumpWidget(await testLockApp());
+    await tester.pumpWidget(await testLockApp(seedAccounts: true));
     await tester.pumpAndSettle();
     for (final digit in ['۱', '۲', '۳', '۴']) {
       await tester.tap(find.text(digit));
@@ -212,7 +211,7 @@ void main() {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(await testLockApp());
+    await tester.pumpWidget(await testLockApp(seedAccounts: true));
     await tester.pumpAndSettle();
     for (final digit in ['۱', '۲', '۳', '۴']) {
       await tester.tap(find.text(digit));
@@ -254,7 +253,7 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(await testLockApp());
+    await tester.pumpWidget(await testLockApp(seedAccounts: true));
     await tester.pumpAndSettle();
     await tester.tap(find.text('۷'));
     await tester.pump();
@@ -275,7 +274,7 @@ void main() {
   testWidgets('audit: Escape pops a pushed page, not the shell', (
     tester,
   ) async {
-    await tester.pumpWidget(await testLockApp());
+    await tester.pumpWidget(await testLockApp(seedAccounts: true));
     await tester.pumpAndSettle();
     for (final digit in ['۱', '۲', '۳', '۴']) {
       await tester.tap(find.text(digit));
@@ -299,7 +298,7 @@ void main() {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(accessibleNavigation: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-    await tester.pumpWidget(await testLockApp());
+    await tester.pumpWidget(await testLockApp(seedAccounts: true));
     await tester.pumpAndSettle();
     // Design system 6.2: reduced motion includes accessibleNavigation.
     final media = MediaQuery.of(
@@ -320,7 +319,7 @@ void main() {
       () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, null),
     );
-    await tester.pumpWidget(await testLockApp());
+    await tester.pumpWidget(await testLockApp(seedAccounts: true));
     await tester.pumpAndSettle();
     await tester.pump();
     // Design system 12: FLAG_SECURE on PIN and vault screens.
@@ -343,7 +342,7 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(await testLockApp());
+    await tester.pumpWidget(await testLockApp(seedAccounts: true));
     await tester.pumpAndSettle();
     for (final digit in ['۱', '۲', '۳', '۴']) {
       await tester.tap(find.text(digit));
@@ -354,7 +353,7 @@ void main() {
     expect(find.byTooltip('اعلان‌ها، ۳ تازه'), findsOneWidget);
     await tester.tap(find.text('حساب‌ها').last);
     await tester.pumpAndSettle();
-    final expanded = tester.getSemantics(find.text('بانک بلو'));
+    final expanded = tester.getSemantics(find.text('بلوبانک'));
     expect(
       expanded.getSemanticsData().flagsCollection.isExpanded,
       Tristate.isTrue,
