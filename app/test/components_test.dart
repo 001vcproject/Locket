@@ -1,3 +1,4 @@
+import 'package:locket/core/sample_settings.dart';
 import 'package:locket/core/theme.dart';
 import 'package:locket/ui/components.dart';
 import 'package:material_ui/material_ui.dart';
@@ -259,5 +260,35 @@ void main() {
     );
     await t.tap(find.text('کارت'));
     expect(tapped, isTrue);
+  });
+
+  testWidgets('audit: reduce transparency makes glass opaque', (t) async {
+    sampleReduceTransparency.value = false;
+    addTearDown(() => sampleReduceTransparency.value = false);
+    await t.pumpWidget(wrap(const GlassSurface(child: Text('شیشه'))));
+    expect(find.byType(BackdropFilter), findsOneWidget);
+    sampleReduceTransparency.value = true;
+    await t.pumpAndSettle();
+    expect(find.byType(BackdropFilter), findsNothing);
+  });
+
+  testWidgets('audit: sheet caps at 560 on wide windows', (t) async {
+    t.view.physicalSize = const Size(1280, 800);
+    t.view.devicePixelRatio = 1.0;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      wrap(
+        Builder(
+          builder: (context) => LocketButton(
+            label: 'باز کردن',
+            onPressed: () =>
+                showLocketSheet(context, child: const Text('محتوای شیت')),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('باز کردن'));
+    await t.pumpAndSettle();
+    expect(t.getSize(find.byType(GlassSurface)).width, lessThanOrEqualTo(560));
   });
 }

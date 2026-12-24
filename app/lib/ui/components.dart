@@ -2,6 +2,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/sample_settings.dart';
 import '../core/theme.dart';
 
 /// Shared UI components (step 3.3, R-050). Content is opaque,
@@ -29,6 +30,28 @@ class GlassSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final borderRadius = this.borderRadius ?? BorderRadius.circular(radius);
+    // Reduce transparency (Settings, design system 11): glass
+    // becomes opaque white with no backdrop blur. The toggle used
+    // to change nothing (audit).
+    return ValueListenableBuilder<bool>(
+      valueListenable: sampleReduceTransparency,
+      builder: (context, reduce, _) => _surface(borderRadius, reduce),
+    );
+  }
+
+  Widget _surface(BorderRadius borderRadius, bool reduceTransparency) {
+    final content = Container(
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(
+          alpha: reduceTransparency ? 1 : tintAlpha,
+        ),
+        borderRadius: borderRadius,
+        border: Border.all(
+          color: const Color(0xFF14161A).withValues(alpha: 0.08),
+        ),
+      ),
+      child: child,
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: borderRadius,
@@ -43,19 +66,12 @@ class GlassSurface extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: borderRadius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: tintAlpha),
-              borderRadius: borderRadius,
-              border: Border.all(
-                color: const Color(0xFF14161A).withValues(alpha: 0.08),
+        child: reduceTransparency
+            ? content
+            : BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+                child: content,
               ),
-            ),
-            child: child,
-          ),
-        ),
       ),
     );
   }
@@ -279,6 +295,9 @@ class LocketButton extends StatelessWidget {
 Future<T?> showLocketSheet<T>(BuildContext context, {required Widget child}) {
   return showModalBottomSheet<T>(
     context: context,
+    // Wide windows: sheet caps at 560 centred (design system
+    // section 10); the Material default let it reach ~670 (audit).
+    constraints: const BoxConstraints(maxWidth: 560),
     backgroundColor: Colors.transparent,
     barrierColor: const Color(0xFF0B1526).withValues(alpha: 0.32),
     isScrollControlled: true,
@@ -399,4 +418,26 @@ class LocketSkeleton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Caps a pushed page (app bar included) at the 720 content column
+/// on wide windows (design system section 10). Settings/Gallery
+/// capped only their body, so the back arrow and title sat at the
+/// far window edge, away from the content (audit).
+class LocketWideCap extends StatelessWidget {
+  const LocketWideCap({super.key, required this.child});
+  final Widget child;
+  @override
+  // Canvas behind the column too: without it the area outside
+  // 720 showed the route's white background against the canvas
+  // column (audit screenshot).
+  Widget build(BuildContext context) => ColoredBox(
+    color: LocketColors.canvas,
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: child,
+      ),
+    ),
+  );
 }

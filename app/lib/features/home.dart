@@ -137,25 +137,28 @@ class HomePage extends StatelessWidget {
           Builder(
             builder: (context) {
               final actions = [
+                // Creation actions open their creation placeholder,
+                // not just the module list: «یادداشت جدید» landing on
+                // the notebook list promised an editor (audit).
                 _QuickAction(
                   icon: Icons.note_add_outlined,
                   label: 'یادداشت جدید',
-                  onTap: () => onGoToTab(2),
+                  onTap: () => openPlaceholder(context, 'یادداشت جدید'),
                 ),
                 _QuickAction(
                   icon: Icons.alarm_add_outlined,
                   label: 'یادآوری',
-                  onTap: () => onGoToTab(2),
+                  onTap: () => openPlaceholder(context, 'یادآوری جدید'),
                 ),
                 _QuickAction(
                   icon: Icons.key_outlined,
                   label: 'رمز جدید',
-                  onTap: () => onGoToTab(3),
+                  onTap: () => openPlaceholder(context, 'رمز جدید'),
                 ),
                 _QuickAction(
                   icon: Icons.bar_chart_outlined,
                   label: 'گزارش ماهانه',
-                  onTap: () => onGoToTab(1),
+                  onTap: () => openPlaceholder(context, 'گزارش ماهانه'),
                 ),
               ];
               final largeText =

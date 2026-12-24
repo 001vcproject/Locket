@@ -151,4 +151,27 @@ void main() {
   test('card theme has no default margin (audit)', () {
     expect(locketTheme().cardTheme.margin, EdgeInsets.zero);
   });
+
+  testWidgets('audit: reduce transparency/motion toggles take effect', (
+    tester,
+  ) async {
+    sampleReduceTransparency.value = false;
+    sampleReduceMotion.value = false;
+    addTearDown(() {
+      sampleReduceTransparency.value = false;
+      sampleReduceMotion.value = false;
+    });
+    await tester.pumpWidget(wrap(const SettingsPage()));
+    await tester.scrollUntilVisible(find.text('کاهش شفافیت'), 300);
+    await tester.ensureVisible(find.text('کاهش شفافیت'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('کاهش شفافیت'));
+    await tester.pumpAndSettle();
+    expect(sampleReduceTransparency.value, isTrue);
+    await tester.ensureVisible(find.text('کاهش حرکت'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('کاهش حرکت'));
+    await tester.pumpAndSettle();
+    expect(sampleReduceMotion.value, isTrue);
+  });
 }

@@ -9,6 +9,35 @@ import 'shell.dart';
 /// PIN lock placeholder (R-019). Any 4 digits open the shell for now;
 /// real PIN storage, fingerprint, and attempt limits land with the
 /// encrypted local database phase (R-044).
+/// Maps a physical-keyboard key label to a PIN digit. Persian and
+/// Arabic-Indic digits count too: on a Persian Windows keyboard the
+/// digit row reports «۱»..«۹», and only Latin labels were accepted,
+/// so keyboard entry silently did nothing (audit).
+String? pinDigitForKeyLabel(String label) {
+  const persian = '۰۱۲۳۴۵۶۷۸۹';
+  const arabic = '٠١٢٣٤٥٦٧٨٩';
+  if (label.length != 1) return null;
+  if ('0123456789'.contains(label)) return label;
+  final p = persian.indexOf(label);
+  if (p >= 0) return '$p';
+  final a = arabic.indexOf(label);
+  if (a >= 0) return '$a';
+  return null;
+}
+
+final _numpadDigits = {
+  LogicalKeyboardKey.numpad0: '0',
+  LogicalKeyboardKey.numpad1: '1',
+  LogicalKeyboardKey.numpad2: '2',
+  LogicalKeyboardKey.numpad3: '3',
+  LogicalKeyboardKey.numpad4: '4',
+  LogicalKeyboardKey.numpad5: '5',
+  LogicalKeyboardKey.numpad6: '6',
+  LogicalKeyboardKey.numpad7: '7',
+  LogicalKeyboardKey.numpad8: '8',
+  LogicalKeyboardKey.numpad9: '9',
+};
+
 class PinLockPage extends StatefulWidget {
   const PinLockPage({super.key});
 
@@ -45,9 +74,11 @@ class _PinLockPageState extends State<PinLockPage> {
       autofocus: true,
       onKeyEvent: (node, event) {
         if (event is! KeyDownEvent) return KeyEventResult.ignored;
-        final label = event.logicalKey.keyLabel;
-        if (label.length == 1 && '0123456789'.contains(label)) {
-          _press(label);
+        final digit =
+            _numpadDigits[event.logicalKey] ??
+            pinDigitForKeyLabel(event.logicalKey.keyLabel);
+        if (digit != null) {
+          _press(digit);
           return KeyEventResult.handled;
         }
         if (event.logicalKey == LogicalKeyboardKey.backspace ||
@@ -95,28 +126,41 @@ class _PinLockPageState extends State<PinLockPage> {
                         textDirection: TextDirection.ltr,
                         child: Column(
                           children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                for (var i = 0; i < samplePinLength.value; i++)
-                                  Container(
-                                    width: 14,
-                                    height: 14,
-                                    margin: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: i < _pin.length
-                                          ? LocketColors.accent
-                                          : LocketColors.sunken,
-                                      border: Border.all(
-                                        color: LocketColors.textSecondary,
-                                        width: 1.2,
+                            // Screen readers hear how many digits are
+                            // in, never which ones (design system 12).
+                            Semantics(
+                              liveRegion: true,
+                              label:
+                                  '${toPersianDigits('${_pin.length}')} رقم '
+                                  'از ${toPersianDigits('${samplePinLength.value}')} '
+                                  'رقم وارد شده',
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  for (
+                                    var i = 0;
+                                    i < samplePinLength.value;
+                                    i++
+                                  )
+                                    Container(
+                                      width: 14,
+                                      height: 14,
+                                      margin: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: i < _pin.length
+                                            ? LocketColors.accent
+                                            : LocketColors.sunken,
+                                        border: Border.all(
+                                          color: LocketColors.textSecondary,
+                                          width: 1.2,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                              ],
+                                ],
+                              ),
                             ),
                             const SizedBox(height: LocketSpace.x6),
                             for (final row in [

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:locket/features/lock.dart' show pinDigitForKeyLabel;
 import 'package:locket/main.dart';
 import 'package:locket/ui/components.dart' show LocketCard;
 import 'package:material_ui/material_ui.dart' show Icons, Size;
@@ -220,5 +221,35 @@ void main() {
           .existsSync(),
       isTrue,
     );
+  });
+
+  test('audit: PIN keyboard accepts Persian and Arabic digits', () {
+    expect(pinDigitForKeyLabel('1'), '1');
+    expect(pinDigitForKeyLabel('۱'), '1');
+    expect(pinDigitForKeyLabel('٩'), '9');
+    expect(pinDigitForKeyLabel('۰'), '0');
+    expect(pinDigitForKeyLabel('a'), isNull);
+    expect(pinDigitForKeyLabel(''), isNull);
+  });
+
+  testWidgets('audit: PIN progress is announced, digits are not', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(const LocketApp());
+    await tester.tap(find.text('۷'));
+    await tester.pump();
+    expect(find.bySemanticsLabel('۱ رقم از ۴ رقم وارد شده'), findsOneWidget);
+    handle.dispose();
+  });
+
+  test('audit: Windows identity is Locket', () {
+    expect(
+      File('windows/runner/main.cpp').readAsStringSync(),
+      contains('L"Locket"'),
+    );
+    final rc = File('windows/runner/Runner.rc').readAsStringSync();
+    expect(rc, contains('"ProductName", "Locket"'));
+    expect(rc, contains('"FileDescription", "Locket"'));
   });
 }
