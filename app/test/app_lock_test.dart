@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -165,6 +166,40 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('رمز ورود بسازید'), findsOneWidget);
       expect(find.textContaining('یکسان نیستند'), findsOneWidget);
+    });
+
+    test('invalid PIN error never echoes the PIN (phase-4 audit)', () async {
+      final service = testLockService(MemorySecureStore());
+      await expectLater(
+        service.setupPin('12a45'),
+        throwsA(predicate<Object>((e) => !e.toString().contains('12a45'))),
+      );
+    });
+
+    test('corrupted or tampered lock record fails closed (audit)', () async {
+      final store = MemorySecureStore();
+      final service = testLockService(store);
+      await service.setupPin('1234');
+      final key = store.values.keys.single;
+      final good = store.values[key]!;
+
+      store.values[key] = 'not json';
+      await expectLater(service.state(), throwsStateError);
+
+      // Tampered KDF memory must not reach Argon2 (DoS guard).
+      final record = (jsonDecode(good) as Map).cast<String, Object?>();
+      (record['kdf']! as Map)['memoryKiB'] = 999999999;
+      store.values[key] = jsonEncode(record);
+      await expectLater(service.unlock('1234'), throwsStateError);
+
+      // Truncated key material is rejected too.
+      final record2 = (jsonDecode(good) as Map).cast<String, Object?>();
+      record2['cipherText'] = base64Encode([1, 2, 3]);
+      store.values[key] = jsonEncode(record2);
+      await expectLater(service.state(), throwsStateError);
+
+      store.values[key] = good;
+      expect(await service.unlock('1234'), isNotEmpty);
     });
 
     testWidgets('wrong PIN shows error and lockout countdown', (tester) async {

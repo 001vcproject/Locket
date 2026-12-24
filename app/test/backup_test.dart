@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:cryptography/cryptography.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/app_lock.dart';
@@ -177,6 +178,75 @@ void main() {
     expect(backupPassphraseStrength('short'), 0);
     expect(backupPassphraseStrength('abcdefgh'), 1);
     expect(backupPassphraseStrength('Correct-Horse-42!'), 3);
+    await db.close();
+  });
+
+  test('crafted payload with bad cell/date fails cleanly (audit)', () async {
+    final db = LocketDatabase.memory();
+    await _seed(db);
+    final service = _service(db);
+
+    Future<Uint8List> craft(Map<String, Object?> payload) async {
+      final salt = List<int>.filled(16, 7);
+      final kek = await Argon2id(
+        parallelism: 1,
+        memory: PinKdfParams.test.memoryKiB,
+        iterations: 1,
+        hashLength: 32,
+      ).deriveKey(secretKey: SecretKey(utf8.encode(passphrase)), nonce: salt);
+      final header = <String, Object?>{
+        'magic': BackupService.magic,
+        'version': BackupService.formatVersion,
+        'kdf': PinKdfParams.test.toJson(),
+        'salt': base64Encode(salt),
+      };
+      final box = await AesGcm.with256bits().encrypt(
+        utf8.encode(jsonEncode(payload)),
+        secretKey: kek,
+        aad: utf8.encode(jsonEncode(header)),
+      );
+      return Uint8List.fromList(
+        utf8.encode(
+          jsonEncode({
+            ...header,
+            'nonce': base64Encode(box.nonce),
+            'mac': base64Encode(box.mac.bytes),
+            'cipherText': base64Encode(box.cipherText),
+          }),
+        ),
+      );
+    }
+
+    Map<String, Object?> payload(Object? cell, String createdAt) => {
+      'format': BackupService.magic,
+      'version': BackupService.formatVersion,
+      'schemaVersion': db.schemaVersion,
+      'createdAt': createdAt,
+      'tables': {
+        'app_meta': {
+          'columns': ['key', 'value', 'updated_at'],
+          'rows': [
+            ['probe', cell, 0],
+          ],
+        },
+      },
+    };
+
+    // Boolean cell: invalid type, rejected before any write.
+    await expectLater(
+      service.restore(
+        await craft(payload(true, '2026-12-24T00:00:00Z')),
+        passphrase,
+      ),
+      throwsA(isA<BackupException>()),
+    );
+    // Unparseable createdAt: inspect fails cleanly, no FormatException.
+    await expectLater(
+      service.inspect(await craft(payload('x', 'not-a-date')), passphrase),
+      throwsA(isA<BackupException>()),
+    );
+    final rows = await db.select(db.appMeta).get();
+    expect(rows.single.value, 'plain-probe-value');
     await db.close();
   });
 

@@ -137,3 +137,12 @@ Issues to fix:
 - Security: PASS (pattern scan over diff, no secrets; settings live in the encrypted DB, appearance mirror holds no sensitive values)
 - Build: NOT RUN this step (per R-071 no per-step release)
 - Target acceptance: DEFERRED per R-071 (real-device restart persistence at phase-end/final testing)
+
+## Latest run (2026-12-24, phase-4 audit, R-069)
+- Analyze: PASS (flutter analyze, no issues; dart format applied)
+- Tests: PASS (102/102, including 3 new audit regression tests: invalid-PIN error never echoes the PIN, corrupted/tampered lock record fails closed incl. Argon2 DoS guard, crafted backup payload with bad cell type/createdAt fails cleanly before writing)
+- Coverage: 67.9% overall line coverage (2523/3715; sample-data pages included)
+- Screenshots: PASS (40 frames at 390x844 with real fonts: every reachable screen/state incl. lock setup/unlock/wrong/fingerprint-cancel, sheets/dialogs/gallery, animation frame; plus 200% text, 320dp narrow, 1280 wide; no overflow exceptions; before/after outside repo in locket-phase4-audit)
+- Security: PASS (pattern scan over tracked files, no secrets, no keystore/private samples tracked; PIN/fingerprint/backup/settings/auto-lock code paths reviewed, 3 defects fixed above)
+- Build: NOT RUN (per R-071 no release at phase audit)
+- Target acceptance: DEFERRED per R-071 (real-device backup dialogs, settings restart persistence, Windows DPAPI/SQLCipher run at final testing)

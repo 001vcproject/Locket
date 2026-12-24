@@ -288,6 +288,11 @@ class _PinLockPageState extends State<PinLockPage>
         _pin = '';
         _error = 'باز کردن قفل انجام نشد، دوباره تلاش کنید';
       });
+      // If setup already wrote the PIN record but opening the
+      // database failed, staying in setup mode would loop forever
+      // (setup refuses to overwrite); reload so the page switches
+      // to unlock (phase-4 audit).
+      if (_mode == _LockMode.confirm) await _load();
     }
   }
 

@@ -232,7 +232,8 @@ class AppLockService {
   /// the encrypted database.
   Future<String> setupPin(String pin) async {
     if (!isValidPin(pin)) {
-      throw ArgumentError.value(pin, 'pin', 'must be 4 or 6 digits');
+      // Never echo the PIN itself into an error/log (phase-4 audit).
+      throw ArgumentError('PIN must be 4 or 6 digits.');
     }
     if (await _readRecord() != null) {
       throw StateError('A PIN is already set on this device.');
@@ -402,9 +403,17 @@ class AppLockService {
   Future<_LockRecord?> _readRecord() async {
     final raw = await _store.read(_recordKey);
     if (raw == null) return null;
-    return _LockRecord.fromJson(
-      (jsonDecode(raw) as Map).cast<String, Object?>(),
-    );
+    try {
+      return _LockRecord.fromJson(
+        (jsonDecode(raw) as Map).cast<String, Object?>(),
+      );
+    } on StateError {
+      rethrow;
+    } catch (_) {
+      // Corrupted/tampered record: fail closed with one clear error
+      // instead of leaking a parse crash (phase-4 audit).
+      throw StateError('App lock record is corrupted.');
+    }
   }
 
   Future<void> _writeRecord(_LockRecord record) =>
@@ -464,7 +473,7 @@ class _LockRecord {
     }
     List<int> bytes(String key) => base64Decode(json[key]! as String);
     final until = json['lockedUntil'] as String?;
-    return _LockRecord(
+    final record = _LockRecord(
       pinLength: json['pinLength']! as int,
       salt: bytes('salt'),
       nonce: bytes('nonce'),
@@ -474,5 +483,24 @@ class _LockRecord {
       failedAttempts: json['failedAttempts']! as int,
       lockedUntil: until == null ? null : DateTime.parse(until),
     );
+    // Bounds mirror the backup header guard: a tampered record must
+    // not make unlock allocate unbounded Argon2 memory or accept
+    // truncated key material (phase-4 audit).
+    final kdf = record.kdf;
+    if ((record.pinLength != 4 && record.pinLength != 6) ||
+        record.salt.length != 16 ||
+        record.nonce.length != 12 ||
+        record.cipherText.length != 32 ||
+        record.mac.length != 16 ||
+        record.failedAttempts < 0 ||
+        kdf.memoryKiB < 256 ||
+        kdf.memoryKiB > 262144 ||
+        kdf.iterations < 1 ||
+        kdf.iterations > 10 ||
+        kdf.parallelism < 1 ||
+        kdf.parallelism > 8) {
+      throw StateError('App lock record is corrupted.');
+    }
+    return record;
   }
 }

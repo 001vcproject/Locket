@@ -177,6 +177,12 @@ class BackupService {
             'Backup row shape is invalid.',
           );
         }
+        // Validate cell types before the transaction starts, so a
+        // crafted payload fails cleanly instead of mid-restore
+        // (phase-4 audit).
+        for (final cell in row) {
+          _variable(cell);
+        }
       }
     }
     await _db.transaction(() async {
@@ -328,7 +334,8 @@ class BackupService {
           payload['version'] != formatVersion ||
           payload['tables'] is! Map ||
           payload['schemaVersion'] is! int ||
-          payload['createdAt'] is! String) {
+          payload['createdAt'] is! String ||
+          DateTime.tryParse(payload['createdAt']! as String) == null) {
         throw const BackupException(
           BackupErrorKind.corrupted,
           'Backup payload is invalid.',
