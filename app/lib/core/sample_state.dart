@@ -16,6 +16,10 @@ final pendingSmsSenders = ValueNotifier<int>(0);
 /// refreshes it after every reconcile/resolution.
 final openDiscrepancies = ValueNotifier<int>(0);
 
+/// Reminders overdue or due today (step 6.2, R-034).
+/// RemindersService refreshes it after every change and unlock.
+final dueReminders = ValueNotifier<int>(0);
+
 /// Notifications badge: items that genuinely need the owner.
 int get accountingAlertCount =>
-    pendingSmsSenders.value + openDiscrepancies.value;
+    pendingSmsSenders.value + openDiscrepancies.value + dueReminders.value;

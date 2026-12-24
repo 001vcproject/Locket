@@ -55,7 +55,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('یادآوری‌ها'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('داده نمونه'), findsWidgets);
+    // Real reminders page since step 6.2, no sample data.
+    expect(find.text('یادآوری جدید'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.arrow_back));
     await tester.pumpAndSettle();
 

@@ -17,6 +17,7 @@ import 'accounting/sms_tracking_page.dart';
 import 'backup.dart';
 import 'gallery.dart';
 import 'sample_pages.dart';
+import 'notebook/reminders_page.dart';
 
 /// More tab + grouped Settings (step 3.5, R-055). Every row opens
 /// its screen or a clear placeholder; settings persist in the
@@ -153,7 +154,15 @@ class MorePage extends StatelessWidget {
               ? null
               : toPersianDigits('${openDiscrepancies.value}'),
         ),
-        const _Row(Icons.alarm_outlined, 'یادآوری‌ها'),
+        _Row(
+          Icons.alarm_outlined,
+          'یادآوری‌ها',
+          subtitle: 'تولد، قرار، سررسید و بقیه',
+          page: RemindersPage(database: database),
+          badge: dueReminders.value == 0
+              ? null
+              : '${toPersianDigits('${dueReminders.value}')} سررسید',
+        ),
         const _Row(
           Icons.people_outline,
           'بدهی‌ها و چک‌ها',

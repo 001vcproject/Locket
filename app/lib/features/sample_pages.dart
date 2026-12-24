@@ -11,6 +11,8 @@ import 'accounting/notifications_page.dart';
 import 'accounting/senders_page.dart';
 import 'notebook/notebook_page.dart';
 import 'notebook/notes.dart';
+import 'notebook/reminders.dart';
+import 'notebook/reminders_page.dart';
 
 /// Prototype-like sample screens replacing the wrench placeholders
 /// reachable from the main UI (R-067, owner video). Fake data only;
@@ -461,8 +463,8 @@ Widget profilePage() => const SampleListPage(
 class SearchPage extends StatefulWidget {
   const SearchPage({super.key, this.database});
 
-  /// Real notes join global search since step 6.1; other modules
-  /// keep their sample rows until their phases land.
+  /// Real notes (6.1) and reminders (6.2) join global search;
+  /// other modules keep their sample rows until their phases land.
   final LocketDatabase? database;
   @override
   State<SearchPage> createState() => _SearchPageState();
@@ -471,6 +473,7 @@ class SearchPage extends StatefulWidget {
 class _SearchPageState extends State<SearchPage> {
   String _query = '';
   List<NoteEntry> _notes = const [];
+  List<ReminderEntry> _reminders = const [];
 
   @override
   void initState() {
@@ -479,6 +482,15 @@ class _SearchPageState extends State<SearchPage> {
     if (db != null) {
       NotesService(db).list().then((notes) {
         if (mounted) setState(() => _notes = notes);
+      });
+      RemindersService(db).grouped().then((groups) {
+        if (mounted) {
+          setState(
+            () => _reminders = [
+              for (final group in ReminderGroup.values) ...?groups[group],
+            ],
+          );
+        }
       });
     }
   }
@@ -509,12 +521,17 @@ class _SearchPageState extends State<SearchPage> {
           ),
         ),
       ),
-    (
-      Icons.alarm_outlined,
-      'سررسید قسط',
-      'یادآوری، ۱۵ دی',
-      () => openSamplePage(context, 'یادآوری‌ها'),
-    ),
+    for (final entry in _reminders)
+      (
+        reminderKindIcon(entry.kind),
+        entry.reminder.title,
+        'یادآوری، ${entry.kind.label}',
+        () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => RemindersPage(database: widget.database),
+          ),
+        ),
+      ),
     (
       Icons.key_outlined,
       'رمز نمونه',
@@ -721,20 +738,7 @@ Widget samplePageFor(String title) => switch (title) {
   'فرستنده‌های پیامک' => const SmsSendersPage(),
   'بازبینی مغایرت‌ها' => const DiscrepancyPage(),
   'پروفایل' => profilePage(),
-  'یادآوری‌ها' => const SampleListPage(
-    title: 'یادآوری‌ها',
-    sections: {
-      'پیش‌رو': [
-        SampleRow(
-          Icons.event_outlined,
-          'سررسید قسط',
-          '۱۵ دی، قسط ششم از دوازده',
-        ),
-        SampleRow(Icons.cake_outlined, 'تولد نمونه', 'با نمایش سن'),
-        SampleRow(Icons.shield_outlined, 'تمدید بیمه خودرو', 'دیرکرد دارد'),
-      ],
-    },
-  ),
+  'یادآوری‌ها' => const RemindersPage(),
   'بدهی‌ها و چک‌ها' => const SampleListPage(
     title: 'بدهی‌ها و چک‌ها',
     sections: {

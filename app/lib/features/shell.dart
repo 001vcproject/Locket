@@ -13,6 +13,7 @@ import 'home.dart';
 import 'lock.dart';
 import 'more.dart';
 import 'notebook/notebook_page.dart';
+import 'notebook/reminders.dart';
 import 'sample_pages.dart';
 
 class LocketShell extends StatefulWidget {
@@ -49,6 +50,10 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
     final database = widget.database;
     if (database != null) {
       SenderApprovalService(database).refreshBadge();
+      // Step 6.2: re-mirror the reminder schedule and due badge
+      // on every entry (covers reboot, restore and edits made
+      // while notifications were denied).
+      RemindersService(database).resync();
     }
   }
 

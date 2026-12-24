@@ -46,7 +46,7 @@ void main() {
             updatedAt: DateTime.utc(2026, 12, 24),
           ),
         );
-    expect(await db.schemaVersionQuery(), 9);
+    expect(await db.schemaVersionQuery(), 10);
     await db.close();
 
     // The file on disk must not be a plain SQLite database and must not
@@ -101,7 +101,7 @@ void main() {
     raw.close();
 
     final db = LocketDatabase(encryptedExecutor(dbFile, passphrase));
-    expect(await db.schemaVersionQuery(), 9);
+    expect(await db.schemaVersionQuery(), 10);
     final tables = await db
         .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
         .get();

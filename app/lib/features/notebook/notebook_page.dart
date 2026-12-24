@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../ui/components.dart';
 import '../sample_pages.dart';
 import 'notes.dart';
+import 'reminders_page.dart';
 
 /// Notebook tab (step 6.1, R-014/R-033/R-036): real notes and
 /// checklists from the encrypted database. Minimal by owner
@@ -202,14 +203,18 @@ class _NotebookPageState extends State<NotebookPage> {
         ),
         if (_filter == NoteFilter.all && _query.isEmpty) ...[
           const SizedBox(height: LocketSpace.x5),
-          // Reminders and financial items arrive in steps 6.2/6.3;
-          // their entry rows stay reachable until then.
+          // Reminders are real since step 6.2; financial items
+          // keep their entry row until step 6.3.
           sampleRowsCard(context, [
             SampleRow(
               Icons.alarm_outlined,
               'یادآوری‌ها',
               'تولد، قرار، سررسید و بقیه یادآوری‌ها',
-              onTap: () => openSamplePage(context, 'یادآوری‌ها'),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => RemindersPage(database: widget.database),
+                ),
+              ),
             ),
             SampleRow(
               Icons.receipt_long_outlined,

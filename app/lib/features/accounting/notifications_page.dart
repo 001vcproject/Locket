@@ -21,6 +21,8 @@ import 'reconciliation.dart';
 import 'sender_approval.dart';
 import 'senders_page.dart';
 import 'transactions.dart';
+import '../notebook/reminders.dart';
+import '../notebook/reminders_page.dart';
 import 'transactions_page.dart';
 
 class NotificationsPage extends StatefulWidget {
@@ -36,6 +38,7 @@ class NotificationsPage extends StatefulWidget {
 class _NotificationsPageState extends State<NotificationsPage> {
   List<SenderReview> _pending = const [];
   List<DiscrepancyReview> _openDiscrepancies = const [];
+  List<ReminderEntry> _dueReminders = const [];
   List<TxRow> _recent = const [];
   bool _loaded = false;
 
@@ -55,6 +58,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
     final discrepancies = await ReconciliationService(db).review();
     final recent = await TransactionsService(db)
         .page(const TxFilter(), limit: 10, suggest: false);
+    final reminderGroups = await RemindersService(db).grouped();
     if (!mounted) return;
     setState(() {
       _pending = review[SenderStatus.pending] ?? const [];
@@ -63,6 +67,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
           if (item.discrepancy.status == 'open') item,
       ];
       _recent = recent;
+      _dueReminders = [
+        ...?reminderGroups[ReminderGroup.overdue],
+        ...?reminderGroups[ReminderGroup.today],
+      ];
       _loaded = true;
     });
   }
@@ -75,7 +83,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final alerts = _pending.length + _openDiscrepancies.length;
+    final alerts =
+        _pending.length + _openDiscrepancies.length + _dueReminders.length;
     return LocketWideCap(
       child: Scaffold(
         appBar: AppBar(
@@ -102,14 +111,18 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 children: [
                   if (_pending.isEmpty &&
                       _openDiscrepancies.isEmpty &&
+                      _dueReminders.isEmpty &&
                       _recent.isEmpty)
                     const LocketEmptyState(
                       icon: Icons.notifications_none_outlined,
                       message:
-                          'اعلانی نیست؛ فرستنده تازه، مغایرت موجودی و '
-                          'تراکنش‌های ثبت‌شده اینجا دیده می‌شوند.',
+                          'اعلانی نیست؛ فرستنده تازه، مغایرت موجودی، '
+                          'یادآوری سررسیدشده و تراکنش‌های ثبت‌شده '
+                          'اینجا دیده می‌شوند.',
                     ),
-                  if (_pending.isNotEmpty || _openDiscrepancies.isNotEmpty) ...[
+                  if (_pending.isNotEmpty ||
+                      _openDiscrepancies.isNotEmpty ||
+                      _dueReminders.isNotEmpty) ...[
                     _sectionTitle('نیازمند توجه'),
                     LocketCard(
                       padding: EdgeInsets.zero,
@@ -159,6 +172,28 @@ class _NotificationsPageState extends State<NotificationsPage> {
                               trailing: const Icon(Icons.chevron_right),
                               onTap: () => _open(
                                 DiscrepancyPage(database: widget.database),
+                              ),
+                            ),
+                          for (final item in _dueReminders)
+                            ListTile(
+                              leading: LocketIconChip(
+                                icon: reminderKindIcon(item.kind),
+                                color: LocketColors.warning,
+                              ),
+                              title: Text(
+                                item.reminder.title,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              subtitle: Text(
+                                hideAmountsSetting.value
+                                    ? item.subtitleWithoutAmount
+                                    : item.subtitle,
+                              ),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () => _open(
+                                RemindersPage(database: widget.database),
                               ),
                             ),
                         ],

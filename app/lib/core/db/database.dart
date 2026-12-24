@@ -306,6 +306,46 @@ class NoteChecklistItems extends Table with SyncColumns {
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
 }
 
+/// Notebook reminders (step 6.2, R-034): broad life reminders
+/// (birthday, appointment, anniversary, memorial, bill, rent,
+/// document/insurance expiry, subscription, medication, car
+/// service, travel, follow-up, custom). The anchor due date is
+/// stored as Jalali fields plus Tehran wall-clock time so yearly
+/// and monthly recurrence stays exact across month lengths and
+/// leap years; occurrences are computed, never stored. Lunar and
+/// Gregorian calendars are deferred by the owner. [amountToman]
+/// is the optional owner-entered amount in integer Toman (bills);
+/// it never touches Accounting. [birthYear] (Jalali) drives the
+/// turning-age label for birthdays. [lastDoneAt] is the instant
+/// of the latest completed occurrence, so a repeating reminder
+/// advances instead of closing; [status] 'done' is terminal for
+/// one-time reminders. [snoozedUntil] moves only the next
+/// notification, never the due date.
+class Reminders extends Table with SyncColumns {
+  TextColumn get kind => text().withDefault(const Constant('custom'))();
+  TextColumn get title => text()();
+  TextColumn get personName => text().nullable()();
+  TextColumn get note => text().nullable()();
+  IntColumn get dueYear => integer()();
+  IntColumn get dueMonth => integer()();
+  IntColumn get dueDay => integer()();
+  IntColumn get dueHour => integer().withDefault(const Constant(9))();
+  IntColumn get dueMinute => integer().withDefault(const Constant(0))();
+
+  /// none | daily | weekly | monthly | yearly (Jalali).
+  TextColumn get repeat => text().withDefault(const Constant('none'))();
+
+  /// Advance notice in minutes before the due instant.
+  IntColumn get advanceMinutes => integer().withDefault(const Constant(0))();
+  IntColumn get amountToman => integer().nullable()();
+  IntColumn get birthYear => integer().nullable()();
+
+  /// active | done.
+  TextColumn get status => text().withDefault(const Constant('active'))();
+  DateTimeColumn get lastDoneAt => dateTime().nullable()();
+  DateTimeColumn get snoozedUntil => dateTime().nullable()();
+}
+
 @DriftDatabase(
   tables: [
     AppMeta,
@@ -320,6 +360,7 @@ class NoteChecklistItems extends Table with SyncColumns {
     CategoryLearnings,
     Notes,
     NoteChecklistItems,
+    Reminders,
   ],
 )
 class LocketDatabase extends _$LocketDatabase {
@@ -329,7 +370,7 @@ class LocketDatabase extends _$LocketDatabase {
   LocketDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -425,6 +466,10 @@ class LocketDatabase extends _$LocketDatabase {
           // (R-014/R-033/R-036).
           await m.createTable(notes);
           await m.createTable(noteChecklistItems);
+        }
+        if (from < 10) {
+          // Step 6.2: notebook reminders (R-034).
+          await m.createTable(reminders);
         }
       }
     },

@@ -219,3 +219,11 @@ Issues to fix:
 - Security: PASS (pattern scan over changed files, no secrets, no long digit strings; notes live only in the encrypted database and its encrypted backups)
 - Build: NOT RUN this step (per R-071 no per-step release)
 - Target acceptance: DEFERRED per R-071 (owner using notes/checklists on his phone at final testing)
+
+## Latest run (2026-12-25, step 6.2 reminders, R-034, D-017)
+- Analyze: PASS (flutter analyze, no issues; dart format applied)
+- Tests: PASS (255/255, including 13 new reminders tests: Jalali occurrence math daily/weekly across month end, monthly clamp 31->30 and back, yearly Esfand 30->29 common years and back in leap 1408, pending occurrence keeps overdue and advances on done, create/edit/delete with overdue/today/upcoming grouping, birthday turning age + Toman amount subtitle, one-time done closes + snooze moves fire time only, advance notice + quiet-hours deferral of advance only (night medication fires as set), scheduler receives next occurrences future-only, persistence across reopen, schema v9->v10 migration keeping data, widget groups/done flow, widget editor create; schema expectations updated to v10, historical reminders sample test updated to real page)
+- Screenshots: PASS (reminders list grouped overdue/today/upcoming with age and amount, editor with kind chips at 390x844 with real Vazirmatn/MaterialIcons fonts reviewed; bidi amount/date order fixed from screenshot review; outside repo in locket-step62)
+- Security: PASS (pattern scan over diff, no secrets, no 13+ digit numbers; reminder titles mirrored to native storage only encrypted under a Keystore key, D-017)
+- Build: NOT RUN this step (per R-071 no per-step release); Kotlin reminder bridge compiles via CI at next release
+- Target acceptance: DEFERRED per R-071 (reminder firing at set Jalali time on owner's phone, exact-alarm grant, Xiaomi battery-saver behavior at final testing)

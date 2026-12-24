@@ -8961,6 +8961,1150 @@ class NoteChecklistItemsCompanion extends UpdateCompanion<NoteChecklistItem> {
   }
 }
 
+class $RemindersTable extends Reminders
+    with TableInfo<$RemindersTable, Reminder> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RemindersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('custom'),
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _personNameMeta = const VerificationMeta(
+    'personName',
+  );
+  @override
+  late final GeneratedColumn<String> personName = GeneratedColumn<String>(
+    'person_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dueYearMeta = const VerificationMeta(
+    'dueYear',
+  );
+  @override
+  late final GeneratedColumn<int> dueYear = GeneratedColumn<int>(
+    'due_year',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dueMonthMeta = const VerificationMeta(
+    'dueMonth',
+  );
+  @override
+  late final GeneratedColumn<int> dueMonth = GeneratedColumn<int>(
+    'due_month',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dueDayMeta = const VerificationMeta('dueDay');
+  @override
+  late final GeneratedColumn<int> dueDay = GeneratedColumn<int>(
+    'due_day',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dueHourMeta = const VerificationMeta(
+    'dueHour',
+  );
+  @override
+  late final GeneratedColumn<int> dueHour = GeneratedColumn<int>(
+    'due_hour',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(9),
+  );
+  static const VerificationMeta _dueMinuteMeta = const VerificationMeta(
+    'dueMinute',
+  );
+  @override
+  late final GeneratedColumn<int> dueMinute = GeneratedColumn<int>(
+    'due_minute',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _repeatMeta = const VerificationMeta('repeat');
+  @override
+  late final GeneratedColumn<String> repeat = GeneratedColumn<String>(
+    'repeat',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('none'),
+  );
+  static const VerificationMeta _advanceMinutesMeta = const VerificationMeta(
+    'advanceMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> advanceMinutes = GeneratedColumn<int>(
+    'advance_minutes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _amountTomanMeta = const VerificationMeta(
+    'amountToman',
+  );
+  @override
+  late final GeneratedColumn<int> amountToman = GeneratedColumn<int>(
+    'amount_toman',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _birthYearMeta = const VerificationMeta(
+    'birthYear',
+  );
+  @override
+  late final GeneratedColumn<int> birthYear = GeneratedColumn<int>(
+    'birth_year',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('active'),
+  );
+  static const VerificationMeta _lastDoneAtMeta = const VerificationMeta(
+    'lastDoneAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastDoneAt = GeneratedColumn<DateTime>(
+    'last_done_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _snoozedUntilMeta = const VerificationMeta(
+    'snoozedUntil',
+  );
+  @override
+  late final GeneratedColumn<DateTime> snoozedUntil = GeneratedColumn<DateTime>(
+    'snoozed_until',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    kind,
+    title,
+    personName,
+    note,
+    dueYear,
+    dueMonth,
+    dueDay,
+    dueHour,
+    dueMinute,
+    repeat,
+    advanceMinutes,
+    amountToman,
+    birthYear,
+    status,
+    lastDoneAt,
+    snoozedUntil,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'reminders';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Reminder> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('person_name')) {
+      context.handle(
+        _personNameMeta,
+        personName.isAcceptableOrUnknown(data['person_name']!, _personNameMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('due_year')) {
+      context.handle(
+        _dueYearMeta,
+        dueYear.isAcceptableOrUnknown(data['due_year']!, _dueYearMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dueYearMeta);
+    }
+    if (data.containsKey('due_month')) {
+      context.handle(
+        _dueMonthMeta,
+        dueMonth.isAcceptableOrUnknown(data['due_month']!, _dueMonthMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dueMonthMeta);
+    }
+    if (data.containsKey('due_day')) {
+      context.handle(
+        _dueDayMeta,
+        dueDay.isAcceptableOrUnknown(data['due_day']!, _dueDayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dueDayMeta);
+    }
+    if (data.containsKey('due_hour')) {
+      context.handle(
+        _dueHourMeta,
+        dueHour.isAcceptableOrUnknown(data['due_hour']!, _dueHourMeta),
+      );
+    }
+    if (data.containsKey('due_minute')) {
+      context.handle(
+        _dueMinuteMeta,
+        dueMinute.isAcceptableOrUnknown(data['due_minute']!, _dueMinuteMeta),
+      );
+    }
+    if (data.containsKey('repeat')) {
+      context.handle(
+        _repeatMeta,
+        repeat.isAcceptableOrUnknown(data['repeat']!, _repeatMeta),
+      );
+    }
+    if (data.containsKey('advance_minutes')) {
+      context.handle(
+        _advanceMinutesMeta,
+        advanceMinutes.isAcceptableOrUnknown(
+          data['advance_minutes']!,
+          _advanceMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('amount_toman')) {
+      context.handle(
+        _amountTomanMeta,
+        amountToman.isAcceptableOrUnknown(
+          data['amount_toman']!,
+          _amountTomanMeta,
+        ),
+      );
+    }
+    if (data.containsKey('birth_year')) {
+      context.handle(
+        _birthYearMeta,
+        birthYear.isAcceptableOrUnknown(data['birth_year']!, _birthYearMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('last_done_at')) {
+      context.handle(
+        _lastDoneAtMeta,
+        lastDoneAt.isAcceptableOrUnknown(
+          data['last_done_at']!,
+          _lastDoneAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('snoozed_until')) {
+      context.handle(
+        _snoozedUntilMeta,
+        snoozedUntil.isAcceptableOrUnknown(
+          data['snoozed_until']!,
+          _snoozedUntilMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Reminder map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Reminder(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      personName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}person_name'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      dueYear: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}due_year'],
+      )!,
+      dueMonth: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}due_month'],
+      )!,
+      dueDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}due_day'],
+      )!,
+      dueHour: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}due_hour'],
+      )!,
+      dueMinute: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}due_minute'],
+      )!,
+      repeat: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}repeat'],
+      )!,
+      advanceMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}advance_minutes'],
+      )!,
+      amountToman: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_toman'],
+      ),
+      birthYear: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}birth_year'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      lastDoneAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_done_at'],
+      ),
+      snoozedUntil: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}snoozed_until'],
+      ),
+    );
+  }
+
+  @override
+  $RemindersTable createAlias(String alias) {
+    return $RemindersTable(attachedDatabase, alias);
+  }
+}
+
+class Reminder extends DataClass implements Insertable<Reminder> {
+  final String id;
+  final String? userId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String kind;
+  final String title;
+  final String? personName;
+  final String? note;
+  final int dueYear;
+  final int dueMonth;
+  final int dueDay;
+  final int dueHour;
+  final int dueMinute;
+
+  /// none | daily | weekly | monthly | yearly (Jalali).
+  final String repeat;
+
+  /// Advance notice in minutes before the due instant.
+  final int advanceMinutes;
+  final int? amountToman;
+  final int? birthYear;
+
+  /// active | done.
+  final String status;
+  final DateTime? lastDoneAt;
+  final DateTime? snoozedUntil;
+  const Reminder({
+    required this.id,
+    this.userId,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.kind,
+    required this.title,
+    this.personName,
+    this.note,
+    required this.dueYear,
+    required this.dueMonth,
+    required this.dueDay,
+    required this.dueHour,
+    required this.dueMinute,
+    required this.repeat,
+    required this.advanceMinutes,
+    this.amountToman,
+    this.birthYear,
+    required this.status,
+    this.lastDoneAt,
+    this.snoozedUntil,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || userId != null) {
+      map['user_id'] = Variable<String>(userId);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['kind'] = Variable<String>(kind);
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || personName != null) {
+      map['person_name'] = Variable<String>(personName);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['due_year'] = Variable<int>(dueYear);
+    map['due_month'] = Variable<int>(dueMonth);
+    map['due_day'] = Variable<int>(dueDay);
+    map['due_hour'] = Variable<int>(dueHour);
+    map['due_minute'] = Variable<int>(dueMinute);
+    map['repeat'] = Variable<String>(repeat);
+    map['advance_minutes'] = Variable<int>(advanceMinutes);
+    if (!nullToAbsent || amountToman != null) {
+      map['amount_toman'] = Variable<int>(amountToman);
+    }
+    if (!nullToAbsent || birthYear != null) {
+      map['birth_year'] = Variable<int>(birthYear);
+    }
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || lastDoneAt != null) {
+      map['last_done_at'] = Variable<DateTime>(lastDoneAt);
+    }
+    if (!nullToAbsent || snoozedUntil != null) {
+      map['snoozed_until'] = Variable<DateTime>(snoozedUntil);
+    }
+    return map;
+  }
+
+  RemindersCompanion toCompanion(bool nullToAbsent) {
+    return RemindersCompanion(
+      id: Value(id),
+      userId: userId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(userId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      kind: Value(kind),
+      title: Value(title),
+      personName: personName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(personName),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      dueYear: Value(dueYear),
+      dueMonth: Value(dueMonth),
+      dueDay: Value(dueDay),
+      dueHour: Value(dueHour),
+      dueMinute: Value(dueMinute),
+      repeat: Value(repeat),
+      advanceMinutes: Value(advanceMinutes),
+      amountToman: amountToman == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amountToman),
+      birthYear: birthYear == null && nullToAbsent
+          ? const Value.absent()
+          : Value(birthYear),
+      status: Value(status),
+      lastDoneAt: lastDoneAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastDoneAt),
+      snoozedUntil: snoozedUntil == null && nullToAbsent
+          ? const Value.absent()
+          : Value(snoozedUntil),
+    );
+  }
+
+  factory Reminder.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Reminder(
+      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String?>(json['userId']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      kind: serializer.fromJson<String>(json['kind']),
+      title: serializer.fromJson<String>(json['title']),
+      personName: serializer.fromJson<String?>(json['personName']),
+      note: serializer.fromJson<String?>(json['note']),
+      dueYear: serializer.fromJson<int>(json['dueYear']),
+      dueMonth: serializer.fromJson<int>(json['dueMonth']),
+      dueDay: serializer.fromJson<int>(json['dueDay']),
+      dueHour: serializer.fromJson<int>(json['dueHour']),
+      dueMinute: serializer.fromJson<int>(json['dueMinute']),
+      repeat: serializer.fromJson<String>(json['repeat']),
+      advanceMinutes: serializer.fromJson<int>(json['advanceMinutes']),
+      amountToman: serializer.fromJson<int?>(json['amountToman']),
+      birthYear: serializer.fromJson<int?>(json['birthYear']),
+      status: serializer.fromJson<String>(json['status']),
+      lastDoneAt: serializer.fromJson<DateTime?>(json['lastDoneAt']),
+      snoozedUntil: serializer.fromJson<DateTime?>(json['snoozedUntil']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String?>(userId),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'kind': serializer.toJson<String>(kind),
+      'title': serializer.toJson<String>(title),
+      'personName': serializer.toJson<String?>(personName),
+      'note': serializer.toJson<String?>(note),
+      'dueYear': serializer.toJson<int>(dueYear),
+      'dueMonth': serializer.toJson<int>(dueMonth),
+      'dueDay': serializer.toJson<int>(dueDay),
+      'dueHour': serializer.toJson<int>(dueHour),
+      'dueMinute': serializer.toJson<int>(dueMinute),
+      'repeat': serializer.toJson<String>(repeat),
+      'advanceMinutes': serializer.toJson<int>(advanceMinutes),
+      'amountToman': serializer.toJson<int?>(amountToman),
+      'birthYear': serializer.toJson<int?>(birthYear),
+      'status': serializer.toJson<String>(status),
+      'lastDoneAt': serializer.toJson<DateTime?>(lastDoneAt),
+      'snoozedUntil': serializer.toJson<DateTime?>(snoozedUntil),
+    };
+  }
+
+  Reminder copyWith({
+    String? id,
+    Value<String?> userId = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? kind,
+    String? title,
+    Value<String?> personName = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+    int? dueYear,
+    int? dueMonth,
+    int? dueDay,
+    int? dueHour,
+    int? dueMinute,
+    String? repeat,
+    int? advanceMinutes,
+    Value<int?> amountToman = const Value.absent(),
+    Value<int?> birthYear = const Value.absent(),
+    String? status,
+    Value<DateTime?> lastDoneAt = const Value.absent(),
+    Value<DateTime?> snoozedUntil = const Value.absent(),
+  }) => Reminder(
+    id: id ?? this.id,
+    userId: userId.present ? userId.value : this.userId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    kind: kind ?? this.kind,
+    title: title ?? this.title,
+    personName: personName.present ? personName.value : this.personName,
+    note: note.present ? note.value : this.note,
+    dueYear: dueYear ?? this.dueYear,
+    dueMonth: dueMonth ?? this.dueMonth,
+    dueDay: dueDay ?? this.dueDay,
+    dueHour: dueHour ?? this.dueHour,
+    dueMinute: dueMinute ?? this.dueMinute,
+    repeat: repeat ?? this.repeat,
+    advanceMinutes: advanceMinutes ?? this.advanceMinutes,
+    amountToman: amountToman.present ? amountToman.value : this.amountToman,
+    birthYear: birthYear.present ? birthYear.value : this.birthYear,
+    status: status ?? this.status,
+    lastDoneAt: lastDoneAt.present ? lastDoneAt.value : this.lastDoneAt,
+    snoozedUntil: snoozedUntil.present ? snoozedUntil.value : this.snoozedUntil,
+  );
+  Reminder copyWithCompanion(RemindersCompanion data) {
+    return Reminder(
+      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      title: data.title.present ? data.title.value : this.title,
+      personName: data.personName.present
+          ? data.personName.value
+          : this.personName,
+      note: data.note.present ? data.note.value : this.note,
+      dueYear: data.dueYear.present ? data.dueYear.value : this.dueYear,
+      dueMonth: data.dueMonth.present ? data.dueMonth.value : this.dueMonth,
+      dueDay: data.dueDay.present ? data.dueDay.value : this.dueDay,
+      dueHour: data.dueHour.present ? data.dueHour.value : this.dueHour,
+      dueMinute: data.dueMinute.present ? data.dueMinute.value : this.dueMinute,
+      repeat: data.repeat.present ? data.repeat.value : this.repeat,
+      advanceMinutes: data.advanceMinutes.present
+          ? data.advanceMinutes.value
+          : this.advanceMinutes,
+      amountToman: data.amountToman.present
+          ? data.amountToman.value
+          : this.amountToman,
+      birthYear: data.birthYear.present ? data.birthYear.value : this.birthYear,
+      status: data.status.present ? data.status.value : this.status,
+      lastDoneAt: data.lastDoneAt.present
+          ? data.lastDoneAt.value
+          : this.lastDoneAt,
+      snoozedUntil: data.snoozedUntil.present
+          ? data.snoozedUntil.value
+          : this.snoozedUntil,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Reminder(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('kind: $kind, ')
+          ..write('title: $title, ')
+          ..write('personName: $personName, ')
+          ..write('note: $note, ')
+          ..write('dueYear: $dueYear, ')
+          ..write('dueMonth: $dueMonth, ')
+          ..write('dueDay: $dueDay, ')
+          ..write('dueHour: $dueHour, ')
+          ..write('dueMinute: $dueMinute, ')
+          ..write('repeat: $repeat, ')
+          ..write('advanceMinutes: $advanceMinutes, ')
+          ..write('amountToman: $amountToman, ')
+          ..write('birthYear: $birthYear, ')
+          ..write('status: $status, ')
+          ..write('lastDoneAt: $lastDoneAt, ')
+          ..write('snoozedUntil: $snoozedUntil')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    id,
+    userId,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    kind,
+    title,
+    personName,
+    note,
+    dueYear,
+    dueMonth,
+    dueDay,
+    dueHour,
+    dueMinute,
+    repeat,
+    advanceMinutes,
+    amountToman,
+    birthYear,
+    status,
+    lastDoneAt,
+    snoozedUntil,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Reminder &&
+          other.id == this.id &&
+          other.userId == this.userId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.kind == this.kind &&
+          other.title == this.title &&
+          other.personName == this.personName &&
+          other.note == this.note &&
+          other.dueYear == this.dueYear &&
+          other.dueMonth == this.dueMonth &&
+          other.dueDay == this.dueDay &&
+          other.dueHour == this.dueHour &&
+          other.dueMinute == this.dueMinute &&
+          other.repeat == this.repeat &&
+          other.advanceMinutes == this.advanceMinutes &&
+          other.amountToman == this.amountToman &&
+          other.birthYear == this.birthYear &&
+          other.status == this.status &&
+          other.lastDoneAt == this.lastDoneAt &&
+          other.snoozedUntil == this.snoozedUntil);
+}
+
+class RemindersCompanion extends UpdateCompanion<Reminder> {
+  final Value<String> id;
+  final Value<String?> userId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> kind;
+  final Value<String> title;
+  final Value<String?> personName;
+  final Value<String?> note;
+  final Value<int> dueYear;
+  final Value<int> dueMonth;
+  final Value<int> dueDay;
+  final Value<int> dueHour;
+  final Value<int> dueMinute;
+  final Value<String> repeat;
+  final Value<int> advanceMinutes;
+  final Value<int?> amountToman;
+  final Value<int?> birthYear;
+  final Value<String> status;
+  final Value<DateTime?> lastDoneAt;
+  final Value<DateTime?> snoozedUntil;
+  final Value<int> rowid;
+  const RemindersCompanion({
+    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.title = const Value.absent(),
+    this.personName = const Value.absent(),
+    this.note = const Value.absent(),
+    this.dueYear = const Value.absent(),
+    this.dueMonth = const Value.absent(),
+    this.dueDay = const Value.absent(),
+    this.dueHour = const Value.absent(),
+    this.dueMinute = const Value.absent(),
+    this.repeat = const Value.absent(),
+    this.advanceMinutes = const Value.absent(),
+    this.amountToman = const Value.absent(),
+    this.birthYear = const Value.absent(),
+    this.status = const Value.absent(),
+    this.lastDoneAt = const Value.absent(),
+    this.snoozedUntil = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RemindersCompanion.insert({
+    required String id,
+    this.userId = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.kind = const Value.absent(),
+    required String title,
+    this.personName = const Value.absent(),
+    this.note = const Value.absent(),
+    required int dueYear,
+    required int dueMonth,
+    required int dueDay,
+    this.dueHour = const Value.absent(),
+    this.dueMinute = const Value.absent(),
+    this.repeat = const Value.absent(),
+    this.advanceMinutes = const Value.absent(),
+    this.amountToman = const Value.absent(),
+    this.birthYear = const Value.absent(),
+    this.status = const Value.absent(),
+    this.lastDoneAt = const Value.absent(),
+    this.snoozedUntil = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       title = Value(title),
+       dueYear = Value(dueYear),
+       dueMonth = Value(dueMonth),
+       dueDay = Value(dueDay);
+  static Insertable<Reminder> custom({
+    Expression<String>? id,
+    Expression<String>? userId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? kind,
+    Expression<String>? title,
+    Expression<String>? personName,
+    Expression<String>? note,
+    Expression<int>? dueYear,
+    Expression<int>? dueMonth,
+    Expression<int>? dueDay,
+    Expression<int>? dueHour,
+    Expression<int>? dueMinute,
+    Expression<String>? repeat,
+    Expression<int>? advanceMinutes,
+    Expression<int>? amountToman,
+    Expression<int>? birthYear,
+    Expression<String>? status,
+    Expression<DateTime>? lastDoneAt,
+    Expression<DateTime>? snoozedUntil,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (kind != null) 'kind': kind,
+      if (title != null) 'title': title,
+      if (personName != null) 'person_name': personName,
+      if (note != null) 'note': note,
+      if (dueYear != null) 'due_year': dueYear,
+      if (dueMonth != null) 'due_month': dueMonth,
+      if (dueDay != null) 'due_day': dueDay,
+      if (dueHour != null) 'due_hour': dueHour,
+      if (dueMinute != null) 'due_minute': dueMinute,
+      if (repeat != null) 'repeat': repeat,
+      if (advanceMinutes != null) 'advance_minutes': advanceMinutes,
+      if (amountToman != null) 'amount_toman': amountToman,
+      if (birthYear != null) 'birth_year': birthYear,
+      if (status != null) 'status': status,
+      if (lastDoneAt != null) 'last_done_at': lastDoneAt,
+      if (snoozedUntil != null) 'snoozed_until': snoozedUntil,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RemindersCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? userId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? kind,
+    Value<String>? title,
+    Value<String?>? personName,
+    Value<String?>? note,
+    Value<int>? dueYear,
+    Value<int>? dueMonth,
+    Value<int>? dueDay,
+    Value<int>? dueHour,
+    Value<int>? dueMinute,
+    Value<String>? repeat,
+    Value<int>? advanceMinutes,
+    Value<int?>? amountToman,
+    Value<int?>? birthYear,
+    Value<String>? status,
+    Value<DateTime?>? lastDoneAt,
+    Value<DateTime?>? snoozedUntil,
+    Value<int>? rowid,
+  }) {
+    return RemindersCompanion(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      kind: kind ?? this.kind,
+      title: title ?? this.title,
+      personName: personName ?? this.personName,
+      note: note ?? this.note,
+      dueYear: dueYear ?? this.dueYear,
+      dueMonth: dueMonth ?? this.dueMonth,
+      dueDay: dueDay ?? this.dueDay,
+      dueHour: dueHour ?? this.dueHour,
+      dueMinute: dueMinute ?? this.dueMinute,
+      repeat: repeat ?? this.repeat,
+      advanceMinutes: advanceMinutes ?? this.advanceMinutes,
+      amountToman: amountToman ?? this.amountToman,
+      birthYear: birthYear ?? this.birthYear,
+      status: status ?? this.status,
+      lastDoneAt: lastDoneAt ?? this.lastDoneAt,
+      snoozedUntil: snoozedUntil ?? this.snoozedUntil,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (personName.present) {
+      map['person_name'] = Variable<String>(personName.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (dueYear.present) {
+      map['due_year'] = Variable<int>(dueYear.value);
+    }
+    if (dueMonth.present) {
+      map['due_month'] = Variable<int>(dueMonth.value);
+    }
+    if (dueDay.present) {
+      map['due_day'] = Variable<int>(dueDay.value);
+    }
+    if (dueHour.present) {
+      map['due_hour'] = Variable<int>(dueHour.value);
+    }
+    if (dueMinute.present) {
+      map['due_minute'] = Variable<int>(dueMinute.value);
+    }
+    if (repeat.present) {
+      map['repeat'] = Variable<String>(repeat.value);
+    }
+    if (advanceMinutes.present) {
+      map['advance_minutes'] = Variable<int>(advanceMinutes.value);
+    }
+    if (amountToman.present) {
+      map['amount_toman'] = Variable<int>(amountToman.value);
+    }
+    if (birthYear.present) {
+      map['birth_year'] = Variable<int>(birthYear.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (lastDoneAt.present) {
+      map['last_done_at'] = Variable<DateTime>(lastDoneAt.value);
+    }
+    if (snoozedUntil.present) {
+      map['snoozed_until'] = Variable<DateTime>(snoozedUntil.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RemindersCompanion(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('kind: $kind, ')
+          ..write('title: $title, ')
+          ..write('personName: $personName, ')
+          ..write('note: $note, ')
+          ..write('dueYear: $dueYear, ')
+          ..write('dueMonth: $dueMonth, ')
+          ..write('dueDay: $dueDay, ')
+          ..write('dueHour: $dueHour, ')
+          ..write('dueMinute: $dueMinute, ')
+          ..write('repeat: $repeat, ')
+          ..write('advanceMinutes: $advanceMinutes, ')
+          ..write('amountToman: $amountToman, ')
+          ..write('birthYear: $birthYear, ')
+          ..write('status: $status, ')
+          ..write('lastDoneAt: $lastDoneAt, ')
+          ..write('snoozedUntil: $snoozedUntil, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LocketDatabase extends GeneratedDatabase {
   _$LocketDatabase(QueryExecutor e) : super(e);
   $LocketDatabaseManager get managers => $LocketDatabaseManager(this);
@@ -8981,6 +10125,7 @@ abstract class _$LocketDatabase extends GeneratedDatabase {
   late final $NotesTable notes = $NotesTable(this);
   late final $NoteChecklistItemsTable noteChecklistItems =
       $NoteChecklistItemsTable(this);
+  late final $RemindersTable reminders = $RemindersTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -8998,6 +10143,7 @@ abstract class _$LocketDatabase extends GeneratedDatabase {
     categoryLearnings,
     notes,
     noteChecklistItems,
+    reminders,
   ];
 }
 
@@ -13335,6 +14481,524 @@ typedef $$NoteChecklistItemsTableProcessedTableManager =
       NoteChecklistItem,
       PrefetchHooks Function()
     >;
+typedef $$RemindersTableCreateCompanionBuilder = RemindersCompanion Function({
+  required String id,
+  Value<String?> userId,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<String> kind,
+  required String title,
+  Value<String?> personName,
+  Value<String?> note,
+  required int dueYear,
+  required int dueMonth,
+  required int dueDay,
+  Value<int> dueHour,
+  Value<int> dueMinute,
+  Value<String> repeat,
+  Value<int> advanceMinutes,
+  Value<int?> amountToman,
+  Value<int?> birthYear,
+  Value<String> status,
+  Value<DateTime?> lastDoneAt,
+  Value<DateTime?> snoozedUntil,
+  Value<int> rowid,
+});
+typedef $$RemindersTableUpdateCompanionBuilder = RemindersCompanion Function({
+  Value<String> id,
+  Value<String?> userId,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<String> kind,
+  Value<String> title,
+  Value<String?> personName,
+  Value<String?> note,
+  Value<int> dueYear,
+  Value<int> dueMonth,
+  Value<int> dueDay,
+  Value<int> dueHour,
+  Value<int> dueMinute,
+  Value<String> repeat,
+  Value<int> advanceMinutes,
+  Value<int?> amountToman,
+  Value<int?> birthYear,
+  Value<String> status,
+  Value<DateTime?> lastDoneAt,
+  Value<DateTime?> snoozedUntil,
+  Value<int> rowid,
+});
+
+class $$RemindersTableFilterComposer
+    extends Composer<_$LocketDatabase, $RemindersTable> {
+  $$RemindersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get personName => $composableBuilder(
+    column: $table.personName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dueYear => $composableBuilder(
+    column: $table.dueYear,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dueMonth => $composableBuilder(
+    column: $table.dueMonth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dueDay => $composableBuilder(
+    column: $table.dueDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dueHour => $composableBuilder(
+    column: $table.dueHour,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dueMinute => $composableBuilder(
+    column: $table.dueMinute,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get repeat => $composableBuilder(
+    column: $table.repeat,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get advanceMinutes => $composableBuilder(
+    column: $table.advanceMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountToman => $composableBuilder(
+    column: $table.amountToman,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get birthYear => $composableBuilder(
+    column: $table.birthYear,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastDoneAt => $composableBuilder(
+    column: $table.lastDoneAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get snoozedUntil => $composableBuilder(
+    column: $table.snoozedUntil,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$RemindersTableOrderingComposer
+    extends Composer<_$LocketDatabase, $RemindersTable> {
+  $$RemindersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get personName => $composableBuilder(
+    column: $table.personName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dueYear => $composableBuilder(
+    column: $table.dueYear,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dueMonth => $composableBuilder(
+    column: $table.dueMonth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dueDay => $composableBuilder(
+    column: $table.dueDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dueHour => $composableBuilder(
+    column: $table.dueHour,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dueMinute => $composableBuilder(
+    column: $table.dueMinute,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get repeat => $composableBuilder(
+    column: $table.repeat,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get advanceMinutes => $composableBuilder(
+    column: $table.advanceMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountToman => $composableBuilder(
+    column: $table.amountToman,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get birthYear => $composableBuilder(
+    column: $table.birthYear,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastDoneAt => $composableBuilder(
+    column: $table.lastDoneAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get snoozedUntil => $composableBuilder(
+    column: $table.snoozedUntil,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$RemindersTableAnnotationComposer
+    extends Composer<_$LocketDatabase, $RemindersTable> {
+  $$RemindersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get personName => $composableBuilder(
+    column: $table.personName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<int> get dueYear =>
+      $composableBuilder(column: $table.dueYear, builder: (column) => column);
+
+  GeneratedColumn<int> get dueMonth =>
+      $composableBuilder(column: $table.dueMonth, builder: (column) => column);
+
+  GeneratedColumn<int> get dueDay =>
+      $composableBuilder(column: $table.dueDay, builder: (column) => column);
+
+  GeneratedColumn<int> get dueHour =>
+      $composableBuilder(column: $table.dueHour, builder: (column) => column);
+
+  GeneratedColumn<int> get dueMinute =>
+      $composableBuilder(column: $table.dueMinute, builder: (column) => column);
+
+  GeneratedColumn<String> get repeat =>
+      $composableBuilder(column: $table.repeat, builder: (column) => column);
+
+  GeneratedColumn<int> get advanceMinutes => $composableBuilder(
+    column: $table.advanceMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get amountToman => $composableBuilder(
+    column: $table.amountToman,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get birthYear =>
+      $composableBuilder(column: $table.birthYear, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lastDoneAt => $composableBuilder(
+    column: $table.lastDoneAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get snoozedUntil => $composableBuilder(
+    column: $table.snoozedUntil,
+    builder: (column) => column,
+  );
+}
+
+class $$RemindersTableTableManager
+    extends
+        RootTableManager<
+          _$LocketDatabase,
+          $RemindersTable,
+          Reminder,
+          $$RemindersTableFilterComposer,
+          $$RemindersTableOrderingComposer,
+          $$RemindersTableAnnotationComposer,
+          $$RemindersTableCreateCompanionBuilder,
+          $$RemindersTableUpdateCompanionBuilder,
+          (
+            Reminder,
+            BaseReferences<_$LocketDatabase, $RemindersTable, Reminder>,
+          ),
+          Reminder,
+          PrefetchHooks Function()
+        > {
+  $$RemindersTableTableManager(_$LocketDatabase db, $RemindersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RemindersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RemindersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RemindersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> userId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> personName = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<int> dueYear = const Value.absent(),
+                Value<int> dueMonth = const Value.absent(),
+                Value<int> dueDay = const Value.absent(),
+                Value<int> dueHour = const Value.absent(),
+                Value<int> dueMinute = const Value.absent(),
+                Value<String> repeat = const Value.absent(),
+                Value<int> advanceMinutes = const Value.absent(),
+                Value<int?> amountToman = const Value.absent(),
+                Value<int?> birthYear = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<DateTime?> lastDoneAt = const Value.absent(),
+                Value<DateTime?> snoozedUntil = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RemindersCompanion(
+                id: id,
+                userId: userId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                kind: kind,
+                title: title,
+                personName: personName,
+                note: note,
+                dueYear: dueYear,
+                dueMonth: dueMonth,
+                dueDay: dueDay,
+                dueHour: dueHour,
+                dueMinute: dueMinute,
+                repeat: repeat,
+                advanceMinutes: advanceMinutes,
+                amountToman: amountToman,
+                birthYear: birthYear,
+                status: status,
+                lastDoneAt: lastDoneAt,
+                snoozedUntil: snoozedUntil,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> userId = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                required String title,
+                Value<String?> personName = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                required int dueYear,
+                required int dueMonth,
+                required int dueDay,
+                Value<int> dueHour = const Value.absent(),
+                Value<int> dueMinute = const Value.absent(),
+                Value<String> repeat = const Value.absent(),
+                Value<int> advanceMinutes = const Value.absent(),
+                Value<int?> amountToman = const Value.absent(),
+                Value<int?> birthYear = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<DateTime?> lastDoneAt = const Value.absent(),
+                Value<DateTime?> snoozedUntil = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RemindersCompanion.insert(
+                id: id,
+                userId: userId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                kind: kind,
+                title: title,
+                personName: personName,
+                note: note,
+                dueYear: dueYear,
+                dueMonth: dueMonth,
+                dueDay: dueDay,
+                dueHour: dueHour,
+                dueMinute: dueMinute,
+                repeat: repeat,
+                advanceMinutes: advanceMinutes,
+                amountToman: amountToman,
+                birthYear: birthYear,
+                status: status,
+                lastDoneAt: lastDoneAt,
+                snoozedUntil: snoozedUntil,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RemindersTable, Reminder>(table),
+                  BaseReferences<_$LocketDatabase, $RemindersTable, Reminder>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RemindersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocketDatabase,
+      $RemindersTable,
+      Reminder,
+      $$RemindersTableFilterComposer,
+      $$RemindersTableOrderingComposer,
+      $$RemindersTableAnnotationComposer,
+      $$RemindersTableCreateCompanionBuilder,
+      $$RemindersTableUpdateCompanionBuilder,
+      (Reminder, BaseReferences<_$LocketDatabase, $RemindersTable, Reminder>),
+      Reminder,
+      PrefetchHooks Function()
+    >;
 
 class $LocketDatabaseManager {
   final _$LocketDatabase _db;
@@ -13363,4 +15027,6 @@ class $LocketDatabaseManager {
       $$NotesTableTableManager(_db, _db.notes);
   $$NoteChecklistItemsTableTableManager get noteChecklistItems =>
       $$NoteChecklistItemsTableTableManager(_db, _db.noteChecklistItems);
+  $$RemindersTableTableManager get reminders =>
+      $$RemindersTableTableManager(_db, _db.reminders);
 }

@@ -155,8 +155,25 @@ JalaliDate jalaliMonthOf(DateTime instantUtc) =>
 int jalaliMonthDays(int jy, int jm) =>
     jm <= 6 ? 31 : (jm <= 11 ? 30 : (_jalCal(jy).leap == 0 ? 30 : 29));
 
-/// Keep _j2d referenced for future date math.
+/// Absolute Jalali day number (Julian day), for date arithmetic
+/// such as daily/weekly reminder recurrence (step 6.2).
 int jalaliDayNumber(JalaliDate j) => _j2d(j.year, j.month, j.day);
+
+/// Inverse of [jalaliDayNumber].
+JalaliDate jalaliFromDayNumber(int dayNumber) {
+  // Fliegel-Van Flandern JDN -> Gregorian, then convert.
+  var l = dayNumber + 68569;
+  final n = _div(4 * l, 146097);
+  l -= _div(146097 * n + 3, 4);
+  final i = _div(4000 * (l + 1), 1461001);
+  l -= _div(1461 * i, 4) - 31;
+  final k = _div(80 * l, 2447);
+  final day = l - _div(2447 * k, 80);
+  l = _div(k, 11);
+  final month = k + 2 - 12 * l;
+  final year = 100 * (n - 49) + i + l;
+  return jalaliFromGregorian(DateTime.utc(year, month, day));
+}
 
 /// Jalali -> Gregorian date (step 5.5: in-text SMS stamps become
 /// real instants for balance-chain ordering, R-042). Inverse of

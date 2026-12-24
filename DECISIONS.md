@@ -209,3 +209,13 @@ Routine fixes, tiny refactors, and easily reversible tweaks belong in Git commit
 - Evidence / links: app/android/.../SmsInbox.kt, app/lib/features/accounting/sms_inbox.dart, tests app/test/sms_inbox_test.dart. Real-device arrival/notification deferred to end per R-071.
 - Revisit condition: If Xiaomi background limits drop broadcasts in final device testing, lean harder on the 5.4 catch-up scan and revisit receiver priority/foreground options with the owner.
 - Related requirements: R-021, R-028, R-043, R-047, R-049, D-013
+
+### D-017: Reminder alarms are native Android, Jalali math stays in Dart
+- Date: 2026-12-25
+- Status: Active
+- Decision: Step 6.2 reminders store their anchor as Jalali fields + Tehran wall time in schema v10 `reminders`; occurrences (daily/weekly/monthly/yearly, clamping to short months and Esfand leap years) are computed in Dart, never stored. Dart mirrors the next few fire instants (advance notice applied; quiet hours 23:00-07:00 defer advance notices only, never a due-time reminder the owner set at night) to a native Android AlarmManager bridge over a method channel. Titles/bodies are stored on the native side encrypted with a dedicated Keystore AES-256-GCM key (the database key is unavailable while locked, D-013/D-016 pattern); alarms are exact when the owner grants exact-alarm access in system settings, allow-while-idle otherwise, and a boot/update receiver reschedules. Notification permission is explained and requested on the reminders page only, never on cold start. Windows has no background scheduler yet: reminders are in-app only there and the page says so honestly (phase 9 parity).
+- Reason: Jalali recurrence in one tested Dart engine instead of duplicating calendar math in Kotlin; no new pub dependency for what AlarmManager already does; encrypted titles keep notebook content out of plaintext preferences.
+- Alternatives considered: flutter_local_notifications package (rejected: new dependency + its own exact-alarm/boot configuration for the same native work); plaintext titles in preferences (rejected: notebook data at rest outside the encrypted DB); USE_EXACT_ALARM auto-grant (rejected for now: Play policy risk if public release happens, owner-granted SCHEDULE_EXACT_ALARM is enough for personal use).
+- Evidence / links: app/lib/features/notebook/reminders.dart, reminders_page.dart, app/android/.../Reminders.kt, tests app/test/reminders_test.dart. Real-device firing deferred to end per R-071.
+- Revisit condition: If final device testing shows Xiaomi battery savers delaying alarms materially, revisit exact-alarm guidance/foreground options with the owner; Windows notifications in phase 9.
+- Related requirements: R-034, R-044, D-013, D-016

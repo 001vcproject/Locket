@@ -1,7 +1,12 @@
 package ir.locket.locket
 
 import android.Manifest
+import android.app.AlarmManager
+import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
 import android.os.Build
 import android.view.WindowManager
 import androidx.core.app.ActivityCompat
@@ -12,6 +17,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterFragmentActivity() {
     private var smsPermissionResult: MethodChannel.Result? = null
+    private var reminderPermissionResult: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -94,7 +100,85 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+        // Reminder scheduling bridge (step 6.2, D-017): Dart
+        // computes Jalali fire instants and mirrors them here;
+        // titles are stored encrypted (ReminderStore).
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "ir.locket.locket/reminders",
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "syncReminders" -> {
+                    val args = call.arguments as? Map<*, *>
+                    val rawItems = args?.get("items") as? List<*> ?: emptyList<Any>()
+                    val items = rawItems.mapNotNull { raw ->
+                        val map = raw as? Map<*, *> ?: return@mapNotNull null
+                        val id = map["id"] as? String ?: return@mapNotNull null
+                        val fireAtMs = (map["fireAtMs"] as? Number)?.toLong()
+                            ?: return@mapNotNull null
+                        ReminderStore.Item(
+                            id = id,
+                            fireAtMs = fireAtMs,
+                            title = map["title"] as? String ?: "",
+                            body = map["body"] as? String ?: "",
+                        )
+                    }
+                    ReminderStore.sync(this, items)
+                    result.success(null)
+                }
+                "hasPermission" -> result.success(hasNotificationPermission())
+                "requestPermission" -> {
+                    if (hasNotificationPermission()) {
+                        result.success(true)
+                    } else if (Build.VERSION.SDK_INT >= 33) {
+                        reminderPermissionResult = result
+                        ActivityCompat.requestPermissions(
+                            this,
+                            arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                            REMINDER_REQUEST,
+                        )
+                    } else {
+                        result.success(true)
+                    }
+                }
+                "canScheduleExact" -> {
+                    val alarmManager =
+                        getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                    result.success(
+                        Build.VERSION.SDK_INT < 31 ||
+                            alarmManager.canScheduleExactAlarms(),
+                    )
+                }
+                "openExactAlarmSettings" -> {
+                    if (Build.VERSION.SDK_INT >= 31) {
+                        try {
+                            startActivity(
+                                Intent(
+                                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                    Uri.parse("package:$packageName"),
+                                ),
+                            )
+                        } catch (_: Exception) {
+                            startActivity(
+                                Intent(
+                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.parse("package:$packageName"),
+                                ),
+                            )
+                        }
+                    }
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
     }
+
+    private fun hasNotificationPermission(): Boolean =
+        Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(
+                this, Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED
 
     private fun hasSmsPermission(): Boolean =
         ContextCompat.checkSelfPermission(
@@ -114,9 +198,14 @@ class MainActivity : FlutterFragmentActivity() {
             smsPermissionResult?.success(hasSmsPermission())
             smsPermissionResult = null
         }
+        if (requestCode == REMINDER_REQUEST) {
+            reminderPermissionResult?.success(hasNotificationPermission())
+            reminderPermissionResult = null
+        }
     }
 
     companion object {
         private const val SMS_REQUEST = 5202
+        private const val REMINDER_REQUEST = 6202
     }
 }
