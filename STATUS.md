@@ -3,7 +3,7 @@
 This is the live snapshot of the project. Anyone who reads it -- human or AI -- should immediately understand what works (with evidence), what failed (do not retry), what was intentionally removed (do not recreate), and the exact next step. Update this file at the end of every work session. Written in English only.
 
 Last updated: 2026-12-24
-Updated by: Nox (design-skills pass step 3.8 R-065 + first release step 3.9 R-066)
+Updated by: Nox (video defect pass step 3.10 R-067, Release v1.0.2)
 
 ---
 

@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/jalali.dart';
 import '../core/money.dart';
 import '../core/sample_settings.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
-import 'more.dart';
+import 'sample_pages.dart';
 
 /// Home screen with sample data (step 3.4, R-053, R-054).
 /// Layout: profile top-right (RTL start), search + notifications
@@ -42,7 +43,7 @@ class HomePage extends StatelessWidget {
                     child: LocketFocusRing(
                       child: InkWell(
                         borderRadius: BorderRadius.circular(LocketRadius.md),
-                        onTap: () => openPlaceholder(context, 'پروفایل'),
+                        onTap: () => openSamplePage(context, 'پروفایل'),
                         child: Row(
                           children: [
                             // Solid accent avatar (R-065: no gradient tile).
@@ -71,7 +72,8 @@ class HomePage extends StatelessWidget {
                                   // Prototype: greeting+date small
                                   // above the name.
                                   Text(
-                                    'پنجشنبه ۳ دی ۱۴۰۵',
+                                    jalaliFromGregorian(DateTime.now())
+                                        .header(DateTime.now()),
                                     style: TextStyle(
                                       fontSize: 12.5,
                                       color: LocketColors.textSecondary,
@@ -111,7 +113,7 @@ class HomePage extends StatelessWidget {
                   ),
                   tooltip: 'جست‌وجو',
                   icon: const Icon(Icons.search),
-                  onPressed: () => openPlaceholder(context, 'جست‌وجوی سراسری'),
+                  onPressed: () => openSamplePage(context, 'جست‌وجوی سراسری'),
                 ),
               ),
               LocketFocusRing(
@@ -127,13 +129,16 @@ class HomePage extends StatelessWidget {
                   ),
                   // Count in the label: the badge alone was announced
                   // as a bare «۳» with no context (audit).
-                  tooltip: 'اعلان‌ها، ۳ تازه',
-                  icon: const Badge(
-                    // Matches the More-tab notifications badge (audit).
-                    label: Text('۳'),
-                    child: Icon(Icons.notifications_outlined),
+                  tooltip:
+                      'اعلان‌ها، ${toPersianDigits('${sampleUnreadNotifications.value}')} تازه',
+                  icon: Badge(
+                    isLabelVisible: sampleUnreadNotifications.value > 0,
+                    label: Text(
+                      toPersianDigits('${sampleUnreadNotifications.value}'),
+                    ),
+                    child: const Icon(Icons.notifications_outlined),
                   ),
-                  onPressed: () => openPlaceholder(context, 'اعلان‌ها'),
+                  onPressed: () => openSamplePage(context, 'اعلان‌ها'),
                 ),
               ),
             ],
@@ -169,26 +174,32 @@ class HomePage extends StatelessWidget {
                               ),
                             ),
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                hidden
-                                    ? Icons.visibility_off_outlined
-                                    : Icons.visibility_outlined,
-                                size: 18,
-                                color: LocketColors.textSecondary,
-                              ),
-                              const SizedBox(width: 6),
-                              const Text(
-                                'موجودی کل',
-                                style: TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w600,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(
+                              LocketRadius.full,
+                            ),
+                            onTap: () => sampleHideAmounts.value = !hidden,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  hidden
+                                      ? Icons.visibility_off_outlined
+                                      : Icons.visibility_outlined,
+                                  size: 18,
                                   color: LocketColors.textSecondary,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 6),
+                                const Text(
+                                  'موجودی کل',
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: LocketColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -199,8 +210,9 @@ class HomePage extends StatelessWidget {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerStart,
-                  child: Text(
-                    hidden ? '•••••• تومان' : '${formatToman(totalRial)} تومان',
+                  child: TomanText(
+                    totalRial,
+                    hidden: hidden,
                     style: const TextStyle(
                       fontSize: 40,
                       fontWeight: FontWeight.w800,
@@ -231,22 +243,46 @@ class HomePage extends StatelessWidget {
                 _QuickAction(
                   icon: Icons.note_add_outlined,
                   label: 'یادداشت جدید',
-                  onTap: () => openPlaceholder(context, 'یادداشت جدید'),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const CreationPage(
+                        title: 'یادداشت جدید',
+                        hint: 'عنوان یادداشت',
+                        secondHint: 'متن یادداشت',
+                      ),
+                    ),
+                  ),
                 ),
                 _QuickAction(
                   icon: Icons.alarm_add_outlined,
                   label: 'یادآوری',
-                  onTap: () => openPlaceholder(context, 'یادآوری جدید'),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const CreationPage(
+                        title: 'یادآوری جدید',
+                        hint: 'عنوان یادآوری',
+                        secondHint: 'تاریخ و ساعت',
+                      ),
+                    ),
+                  ),
                 ),
                 _QuickAction(
                   icon: Icons.key_outlined,
                   label: 'رمز جدید',
-                  onTap: () => openPlaceholder(context, 'رمز جدید'),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const CreationPage(
+                        title: 'رمز جدید',
+                        hint: 'نام سرویس',
+                        secondHint: 'رمز عبور',
+                      ),
+                    ),
+                  ),
                 ),
                 _QuickAction(
                   icon: Icons.bar_chart_outlined,
                   label: 'گزارش ماهانه',
-                  onTap: () => openPlaceholder(context, 'گزارش ماهانه'),
+                  onTap: () => openSamplePage(context, 'گزارش ماهانه'),
                 ),
               ];
               final largeText =
@@ -263,7 +299,7 @@ class HomePage extends StatelessWidget {
           ),
           const _Title('نیازمند توجه'),
           LocketCard(
-            onTap: () => onGoToTab(1),
+            onTap: () => openSamplePage(context, 'فرستنده‌های پیامک'),
             child: Row(
               children: [
                 LocketIconChip(
@@ -292,7 +328,7 @@ class HomePage extends StatelessWidget {
           ),
           const SizedBox(height: LocketSpace.x3),
           LocketCard(
-            onTap: () => onGoToTab(2),
+            onTap: () => openSamplePage(context, 'یادآوری‌ها'),
             child: Row(
               children: [
                 LocketIconChip(icon: Icons.event_outlined),
@@ -322,7 +358,8 @@ class HomePage extends StatelessWidget {
               children: [
                 _SummaryRow(
                   hidden: hidden,
-                  label: 'واریز دی',
+                  label:
+                      'واریز ${jalaliFromGregorian(DateTime.now()).monthName}',
                   rial: _monthIncomeRial,
                   color: LocketColors.positive,
                   showPlus: true,
@@ -332,7 +369,8 @@ class HomePage extends StatelessWidget {
                 // red (design system section 2).
                 _SummaryRow(
                   hidden: hidden,
-                  label: 'برداشت دی',
+                  label:
+                      'برداشت ${jalaliFromGregorian(DateTime.now()).monthName}',
                   rial: -_monthExpenseRial,
                   color: LocketColors.textPrimary,
                 ),
@@ -349,6 +387,9 @@ class HomePage extends StatelessWidget {
           ),
           const _Title('تراکنش‌های اخیر'),
           LocketCard(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const TransactionsView()),
+            ),
             child: Column(
               children: [
                 for (final tx in const [
@@ -386,11 +427,12 @@ class HomePage extends StatelessWidget {
                             // Large text: amount below the title instead
                             // of squeezing it from the side (audit).
                             if (largeText)
-                              Text(
-                                hidden
-                                    ? '•••••• تومان'
-                                    : '${formatToman(tx.$4 ? tx.$3 : -tx.$3, showPlus: tx.$4)} تومان',
+                              TomanText(
+                                tx.$4 ? tx.$3 : -tx.$3,
+                                hidden: hidden,
+                                showPlus: tx.$4,
                                 style: TextStyle(
+                                  fontSize: 15,
                                   fontWeight: FontWeight.w700,
                                   color: tx.$4
                                       ? LocketColors.positive
@@ -401,11 +443,12 @@ class HomePage extends StatelessWidget {
                         ),
                       ),
                       if (!largeText)
-                        Text(
-                          hidden
-                              ? '•••••• تومان'
-                              : '${formatToman(tx.$4 ? tx.$3 : -tx.$3, showPlus: tx.$4)} تومان',
+                        TomanText(
+                          tx.$4 ? tx.$3 : -tx.$3,
+                          hidden: hidden,
+                          showPlus: tx.$4,
                           style: TextStyle(
+                            fontSize: 15,
                             fontWeight: FontWeight.w700,
                             color: tx.$4
                                 ? LocketColors.positive
@@ -499,11 +542,11 @@ class _SummaryRow extends StatelessWidget {
       label,
       style: TextStyle(fontWeight: bold ? FontWeight.w700 : FontWeight.w500),
     );
-    final amountText = Text(
-      hidden
-          ? '•••••• تومان'
-          : '${formatToman(rial, showPlus: showPlus)} تومان',
-      style: TextStyle(color: color, fontWeight: FontWeight.w700),
+    final amountText = TomanText(
+      rial,
+      hidden: hidden,
+      showPlus: showPlus,
+      style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.w700),
     );
     // At large text scales the amount moves below the label (design
     // system section 12); side by side they touched with no gap (audit).

@@ -4,6 +4,7 @@ import '../core/sample_settings.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
 import 'gallery.dart';
+import 'sample_pages.dart';
 
 /// More tab + grouped Settings with sample values (step 3.5, R-055).
 /// Every row opens its screen or a clear placeholder; real settings
@@ -21,7 +22,7 @@ class PlaceholderPage extends StatelessWidget {
         appBar: AppBar(title: Text(title)),
         body: Center(
           child: LocketEmptyState(
-            icon: Icons.construction_outlined,
+            icon: Icons.info_outline,
             message:
                 message ?? '$title با داده نمونه؛ در فاز مربوط کامل می‌شود.',
           ),
@@ -31,11 +32,10 @@ class PlaceholderPage extends StatelessWidget {
   }
 }
 
-void openPlaceholder(BuildContext context, String title) {
-  Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => PlaceholderPage(title: title)),
-  );
-}
+/// Legacy entry point: now routes to the prototype-like sample
+/// screen for [title] instead of the wrench placeholder (R-067).
+void openPlaceholder(BuildContext context, String title) =>
+    openSamplePage(context, title);
 
 class _Row {
   const _Row(
@@ -100,10 +100,15 @@ class MorePage extends StatelessWidget {
           subtitle: 'همه تنظیمات برنامه',
           page: SettingsPage(),
         ),
-        const _Row(
+        _Row(
           Icons.notifications_outlined,
           'اعلان‌ها',
-          badge: '۳ تازه',
+          badge: sampleUnreadNotifications.value == 0
+              ? null
+              : '${sampleUnreadNotifications.value} تازه'.replaceAllMapped(
+                  RegExp(r'[0-9]'),
+                  (m) => '۰۱۲۳۴۵۶۷۸۹'[int.parse(m.group(0)!)],
+                ),
           badgeDanger: true,
         ),
         const _Row(Icons.search, 'جست‌وجوی سراسری'),
@@ -279,7 +284,28 @@ class MorePage extends StatelessWidget {
                   style: TextStyle(color: LocketColors.danger),
                 ),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => openPlaceholder(context, 'خروج از حساب'),
+                onTap: () async {
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      title: const Text('خروج از حساب؟'),
+                      content: const Text(
+                        'داده‌های نمونه روی دستگاه می‌مانند.',
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.of(context).pop(false),
+                          child: const Text('انصراف'),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.of(context).pop(true),
+                          child: const Text('خروج'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (ok == true) onLock?.call();
+                },
               ),
             ],
           ),
@@ -570,7 +596,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 _nav(
                   Icons.download_outlined,
                   'پشتیبان‌گیری و خروجی',
-                  subtitle: 'آخرین: ۲ دی ۱۴۰۵، ۰۲:۰۰',
+                  subtitle: 'آخرین: امروز (نمونه)',
                 ),
               ]),
               _group('ظاهر و دسترسی‌پذیری', [
@@ -615,7 +641,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 const ListTile(
                   leading: LocketIconChip(icon: Icons.info_outline),
                   title: Text('نسخه'),
-                  trailing: Text('۱٫۰٫۰ (نمایشی)'),
+                  trailing: Text('۱٫۰٫۲ (نمایشی)'),
                 ),
                 _nav(
                   Icons.shield_outlined,

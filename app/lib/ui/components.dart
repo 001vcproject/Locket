@@ -2,6 +2,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/money.dart';
 import '../core/sample_settings.dart';
 import '../core/theme.dart';
 
@@ -514,23 +515,28 @@ Future<T?> showLocketSheet<T>(BuildContext context, {required Widget child}) {
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 36,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: LocketColors.sheetHandle,
-                        borderRadius: BorderRadius.circular(LocketRadius.full),
+              child: Material(
+                type: MaterialType.transparency,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: LocketColors.sheetHandle,
+                          borderRadius: BorderRadius.circular(
+                            LocketRadius.full,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: LocketSpace.x4),
-                  child,
-                ],
+                    const SizedBox(height: LocketSpace.x4),
+                    child,
+                  ],
+                ),
               ),
             ),
           ),
@@ -635,4 +641,44 @@ class LocketWideCap extends StatelessWidget {
       child: child,
     ),
   );
+}
+
+/// Amount with a smaller تومان unit, like the prototype (R-067:
+/// the unit was the same size as the number everywhere).
+class TomanText extends StatelessWidget {
+  const TomanText(
+    this.rial, {
+    super.key,
+    this.style,
+    this.hidden = false,
+    this.showPlus = false,
+  });
+  final int rial;
+  final TextStyle? style;
+  final bool hidden;
+  final bool showPlus;
+  @override
+  Widget build(BuildContext context) {
+    final base = style ?? const TextStyle(fontWeight: FontWeight.w700);
+    final unitSize = (base.fontSize ?? 14) * 0.58;
+    return Text.rich(
+      TextSpan(
+        style: base,
+        children: [
+          TextSpan(
+            text: hidden ? '••••••' : formatToman(rial, showPlus: showPlus),
+          ),
+          TextSpan(
+            text: ' تومان',
+            style: TextStyle(
+              fontSize: unitSize,
+              fontWeight: FontWeight.w600,
+              color: base.color?.withValues(alpha: 0.75),
+            ),
+          ),
+        ],
+      ),
+      maxLines: 1,
+    );
+  }
 }

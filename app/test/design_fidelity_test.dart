@@ -13,7 +13,7 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(const LocketApp());
     await t.pumpAndSettle();
-    expect(find.byType(AmbientBackground), findsOneWidget);
+    expect(find.byType(AmbientBackground), findsWidgets); // route paints its own (R-067)
     for (final d in ['۱', '۲', '۳', '۴']) {
       await t.tap(find.text(d));
       await t.pump();

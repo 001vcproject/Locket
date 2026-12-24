@@ -111,8 +111,8 @@ void main() {
     await tester.tap(find.byTooltip('پنهان کردن مبالغ'));
     await tester.pumpAndSettle();
     // Eye hides the card number too, keeping the last group (R-051).
-    expect(find.textContaining('۶۲۱۹'), findsNothing);
-    expect(find.textContaining('۰۰۰۱'), findsWidgets);
+    expect(find.textContaining('6219'), findsNothing);
+    expect(find.textContaining('0001'), findsWidgets);
     await tester.tap(find.text('خانه').last);
     await tester.pumpAndSettle();
     // Home total, summary and transactions must not leak amounts.
@@ -157,7 +157,7 @@ void main() {
     // 320dp/200%; scroll to it like a user would (R-064).
     await tester.drag(find.byType(ListView).first, const Offset(0, -300));
     await tester.pumpAndSettle();
-    final number = find.textContaining('۶۲۱۹');
+    final number = find.textContaining('6219');
     expect(number, findsOneWidget);
     // One scaled-down line, not a wrapped last group.
     expect(tester.getRect(number).height, lessThan(70));

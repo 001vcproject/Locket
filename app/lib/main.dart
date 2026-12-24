@@ -34,7 +34,23 @@ class _LocketAppState extends State<LocketApp> {
       navigatorKey: _navigatorKey,
       title: 'Locket',
       debugShowCheckedModeBanner: false,
-      theme: locketTheme(),
+      // Opaque slide transitions (R-067): routes are transparent
+      // over the ambient mesh, so the default fade showed the page
+      // underneath ghosting through during navigation (owner video).
+      // Each incoming route paints its own ambient background and
+      // slides in from the trailing edge (left in RTL).
+      theme: locketTheme().copyWith(
+        pageTransitionsTheme: const PageTransitionsTheme(
+          builders: {
+            TargetPlatform.android: _OpaqueSlideTransitions(),
+            TargetPlatform.windows: _OpaqueSlideTransitions(),
+            TargetPlatform.iOS: _OpaqueSlideTransitions(),
+            TargetPlatform.macOS: _OpaqueSlideTransitions(),
+            TargetPlatform.linux: _OpaqueSlideTransitions(),
+            TargetPlatform.fuchsia: _OpaqueSlideTransitions(),
+          },
+        ),
+      ),
       themeMode: ThemeMode.light, // Light only, no switcher (R-004).
       locale: const Locale('fa', 'IR'),
       supportedLocales: const [Locale('fa', 'IR')],
@@ -84,6 +100,33 @@ class _LocketAppState extends State<LocketApp> {
         },
       ),
       home: const PinLockPage(),
+    );
+  }
+}
+
+class _OpaqueSlideTransitions extends PageTransitionsBuilder {
+  const _OpaqueSlideTransitions();
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    return AmbientBackground(
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(-0.22, 0),
+          end: Offset.zero,
+        ).animate(curved),
+        child: FadeTransition(opacity: curved, child: child),
+      ),
     );
   }
 }

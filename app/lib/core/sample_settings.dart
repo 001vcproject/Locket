@@ -34,3 +34,8 @@ final sampleOfflineSim = ValueNotifier<bool>(false);
 /// the system scale until the owner picks one. It reset on leaving
 /// Settings like the toggles above (audit).
 final sampleTextScalePercent = ValueNotifier<int?>(null);
+
+/// Unread sample notifications; the Home/More badges and the
+/// notifications page share it so marking read clears the badge
+/// (R-067: the badge was a hardcoded ۳).
+final sampleUnreadNotifications = ValueNotifier<int>(3);

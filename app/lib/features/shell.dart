@@ -8,6 +8,7 @@ import '../ui/components.dart';
 import 'home.dart';
 import 'lock.dart';
 import 'more.dart';
+import 'sample_pages.dart';
 
 /// Sample data only. Real data arrives with the local database (D-012)
 /// and Supabase sync phases; amounts are exact Rial.
@@ -20,14 +21,14 @@ class SampleAccount {
 }
 
 const sampleAccounts = [
-  SampleAccount('بلو', '۶۲۱۹ ۸۶۱۹ ۰۰۰۰ ۰۰۰۱', 284500000, LocketColors.bankBlu),
+  SampleAccount('بلو', '6219 8619 0000 0001', 284500000, LocketColors.bankBlu),
   SampleAccount(
     'ملت',
-    '۶۱۰۴ ۳۳۷۸ ۰۰۰۰ ۰۰۰۲',
+    '6104 3378 0000 0002',
     166500000,
     LocketColors.bankMellat,
   ),
-  SampleAccount('ملی', '۶۰۳۷ ۹۹۱۹ ۰۰۰۰ ۰۰۰۳', 50150000, LocketColors.bankMelli),
+  SampleAccount('ملی', '6037 9919 0000 0003', 50150000, LocketColors.bankMelli),
 ];
 
 int get sampleTotalRial =>
@@ -129,6 +130,76 @@ class _AccountsPage extends StatefulWidget {
 
 class _AccountsPageState extends State<_AccountsPage> {
   int _open = 0; // Accordion: exactly one card expanded (R-051).
+  bool _showTransactions = false;
+  bool _refreshing = false;
+  String _lastUpdate = 'آخرین به‌روزرسانی: امروز ۰۹:۴۱';
+
+  Future<void> _refresh() async {
+    if (_refreshing) return;
+    setState(() => _refreshing = true);
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+    if (!mounted) return;
+    setState(() {
+      _refreshing = false;
+      _lastUpdate = 'آخرین به‌روزرسانی: همین حالا (نمونه)';
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('موجودی‌ها به‌روز شدند (داده نمونه)')),
+    );
+  }
+
+  void _cardSettings(SampleAccount a) {
+    var notify = true;
+    var counted = true;
+    showLocketSheet<void>(
+      context,
+      child: StatefulBuilder(
+        builder: (context, setSheet) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'تنظیمات بانک ${a.bank}',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: LocketSpace.x3),
+            SwitchListTile(
+              secondary: const LocketIconChip(
+                icon: Icons.notifications_outlined,
+              ),
+              title: const Text('اعلان تراکنش'),
+              subtitle: const Text('برای هر پیامک تازه'),
+              value: notify,
+              onChanged: (v) => setSheet(() => notify = v),
+            ),
+            SwitchListTile(
+              secondary: const LocketIconChip(icon: Icons.bar_chart_outlined),
+              title: const Text('شمارش در موجودی کل'),
+              value: counted,
+              onChanged: (v) => setSheet(() => counted = v),
+            ),
+            ListTile(
+              leading: const LocketIconChip(icon: Icons.receipt_long_outlined),
+              title: const Text('مشاهده تراکنش‌ها'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.of(context).pop();
+                setState(() => _showTransactions = true);
+              },
+            ),
+            ListTile(
+              leading: const LocketIconChip(icon: Icons.sms_outlined),
+              title: const Text('فرستنده پیامک'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.of(context).pop();
+                openSamplePage(this.context, 'فرستنده‌های پیامک');
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   // Eye state is shared app-wide (sampleHideAmounts) so Home does
   // not leak the amounts Accounts just hid (audit).
@@ -157,29 +228,35 @@ class _AccountsPageState extends State<_AccountsPage> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 9),
-                        decoration: BoxDecoration(
-                          color: LocketColors.onColor,
-                          borderRadius: BorderRadius.circular(
-                            LocketRadius.full,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: LocketColors.shadowInk.withValues(
-                                alpha: 0.08,
-                              ),
-                              blurRadius: 10,
-                              offset: const Offset(0, 3),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(LocketRadius.full),
+                        onTap: () => setState(() => _showTransactions = false),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 9),
+                          decoration: BoxDecoration(
+                            color: _showTransactions
+                                ? Colors.transparent
+                                : LocketColors.onColor,
+                            borderRadius: BorderRadius.circular(
+                              LocketRadius.full,
                             ),
-                          ],
-                        ),
-                        child: const FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            'کارت‌ها',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontWeight: FontWeight.w700),
+                            boxShadow: [
+                              BoxShadow(
+                                color: LocketColors.shadowInk.withValues(
+                                  alpha: 0.08,
+                                ),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'کارت‌ها',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                            ),
                           ),
                         ),
                       ),
@@ -187,9 +264,17 @@ class _AccountsPageState extends State<_AccountsPage> {
                     Expanded(
                       child: InkWell(
                         borderRadius: BorderRadius.circular(LocketRadius.full),
-                        onTap: () => openPlaceholder(context, 'تراکنش‌ها'),
-                        child: const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 9),
+                        onTap: () => setState(() => _showTransactions = true),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 9),
+                          decoration: BoxDecoration(
+                            color: _showTransactions
+                                ? LocketColors.onColor
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(
+                              LocketRadius.full,
+                            ),
+                          ),
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(
@@ -224,6 +309,27 @@ class _AccountsPageState extends State<_AccountsPage> {
                     setState(() => sampleHideAmounts.value = !_hidden),
               ),
             ),
+            const SizedBox(width: LocketSpace.x2),
+            LocketFocusRing(
+              radius: LocketRadius.full,
+              child: IconButton(
+                style: IconButton.styleFrom(
+                  backgroundColor: LocketColors.onColor.withValues(alpha: 0.72),
+                  side: BorderSide(
+                    color: LocketColors.onColor.withValues(alpha: 0.8),
+                  ),
+                ),
+                tooltip: 'اعلان‌ها',
+                icon: Badge(
+                  isLabelVisible: sampleUnreadNotifications.value > 0,
+                  label: Text(
+                    toPersianDigits('${sampleUnreadNotifications.value}'),
+                  ),
+                  child: const Icon(Icons.notifications_outlined),
+                ),
+                onPressed: () => openSamplePage(context, 'اعلان‌ها'),
+              ),
+            ),
           ],
         ),
         const SizedBox(height: LocketSpace.x4),
@@ -238,24 +344,89 @@ class _AccountsPageState extends State<_AccountsPage> {
             Flexible(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(
-                  _hidden
-                      ? '•••••• تومان'
-                      : '${formatToman(sampleTotalRial)} تومان',
-                  style: const TextStyle(fontWeight: FontWeight.w800),
+                child: TomanText(
+                  sampleTotalRial,
+                  hidden: _hidden,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ),
           ],
         ),
         const SizedBox(height: LocketSpace.x3),
-        for (var i = 0; i < sampleAccounts.length; i++)
+        if (_showTransactions)
+          const TransactionsView(embedded: true)
+        else ...[
+          for (var i = 0; i < sampleAccounts.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: LocketSpace.x3),
+              child: _open == i
+                  ? _expandedCard(context, i)
+                  : _collapsedCard(context, i, largeText),
+            ),
+          // Recent transactions fill the dead empty half-screen the
+          // owner video showed under the cards (R-067).
           Padding(
-            padding: const EdgeInsets.only(bottom: LocketSpace.x3),
-            child: _open == i
-                ? _expandedCard(context, i)
-                : _collapsedCard(context, i, largeText),
+            padding: const EdgeInsets.only(
+              top: LocketSpace.x2,
+              bottom: LocketSpace.x3,
+            ),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'تراکنش‌های اخیر',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => setState(() => _showTransactions = true),
+                  child: const Text('همه'),
+                ),
+              ],
+            ),
           ),
+          LocketCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (var i = 0; i < 3; i++) ...[
+                  ListTile(
+                    leading: LocketIconChip(
+                      icon: sampleTransactions[i].rial > 0
+                          ? Icons.arrow_downward
+                          : Icons.arrow_upward,
+                      color: sampleTransactions[i].rial > 0
+                          ? LocketColors.positive
+                          : LocketColors.textSecondary,
+                    ),
+                    title: Text(sampleTransactions[i].title),
+                    subtitle: Text(
+                      '${sampleTransactions[i].bank}، ${sampleTransactions[i].when}',
+                    ),
+                    trailing: TomanText(
+                      sampleTransactions[i].rial,
+                      hidden: _hidden,
+                      showPlus: sampleTransactions[i].rial > 0,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: sampleTransactions[i].rial > 0
+                            ? LocketColors.positive
+                            : LocketColors.textPrimary,
+                      ),
+                    ),
+                    onTap: () => setState(() => _showTransactions = true),
+                  ),
+                  if (i < 2) const Divider(height: 1, indent: 56),
+                ],
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -419,11 +590,9 @@ class _AccountsPageState extends State<_AccountsPage> {
                             FittedBox(
                               fit: BoxFit.scaleDown,
                               alignment: AlignmentDirectional.centerStart,
-                              child: Text(
-                                _hidden
-                                    ? '•••••• تومان'
-                                    : '${formatToman(a.balanceRial)} تومان',
-                                maxLines: 1,
+                              child: TomanText(
+                                a.balanceRial,
+                                hidden: _hidden,
                                 style: const TextStyle(
                                   color: LocketColors.onColor,
                                   fontSize: 27,
@@ -431,37 +600,43 @@ class _AccountsPageState extends State<_AccountsPage> {
                                 ),
                               ),
                             ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _lastUpdate,
+                              style: TextStyle(
+                                color: LocketColors.onColor.withValues(
+                                  alpha: 0.75,
+                                ),
+                                fontSize: 12,
+                              ),
+                            ),
                             const SizedBox(height: LocketSpace.x4),
                             Row(
                               children: [
-                                for (final (icon, tip) in [
-                                  (Icons.visibility_outlined, 'نمایش موجودی'),
-                                  (Icons.refresh, 'به‌روزرسانی'),
-                                  (Icons.settings_outlined, 'تنظیمات کارت'),
-                                ]) ...[
-                                  Container(
-                                    width: 44,
-                                    height: 44,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: LocketColors.onColor.withValues(
-                                        alpha: 0.18,
-                                      ),
-                                      border: Border.all(
-                                        color: LocketColors.onColor.withValues(
-                                          alpha: 0.35,
-                                        ),
-                                      ),
-                                    ),
-                                    child: Icon(
-                                      icon,
-                                      color: LocketColors.onColor,
-                                      size: 21,
-                                      semanticLabel: tip,
-                                    ),
+                                _cardButton(
+                                  _hidden
+                                      ? Icons.visibility_off_outlined
+                                      : Icons.visibility_outlined,
+                                  _hidden
+                                      ? 'نمایش موجودی'
+                                      : 'پنهان کردن موجودی',
+                                  () => setState(
+                                    () => sampleHideAmounts.value = !_hidden,
                                   ),
-                                  const SizedBox(width: LocketSpace.x2),
-                                ],
+                                ),
+                                const SizedBox(width: LocketSpace.x2),
+                                _cardButton(
+                                  Icons.refresh,
+                                  'به‌روزرسانی',
+                                  _refresh,
+                                  spinning: _refreshing,
+                                ),
+                                const SizedBox(width: LocketSpace.x2),
+                                _cardButton(
+                                  Icons.settings_outlined,
+                                  'تنظیمات کارت',
+                                  () => _cardSettings(a),
+                                ),
                               ],
                             ),
                           ],
@@ -477,6 +652,35 @@ class _AccountsPageState extends State<_AccountsPage> {
       ),
     );
   }
+
+  Widget _cardButton(
+    IconData icon,
+    String tip,
+    VoidCallback onPressed, {
+    bool spinning = false,
+  }) => Container(
+    width: 48,
+    height: 48,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: LocketColors.onColor.withValues(alpha: 0.18),
+      border: Border.all(color: LocketColors.onColor.withValues(alpha: 0.35)),
+    ),
+    child: IconButton(
+      tooltip: tip,
+      onPressed: onPressed,
+      icon: spinning
+          ? const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: LocketColors.onColor,
+              ),
+            )
+          : Icon(icon, color: LocketColors.onColor, size: 21),
+    ),
+  );
 
   Widget _collapsedCard(BuildContext context, int i, bool largeText) {
     final a = sampleAccounts[i];
@@ -509,11 +713,13 @@ class _AccountsPageState extends State<_AccountsPage> {
                       ),
                     ),
                     if (largeText)
-                      Text(
-                        _hidden
-                            ? '•••••• تومان'
-                            : '${formatToman(a.balanceRial)} تومان',
-                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      TomanText(
+                        a.balanceRial,
+                        hidden: _hidden,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                   ],
                 ),
@@ -552,39 +758,53 @@ class _NotebookPage extends StatelessWidget {
   const _NotebookPage();
   @override
   Widget build(BuildContext context) {
+    // No large repeated section title on main tabs (R-051).
+    // Sample lists instead of wrench placeholders (R-067).
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
       children: [
-        // No large repeated section title on main tabs (R-051).
-        Card(
-          child: ListTile(
-            onTap: () => openPlaceholder(context, 'یادداشت‌ها'),
-            leading: const LocketIconChip(icon: Icons.push_pin_outlined),
-            title: const Text('یادداشت نمونه'),
-            subtitle: const Text('یادداشت‌ها و چک‌لیست‌ها اینجا می‌آیند'),
-            trailing: const Icon(Icons.chevron_right),
+        sampleRowsCard(context, [
+          SampleRow(
+            Icons.push_pin_outlined,
+            'یادداشت نمونه',
+            'یادداشت‌ها و چک‌لیست‌ها اینجا می‌آیند',
+            onTap: () => openSamplePage(context, 'یادآوری‌ها'),
           ),
-        ),
-        const SizedBox(height: LocketSpace.x3),
-        Card(
-          child: ListTile(
-            onTap: () => openPlaceholder(context, 'یادآوری‌ها'),
-            leading: const LocketIconChip(icon: Icons.alarm_outlined),
-            title: const Text('یادآوری نمونه'),
-            subtitle: const Text('سررسید قسط، تولد و بقیه یادآوری‌ها'),
-            trailing: const Icon(Icons.chevron_right),
+          SampleRow(
+            Icons.checklist_outlined,
+            'خرید هفتگی',
+            'چک‌لیست نمونه، ۳ از ۵ انجام شده',
           ),
-        ),
-        const SizedBox(height: LocketSpace.x3),
-        Card(
-          child: ListTile(
-            onTap: () => openPlaceholder(context, 'بدهی‌ها و چک‌ها'),
-            leading: const LocketIconChip(icon: Icons.receipt_long_outlined),
-            title: const Text('بدهی و چک'),
-            subtitle: const Text('وضعیت و مانده هر مورد'),
-            trailing: const Icon(Icons.chevron_right),
+          SampleRow(
+            Icons.note_alt_outlined,
+            'ایده‌های سفر',
+            'یادداشت متنی نمونه',
           ),
-        ),
+        ]),
+        const SizedBox(height: LocketSpace.x4),
+        sampleRowsCard(context, [
+          SampleRow(
+            Icons.alarm_outlined,
+            'یادآوری نمونه',
+            'سررسید قسط، تولد و بقیه یادآوری‌ها',
+            onTap: () => openSamplePage(context, 'یادآوری‌ها'),
+          ),
+          SampleRow(
+            Icons.cake_outlined,
+            'تولد نمونه',
+            'با نمایش سن هنگام یادآوری',
+          ),
+        ]),
+        const SizedBox(height: LocketSpace.x4),
+        sampleRowsCard(context, [
+          SampleRow(
+            Icons.receipt_long_outlined,
+            'بدهی و چک',
+            'وضعیت و مانده هر مورد',
+            onTap: () => openSamplePage(context, 'بدهی‌ها و چک‌ها'),
+          ),
+          SampleRow(Icons.description_outlined, 'چک نمونه', 'در انتظار سررسید'),
+        ]),
       ],
     );
   }
@@ -597,24 +817,23 @@ class _VaultPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
       children: [
-        // No large repeated section title on main tabs (R-051).
         Card(
           child: ListTile(
-            onTap: () => openPlaceholder(context, 'رمزها'),
+            onTap: () => _vaultDetail(context, 'رمز نمونه', 'sample-pass'),
             leading: const LocketIconChip(icon: Icons.key_outlined),
             title: const Text('رمز نمونه'),
             // Masked secret is announced as hidden, not as a
             // string of bullets (design system 12, audit).
             subtitle: Semantics(
               label: 'رمز پنهان است',
-              child: ExcludeSemantics(child: Text('••••••••')),
+              child: const ExcludeSemantics(child: Text('••••••••')),
             ),
             trailing: LocketFocusRing(
               radius: LocketRadius.full,
               child: IconButton(
                 tooltip: 'کپی رمز',
                 icon: const Icon(Icons.copy_outlined),
-                onPressed: () => openPlaceholder(context, 'کپی رمز'),
+                onPressed: () => copySample(context, 'sample-pass', 'رمز'),
               ),
             ),
           ),
@@ -622,24 +841,95 @@ class _VaultPage extends StatelessWidget {
         const SizedBox(height: LocketSpace.x3),
         Card(
           child: ListTile(
-            onTap: () => openPlaceholder(context, 'کدهای یک‌بارمصرف'),
+            onTap: () => _vaultDetail(context, 'کد یک‌بارمصرف', '123 456'),
             leading: const LocketIconChip(icon: Icons.timer_outlined),
             title: const Text('کد یک‌بارمصرف'),
             subtitle: Semantics(
               label: 'کد پنهان است',
-              child: ExcludeSemantics(child: Text('••• •••')),
+              child: const ExcludeSemantics(child: Text('••• •••')),
             ),
             trailing: LocketFocusRing(
               radius: LocketRadius.full,
               child: IconButton(
                 tooltip: 'کپی کد یک‌بارمصرف',
                 icon: const Icon(Icons.copy_outlined),
-                onPressed: () => openPlaceholder(context, 'کپی کد یک‌بارمصرف'),
+                onPressed: () => copySample(context, '123456', 'کد'),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: LocketSpace.x3),
+        Card(
+          child: ListTile(
+            onTap: () => _vaultDetail(context, 'توکن نمونه', 'sample-token'),
+            leading: const LocketIconChip(icon: Icons.token_outlined),
+            title: const Text('توکن نمونه'),
+            subtitle: Semantics(
+              label: 'توکن پنهان است',
+              child: const ExcludeSemantics(child: Text('••••••••••••')),
+            ),
+            trailing: LocketFocusRing(
+              radius: LocketRadius.full,
+              child: IconButton(
+                tooltip: 'کپی توکن',
+                icon: const Icon(Icons.copy_outlined),
+                onPressed: () => copySample(context, 'sample-token', 'توکن'),
               ),
             ),
           ),
         ),
       ],
+    );
+  }
+
+  void _vaultDetail(BuildContext context, String title, String secret) {
+    var revealed = false;
+    showLocketSheet<void>(
+      context,
+      child: StatefulBuilder(
+        builder: (context, setSheet) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: LocketSpace.x4),
+            Row(
+              children: [
+                Expanded(
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Text(
+                      revealed ? secret : '••••••••',
+                      style: const TextStyle(fontSize: 18),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: revealed ? 'پنهان کردن' : 'نمایش',
+                  icon: Icon(
+                    revealed
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                  ),
+                  onPressed: () => setSheet(() => revealed = !revealed),
+                ),
+                IconButton(
+                  tooltip: 'کپی',
+                  icon: const Icon(Icons.copy_outlined),
+                  onPressed: () => copySample(context, secret, title),
+                ),
+              ],
+            ),
+            const SizedBox(height: LocketSpace.x3),
+            const Text(
+              'داده نمونه است؛ مقدار واقعی در فاز گاوصندوق ذخیره می‌شود.',
+              style: TextStyle(color: LocketColors.textSecondary),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
