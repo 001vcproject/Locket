@@ -4,11 +4,12 @@ import 'package:drift/drift.dart';
 
 import '../../core/db/database.dart';
 import '../notebook/notes.dart' show normalizeNoteSearch;
+import 'totp.dart';
 
 /// Vault service (step 7.1, R-017/R-037).
 ///
-/// Passwords, service tokens and TOTP seeds (live codes arrive
-/// in step 7.3; the kind is stored ready). There is no separate
+/// Passwords, service tokens and TOTP seeds with live codes
+/// (step 7.3; see totp.dart). There is no separate
 /// vault lock: entering the app with PIN/fingerprint is enough
 /// (R-037). Items live only in the encrypted database, so they
 /// travel inside encrypted backups and will sync device-side
@@ -35,7 +36,7 @@ enum VaultKind {
   );
 }
 
-enum VaultFilter { all, favorites, passwords, tokens, trash }
+enum VaultFilter { all, favorites, passwords, tokens, totp, trash }
 
 /// One vault row plus display helpers. [maskedSecret] is a
 /// fixed eight bullets for every item, whatever the real length.
@@ -45,6 +46,19 @@ class VaultEntry {
   final VaultItem item;
 
   VaultKind get kind => VaultKind.fromName(item.kind);
+
+  /// Live-code parameters for a TOTP item (step 7.3), else null.
+  TotpConfig? get totpConfig => kind != VaultKind.totp
+      ? null
+      : TotpConfig(
+          secretBase32: item.secret,
+          algorithm:
+              TotpAlgorithm.fromName(item.totpAlgorithm) ?? TotpAlgorithm.sha1,
+          digits: item.totpDigits == 8 ? 8 : 6,
+          periodSeconds: item.totpPeriod,
+          issuer: item.totpIssuer,
+          account: item.username,
+        );
   bool get trashed => item.deletedAt != null;
   String get maskedSecret => '••••••••';
 
@@ -91,6 +105,16 @@ class VaultService {
     }
   }
 
+  /// A TOTP seed is validated and stored normalized (uppercase
+  /// Base32, no spaces); other secrets stay exactly as typed.
+  /// Throws [TotpFormatException] without echoing the seed.
+  static String _prepareSecret(VaultKind kind, String secret) {
+    if (kind != VaultKind.totp) return secret;
+    final normalized = normalizeBase32(secret);
+    decodeBase32(normalized);
+    return normalized;
+  }
+
   /// Items for one filter, favorites first then most recently
   /// edited. Search matches title, username and URL (normalized
   /// for Arabic/Persian variants); the secret and notes are
@@ -112,6 +136,7 @@ class VaultService {
         VaultFilter.favorites => !e.trashed && e.item.favorite,
         VaultFilter.passwords => !e.trashed && e.kind == VaultKind.password,
         VaultFilter.tokens => !e.trashed && e.kind == VaultKind.token,
+        VaultFilter.totp => !e.trashed && e.kind == VaultKind.totp,
         VaultFilter.trash => e.trashed,
       };
       if (!inFilter) return false;
@@ -138,8 +163,13 @@ class VaultService {
     String? url,
     String? notes,
     bool favorite = false,
+    TotpAlgorithm totpAlgorithm = TotpAlgorithm.sha1,
+    int totpDigits = 6,
+    int totpPeriod = 30,
+    String? totpIssuer,
   }) async {
     _validate(title, secret);
+    final preparedSecret = _prepareSecret(kind, secret);
     final now = _clock();
     final id = _newId();
     await db
@@ -153,8 +183,13 @@ class VaultService {
             title: title.trim(),
             username: Value(_clean(username)),
             // The secret is stored exactly as typed; leading or
-            // trailing spaces can be part of a password.
-            secret: secret,
+            // trailing spaces can be part of a password. A TOTP
+            // seed is the exception: normalized Base32.
+            secret: preparedSecret,
+            totpAlgorithm: Value(totpAlgorithm.name),
+            totpDigits: Value(totpDigits == 8 ? 8 : 6),
+            totpPeriod: Value(totpPeriod),
+            totpIssuer: Value(_clean(totpIssuer)),
             url: Value(_clean(url)),
             notes: Value(_clean(notes)),
             favorite: Value(favorite),
@@ -172,14 +207,23 @@ class VaultService {
     String? url,
     String? notes,
     required bool favorite,
+    TotpAlgorithm totpAlgorithm = TotpAlgorithm.sha1,
+    int totpDigits = 6,
+    int totpPeriod = 30,
+    String? totpIssuer,
   }) async {
     _validate(title, secret);
+    final preparedSecret = _prepareSecret(kind, secret);
     await (db.update(db.vaultItems)..where((t) => t.id.equals(id))).write(
       VaultItemsCompanion(
         kind: Value(kind.name),
         title: Value(title.trim()),
         username: Value(_clean(username)),
-        secret: Value(secret),
+        secret: Value(preparedSecret),
+        totpAlgorithm: Value(totpAlgorithm.name),
+        totpDigits: Value(totpDigits == 8 ? 8 : 6),
+        totpPeriod: Value(totpPeriod),
+        totpIssuer: Value(_clean(totpIssuer)),
         url: Value(_clean(url)),
         notes: Value(_clean(notes)),
         favorite: Value(favorite),

@@ -453,6 +453,13 @@ class VaultItems extends Table with SyncColumns {
   TextColumn get url => text().nullable()();
   TextColumn get notes => text().nullable()();
   BoolColumn get favorite => boolean().withDefault(const Constant(false))();
+
+  /// TOTP parameters (step 7.3); defaults are the common
+  /// SHA1 / 6 digits / 30 seconds. Ignored for other kinds.
+  TextColumn get totpAlgorithm => text().withDefault(const Constant('sha1'))();
+  IntColumn get totpDigits => integer().withDefault(const Constant(6))();
+  IntColumn get totpPeriod => integer().withDefault(const Constant(30))();
+  TextColumn get totpIssuer => text().nullable()();
 }
 
 @DriftDatabase(
@@ -483,7 +490,7 @@ class LocketDatabase extends _$LocketDatabase {
   LocketDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -609,6 +616,16 @@ class LocketDatabase extends _$LocketDatabase {
         if (from < 14) {
           // Step 7.1: vault items (R-017/R-037).
           await m.createTable(vaultItems);
+        }
+        if (from < 15) {
+          // Step 7.3: TOTP parameters on vault items. A pre-v14
+          // upgrade created the table above with them present.
+          if (from >= 14) {
+            await m.addColumn(vaultItems, vaultItems.totpAlgorithm);
+            await m.addColumn(vaultItems, vaultItems.totpDigits);
+            await m.addColumn(vaultItems, vaultItems.totpPeriod);
+            await m.addColumn(vaultItems, vaultItems.totpIssuer);
+          }
         }
         if (from < 13) {
           // Step 6.5: cash settlement stamp on reminders (R-046).

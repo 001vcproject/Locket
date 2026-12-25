@@ -12857,6 +12857,53 @@ class $VaultItemsTable extends VaultItems
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _totpAlgorithmMeta = const VerificationMeta(
+    'totpAlgorithm',
+  );
+  @override
+  late final GeneratedColumn<String> totpAlgorithm = GeneratedColumn<String>(
+    'totp_algorithm',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('sha1'),
+  );
+  static const VerificationMeta _totpDigitsMeta = const VerificationMeta(
+    'totpDigits',
+  );
+  @override
+  late final GeneratedColumn<int> totpDigits = GeneratedColumn<int>(
+    'totp_digits',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(6),
+  );
+  static const VerificationMeta _totpPeriodMeta = const VerificationMeta(
+    'totpPeriod',
+  );
+  @override
+  late final GeneratedColumn<int> totpPeriod = GeneratedColumn<int>(
+    'totp_period',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(30),
+  );
+  static const VerificationMeta _totpIssuerMeta = const VerificationMeta(
+    'totpIssuer',
+  );
+  @override
+  late final GeneratedColumn<String> totpIssuer = GeneratedColumn<String>(
+    'totp_issuer',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -12871,6 +12918,10 @@ class $VaultItemsTable extends VaultItems
     url,
     notes,
     favorite,
+    totpAlgorithm,
+    totpDigits,
+    totpPeriod,
+    totpIssuer,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -12963,6 +13014,33 @@ class $VaultItemsTable extends VaultItems
         favorite.isAcceptableOrUnknown(data['favorite']!, _favoriteMeta),
       );
     }
+    if (data.containsKey('totp_algorithm')) {
+      context.handle(
+        _totpAlgorithmMeta,
+        totpAlgorithm.isAcceptableOrUnknown(
+          data['totp_algorithm']!,
+          _totpAlgorithmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('totp_digits')) {
+      context.handle(
+        _totpDigitsMeta,
+        totpDigits.isAcceptableOrUnknown(data['totp_digits']!, _totpDigitsMeta),
+      );
+    }
+    if (data.containsKey('totp_period')) {
+      context.handle(
+        _totpPeriodMeta,
+        totpPeriod.isAcceptableOrUnknown(data['totp_period']!, _totpPeriodMeta),
+      );
+    }
+    if (data.containsKey('totp_issuer')) {
+      context.handle(
+        _totpIssuerMeta,
+        totpIssuer.isAcceptableOrUnknown(data['totp_issuer']!, _totpIssuerMeta),
+      );
+    }
     return context;
   }
 
@@ -13020,6 +13098,22 @@ class $VaultItemsTable extends VaultItems
         DriftSqlType.bool,
         data['${effectivePrefix}favorite'],
       )!,
+      totpAlgorithm: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}totp_algorithm'],
+      )!,
+      totpDigits: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}totp_digits'],
+      )!,
+      totpPeriod: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}totp_period'],
+      )!,
+      totpIssuer: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}totp_issuer'],
+      ),
     );
   }
 
@@ -13044,6 +13138,13 @@ class VaultItem extends DataClass implements Insertable<VaultItem> {
   final String? url;
   final String? notes;
   final bool favorite;
+
+  /// TOTP parameters (step 7.3); defaults are the common
+  /// SHA1 / 6 digits / 30 seconds. Ignored for other kinds.
+  final String totpAlgorithm;
+  final int totpDigits;
+  final int totpPeriod;
+  final String? totpIssuer;
   const VaultItem({
     required this.id,
     this.userId,
@@ -13057,6 +13158,10 @@ class VaultItem extends DataClass implements Insertable<VaultItem> {
     this.url,
     this.notes,
     required this.favorite,
+    required this.totpAlgorithm,
+    required this.totpDigits,
+    required this.totpPeriod,
+    this.totpIssuer,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -13083,6 +13188,12 @@ class VaultItem extends DataClass implements Insertable<VaultItem> {
       map['notes'] = Variable<String>(notes);
     }
     map['favorite'] = Variable<bool>(favorite);
+    map['totp_algorithm'] = Variable<String>(totpAlgorithm);
+    map['totp_digits'] = Variable<int>(totpDigits);
+    map['totp_period'] = Variable<int>(totpPeriod);
+    if (!nullToAbsent || totpIssuer != null) {
+      map['totp_issuer'] = Variable<String>(totpIssuer);
+    }
     return map;
   }
 
@@ -13108,6 +13219,12 @@ class VaultItem extends DataClass implements Insertable<VaultItem> {
           ? const Value.absent()
           : Value(notes),
       favorite: Value(favorite),
+      totpAlgorithm: Value(totpAlgorithm),
+      totpDigits: Value(totpDigits),
+      totpPeriod: Value(totpPeriod),
+      totpIssuer: totpIssuer == null && nullToAbsent
+          ? const Value.absent()
+          : Value(totpIssuer),
     );
   }
 
@@ -13129,6 +13246,10 @@ class VaultItem extends DataClass implements Insertable<VaultItem> {
       url: serializer.fromJson<String?>(json['url']),
       notes: serializer.fromJson<String?>(json['notes']),
       favorite: serializer.fromJson<bool>(json['favorite']),
+      totpAlgorithm: serializer.fromJson<String>(json['totpAlgorithm']),
+      totpDigits: serializer.fromJson<int>(json['totpDigits']),
+      totpPeriod: serializer.fromJson<int>(json['totpPeriod']),
+      totpIssuer: serializer.fromJson<String?>(json['totpIssuer']),
     );
   }
   @override
@@ -13147,6 +13268,10 @@ class VaultItem extends DataClass implements Insertable<VaultItem> {
       'url': serializer.toJson<String?>(url),
       'notes': serializer.toJson<String?>(notes),
       'favorite': serializer.toJson<bool>(favorite),
+      'totpAlgorithm': serializer.toJson<String>(totpAlgorithm),
+      'totpDigits': serializer.toJson<int>(totpDigits),
+      'totpPeriod': serializer.toJson<int>(totpPeriod),
+      'totpIssuer': serializer.toJson<String?>(totpIssuer),
     };
   }
 
@@ -13163,6 +13288,10 @@ class VaultItem extends DataClass implements Insertable<VaultItem> {
     Value<String?> url = const Value.absent(),
     Value<String?> notes = const Value.absent(),
     bool? favorite,
+    String? totpAlgorithm,
+    int? totpDigits,
+    int? totpPeriod,
+    Value<String?> totpIssuer = const Value.absent(),
   }) => VaultItem(
     id: id ?? this.id,
     userId: userId.present ? userId.value : this.userId,
@@ -13176,6 +13305,10 @@ class VaultItem extends DataClass implements Insertable<VaultItem> {
     url: url.present ? url.value : this.url,
     notes: notes.present ? notes.value : this.notes,
     favorite: favorite ?? this.favorite,
+    totpAlgorithm: totpAlgorithm ?? this.totpAlgorithm,
+    totpDigits: totpDigits ?? this.totpDigits,
+    totpPeriod: totpPeriod ?? this.totpPeriod,
+    totpIssuer: totpIssuer.present ? totpIssuer.value : this.totpIssuer,
   );
   VaultItem copyWithCompanion(VaultItemsCompanion data) {
     return VaultItem(
@@ -13191,6 +13324,18 @@ class VaultItem extends DataClass implements Insertable<VaultItem> {
       url: data.url.present ? data.url.value : this.url,
       notes: data.notes.present ? data.notes.value : this.notes,
       favorite: data.favorite.present ? data.favorite.value : this.favorite,
+      totpAlgorithm: data.totpAlgorithm.present
+          ? data.totpAlgorithm.value
+          : this.totpAlgorithm,
+      totpDigits: data.totpDigits.present
+          ? data.totpDigits.value
+          : this.totpDigits,
+      totpPeriod: data.totpPeriod.present
+          ? data.totpPeriod.value
+          : this.totpPeriod,
+      totpIssuer: data.totpIssuer.present
+          ? data.totpIssuer.value
+          : this.totpIssuer,
     );
   }
 
@@ -13208,7 +13353,11 @@ class VaultItem extends DataClass implements Insertable<VaultItem> {
           ..write('secret: $secret, ')
           ..write('url: $url, ')
           ..write('notes: $notes, ')
-          ..write('favorite: $favorite')
+          ..write('favorite: $favorite, ')
+          ..write('totpAlgorithm: $totpAlgorithm, ')
+          ..write('totpDigits: $totpDigits, ')
+          ..write('totpPeriod: $totpPeriod, ')
+          ..write('totpIssuer: $totpIssuer')
           ..write(')'))
         .toString();
   }
@@ -13227,6 +13376,10 @@ class VaultItem extends DataClass implements Insertable<VaultItem> {
     url,
     notes,
     favorite,
+    totpAlgorithm,
+    totpDigits,
+    totpPeriod,
+    totpIssuer,
   );
   @override
   bool operator ==(Object other) =>
@@ -13243,7 +13396,11 @@ class VaultItem extends DataClass implements Insertable<VaultItem> {
           other.secret == this.secret &&
           other.url == this.url &&
           other.notes == this.notes &&
-          other.favorite == this.favorite);
+          other.favorite == this.favorite &&
+          other.totpAlgorithm == this.totpAlgorithm &&
+          other.totpDigits == this.totpDigits &&
+          other.totpPeriod == this.totpPeriod &&
+          other.totpIssuer == this.totpIssuer);
 }
 
 class VaultItemsCompanion extends UpdateCompanion<VaultItem> {
@@ -13259,6 +13416,10 @@ class VaultItemsCompanion extends UpdateCompanion<VaultItem> {
   final Value<String?> url;
   final Value<String?> notes;
   final Value<bool> favorite;
+  final Value<String> totpAlgorithm;
+  final Value<int> totpDigits;
+  final Value<int> totpPeriod;
+  final Value<String?> totpIssuer;
   final Value<int> rowid;
   const VaultItemsCompanion({
     this.id = const Value.absent(),
@@ -13273,6 +13434,10 @@ class VaultItemsCompanion extends UpdateCompanion<VaultItem> {
     this.url = const Value.absent(),
     this.notes = const Value.absent(),
     this.favorite = const Value.absent(),
+    this.totpAlgorithm = const Value.absent(),
+    this.totpDigits = const Value.absent(),
+    this.totpPeriod = const Value.absent(),
+    this.totpIssuer = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   VaultItemsCompanion.insert({
@@ -13288,6 +13453,10 @@ class VaultItemsCompanion extends UpdateCompanion<VaultItem> {
     this.url = const Value.absent(),
     this.notes = const Value.absent(),
     this.favorite = const Value.absent(),
+    this.totpAlgorithm = const Value.absent(),
+    this.totpDigits = const Value.absent(),
+    this.totpPeriod = const Value.absent(),
+    this.totpIssuer = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -13307,6 +13476,10 @@ class VaultItemsCompanion extends UpdateCompanion<VaultItem> {
     Expression<String>? url,
     Expression<String>? notes,
     Expression<bool>? favorite,
+    Expression<String>? totpAlgorithm,
+    Expression<int>? totpDigits,
+    Expression<int>? totpPeriod,
+    Expression<String>? totpIssuer,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -13322,6 +13495,10 @@ class VaultItemsCompanion extends UpdateCompanion<VaultItem> {
       if (url != null) 'url': url,
       if (notes != null) 'notes': notes,
       if (favorite != null) 'favorite': favorite,
+      if (totpAlgorithm != null) 'totp_algorithm': totpAlgorithm,
+      if (totpDigits != null) 'totp_digits': totpDigits,
+      if (totpPeriod != null) 'totp_period': totpPeriod,
+      if (totpIssuer != null) 'totp_issuer': totpIssuer,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -13339,6 +13516,10 @@ class VaultItemsCompanion extends UpdateCompanion<VaultItem> {
     Value<String?>? url,
     Value<String?>? notes,
     Value<bool>? favorite,
+    Value<String>? totpAlgorithm,
+    Value<int>? totpDigits,
+    Value<int>? totpPeriod,
+    Value<String?>? totpIssuer,
     Value<int>? rowid,
   }) {
     return VaultItemsCompanion(
@@ -13354,6 +13535,10 @@ class VaultItemsCompanion extends UpdateCompanion<VaultItem> {
       url: url ?? this.url,
       notes: notes ?? this.notes,
       favorite: favorite ?? this.favorite,
+      totpAlgorithm: totpAlgorithm ?? this.totpAlgorithm,
+      totpDigits: totpDigits ?? this.totpDigits,
+      totpPeriod: totpPeriod ?? this.totpPeriod,
+      totpIssuer: totpIssuer ?? this.totpIssuer,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -13397,6 +13582,18 @@ class VaultItemsCompanion extends UpdateCompanion<VaultItem> {
     if (favorite.present) {
       map['favorite'] = Variable<bool>(favorite.value);
     }
+    if (totpAlgorithm.present) {
+      map['totp_algorithm'] = Variable<String>(totpAlgorithm.value);
+    }
+    if (totpDigits.present) {
+      map['totp_digits'] = Variable<int>(totpDigits.value);
+    }
+    if (totpPeriod.present) {
+      map['totp_period'] = Variable<int>(totpPeriod.value);
+    }
+    if (totpIssuer.present) {
+      map['totp_issuer'] = Variable<String>(totpIssuer.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -13418,6 +13615,10 @@ class VaultItemsCompanion extends UpdateCompanion<VaultItem> {
           ..write('url: $url, ')
           ..write('notes: $notes, ')
           ..write('favorite: $favorite, ')
+          ..write('totpAlgorithm: $totpAlgorithm, ')
+          ..write('totpDigits: $totpDigits, ')
+          ..write('totpPeriod: $totpPeriod, ')
+          ..write('totpIssuer: $totpIssuer, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -19573,6 +19774,10 @@ typedef $$VaultItemsTableCreateCompanionBuilder = VaultItemsCompanion Function({
   Value<String?> url,
   Value<String?> notes,
   Value<bool> favorite,
+  Value<String> totpAlgorithm,
+  Value<int> totpDigits,
+  Value<int> totpPeriod,
+  Value<String?> totpIssuer,
   Value<int> rowid,
 });
 typedef $$VaultItemsTableUpdateCompanionBuilder = VaultItemsCompanion Function({
@@ -19588,6 +19793,10 @@ typedef $$VaultItemsTableUpdateCompanionBuilder = VaultItemsCompanion Function({
   Value<String?> url,
   Value<String?> notes,
   Value<bool> favorite,
+  Value<String> totpAlgorithm,
+  Value<int> totpDigits,
+  Value<int> totpPeriod,
+  Value<String?> totpIssuer,
   Value<int> rowid,
 });
 
@@ -19657,6 +19866,26 @@ class $$VaultItemsTableFilterComposer
 
   ColumnFilters<bool> get favorite => $composableBuilder(
     column: $table.favorite,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get totpAlgorithm => $composableBuilder(
+    column: $table.totpAlgorithm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totpDigits => $composableBuilder(
+    column: $table.totpDigits,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totpPeriod => $composableBuilder(
+    column: $table.totpPeriod,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get totpIssuer => $composableBuilder(
+    column: $table.totpIssuer,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -19729,6 +19958,26 @@ class $$VaultItemsTableOrderingComposer
     column: $table.favorite,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get totpAlgorithm => $composableBuilder(
+    column: $table.totpAlgorithm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totpDigits => $composableBuilder(
+    column: $table.totpDigits,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totpPeriod => $composableBuilder(
+    column: $table.totpPeriod,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get totpIssuer => $composableBuilder(
+    column: $table.totpIssuer,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$VaultItemsTableAnnotationComposer
@@ -19775,6 +20024,26 @@ class $$VaultItemsTableAnnotationComposer
 
   GeneratedColumn<bool> get favorite =>
       $composableBuilder(column: $table.favorite, builder: (column) => column);
+
+  GeneratedColumn<String> get totpAlgorithm => $composableBuilder(
+    column: $table.totpAlgorithm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get totpDigits => $composableBuilder(
+    column: $table.totpDigits,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get totpPeriod => $composableBuilder(
+    column: $table.totpPeriod,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get totpIssuer => $composableBuilder(
+    column: $table.totpIssuer,
+    builder: (column) => column,
+  );
 }
 
 class $$VaultItemsTableTableManager
@@ -19820,6 +20089,10 @@ class $$VaultItemsTableTableManager
                 Value<String?> url = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
                 Value<bool> favorite = const Value.absent(),
+                Value<String> totpAlgorithm = const Value.absent(),
+                Value<int> totpDigits = const Value.absent(),
+                Value<int> totpPeriod = const Value.absent(),
+                Value<String?> totpIssuer = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => VaultItemsCompanion(
                 id: id,
@@ -19834,6 +20107,10 @@ class $$VaultItemsTableTableManager
                 url: url,
                 notes: notes,
                 favorite: favorite,
+                totpAlgorithm: totpAlgorithm,
+                totpDigits: totpDigits,
+                totpPeriod: totpPeriod,
+                totpIssuer: totpIssuer,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -19850,6 +20127,10 @@ class $$VaultItemsTableTableManager
                 Value<String?> url = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
                 Value<bool> favorite = const Value.absent(),
+                Value<String> totpAlgorithm = const Value.absent(),
+                Value<int> totpDigits = const Value.absent(),
+                Value<int> totpPeriod = const Value.absent(),
+                Value<String?> totpIssuer = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => VaultItemsCompanion.insert(
                 id: id,
@@ -19864,6 +20145,10 @@ class $$VaultItemsTableTableManager
                 url: url,
                 notes: notes,
                 favorite: favorite,
+                totpAlgorithm: totpAlgorithm,
+                totpDigits: totpDigits,
+                totpPeriod: totpPeriod,
+                totpIssuer: totpIssuer,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

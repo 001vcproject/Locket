@@ -276,3 +276,11 @@ Issues to fix:
 - Security: PASS (pattern + long-number scan over diff clean, synthetic fake secrets only; secrets never in feedback text, logs or notifications; reveal auto-hides and hides on background; clipboard clears only its own value)
 - Build: NOT RUN this step (per R-071 no per-step release)
 - Target acceptance: DEFERRED per R-071 (clipboard/reveal behavior on owner's phone at final testing; clear timer cannot run if the app is killed first)
+
+## Latest run (2026-12-25, step 7.3 TOTP live codes)
+- Analyze: PASS (flutter analyze, no issues; dart format applied)
+- Tests: PASS (332/332, including 13 new TOTP tests: RFC 4226 HOTP counters 0-9, full RFC 6238 vector table for SHA1/SHA256/SHA512 at 8 digits, countdown boundary rollover, Base32 lowercase/space/hyphen/padding variants, invalid and too-short seeds rejected without echoing them, otpauth link full parameters + defaults + label issuer, bad links rejected by reason (non-otpauth, HOTP, missing/invalid secret, unsupported algorithm/digits, invalid period), service stores seed normalized and seed is unsearchable, schema v14->v15 migration keeping rows with defaults, widget list shows live code and copy copies the code not the seed, detail shows code + device-clock note with seed absent, editor reads an otpauth link and saves the filled item; historical totp-kind test updated to a valid Base32 seed, schema expectations updated to v15)
+- Screenshots: PASS (vault list with live code + countdown ring, TOTP detail, TOTP editor with otpauth paste field and parameter chips at 390x844, real Vazirmatn font reviewed, icon glyphs absent in harness font; outside repo in locket-step73)
+- Security: PASS (pattern + long-number scan over diff clean, RFC test seeds only; TOTP seed lives only in the encrypted database and its encrypted backups, never logged, never searchable, never shown or copied in list/detail — copy takes the live code; parse errors never echo the seed or link)
+- Build: NOT RUN this step (per R-071 no per-step release)
+- Target acceptance: DEFERRED per R-071 (comparing a live code with the owner's authenticator app on his phone at final testing)

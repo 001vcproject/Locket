@@ -249,7 +249,7 @@ void main() {
       await fileDb.close();
 
       fileDb = LocketDatabase(encryptedExecutor(file, passphrase));
-      expect(await fileDb.schemaVersionQuery(), 14);
+      expect(await fileDb.schemaVersionQuery(), 15);
       final row = await fileDb.select(fileDb.bankAccounts).getSingle();
       expect(row.balanceRial, 123000000);
       expect(row.hidden, isFalse);

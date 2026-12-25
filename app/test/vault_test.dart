@@ -227,11 +227,11 @@ void main() {
     expect(short.maskedSecret, isNot(contains('synthetic')));
   });
 
-  test('totp kind is stored ready for step 7.3', () async {
+  test('totp kind is stored with live-code defaults (step 7.3)', () async {
     final entry = await vault.create(
       kind: VaultKind.totp,
       title: 'کد آزمایشی',
-      secret: 'synthetic-totp-seed-71',
+      secret: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',
     );
     expect((await vault.get(entry.item.id))!.kind, VaultKind.totp);
     expect((await vault.list()).single.item.id, entry.item.id);
@@ -261,7 +261,7 @@ void main() {
     fileDb = LocketDatabase(encryptedExecutor(file, passphrase));
     final reopened = await VaultService(fileDb).get(created.item.id);
     expect(reopened!.item.secret, _fakeSecret);
-    expect(await fileDb.schemaVersionQuery(), 14);
+    expect(await fileDb.schemaVersionQuery(), 15);
     await fileDb.close();
   });
 
@@ -282,7 +282,7 @@ void main() {
 
     final migrated = LocketDatabase(NativeDatabase(file));
     addTearDown(migrated.close);
-    expect(await migrated.schemaVersionQuery(), 14);
+    expect(await migrated.schemaVersionQuery(), 15);
     final notes = await migrated.select(migrated.notes).get();
     expect(notes.single.title, 'keep');
     final entry = await VaultService(migrated, clock: clock).create(

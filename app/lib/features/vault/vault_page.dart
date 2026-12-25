@@ -7,6 +7,7 @@ import '../../core/money.dart' show toPersianDigits;
 import '../../core/theme.dart';
 import '../../ui/components.dart';
 import 'password_tools.dart';
+import 'totp.dart';
 import 'vault.dart';
 
 /// How long a revealed secret stays visible before it hides
@@ -14,17 +15,22 @@ import 'vault.dart';
 /// once, whatever the timer says.
 const vaultRevealTimeout = Duration(seconds: 30);
 
-/// Vault tab (steps 7.1-7.2, R-017/R-037): real passwords and
-/// tokens from the encrypted database. No separate vault lock —
-/// app PIN/fingerprint entry is enough (R-037). Secrets are
-/// masked by default; the detail page reveals with the eye
-/// (auto re-hide), copies with clipboard auto-clear, and the
-/// editor can generate a password with a strength hint. Live
-/// TOTP codes are step 7.3.
+/// Vault tab (steps 7.1-7.3, R-017/R-037): real passwords,
+/// tokens and live TOTP codes from the encrypted database. No
+/// separate vault lock — app PIN/fingerprint entry is enough
+/// (R-037). Secrets are masked by default; the detail page
+/// reveals with the eye (auto re-hide), copies with clipboard
+/// auto-clear, and the editor can generate a password with a
+/// strength hint. TOTP rows show the live code with a smooth
+/// countdown ring and copy the code, never the seed.
 class VaultPage extends StatefulWidget {
-  const VaultPage({super.key, this.database, this.clipboard});
+  const VaultPage({super.key, this.database, this.clipboard, this.now});
 
   final LocketDatabase? database;
+
+  /// Injectable clock for tests; when set, the countdown does
+  /// not tick on its own.
+  final DateTime Function()? now;
 
   /// Injectable for tests; defaults to the shared clipboard.
   final VaultClipboard? clipboard;
@@ -38,6 +44,8 @@ class _VaultPageState extends State<VaultPage> {
   String _query = '';
   List<VaultEntry> _entries = const [];
   bool _loading = true;
+  late DateTime _now;
+  Timer? _ticker;
 
   VaultService? get _service =>
       widget.database == null ? null : VaultService(widget.database!);
@@ -57,7 +65,30 @@ class _VaultPageState extends State<VaultPage> {
   @override
   void initState() {
     super.initState();
+    _now = widget.now?.call() ?? DateTime.now();
     _reload();
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  /// Tick the countdown only while a live TOTP row is visible
+  /// (and never under an injected test clock).
+  void _syncTicker() {
+    final needsTick =
+        widget.now == null &&
+        _entries.any((e) => e.kind == VaultKind.totp && !e.trashed);
+    if (needsTick && _ticker == null) {
+      _ticker = Timer.periodic(const Duration(milliseconds: 200), (_) {
+        if (mounted) setState(() => _now = DateTime.now());
+      });
+    } else if (!needsTick) {
+      _ticker?.cancel();
+      _ticker = null;
+    }
   }
 
   Future<void> _reload() async {
@@ -72,6 +103,7 @@ class _VaultPageState extends State<VaultPage> {
       _entries = entries;
       _loading = false;
     });
+    _syncTicker();
   }
 
   void _snack(String message) {
@@ -89,6 +121,7 @@ class _VaultPageState extends State<VaultPage> {
           service: service,
           itemId: entry.item.id,
           clipboard: _clipboard,
+          now: widget.now,
         ),
       ),
     );
@@ -147,6 +180,7 @@ class _VaultPageState extends State<VaultPage> {
     (VaultFilter.favorites, 'علاقه‌مندی‌ها'),
     (VaultFilter.passwords, 'رمزها'),
     (VaultFilter.tokens, 'توکن‌ها'),
+    (VaultFilter.totp, 'کدها'),
     (VaultFilter.trash, 'سطل'),
   ];
 
@@ -158,6 +192,7 @@ class _VaultPageState extends State<VaultPage> {
     VaultFilter.favorites => 'مورد علاقه‌ای نیست.',
     VaultFilter.passwords => 'رمزی نیست.',
     VaultFilter.tokens => 'توکنی نیست.',
+    VaultFilter.totp => 'کد یک‌بارمصرفی نیست.',
     VaultFilter.trash => 'سطل خالی است.',
   };
 
@@ -215,15 +250,13 @@ class _VaultPageState extends State<VaultPage> {
             const SizedBox(height: LocketSpace.x3),
           ],
         const SizedBox(height: LocketSpace.x2),
+        LocketButton(
+          label: 'رمز جدید',
+          onPressed: _service == null ? null : () => _openEditor(),
+        ),
+        const SizedBox(height: LocketSpace.x3),
         Row(
           children: [
-            Expanded(
-              child: LocketButton(
-                label: 'رمز جدید',
-                onPressed: _service == null ? null : () => _openEditor(),
-              ),
-            ),
-            const SizedBox(width: LocketSpace.x3),
             Expanded(
               child: LocketButton(
                 label: 'توکن جدید',
@@ -231,6 +264,16 @@ class _VaultPageState extends State<VaultPage> {
                 onPressed: _service == null
                     ? null
                     : () => _openEditor(kind: VaultKind.token),
+              ),
+            ),
+            const SizedBox(width: LocketSpace.x3),
+            Expanded(
+              child: LocketButton(
+                label: 'کد یک‌بارمصرف جدید',
+                kind: LocketButtonKind.secondary,
+                onPressed: _service == null
+                    ? null
+                    : () => _openEditor(kind: VaultKind.totp),
               ),
             ),
           ],
@@ -281,17 +324,22 @@ class _VaultPageState extends State<VaultPage> {
                   style: const TextStyle(color: LocketColors.textSecondary),
                 ),
                 const SizedBox(height: 2),
-                // Masked secret is announced as hidden, not as a
-                // string of bullets (design system 12, audit).
-                Semantics(
-                  label: '${entry.kind.label} پنهان است',
-                  child: ExcludeSemantics(
-                    child: Text(
-                      entry.maskedSecret,
-                      style: const TextStyle(color: LocketColors.textSecondary),
+                if (entry.kind == VaultKind.totp && !entry.trashed)
+                  TotpCodeView(config: entry.totpConfig!, now: _now)
+                else
+                  // Masked secret is announced as hidden, not as a
+                  // string of bullets (design system 12, audit).
+                  Semantics(
+                    label: '${entry.kind.label} پنهان است',
+                    child: ExcludeSemantics(
+                      child: Text(
+                        entry.maskedSecret,
+                        style: const TextStyle(
+                          color: LocketColors.textSecondary,
+                        ),
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
@@ -299,7 +347,13 @@ class _VaultPageState extends State<VaultPage> {
             IconButton(
               tooltip: 'کپی ${entry.kind.label}',
               icon: const Icon(Icons.copy_outlined),
-              onPressed: () => _copy(item.secret, entry.kind.label),
+              // A TOTP row copies the live code, never the seed.
+              onPressed: () => entry.kind == VaultKind.totp
+                  ? _copy(
+                      totpAt(entry.totpConfig!, _now).code,
+                      entry.kind.label,
+                    )
+                  : _copy(item.secret, entry.kind.label),
             ),
           PopupMenuButton<String>(
             tooltip: 'گزینه‌های مورد',
@@ -361,12 +415,16 @@ class VaultDetailPage extends StatefulWidget {
     required this.itemId,
     this.clipboard,
     this.revealTimeout = vaultRevealTimeout,
+    this.now,
   });
 
   final VaultService service;
   final String itemId;
   final VaultClipboard? clipboard;
   final Duration revealTimeout;
+
+  /// Injectable clock for tests; when set, no self-ticking.
+  final DateTime Function()? now;
 
   @override
   State<VaultDetailPage> createState() => _VaultDetailPageState();
@@ -378,6 +436,8 @@ class _VaultDetailPageState extends State<VaultDetailPage>
   bool _loading = true;
   bool _revealed = false;
   Timer? _hideTimer;
+  late DateTime _now;
+  Timer? _ticker;
 
   VaultClipboard get _clipboard => widget.clipboard ?? vaultClipboard;
 
@@ -385,6 +445,7 @@ class _VaultDetailPageState extends State<VaultDetailPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _now = widget.now?.call() ?? DateTime.now();
     _reload();
   }
 
@@ -392,6 +453,7 @@ class _VaultDetailPageState extends State<VaultDetailPage>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _hideTimer?.cancel();
+    _ticker?.cancel();
     super.dispose();
   }
 
@@ -434,6 +496,20 @@ class _VaultDetailPageState extends State<VaultDetailPage>
       _entry = entry;
       _loading = false;
     });
+    // Smooth countdown while a live code is on screen.
+    final needsTick =
+        widget.now == null &&
+        entry != null &&
+        entry.kind == VaultKind.totp &&
+        !entry.trashed;
+    if (needsTick && _ticker == null) {
+      _ticker = Timer.periodic(const Duration(milliseconds: 200), (_) {
+        if (mounted) setState(() => _now = DateTime.now());
+      });
+    } else if (!needsTick) {
+      _ticker?.cancel();
+      _ticker = null;
+    }
   }
 
   void _snack(String message) {
@@ -530,6 +606,7 @@ class _VaultDetailPageState extends State<VaultDetailPage>
                       builder: (_) => VaultEditorPage(
                         service: widget.service,
                         item: entry.item,
+                        now: widget.now,
                       ),
                     ),
                   );
@@ -569,7 +646,10 @@ class _VaultDetailPageState extends State<VaultDetailPage>
                             copyLabel: 'نام کاربری',
                             canCopy: !entry.trashed,
                           ),
-                        _secretRow(entry),
+                        if (entry.kind == VaultKind.totp && !entry.trashed)
+                          _totpRow(entry)
+                        else
+                          _secretRow(entry),
                         if ((entry.item.url ?? '').isNotEmpty)
                           _row('نشانی', entry.item.url!, ltr: true),
                         if ((entry.item.notes ?? '').isNotEmpty)
@@ -668,6 +748,48 @@ class _VaultDetailPageState extends State<VaultDetailPage>
     );
   }
 
+  /// Live TOTP code with countdown ring; copies the code, and
+  /// the seed itself is never shown or copied here (step 7.3).
+  Widget _totpRow(VaultEntry entry) {
+    final config = entry.totpConfig!;
+    final code = totpAt(config, _now);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: LocketSpace.x2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'کد یک‌بارمصرف',
+            style: TextStyle(fontSize: 12, color: LocketColors.textSecondary),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: TotpCodeView(config: config, now: _now, big: true),
+              ),
+              IconButton(
+                tooltip: 'کپی کد یک‌بارمصرف',
+                icon: const Icon(Icons.copy_outlined),
+                onPressed: () => _copy(code.code, 'کد یک‌بارمصرف'),
+              ),
+            ],
+          ),
+          const SizedBox(height: LocketSpace.x2),
+          Text(
+            'کد با ساعت گوشی ساخته می‌شود؛ اگر ساعت گوشی درست نباشد، '
+            'کد هم درست نیست.',
+            style: const TextStyle(
+              fontSize: 12,
+              color: LocketColors.textSecondary,
+            ),
+          ),
+          if ((entry.item.totpIssuer ?? '').isNotEmpty)
+            _row('سرویس‌دهنده', entry.item.totpIssuer!),
+        ],
+      ),
+    );
+  }
+
   Widget _secretRow(VaultEntry entry) {
     final revealed = _revealed && !entry.trashed;
     return Padding(
@@ -751,9 +873,13 @@ class VaultEditorPage extends StatefulWidget {
     required this.service,
     this.item,
     this.initialKind = VaultKind.password,
+    this.now,
   });
 
   final VaultService service;
+
+  /// Injectable clock for the live-code preview in tests.
+  final DateTime Function()? now;
 
   /// Existing row when editing; null when creating.
   final VaultItem? item;
@@ -771,6 +897,12 @@ class _VaultEditorPageState extends State<VaultEditorPage> {
   late final TextEditingController _secret;
   late final TextEditingController _url;
   late final TextEditingController _notes;
+  late final TextEditingController _link;
+  late final TextEditingController _issuer;
+  TotpAlgorithm _totpAlgorithm = TotpAlgorithm.sha1;
+  int _totpDigits = 6;
+  int _totpPeriod = 30;
+  String? _linkError;
   bool _saving = false;
   bool _secretVisible = false;
 
@@ -787,6 +919,14 @@ class _VaultEditorPageState extends State<VaultEditorPage> {
     _secret = TextEditingController(text: item?.secret ?? '');
     _url = TextEditingController(text: item?.url ?? '');
     _notes = TextEditingController(text: item?.notes ?? '');
+    _link = TextEditingController();
+    _issuer = TextEditingController(text: item?.totpIssuer ?? '');
+    if (item != null) {
+      _totpAlgorithm =
+          TotpAlgorithm.fromName(item.totpAlgorithm) ?? TotpAlgorithm.sha1;
+      _totpDigits = item.totpDigits == 8 ? 8 : 6;
+      _totpPeriod = item.totpPeriod;
+    }
   }
 
   @override
@@ -796,11 +936,44 @@ class _VaultEditorPageState extends State<VaultEditorPage> {
     _secret.dispose();
     _url.dispose();
     _notes.dispose();
+    _link.dispose();
+    _issuer.dispose();
     super.dispose();
   }
 
+  bool get _totpSecretValid =>
+      _kind != VaultKind.totp || isValidTotpSecret(_secret.text);
+
   bool get _canSave =>
-      _title.text.trim().isNotEmpty && _secret.text.isNotEmpty && !_saving;
+      _title.text.trim().isNotEmpty &&
+      _secret.text.isNotEmpty &&
+      _totpSecretValid &&
+      !_saving;
+
+  /// Fill the form from a pasted otpauth link (QR text). The
+  /// error text never echoes the link or the seed.
+  void _applyLink() {
+    try {
+      final config = parseOtpAuthUri(_link.text);
+      setState(() {
+        _linkError = null;
+        _secret.text = config.secretBase32;
+        _totpAlgorithm = config.algorithm;
+        _totpDigits = config.digits;
+        _totpPeriod = config.periodSeconds;
+        if ((config.issuer ?? '').isNotEmpty) {
+          _issuer.text = config.issuer!;
+          if (_title.text.trim().isEmpty) _title.text = config.issuer!;
+        }
+        if ((config.account ?? '').isNotEmpty) {
+          _username.text = config.account!;
+        }
+        _link.clear();
+      });
+    } on TotpFormatException catch (e) {
+      setState(() => _linkError = totpErrorText(e.error));
+    }
+  }
 
   Future<void> _openGenerator() async {
     final generated = await showModalBottomSheet<String>(
@@ -860,6 +1033,10 @@ class _VaultEditorPageState extends State<VaultEditorPage> {
           url: _url.text,
           notes: _notes.text,
           favorite: _favorite,
+          totpAlgorithm: _totpAlgorithm,
+          totpDigits: _totpDigits,
+          totpPeriod: _totpPeriod,
+          totpIssuer: _issuer.text,
         );
       } else {
         await widget.service.update(
@@ -871,6 +1048,10 @@ class _VaultEditorPageState extends State<VaultEditorPage> {
           url: _url.text,
           notes: _notes.text,
           favorite: _favorite,
+          totpAlgorithm: _totpAlgorithm,
+          totpDigits: _totpDigits,
+          totpPeriod: _totpPeriod,
+          totpIssuer: _issuer.text,
         );
       }
       if (mounted) Navigator.of(context).pop();
@@ -886,7 +1067,11 @@ class _VaultEditorPageState extends State<VaultEditorPage> {
         appBar: AppBar(
           title: Text(
             _isNew
-                ? (_kind == VaultKind.token ? 'توکن جدید' : 'رمز جدید')
+                ? switch (_kind) {
+                    VaultKind.token => 'توکن جدید',
+                    VaultKind.totp => 'کد یک‌بارمصرف جدید',
+                    VaultKind.password => 'رمز جدید',
+                  }
                 : 'ویرایش مورد',
           ),
         ),
@@ -900,22 +1085,38 @@ class _VaultEditorPageState extends State<VaultEditorPage> {
                   Wrap(
                     spacing: LocketSpace.x2,
                     children: [
-                      for (final kind in [VaultKind.password, VaultKind.token])
+                      for (final kind in VaultKind.values)
                         ChoiceChip(
                           label: Text(kind.label),
                           selected: _kind == kind,
                           onSelected: (_) => setState(() => _kind = kind),
                         ),
-                      // A TOTP seed created later (7.3) keeps its
-                      // kind here; it is not creatable yet.
-                      if (_kind == VaultKind.totp)
-                        ChoiceChip(
-                          label: Text(VaultKind.totp.label),
-                          selected: true,
-                          onSelected: (_) {},
-                        ),
                     ],
                   ),
+                  if (_kind == VaultKind.totp) ...[
+                    const SizedBox(height: LocketSpace.x4),
+                    TextField(
+                      controller: _link,
+                      decoration: InputDecoration(
+                        labelText: 'پیوند otpauth (متن QR) را بچسبان',
+                        helperText: 'یا کلید مخفی را پایین دستی وارد کن.',
+                        errorText: _linkError,
+                        border: const OutlineInputBorder(),
+                      ),
+                      textDirection: TextDirection.ltr,
+                      enableSuggestions: false,
+                      autocorrect: false,
+                      onChanged: (_) => setState(() => _linkError = null),
+                    ),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        onPressed: _applyLink,
+                        icon: const Icon(Icons.link_outlined),
+                        label: const Text('خواندن پیوند'),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: LocketSpace.x4),
                   TextField(
                     controller: _title,
@@ -942,7 +1143,18 @@ class _VaultEditorPageState extends State<VaultEditorPage> {
                     enableSuggestions: false,
                     autocorrect: false,
                     decoration: InputDecoration(
-                      labelText: _kind.label,
+                      labelText: _kind == VaultKind.totp
+                          ? 'کلید مخفی (Base32)'
+                          : _kind.label,
+                      helperText: _kind == VaultKind.totp
+                          ? 'حروف و عددهای کلیدی که سرویس داده است.'
+                          : null,
+                      errorText:
+                          _kind == VaultKind.totp &&
+                              _secret.text.isNotEmpty &&
+                              !_totpSecretValid
+                          ? 'کلید مخفی معتبر نیست؛ آن را بررسی کن.'
+                          : null,
                       border: const OutlineInputBorder(),
                       suffixIcon: IconButton(
                         tooltip: _secretVisible ? 'پنهان کردن' : 'نمایش',
@@ -975,6 +1187,70 @@ class _VaultEditorPageState extends State<VaultEditorPage> {
                         label: const Text('ساختن رمز قوی'),
                       ),
                     ),
+                  ],
+                  if (_kind == VaultKind.totp) ...[
+                    const SizedBox(height: LocketSpace.x4),
+                    TextField(
+                      controller: _issuer,
+                      decoration: const InputDecoration(
+                        labelText: 'سرویس‌دهنده (اختیاری)',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: LocketSpace.x3),
+                    Wrap(
+                      spacing: LocketSpace.x2,
+                      runSpacing: LocketSpace.x2,
+                      children: [
+                        for (final algorithm in TotpAlgorithm.values)
+                          ChoiceChip(
+                            label: Text(algorithm.label),
+                            selected: _totpAlgorithm == algorithm,
+                            onSelected: (_) =>
+                                setState(() => _totpAlgorithm = algorithm),
+                          ),
+                        for (final digits in [6, 8])
+                          ChoiceChip(
+                            label: Text('${toPersianDigits('$digits')} رقمی'),
+                            selected: _totpDigits == digits,
+                            onSelected: (_) =>
+                                setState(() => _totpDigits = digits),
+                          ),
+                        for (final period in [15, 30, 60])
+                          ChoiceChip(
+                            label: Text('${toPersianDigits('$period')} ثانیه'),
+                            selected: _totpPeriod == period,
+                            onSelected: (_) =>
+                                setState(() => _totpPeriod = period),
+                          ),
+                      ],
+                    ),
+                    if (_totpSecretValid && _secret.text.isNotEmpty) ...[
+                      const SizedBox(height: LocketSpace.x4),
+                      Row(
+                        children: [
+                          const Text('کد فعلی: '),
+                          TotpCodeView(
+                            config: TotpConfig(
+                              secretBase32: normalizeBase32(_secret.text),
+                              algorithm: _totpAlgorithm,
+                              digits: _totpDigits,
+                              periodSeconds: _totpPeriod,
+                            ),
+                            now: widget.now?.call() ?? DateTime.now(),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: LocketSpace.x2),
+                      const Text(
+                        'کد با ساعت گوشی ساخته می‌شود؛ اگر ساعت گوشی '
+                        'درست نباشد، کد هم درست نیست.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: LocketColors.textSecondary,
+                        ),
+                      ),
+                    ],
                   ],
                   const SizedBox(height: LocketSpace.x4),
                   TextField(
@@ -1220,3 +1496,91 @@ class _PasswordGeneratorSheetState extends State<PasswordGeneratorSheet> {
     );
   }
 }
+
+/// Live TOTP code with a smooth countdown ring (step 7.3).
+/// Digits stay Latin, grouped; the ring and the seconds left
+/// shrink together and roll over with the code.
+class TotpCodeView extends StatelessWidget {
+  const TotpCodeView({
+    super.key,
+    required this.config,
+    required this.now,
+    this.big = false,
+  });
+
+  final TotpConfig config;
+  final DateTime now;
+  final bool big;
+
+  @override
+  Widget build(BuildContext context) {
+    final code = totpAt(config, now);
+    final urgent = code.secondsRemaining <= 5;
+    final color = urgent ? LocketColors.danger : LocketColors.accent;
+    return Semantics(
+      label:
+          'کد یک‌بارمصرف ${code.code}، '
+          '${code.secondsRemaining} ثانیه مانده',
+      child: ExcludeSemantics(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Text(
+                  code.grouped,
+                  style: TextStyle(
+                    fontSize: big ? 30 : 20,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 2,
+                    color: color,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              const SizedBox(width: LocketSpace.x2),
+              SizedBox(
+                width: big ? 30 : 24,
+                height: big ? 30 : 24,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    CircularProgressIndicator(
+                      value: code.fractionRemaining,
+                      strokeWidth: 3,
+                      color: color,
+                      backgroundColor: LocketColors.accentSoft,
+                    ),
+                    Text(
+                      toPersianDigits('${code.secondsRemaining}'),
+                      style: TextStyle(fontSize: big ? 12 : 10, color: color),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Persian text for a rejected seed/link; never echoes it.
+String totpErrorText(TotpParseError error) => switch (error) {
+  TotpParseError.emptySecret => 'کلید مخفی خالی است.',
+  TotpParseError.invalidBase32 =>
+    'کلید مخفی معتبر نیست؛ حروف و عددهای آن را بررسی کن.',
+  TotpParseError.secretTooShort => 'کلید مخفی خیلی کوتاه است.',
+  TotpParseError.notOtpAuthLink => 'این پیوند otpauth نیست.',
+  TotpParseError.hotpNotSupported =>
+    'کد شمارشی (HOTP) پشتیبانی نمی‌شود؛ فقط کد زمانی.',
+  TotpParseError.missingSecret => 'در پیوند کلید مخفی نیست.',
+  TotpParseError.unsupportedAlgorithm =>
+    'روش ساخت کد در پیوند پشتیبانی نمی‌شود.',
+  TotpParseError.unsupportedDigits => 'فقط کد ۶ یا ۸ رقمی پشتیبانی می‌شود.',
+  TotpParseError.invalidPeriod => 'دوره زمانی کد در پیوند معتبر نیست.',
+};

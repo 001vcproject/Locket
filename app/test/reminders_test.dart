@@ -326,7 +326,7 @@ void main() {
     addTearDown(fileDb.close);
     final reopened = await RemindersService(fileDb, clock: () => now).grouped();
     expect(reopened[ReminderGroup.upcoming]!.single.reminder.title, 'ماندگار');
-    expect(await fileDb.schemaVersionQuery(), 14);
+    expect(await fileDb.schemaVersionQuery(), 15);
 
     final migFile = File(p.join(dir.path, 'v9.db'));
     final raw = sqlite.sqlite3.open(migFile.path);
@@ -342,7 +342,7 @@ void main() {
     raw.close();
     final migrated = LocketDatabase(NativeDatabase(migFile));
     addTearDown(migrated.close);
-    expect(await migrated.schemaVersionQuery(), 14);
+    expect(await migrated.schemaVersionQuery(), 15);
     expect(
       (await migrated.select(migrated.appMeta).get()).single.value,
       'synthetic',
