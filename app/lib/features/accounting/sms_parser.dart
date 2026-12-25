@@ -204,7 +204,14 @@ const bankSenderRegistry = <BankSenderPattern>[
   BankSenderPattern(BankId.blu, ['blu', 'بلوبانک', 'بلو بانک']),
   BankSenderPattern(BankId.melli, ['melli', 'bmi', 'بانک ملی', 'ملی']),
   BankSenderPattern(BankId.tejarat, ['tejarat', 'تجارت']),
-  BankSenderPattern(BankId.sepah, ['sepah', 'سپه']),
+  BankSenderPattern(BankId.sepah, [
+    'sepah',
+    'سپه',
+    'ansar',
+    'انصار',
+    'ghavamin',
+    'قوامین',
+  ]),
   BankSenderPattern(BankId.refah, ['refah', 'رفاه']),
   BankSenderPattern(BankId.mellat, ['mellat', 'ملت']),
   BankSenderPattern(BankId.dima, ['dima', 'دیما']),
@@ -247,7 +254,7 @@ const _brandKeywords = <BankId, List<String>>{
   BankId.blu: ['بلوبانک', 'بلو بانک', 'blubank'],
   BankId.melli: ['بانک ملی', 'ملی ایران'],
   BankId.tejarat: ['بانک تجارت'],
-  BankId.sepah: ['بانک سپه'],
+  BankId.sepah: ['بانک سپه', 'بانک انصار', 'بانک قوامین'],
   BankId.refah: ['بانک رفاه'],
   BankId.mellat: ['بانک ملت'],
   BankId.dima: ['دیما', 'بانک دیجیتال ملت'],
@@ -386,32 +393,211 @@ BankId identifyBank({String? sender, String? body}) {
     ).hasMatch(normalizedBody)) {
       return BankId.blu;
     }
-    // Longest keyword first.
-    final entries = _brandKeywords.entries.toList()
-      ..sort((a, b) => b.value.first.length.compareTo(a.value.first.length));
-    for (final entry in entries) {
-      if (entry.value.any(normalizedBody.contains)) return entry.key;
+    // Brand mentions are scored, not first-match (R-085, learned
+    // from Paradise-flutter's audited detector, MIT): a transfer
+    // naming the DESTINATION bank («انتقال به بانک ملی» inside a
+    // Tejarat SMS) must not steal the message from the sending
+    // bank's header/signature. Counterparty mentions score low;
+    // a mention on the first line (header) scores high.
+    BankId? best;
+    var bestScore = 0;
+    var bestOffset = normalizedBody.length + 1;
+    final firstLineEnd = normalizedBody.indexOf('\n');
+    for (final entry in _brandKeywords.entries) {
+      for (final keyword in entry.value) {
+        var from = 0;
+        while (true) {
+          final at = normalizedBody.indexOf(keyword, from);
+          if (at < 0) break;
+          from = at + keyword.length;
+          var score = 50 + keyword.length;
+          if (firstLineEnd < 0 || at < firstLineEnd) score += 40;
+          final windowStart = at - 40 < 0 ? 0 : at - 40;
+          final window = normalizedBody.substring(windowStart, at);
+          const counterparty = [
+            'مقصد',
+            'مبدا',
+            'مبدأ',
+            'گیرنده',
+            'فرستنده',
+            'به حساب',
+            'از حساب',
+            'به کارت',
+            'از کارت',
+            'انتقال به',
+            'واریز به',
+            'حواله به',
+          ];
+          if (counterparty.any(window.contains)) score = 10;
+          if (score > bestScore || (score == bestScore && at < bestOffset)) {
+            bestScore = score;
+            bestOffset = at;
+            best = entry.key;
+          }
+        }
+      }
     }
+    if (best != null && bestScore > 10) return best;
+    // Mellat's old bare format names no bank at all (R-085):
+    // «حساب <digits>» / «برداشت|واریز <number>» / «مانده <number>»
+    // with no «بانک» anywhere; labels may glue onto the digits.
+    // Runs last, so it never overrides a named bank.
+    if (_isMellatBareFormat(normalizedBody)) return BankId.mellat;
+    if (best != null) return best;
   }
   return BankId.unknown;
 }
 
-final _numberPattern = RegExp(r'[+-]?[0-9][0-9,\.]*');
+bool _isMellatBareFormat(String body) {
+  if (body.contains('بانک')) return false;
+  final lines = body
+      .split(RegExp(r'[\n\r]+'))
+      .map((line) => line.trim())
+      .where((line) => line.isNotEmpty)
+      .toList();
+  if (lines.length < 3) return false;
+  final hasAccountLine = RegExp(r'^حساب[:：]?[\s\u200C]*[0-9]{7,13}$')
+      .hasMatch(lines[0]);
+  final hasAmountLine = RegExp(
+    r'^(برداشت|واریز)[:：]?[\s\u200C]*[0-9][0-9,، ]*$',
+  ).hasMatch(lines[1]);
+  final hasBalanceLine = lines.any(
+    (line) => RegExp(r'^مانده[:：]?[\s\u200C]*[0-9][0-9,، ]*$').hasMatch(line),
+  );
+  return hasAccountLine && hasAmountLine && hasBalanceLine;
+}
+
+// Money token: space-grouped thousands («1 234 567», groups of
+// exactly three so a following date/count never merges in),
+// comma/dot/Arabic separators, optional decimal fraction
+// («100.5 تومان» is 100.5, not 1005 — R-085).
+final _numberPattern = RegExp(
+  r'[+-]?[0-9]{1,3}(?: [0-9]{3})+(?:[٫.][0-9]{1,2})?'
+  r'|[+-]?[0-9][0-9,،\.٫]*',
+);
+// Whole-word balance keyword: «موجودیت» (a campaign word) is not
+// «موجودی», so a Persian letter right after the keyword rejects
+// the match (R-085). Sign may lead or trail (overdraft).
 final _balancePattern = RegExp(
-  r'(?:موجودی(?:\s*(?:فعلی|نهایی|حساب(?:\s*شما)?|قابل\s*برداشت|پس\s*از\s*تراکنش))?|مانده(?:\s*(?:حساب|نهایی|قابل\s*برداشت))?|باقی\s*مانده)\s*[:：]?\s*([+-]?[0-9][0-9,\.]*)\s*(ریال|تومان)?',
+  r'(?:موجودی(?:\s*(?:فعلی|نهایی|کارت|حساب(?:\s*شما)?|قابل\s*برداشت|پس\s*از\s*تراکنش))?|مانده(?:\s*(?:حساب|نهایی|قابل\s*برداشت))?|باقی\s*مانده)(?![\u0600-\u06FF])\s*[:：]?\s*([+-]?[0-9](?:[0-9,،\.٫]| (?=[0-9]{3}(?![0-9])))*[0-9]|[+-]?[0-9])\s*(-)?\s*(ریال|تومان|تومن)?',
 );
 final _accountPattern = RegExp(
   r'(?:حساب|کارت|شماره\s*حساب|شماره\s*کارت)\s*(?:به\s*شماره)?\s*[:：]?\s*([0-9*][0-9*\s\-]{2,}[0-9*])',
 );
 final _feePattern = RegExp(
-  r'کارمزد\s*[:：]?\s*([0-9][0-9,\.]*)\s*(ریال|تومان)?',
+  r'کارمزد\s*[:：]?\s*([0-9](?:[0-9,،\.٫]| (?=[0-9]{3}(?![0-9])))*[0-9]|[0-9])\s*(ریال|تومان|تومن)?',
 );
 final _channelPattern = RegExp(r'(?:از طریق|درگاه|کانال)\s*[:：]?\s*(.+)');
 
+/// Converts a money token to exact Rial. A trailing decimal
+/// fraction (1-2 digits after '.'/'٫') converts exactly: 0.5
+/// Toman is 5 Rial; a sub-Rial fraction rounds to the nearest
+/// Rial. A 3-digit group after '.' is a thousand separator.
 int? _toRial(String digits, String? unit) {
-  final value = int.tryParse(digits.replaceAll(',', '').replaceAll('.', ''));
+  var text = digits.trim().replaceAll(' ', '');
+  var negative = false;
+  if (text.startsWith('-')) {
+    negative = true;
+    text = text.substring(1);
+  } else if (text.startsWith('+')) {
+    text = text.substring(1);
+  }
+  var fraction = '';
+  final decimal = RegExp(r'[٫.]([0-9]{1,2})$').firstMatch(text);
+  if (decimal != null) {
+    fraction = decimal.group(1)!;
+    text = text.substring(0, decimal.start);
+  }
+  final value = int.tryParse(
+    text.replaceAll(',', '').replaceAll('،', '').replaceAll('.', ''),
+  );
   if (value == null) return null;
-  return unit == 'تومان' ? value * 10 : value;
+  final toman = unit == 'تومان' || unit == 'تومن';
+  var result = toman ? value * 10 : value;
+  if (fraction.isNotEmpty) {
+    final scale = fraction.length == 1 ? 10 : 100;
+    final fractionValue = int.parse(fraction);
+    result += toman
+        ? (fractionValue * 20 + scale) ~/ (scale * 2)
+        : (fractionValue * 2 >= scale ? 1 : 0);
+  }
+  return negative ? -result : result;
+}
+
+/// Digit count of a money token's integer part.
+int _digitCount(String token) => token.replaceAll(RegExp(r'[^0-9]'), '').length;
+
+/// Plausible money (R-085): more than 12 digits is a card/account
+/// number, never money; fewer than 4 digits needs a unit word
+/// right after it (a bare count like «2 برابر» is not an amount).
+bool _isPlausibleMoney(String token, String? unitAfter) {
+  final digits = _digitCount(token);
+  if (digits > 12) return false;
+  return digits >= 4 || unitAfter != null;
+}
+
+/// Unit word immediately after a token within [line], if any.
+/// Per-number unit beats a unit elsewhere on the line, so a Toman
+/// fee line never flips a bare Rial balance tenfold (R-085).
+String? _unitAfter(String line, int tokenEnd) {
+  final end = tokenEnd + 12 < line.length ? tokenEnd + 12 : line.length;
+  final after = line.substring(tokenEnd, end);
+  final rialAt = after.indexOf('ریال');
+  final tomanAt = after.indexOf('تومان');
+  final tomenAt = after.indexOf('تومن');
+  final toman = tomanAt < 0
+      ? tomenAt
+      : (tomenAt < 0 ? tomanAt : (tomanAt < tomenAt ? tomanAt : tomenAt));
+  if (rialAt < 0) return toman < 0 ? null : 'تومان';
+  if (toman < 0) return 'ریال';
+  return rialAt < toman ? 'ریال' : 'تومان';
+}
+
+/// True when a token is an identifier or date fragment, not
+/// money (R-085): right after حساب/کارت/شماره/پیگیری/مرجع/شناسه
+/// with only spaces/colons between, or flanked by '/'/':' with
+/// digits (1405/10/03, 14:32).
+bool _isIdentifierToken(String line, RegExpMatch token) {
+  if (token.start > 0 && token.end < line.length) {
+    final before = line[token.start - 1];
+    final after = line[token.end];
+    if ((before == '/' || before == ':') &&
+        token.start >= 2 &&
+        RegExp(r'[0-9]').hasMatch(line[token.start - 2])) {
+      return true;
+    }
+    if ((after == '/' || after == ':') &&
+        token.end + 1 < line.length &&
+        RegExp(r'[0-9]').hasMatch(line[token.end + 1])) {
+      return true;
+    }
+  }
+  final from = token.start - 16 < 0 ? 0 : token.start - 16;
+  final window = line.substring(from, token.start);
+  for (final word in const [
+    'حساب',
+    'کارت',
+    'شماره',
+    'پیگیری',
+    'مرجع',
+    'شناسه',
+  ]) {
+    final at = window.lastIndexOf(word);
+    if (at >= 0) {
+      final gap = window.substring(at + word.length);
+      if (RegExp(r'^\s*$').hasMatch(gap)) return true;
+      // «حساب: 1234567890» names the account, but «برداشت از
+      // حساب: 200,000 تومان» states the amount after the colon:
+      // a colon gap only marks an identifier when the token is a
+      // bare long digit run with no thousand separator.
+      if (RegExp(r'^[\s:：]*$').hasMatch(gap) &&
+          !token.group(0)!.contains(',') &&
+          _digitCount(token.group(0)!) >= 7) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 String? _tailOf(String raw) {
@@ -512,6 +698,9 @@ const _creditWords = [
   'برگشت وجه',
   'استرداد',
   'به حساب شما نشست',
+  'افزوده شد',
+  'اضافه شد',
+  'نشست',
 ];
 const _debitWords = [
   'برداشت',
@@ -560,6 +749,14 @@ bool _isOtp(String text) =>
     text.contains('رمز دوم') ||
     text.contains('کد تایید خرید') ||
     text.contains('کد تأیید خرید') ||
+    text.contains('کد تایید') ||
+    text.contains('کد تأیید') ||
+    text.contains('کد فعالسازی') ||
+    text.contains('کد فعال‌سازی') ||
+    // «رمز: 123456» and glued «رمز123456» (R-085); «رمز کارت»
+    // with no digits after it is not a code.
+    RegExp(r'رمز[:：][\s\u200C]*[0-9]{4,}').hasMatch(text) ||
+    RegExp(r'رمز[0-9]{4,}').hasMatch(text) ||
     (text.contains('کد') && text.contains('خرید از'));
 
 bool _isNonTransaction(String text) {
@@ -582,6 +779,9 @@ bool _isNonTransaction(String text) {
     'ارسال کارت',
     'کارت بانکی شما در راه',
     'پست پیشتاز',
+    'جایزه',
+    'دو برابر',
+    'campaign',
   ];
   return markers.any(text.contains);
 }
@@ -677,10 +877,35 @@ ParsedSms _parse(String body, {String? sender}) {
 
   // Balance, account tail, fee, channel, date: label-driven, shared
   // across templates.
-  final balanceMatch = _balancePattern.firstMatch(text);
-  final balanceRial = balanceMatch == null
-      ? null
-      : _toRial(balanceMatch.group(1)!, balanceMatch.group(2));
+  // Several balances: the last valid one is the newest statement
+  // (R-085). Implausible tokens (card numbers, bare counts) are
+  // skipped and scanning continues.
+  int? balanceRial;
+  for (final match in _balancePattern.allMatches(text)) {
+    final token = match.group(1)!;
+    final unit = match.group(3);
+    if (!_isPlausibleMoney(token, unit)) {
+      // «موجودی کارت <16-digit> مبلغ 9,500,000 ریال»: the card
+      // number names the card; the balance follows مبلغ (R-085).
+      final lineEnd = text.indexOf('\n', match.end);
+      final rest = text.substring(
+        match.end,
+        lineEnd < 0 ? text.length : lineEnd,
+      );
+      final mablagh = RegExp(
+        r'مبلغ\s*[:：]?\s*([0-9][0-9,،\.٫]*)\s*(ریال|تومان|تومن)?',
+      ).firstMatch(rest);
+      if (mablagh != null &&
+          _isPlausibleMoney(mablagh.group(1)!, mablagh.group(2))) {
+        balanceRial = _toRial(mablagh.group(1)!, mablagh.group(2));
+      }
+      continue;
+    }
+    var value = _toRial(token, unit);
+    if (value == null) continue;
+    if (match.group(2) == '-' && value > 0) value = -value;
+    balanceRial = value;
+  }
   final accountMatch = _accountPattern.firstMatch(text);
   final accountTail = accountMatch == null
       ? null
@@ -694,80 +919,154 @@ ParsedSms _parse(String body, {String? sender}) {
   final occurredAt = _parseDateTime(text);
 
   // Amount + direction: scan lines for a labeled/signed amount.
-  // The balance and fee lines are excluded so their numbers are
-  // never mistaken for the transaction amount.
+  // Balance lines are excluded so their numbers are never
+  // mistaken for the movement. Fee lines are excluded on the
+  // first pass (a fee inside a bigger movement must not steal
+  // it) but allowed on a second pass, because a fee-only SMS
+  // («کارمزد مبلغ … کسر شد») IS the movement (R-085).
   int? amountRial;
   int? signedAmount;
   TxDirection? direction;
   String? description;
-  for (final line in lines) {
-    if (_balancePattern.hasMatch(line) && !line.contains('مبلغ')) continue;
-    if (line.startsWith('کارمزد')) continue;
-    if (_accountPattern.hasMatch(line) &&
-        !_creditWords.any(line.contains) &&
-        !_debitWords.any(line.contains)) {
-      continue;
-    }
-    final hasCredit = _creditWords.any(line.contains);
-    final hasDebit = _debitWords.any(line.contains);
-    final number = _numberPattern
-        .allMatches(line)
-        .where(
-          (m) =>
-              m.group(0)!.replaceAll(RegExp(r'[^0-9]'), '').length < 10 ||
-              m.group(0)!.contains(','),
-        )
-        .firstOrNull;
-    if (number == null) {
-      // Free-text line that is not brand/date/channel: description
-      // seed (Refah salary/pension lines, Appendix A.5).
-      if (description == null &&
-          line.length >= 3 &&
-          !_brandKeywords.values.any((words) => words.any(line.contains)) &&
-          !line.contains('از طریق') &&
-          _parseDateTime(line) == null &&
-          (line.contains('حقوق') ||
-              line.contains('مستمری') ||
-              line.contains('بازنشستگی') ||
-              line.contains('سود'))) {
-        description = line;
+
+  void scanLines({required bool allowFeeLines}) {
+    for (final line in lines) {
+      if (_balancePattern.hasMatch(line) && !line.contains('مبلغ')) {
+        continue;
       }
-      continue;
+      if (!allowFeeLines && line.startsWith('کارمزد')) continue;
+      if (_accountPattern.hasMatch(line) &&
+          !_creditWords.any(line.contains) &&
+          !_debitWords.any(line.contains)) {
+        continue;
+      }
+      final hasCredit = _creditWords.any(line.contains);
+      final hasDebit = _debitWords.any(line.contains);
+      // First plausible money token that is not an identifier or
+      // date fragment (R-085).
+      RegExpMatch? number;
+      String? numberUnit;
+      for (final m in _numberPattern.allMatches(line)) {
+        final token = m.group(0)!;
+        // A leading sign glued to a label («خرید-240,000») is the
+        // movement sign; a bare date/time fragment is not money.
+        if (_isIdentifierToken(line, m)) continue;
+        final unit = _unitAfter(line, m.end);
+        if (!_isPlausibleMoney(token, unit)) continue;
+        // Balance token on a مبلغ line: skip the balance figure.
+        final balanceAt = _balancePattern.firstMatch(line);
+        if (balanceAt != null &&
+            m.start >= balanceAt.start &&
+            m.start < balanceAt.end) {
+          continue;
+        }
+        number = m;
+        numberUnit = unit;
+        break;
+      }
+      if (number == null) {
+        if (description == null &&
+            line.length >= 3 &&
+            !_brandKeywords.values.any((words) => words.any(line.contains)) &&
+            !line.contains('از طریق') &&
+            _parseDateTime(line) == null &&
+            (line.contains('حقوق') ||
+                line.contains('مستمری') ||
+                line.contains('بازنشستگی') ||
+                line.contains('سود'))) {
+          description = line;
+        }
+        continue;
+      }
+      final signed =
+          RegExp(r'(?:^|[\s:：])[+-][0-9]').hasMatch(line) ||
+          RegExp(r'\([0-9][0-9,]*\)').hasMatch(line);
+      if (!hasCredit && !hasDebit && !line.contains('مبلغ') && !signed) {
+        continue;
+      }
+      if (amountRial != null) continue;
+      // Per-number unit first; a unit elsewhere on the line only
+      // as fallback, and bare amounts are Rial by convention.
+      final unit =
+          numberUnit ??
+          (line.contains('تومان') && !line.contains('ریال') ? 'تومان' : null);
+      final value = _toRial(number.group(0)!, unit);
+      if (value == null || value == 0) continue;
+      signedAmount = value;
+      amountRial = value.abs();
+      if (value < 0) {
+        direction = TxDirection.debit;
+      } else if (number.group(0)!.startsWith('+')) {
+        direction = TxDirection.credit;
+      } else if (hasCredit && !hasDebit) {
+        direction = TxDirection.credit;
+      } else if (hasDebit && !hasCredit) {
+        direction = TxDirection.debit;
+      } else if (hasCredit && hasDebit) {
+        // Both sides named («از حساب شما کسر شد و به حساب مقصد
+        // واریز شد»): the side naming YOUR account wins; failing
+        // that, the signal nearest the amount decides (R-085).
+        issues.add('both credit and debit words present');
+        if (line.contains('از حساب شما کسر') ||
+            line.contains('از حساب شما برداشت')) {
+          direction = TxDirection.debit;
+        } else if (line.contains('به حساب شما واریز') ||
+            line.contains('به حساب شما افزوده') ||
+            line.contains('انتقال به حساب شما')) {
+          direction = TxDirection.credit;
+        } else {
+          final numberStart = number.start;
+          final numberEnd = number.end;
+          int nearestDistance(List<String> words) {
+            var best = 1 << 30;
+            for (final word in words) {
+              var from = 0;
+              while (true) {
+                final at = line.indexOf(word, from);
+                if (at < 0) break;
+                from = at + word.length;
+                final distance = at + word.length <= numberStart
+                    ? numberStart - (at + word.length)
+                    : (at >= numberEnd ? at - numberEnd : 0);
+                if (distance < best) best = distance;
+              }
+            }
+            return best;
+          }
+
+          direction =
+              nearestDistance(_creditWords) <= nearestDistance(_debitWords)
+              ? TxDirection.credit
+              : TxDirection.debit;
+        }
+      }
     }
-    // Signed type lines (Melli dividend/transfer) carry direction
-    // in the sign alone, with no credit/debit keyword.
-    final signed =
-        RegExp(r'(?:^|[\s:：])[+-][0-9]').hasMatch(line) ||
-        RegExp(r'\([0-9][0-9,]*\)').hasMatch(line);
-    if (!hasCredit && !hasDebit && !line.contains('مبلغ') && !signed) {
-      continue;
-    }
-    if (amountRial != null) continue;
-    final unit = line.contains('تومان')
-        ? 'تومان'
-        : (line.contains('ریال') ? 'ریال' : null);
-    final value = _toRial(number.group(0)!, unit);
-    if (value == null || value == 0) continue;
-    signedAmount = value;
-    amountRial = value.abs();
-    if (value < 0) {
+  }
+
+  scanLines(allowFeeLines: false);
+  if (amountRial == null) scanLines(allowFeeLines: true);
+
+  // Amount on its own مبلغ line, direction stated on another
+  // line (R-085): own-account phrases first, then whichever
+  // side the message names at all.
+  if (amountRial != null && direction == null) {
+    if (text.contains('از حساب شما کسر') ||
+        text.contains('از حساب شما برداشت')) {
       direction = TxDirection.debit;
-    } else if (line.contains('+')) {
+    } else if (text.contains('به حساب شما واریز') ||
+        text.contains('به حساب شما افزوده') ||
+        text.contains('انتقال به حساب شما')) {
       direction = TxDirection.credit;
-    } else if (hasCredit && !hasDebit) {
-      direction = TxDirection.credit;
-    } else if (hasDebit && !hasCredit) {
-      direction = TxDirection.debit;
+    } else {
+      final hasCredit = _creditWords.any(text.contains);
+      final hasDebit = _debitWords.any(text.contains);
+      if (hasCredit && !hasDebit) direction = TxDirection.credit;
+      if (hasDebit && !hasCredit) direction = TxDirection.debit;
     }
-    if (hasCredit && hasDebit) {
-      issues.add('both credit and debit words present');
-    }
-    // Keep scanning: a description line may follow the amount
-    // (Refah, Appendix A.5). Later amount lines are ignored above.
   }
 
   // Sign vs keyword conflict is worth flagging for reconciliation.
-  if (signedAmount != null && signedAmount < 0) {
+  if (signedAmount != null && signedAmount! < 0) {
     final keywordCredit = _creditWords.any(text.contains);
     final keywordDebit = _debitWords.any(text.contains);
     if (keywordCredit && !keywordDebit) {

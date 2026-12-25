@@ -240,7 +240,7 @@ void main() {
     });
 
     test(
-      'A.6 compact structure, sender unknown: bank-like, not mislabeled',
+      'A.6 compact bare structure is Mellat even without sender (R-085)',
       () {
         final result = parseBankSms(
           'حساب 1111222233\n'
@@ -248,12 +248,10 @@ void main() {
           'مانده 7,500,000\n'
           '05/10/03-14:32',
         );
-        expect(result.bank, BankId.unknown);
+        expect(result.bank, BankId.mellat);
         expect(result.isBankLike, isTrue);
-        expect(
-          result.issues,
-          contains('bank-like message, bank not identified'),
-        );
+        expect(result.amountRial, 2500000);
+        expect(result.balanceRial, 7500000);
       },
     );
 
