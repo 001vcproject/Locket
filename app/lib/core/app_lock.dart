@@ -289,8 +289,17 @@ class AppLockService {
   /// Whether this device can offer fingerprint unlock at all:
   /// an auth-bound slot plus enrolled strong biometrics.
   Future<BiometricAvailability> biometricAvailability() async {
-    if (_biometricSlot == null || _biometricProbe == null) {
+    if (_biometricProbe == null) {
       return BiometricAvailability.unsupported;
+    }
+    // Windows wires a probe with no slot (step 9.3): report its
+    // honest state; enableBiometric still refuses because the
+    // availability is never `available` without a slot.
+    if (_biometricSlot == null) {
+      final reported = await _biometricProbe.availability();
+      return reported == BiometricAvailability.available
+          ? BiometricAvailability.unsupported
+          : reported;
     }
     return _biometricProbe.availability();
   }

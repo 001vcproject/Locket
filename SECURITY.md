@@ -193,8 +193,15 @@ disabled and `site_url` fixed in live auth config (snapshot in
   phone clock shortens it (Argon2id cost per guess remains).
 - Clipboard: locking clears our copied secret, but the Android
   sensitive-clip flag is not set and Windows clipboard
-  history/cloud may retain copies. Secrets in memory are not
-  zeroized. Screenshot blocking is a no-op on Windows.
+  history/cloud may retain copies (Settings now says so on
+  Windows). Secrets in memory are not zeroized. Screenshot
+  blocking on Windows is SetWindowDisplayAffinity
+  WDA_EXCLUDEFROMCAPTURE since step 9.3 (Windows 10 2004+;
+  older Windows may refuse it silently, and a camera pointed
+  at the screen is out of scope everywhere). Windows Hello
+  unlock is deliberately not offered (D-024): local_auth is a
+  boolean consent prompt and the DPAPI slot is readable by any
+  same-user process, so it would be a fake gate; PIN only.
 - CI/supply chain: actions are tag-pinned, not SHA-pinned; the
   Gradle wrapper has no distribution checksum; `Locket.exe` is an
   unsigned single-file bundle (SmartScreen, temp extraction); no

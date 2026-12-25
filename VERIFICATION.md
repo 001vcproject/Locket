@@ -384,3 +384,14 @@ Issues to fix:
 - Security scan: PASS (pattern scan over repo: only the deliberate sb_secret_/service_role rejection strings and synthetic test values; no keys, tokens or invite codes in repo)
 - Build: NOT RUN (per R-071 no per-step release; 8.6 CI/manifest/Kotlin changes await next CI release to compile-verify)
 - Target acceptance: STOPPED AT GATE (no owner registration, no invite issued, no real data; owner go/no-go required before real-data sync, then final device testing per R-071)
+
+## Latest run (2026-12-25, step 9.3 Windows lock + sync sign-in)
+
+- Done-check: PASS in tests (Windows PIN setup/unlock works; Windows Hello honestly unavailable and enable refused; sync sign-in/encryption/device flows platform-neutral with platform `windows` — data-matches-phone acceptance deferred R-071 behind the owner gate)
+- Windows tests: PASS (7 new in app/test/windows_lock_test.dart: windowsHelloUnsupported availability + PIN unlock, Settings label + disabled toggle, SMS tracking/import phone-only with no dead buttons, focus-loss immediate auto-lock returns to PIN page, due reminder surfaces in-app within a minute, runner secure-window channel source; 412/412 total)
+- Platform verification: PASS by source inspection of pinned plugins (flutter_secure_storage_windows 4.2.2 DPAPI CryptProtectData user-scope; local_auth_windows 2.0.2 UserConsentVerifier boolean only; windows_file_picker 2.2.0 genuine save/open dialogs writing bytes)
+- Analyze/format: PASS (flutter analyze no issues; dart format applied)
+- Screenshots: PASS (1280x800 lock/account/settings-windows-labels/SMS phone-only outside repo locket-step93; layout reviewed, no overflow; icon/Persian glyphs absent in harness font)
+- Security: PASS (secret scan clean — only deliberate sb_secret_/service_role rejection strings; no fake Hello gate; capture exclusion WDA_EXCLUDEFROMCAPTURE in runner; clipboard-history limit labelled)
+- Build: CI build-only run after push (windows C++ + plugins compile, release skipped); no GitHub Release (R-071)
+- Target acceptance: DEFERRED per R-071 (real Windows launch, DPAPI/portable behaviour, capture exclusion, sync data match after owner registration)

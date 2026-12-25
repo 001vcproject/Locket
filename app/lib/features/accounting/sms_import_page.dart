@@ -16,12 +16,15 @@ import 'sms_import.dart';
 import 'sms_inbox.dart';
 
 class SmsImportPage extends StatefulWidget {
-  const SmsImportPage({super.key, this.database, this.provider});
+  const SmsImportPage({super.key, this.database, this.provider, this.platform});
 
   final LocketDatabase? database;
 
   /// Injectable for tests.
   final SmsInboxProvider? provider;
+
+  /// Injectable for tests; defaults to the real platform check.
+  final SmsPlatform? platform;
 
   @override
   State<SmsImportPage> createState() => _SmsImportPageState();
@@ -34,10 +37,17 @@ class _SmsImportPageState extends State<SmsImportPage> {
   bool _running = false;
   bool? _granted;
 
+  /// Import reads the phone inbox, so it is Android-only
+  /// (step 9.3). An injected provider (tests) counts as supported
+  /// unless a platform override says otherwise.
+  bool get _supported =>
+      widget.platform?.isSupported ??
+      (widget.provider != null || SmsPlatform().isSupported);
+
   @override
   void initState() {
     super.initState();
-    SmsPlatform().hasPermission().then((granted) {
+    (widget.platform ?? SmsPlatform()).hasPermission().then((granted) {
       if (mounted) setState(() => _granted = granted);
     });
   }
@@ -103,7 +113,23 @@ class _SmsImportPageState extends State<SmsImportPage> {
               ),
             ),
             const SizedBox(height: LocketSpace.x5),
-            if (widget.database == null)
+            if (!_supported)
+              const LocketCard(
+                child: Row(
+                  children: [
+                    LocketIconChip(icon: Icons.phone_android_outlined),
+                    SizedBox(width: LocketSpace.x3),
+                    Expanded(
+                      child: Text(
+                        'وارد کردن پیامک فقط روی گوشی اندروید ممکن '
+                        'است. در ویندوز تراکنش‌ها از راه '
+                        'همگام‌سازی می‌رسند.',
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else if (widget.database == null)
               const Text(
                 'وارد کردن پیامک فقط روی گوشی اندروید ممکن است',
                 style: TextStyle(color: LocketColors.textSecondary),

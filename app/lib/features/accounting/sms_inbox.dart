@@ -23,6 +23,7 @@ import 'dart:convert';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/db/database.dart';
@@ -422,12 +423,22 @@ class SmsInboxProcessor {
 /// fails soft (unsupported platform, e.g. Windows) so the app never
 /// blocks on SMS plumbing.
 class SmsPlatform {
-  SmsPlatform([MethodChannel? channel])
-    : _channel = channel ?? const MethodChannel('ir.locket.locket/sms');
+  SmsPlatform([MethodChannel? channel, bool? supported])
+    : _channel = channel ?? const MethodChannel('ir.locket.locket/sms'),
+      _supported = supported ?? defaultTargetPlatform == TargetPlatform.android;
 
   final MethodChannel _channel;
+  final bool _supported;
+
+  /// SMS reading exists only on the Android phone (step 9.3).
+  /// Windows receives the parsed transactions through sync; the
+  /// raw message never leaves the phone (R-047). UI uses this to
+  /// label the feature phone-only instead of offering a dead
+  /// permission button.
+  bool get isSupported => _supported;
 
   Future<bool> hasPermission() async {
+    if (!_supported) return false;
     try {
       return await _channel.invokeMethod<bool>('hasPermission') ?? false;
     } on MissingPluginException {
@@ -441,6 +452,7 @@ class SmsPlatform {
   /// ever called from the explanation page after the user taps
   /// enable; never on cold start.
   Future<bool> requestPermission() async {
+    if (!_supported) return false;
     try {
       return await _channel.invokeMethod<bool>('requestPermission') ?? false;
     } on MissingPluginException {

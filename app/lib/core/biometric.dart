@@ -17,11 +17,21 @@ import 'app_lock.dart';
 /// showing two prompts in a row. local_auth is used to detect
 /// hardware and enrollment honestly before offering the button.
 ///
-/// Windows has no auth-bound slot in flutter_secure_storage, so
-/// fingerprint stays unavailable there (PIN only) instead of faking
-/// a Windows Hello gate in front of a readable key; revisit in the
-/// Windows phase.
-enum BiometricAvailability { available, noHardware, notEnrolled, unsupported }
+/// Windows has no auth-bound slot in flutter_secure_storage (its
+/// DPAPI store is readable by any process running as the user),
+/// and local_auth on Windows is only the UserConsentVerifier
+/// boolean prompt -- it cannot bind key release to the consent.
+/// So Windows Hello stays honestly unavailable there (PIN only,
+/// step 9.3, D-024) instead of faking a gate in front of a
+/// readable key. A genuine Hello unlock would need a WinRT
+/// KeyCredential-backed wrap in the runner; deferred.
+enum BiometricAvailability {
+  available,
+  noHardware,
+  notEnrolled,
+  unsupported,
+  windowsHelloUnsupported,
+}
 
 abstract interface class BiometricProbe {
   Future<BiometricAvailability> availability();
@@ -121,14 +131,28 @@ class PlatformBiometricSlotStore implements SecureKeyValueStore {
   }
 }
 
+/// Windows probe: reports the honest Windows Hello state so
+/// Settings can name it instead of a generic "unavailable".
+class WindowsHelloProbe implements BiometricProbe {
+  const WindowsHelloProbe();
+  @override
+  Future<BiometricAvailability> availability() async =>
+      BiometricAvailability.windowsHelloUnsupported;
+}
+
 /// Production wiring: biometric slot only where an auth-bound store
-/// exists (Android). Everywhere else the feature is unavailable.
+/// exists (Android). On Windows only the honest-state probe is
+/// wired (no slot, so nothing can be enabled); everywhere else
+/// the feature is unavailable.
 ({SecureKeyValueStore? slot, BiometricProbe? probe}) platformBiometric() {
   if (defaultTargetPlatform == TargetPlatform.android) {
     return (
       slot: PlatformBiometricSlotStore(),
       probe: LocalAuthBiometricProbe(),
     );
+  }
+  if (defaultTargetPlatform == TargetPlatform.windows) {
+    return (slot: null, probe: const WindowsHelloProbe());
   }
   return (slot: null, probe: null);
 }

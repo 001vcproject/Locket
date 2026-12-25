@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
@@ -47,6 +47,7 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
   bool _locking = false;
   AutoLockOption _autoLock = AutoLockOption.fiveMinutes;
   SyncEngine? _syncEngine;
+  Timer? _badgeTimer;
 
   @override
   void initState() {
@@ -59,19 +60,18 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
       autoLockSetting.value = option.label;
     });
     autoLockSetting.addListener(_autoLockChanged);
-    // Real pending-sender badge (step 5.3).
     final database = widget.database;
     if (database != null) {
-      SenderApprovalService(database).refreshBadge();
-      // Step 6.2: re-mirror the reminder schedule and due badge
-      // on every entry (covers reboot, restore and edits made
-      // while notifications were denied).
-      RemindersService(database).resync();
-      // Step 6.3: overdue/due-soon obligations badge.
-      ObligationsService(database).refreshBadge();
-      // Step 6.4: near-amount link suggestions awaiting the
-      // owner's confirmation (never auto-linked, R-035).
-      TransactionLinkingService(database).refreshBadge();
+      _refreshBadges(database);
+      // Step 9.3: Windows has no background reminder
+      // notification, so while the app stays open the badges
+      // (due reminders above all) refresh every minute instead
+      // of only on entry. Cheap local queries; stops on lock
+      // because the shell is replaced and disposed.
+      _badgeTimer = Timer.periodic(
+        const Duration(minutes: 1),
+        (_) => _refreshBadges(database),
+      );
       // Step 8.4: encrypted sync (offline queue, pull/push,
       // realtime). Only when this build carries the Supabase
       // config; otherwise the app stays fully offline (R-006)
@@ -83,10 +83,7 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
           auth: auth,
           keys: SyncKeyService(auth: auth, database: database),
           onApplied: () async {
-            SenderApprovalService(database).refreshBadge();
-            RemindersService(database).resync();
-            ObligationsService(database).refreshBadge();
-            TransactionLinkingService(database).refreshBadge();
+            _refreshBadges(database);
             await SettingsPersistence.reload();
           },
         )..start();
@@ -98,6 +95,17 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
 
   void _syncApplied() {
     if (mounted) setState(() {});
+  }
+
+  /// Real badges: pending SMS senders (5.3), reminder schedule
+  /// mirror + due badge (6.2, covers reboot/restore), overdue
+  /// obligations (6.3), link suggestions awaiting confirmation
+  /// (6.4, never auto-linked R-035).
+  void _refreshBadges(LocketDatabase database) {
+    SenderApprovalService(database).refreshBadge();
+    RemindersService(database).resync();
+    ObligationsService(database).refreshBadge();
+    TransactionLinkingService(database).refreshBadge();
   }
 
   void _autoLockChanged() {
@@ -120,7 +128,9 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
       case AppLifecycleState.hidden:
         _backgrounded();
       case AppLifecycleState.inactive:
-        if (Platform.isWindows) _backgrounded();
+        if (defaultTargetPlatform == TargetPlatform.windows) {
+          _backgrounded();
+        }
       case AppLifecycleState.resumed:
         _autoLockTimer?.cancel();
         _autoLockTimer = null;
@@ -128,9 +138,19 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
         _backgroundClock = null;
         if (clock != null && clock.elapsed >= _autoLock.duration) {
           _lockNow();
+        } else {
+          // Back in front (step 9.3): due items may have landed
+          // while minimized, especially on Windows where there
+          // is no background notification.
+          final database = widget.database;
+          if (database != null) _refreshBadges(database);
         }
       case AppLifecycleState.detached:
-        break;
+        // Window closing (step 9.3): best-effort stop sync and
+        // clear any copied secret; data at rest is already
+        // encrypted, and the next start begins at the PIN page.
+        SyncEngine.stopAll();
+        unawaited(vaultClipboard.clearNow());
     }
   }
 
@@ -184,6 +204,7 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     _autoLockTimer?.cancel();
+    _badgeTimer?.cancel();
     _syncEngine?.stop();
     syncAppliedRevision.removeListener(_syncApplied);
     autoLockSetting.removeListener(_autoLockChanged);

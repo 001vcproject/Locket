@@ -1,8 +1,21 @@
 #include "flutter_window.h"
 
+#include <flutter/method_channel.h>
+#include <flutter/standard_method_codec.h>
+
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
+
+// WDA_EXCLUDEFROMCAPTURE (Windows 10 2004+): the window is shown
+// on screen but excluded from screenshots and screen capture.
+// Older SDKs may not define it.
+#ifndef WDA_EXCLUDEFROMCAPTURE
+#define WDA_EXCLUDEFROMCAPTURE 0x00000011
+#endif
+#ifndef WDA_NONE
+#define WDA_NONE 0x00000000
+#endif
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -27,6 +40,37 @@ bool FlutterWindow::OnCreate() {
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
+  // Secure-window channel (step 9.3), same contract as Android
+  // FLAG_SECURE in MainActivity: Dart counts holders (PIN page,
+  // vault, recovery key) and sends setSecure true/false. On
+  // Windows this maps to SetWindowDisplayAffinity with
+  // WDA_EXCLUDEFROMCAPTURE, so sensitive screens are excluded
+  // from screenshots/capture while staying visible. If the OS
+  // refuses (older Windows), the call still succeeds from
+  // Dart's point of view and the app keeps working; the limit
+  // is documented in SECURITY.md.
+  secure_window_channel_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(),
+          "ir.locket.locket/secure_window",
+          &flutter::StandardMethodCodec::GetInstance());
+  secure_window_channel_->SetMethodCallHandler(
+      [this](const flutter::MethodCall<flutter::EncodableValue>& call,
+             std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
+                 result) {
+        if (call.method_name() == "setSecure") {
+          const bool* secure =
+              std::get_if<bool>(call.arguments());
+          const DWORD affinity = (secure != nullptr && *secure)
+                                     ? WDA_EXCLUDEFROMCAPTURE
+                                     : WDA_NONE;
+          ::SetWindowDisplayAffinity(GetHandle(), affinity);
+          result->Success();
+        } else {
+          result->NotImplemented();
+        }
+      });
+
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     this->Show();
   });
@@ -40,6 +84,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  secure_window_channel_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }

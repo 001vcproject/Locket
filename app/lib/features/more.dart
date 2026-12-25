@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_lock.dart';
@@ -16,6 +18,7 @@ import 'accounting/monthly_report_page.dart';
 import 'accounting/notifications_page.dart';
 import 'accounting/senders_page.dart';
 import 'accounting/sms_import_page.dart';
+import 'accounting/sms_inbox.dart' show SmsPlatform;
 import 'accounting/sms_tracking_page.dart';
 import 'backup.dart';
 import 'gallery.dart';
@@ -396,6 +399,8 @@ class _SettingsPageState extends State<SettingsPage> {
             ? 'در کنار رمز قفل'
             : 'با تأیید رمز فعال می‌شود',
       BiometricAvailability.notEnrolled => 'اثر انگشتی روی گوشی ثبت نشده است',
+      BiometricAvailability.windowsHelloUnsupported =>
+        'Windows Hello در این نسخه پشتیبانی نمی‌شود؛ ورود فقط با رمز قفل است',
       _ => 'روی این دستگاه در دسترس نیست',
     };
     return SwitchListTile(
@@ -668,6 +673,11 @@ class _SettingsPageState extends State<SettingsPage> {
                   builder: (context, v, _) => _nav(
                     Icons.content_paste_off_outlined,
                     'پاک‌سازی کلیپ‌بورد',
+                    // Step 9.3 honest limit: clearing cannot
+                    // reach Windows clipboard history/cloud.
+                    subtitle: defaultTargetPlatform == TargetPlatform.windows
+                        ? 'تاریخچه کلیپ‌بورد ویندوز ممکن است نسخه نگه دارد'
+                        : null,
                     value: v,
                   ),
                 ),
@@ -680,11 +690,18 @@ class _SettingsPageState extends State<SettingsPage> {
               _group('حسابداری', [
                 ValueListenableBuilder<bool>(
                   valueListenable: smsTrackingSetting,
+                  // Step 9.3: SMS reading is phone-only; on
+                  // Windows say so instead of showing a synced
+                  // on/off that means nothing here.
                   builder: (context, on, _) => _nav(
                     Icons.mark_chat_read_outlined,
                     'پیامک‌های بانکی',
-                    subtitle: 'ثبت خودکار تراکنش از پیامک بانک',
-                    value: on ? 'روشن' : 'خاموش',
+                    subtitle: SmsPlatform().isSupported
+                        ? 'ثبت خودکار تراکنش از پیامک بانک'
+                        : 'فقط روی گوشی اندروید؛ اینجا از همگام‌سازی می‌رسد',
+                    value: SmsPlatform().isSupported
+                        ? (on ? 'روشن' : 'خاموش')
+                        : null,
                     page: const SmsTrackingPage(),
                   ),
                 ),
@@ -712,7 +729,9 @@ class _SettingsPageState extends State<SettingsPage> {
                 _nav(
                   Icons.download_outlined,
                   'وارد کردن سه ماه اخیر',
-                  subtitle: 'پیامک‌های بانکی گذشته گوشی',
+                  subtitle: SmsPlatform().isSupported
+                      ? 'پیامک‌های بانکی گذشته گوشی'
+                      : 'فقط روی گوشی اندروید',
                   page: SmsImportPage(database: widget.database),
                 ),
               ]),

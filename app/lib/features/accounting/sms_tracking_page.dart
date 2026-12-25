@@ -92,7 +92,26 @@ class _SmsTrackingPageState extends State<SmsTrackingPage> {
               ),
             ),
             const SizedBox(height: LocketSpace.x5),
-            if (enabled) ...[
+            if (!_platform.isSupported) ...[
+              // Step 9.3: honest phone-only state on Windows --
+              // no dead permission button.
+              const LocketCard(
+                child: Row(
+                  children: [
+                    LocketIconChip(icon: Icons.phone_android_outlined),
+                    SizedBox(width: LocketSpace.x3),
+                    Expanded(
+                      child: Text(
+                        'خواندن پیامک بانکی فقط روی گوشی اندروید '
+                        'ممکن است. در ویندوز تراکنش‌ها از راه '
+                        'همگام‌سازی می‌رسند و متن خام پیامک '
+                        'هیچ‌وقت از گوشی خارج نمی‌شود.',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ] else if (enabled) ...[
               const Row(
                 children: [
                   Icon(

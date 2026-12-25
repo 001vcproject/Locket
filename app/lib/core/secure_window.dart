@@ -4,7 +4,10 @@ import 'package:flutter/services.dart';
 /// Blocks screenshots and the recents preview while a sensitive
 /// screen is visible (design system section 12: PIN and vault).
 /// Android sets FLAG_SECURE through the platform channel in
-/// MainActivity; other platforms have no handler and ignore it.
+/// MainActivity; Windows (step 9.3) maps the same channel to
+/// SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE) in the
+/// runner, excluding the window from capture on Windows 10
+/// 2004+. Other platforms have no handler and ignore it.
 ///
 /// Holders are counted: unlocking replaces the PIN page with the
 /// shell, and locking replaces the shell with the PIN page, so a
@@ -31,7 +34,7 @@ abstract final class SecureWindow {
     try {
       await _channel.invokeMethod<void>('setSecure', secure);
     } on MissingPluginException {
-      // Windows/desktop: no secure-window flag to set.
+      // Platform without a secure-window handler.
     } on PlatformException {
       // Never let a privacy-flag failure break navigation.
     }
