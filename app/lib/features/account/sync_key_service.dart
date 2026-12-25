@@ -4,6 +4,7 @@ import 'dart:math';
 import '../../core/app_lock.dart' show PinKdfParams;
 import '../../core/db/database.dart';
 import 'auth_service.dart';
+import 'device_service.dart';
 import 'sync_crypto.dart';
 
 /// Sync data-key lifecycle (step 8.3, R-040, D-020).
@@ -51,7 +52,9 @@ class SyncKeyService {
     this._database,
     this._kdfParams = syncPasswordKdfProduction,
     Random? random,
-  }) : _random = random ?? Random.secure();
+    DeviceService? devices,
+  }) : _random = random ?? Random.secure(),
+       _devicesOverride = devices;
 
   final AuthService _auth;
 
@@ -61,6 +64,9 @@ class SyncKeyService {
   final LocketDatabase? _database;
   final PinKdfParams _kdfParams;
   final Random _random;
+  final DeviceService? _devicesOverride;
+  late final DeviceService _devices =
+      _devicesOverride ?? DeviceService(auth: _auth, database: _database);
 
   static String _cacheKey(String userId) => 'sync.dataKey.v1.$userId';
 
@@ -103,7 +109,22 @@ class SyncKeyService {
     )..where((t) => t.key.equals(_cacheKey(userId)))).go();
   }
 
+  /// Key wraps are behind the active-device RLS policy (8.5), so
+  /// register this device before asking. Revocation propagates;
+  /// other failures are left for the wrap fetch to surface.
+  Future<void> _ensureDevice(AuthSession session) async {
+    try {
+      await _devices.ensureRegistered(
+        session,
+        dataKey: await cachedKey(session.userId),
+      );
+    } on AuthException catch (e) {
+      if (e.failure == AuthFailure.deviceRevoked) rethrow;
+    }
+  }
+
   Future<Map<String, KeyWrapRecord>> _fetchWraps(AuthSession session) async {
+    await _ensureDevice(session);
     final response = await _auth.rest(
       'GET',
       '/rest/v1/key_wraps?select=kind,salt,kdf_params,wrapped_key',

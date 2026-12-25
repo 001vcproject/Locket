@@ -215,6 +215,47 @@ class SyncDataKey {
     return _encodeEnvelope(box);
   }
 
+  /// Encrypt a device label (step 8.5). Same envelope as records,
+  /// AAD binds owner + device row, so labels cannot be swapped
+  /// between devices server-side. The server only ever sees the
+  /// platform (android/windows/other) in plaintext.
+  Future<String> encryptDeviceLabel({
+    required String userId,
+    required String deviceId,
+    required String label,
+  }) async {
+    final box = await AesGcm.with256bits().encrypt(
+      utf8.encode(jsonEncode({'label': label})),
+      secretKey: SecretKey(bytes),
+      aad: utf8.encode('locket.device-label.v1|$userId|$deviceId'),
+    );
+    return _encodeEnvelope(box);
+  }
+
+  Future<String> decryptDeviceLabel({
+    required String userId,
+    required String deviceId,
+    required String envelope,
+  }) async {
+    final box = _decodeEnvelope(envelope);
+    try {
+      final clear = await AesGcm.with256bits().decrypt(
+        box,
+        secretKey: SecretKey(bytes),
+        aad: utf8.encode('locket.device-label.v1|$userId|$deviceId'),
+      );
+      final decoded = jsonDecode(utf8.decode(clear));
+      if (decoded is Map && decoded['label'] is String) {
+        return decoded['label'] as String;
+      }
+    } on SecretBoxAuthenticationError {
+      // Fall through to corrupted.
+    } on FormatException {
+      // Fall through to corrupted.
+    }
+    throw const SyncCryptoException(SyncCryptoFailure.corrupted);
+  }
+
   Future<Map<String, Object?>> decryptRecord({
     required String userId,
     required String collection,

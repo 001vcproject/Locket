@@ -44,6 +44,7 @@ class AuthSession {
     required this.accessToken,
     required this.refreshToken,
     required this.expiresAt,
+    this.sessionId,
   });
 
   final String userId;
@@ -54,6 +55,12 @@ class AuthSession {
   /// Unix seconds when the access token expires.
   final int expiresAt;
 
+  /// GoTrue session id (the access token's session_id claim).
+  /// Step 8.5 binds the registered device row to it, so revoking
+  /// the device blocks exactly this session server-side. Null for
+  /// tokens without the claim.
+  final String? sessionId;
+
   bool isExpiredAt(DateTime now) =>
       now.millisecondsSinceEpoch ~/ 1000 >= expiresAt - 30;
 
@@ -63,6 +70,7 @@ class AuthSession {
     'accessToken': accessToken,
     'refreshToken': refreshToken,
     'expiresAt': expiresAt,
+    'sessionId': sessionId,
   };
 
   static AuthSession? fromJson(Object? raw) {
@@ -72,6 +80,7 @@ class AuthSession {
     final access = raw['accessToken'];
     final refresh = raw['refreshToken'];
     final expires = raw['expiresAt'];
+    final sessionId = raw['sessionId'];
     if (userId is! String ||
         email is! String ||
         access is! String ||
@@ -85,6 +94,7 @@ class AuthSession {
       accessToken: access,
       refreshToken: refresh,
       expiresAt: expires,
+      sessionId: sessionId is String ? sessionId : sessionIdFromToken(access),
     );
   }
 }
@@ -99,6 +109,7 @@ enum AuthFailure {
   weakPassword,
   emailTaken,
   rateLimited,
+  deviceRevoked,
   offline,
   unknown,
 }
@@ -233,8 +244,11 @@ class AuthService {
     }
   }
 
-  /// Sign out on this device. The local session is always cleared,
-  /// even offline; the server call is best-effort revocation.
+  /// Sign out on this device only (scope=local; GoTrue's default
+  /// scope is global, which would sign out every device). The
+  /// local session is always cleared, even offline; the server
+  /// call is best-effort revocation of this session's refresh
+  /// token.
   Future<void> signOut() async {
     final raw = await _store.read(_sessionKey);
     await _store.delete(_sessionKey);
@@ -242,10 +256,35 @@ class AuthService {
     try {
       final session = AuthSession.fromJson(jsonDecode(raw));
       if (session == null) return;
-      await _call('POST', '/auth/v1/logout', null, bearer: session.accessToken);
+      await _call(
+        'POST',
+        '/auth/v1/logout?scope=local',
+        null,
+        bearer: session.accessToken,
+      );
     } catch (_) {
       // Offline or already revoked: local sign-out already happened.
     }
+  }
+
+  /// Sign out everywhere (step 8.5): revoke every session's
+  /// refresh token server-side (scope=global), then clear the
+  /// local session. Unlike [signOut] this must reach the server,
+  /// so failures throw and the local session is kept for retry.
+  /// Already-issued access tokens stay valid until they expire,
+  /// which is why the device service also revokes every device
+  /// row first: RLS then blocks sync immediately (D-022).
+  Future<void> signOutEverywhere(AuthSession session) async {
+    final response = await _call(
+      'POST',
+      '/auth/v1/logout?scope=global',
+      null,
+      bearer: session.accessToken,
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw AuthException(_mapFailure(response));
+    }
+    await _store.delete(_sessionKey);
   }
 
   /// Change the account password (step 8.3 re-wraps the sync data
@@ -332,6 +371,7 @@ class AuthService {
             expiresAt: expiresAt is int
                 ? expiresAt
                 : _clock().millisecondsSinceEpoch ~/ 1000 + 3600,
+            sessionId: sessionIdFromToken(access),
           );
         }
       }
@@ -400,4 +440,26 @@ class AuthService {
       throw const AuthException(AuthFailure.offline);
     }
   }
+}
+
+/// Read the session_id claim from a JWT access token without
+/// verifying it (the server verifies; the client only needs the
+/// value to register its device row, step 8.5). Returns null for
+/// non-JWT tokens.
+String? sessionIdFromToken(String accessToken) {
+  final parts = accessToken.split('.');
+  if (parts.length != 3) return null;
+  try {
+    final payload = utf8.decode(
+      base64Url.decode(base64Url.normalize(parts[1])),
+    );
+    final decoded = jsonDecode(payload);
+    if (decoded is Map) {
+      final sessionId = decoded['session_id'];
+      if (sessionId is String && sessionId.isNotEmpty) return sessionId;
+    }
+  } on FormatException {
+    // Not a JWT payload: no session binding.
+  }
+  return null;
 }

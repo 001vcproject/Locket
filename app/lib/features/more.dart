@@ -9,6 +9,7 @@ import '../core/settings.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
 import 'account/auth_page.dart';
+import 'account/devices_page.dart';
 import 'account/auth_service.dart';
 import 'accounting/discrepancy_page.dart';
 import 'accounting/monthly_report_page.dart';
@@ -192,10 +193,11 @@ class MorePage extends StatelessWidget {
           page: BackupPage(database: database),
         ),
         const _Row(Icons.key_outlined, 'کلید بازیابی'),
-        const _Row(
+        _Row(
           Icons.smartphone_outlined,
           'دستگاه‌ها و نشست‌ها',
-          subtitle: '۳ دستگاه فعال',
+          subtitle: 'مدیریت نشست‌های واردشده',
+          page: DevicesPage(service: authService, database: database),
         ),
         const _Row(
           Icons.widgets_outlined,
@@ -588,7 +590,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 _nav(
                   Icons.smartphone_outlined,
                   'دستگاه‌ها و نشست‌ها',
-                  subtitle: '۳ دستگاه فعال',
+                  subtitle: 'مدیریت نشست‌های واردشده',
+                  page: DevicesPage(database: widget.database),
                 ),
               ]),
               _group('امنیت و قفل', [

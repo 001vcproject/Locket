@@ -93,3 +93,19 @@ with two sessions of one synthetic account: batch upload,
 delta pull, tombstone propagation, watermark idempotence,
 phone-only collection refused, other user and anonymous
 denied, synthetic cleanup to zero.
+
+## Devices and revocation (step 8.5)
+
+Each sign-in registers a `devices` row bound to the GoTrue session
+id in the access token. RLS on `sync_records` and `key_wraps`
+requires an active device row for the caller's session
+(`public.device_session_active()`), so revoking a device blocks
+its push, pull, key-wrap access and realtime events immediately,
+even before its access token expires. Revoked rows are frozen by
+trigger (no un-revoke/edit), clients cannot delete device rows,
+and the same session cannot re-register; signing in again creates
+a new session and row. Sign-out-everywhere revokes all rows, then
+global logout kills every refresh token. Device labels are
+encrypted with the sync data key; only the platform is plaintext.
+`tests/device_revocation_test.py` proves the rules live with
+synthetic cleanup to zero (D-022).

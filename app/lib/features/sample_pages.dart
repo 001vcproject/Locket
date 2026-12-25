@@ -459,7 +459,7 @@ Widget profilePage() => const SampleListPage(
       SampleRow(
         Icons.smartphone_outlined,
         'دستگاه‌ها و نشست‌ها',
-        '۳ دستگاه فعال',
+        'مدیریت نشست‌های واردشده',
       ),
       SampleRow(Icons.cloud_outlined, 'همگام‌سازی', 'فعال (نمونه)'),
     ],
@@ -853,16 +853,6 @@ Widget samplePageFor(String title) => switch (title) {
           'چاپ یا ذخیره امن',
           'جای امن نگه دارید',
         ),
-      ],
-    },
-  ),
-  'دستگاه‌ها و نشست‌ها' => const SampleListPage(
-    title: 'دستگاه‌ها و نشست‌ها',
-    sections: {
-      'فعال': [
-        SampleRow(Icons.smartphone_outlined, 'Xiaomi 12T', 'همین دستگاه'),
-        SampleRow(Icons.tablet_outlined, 'Galaxy Tab S9', 'تهران (نمونه)'),
-        SampleRow(Icons.computer_outlined, 'Windows', 'نسخه پورتیبل'),
       ],
     },
   ),

@@ -8,6 +8,8 @@ import '../../core/theme.dart';
 import '../../ui/components.dart';
 import '../vault/password_tools.dart' show vaultClipboard;
 import 'auth_service.dart';
+import 'device_service.dart';
+import 'devices_page.dart';
 import 'sync_crypto.dart';
 import 'sync_engine.dart';
 import 'sync_key_service.dart';
@@ -21,7 +23,13 @@ import 'sync_key_service.dart';
 /// Daily use needs no extra prompt: the key is cached inside the
 /// PIN-protected local database.
 class AuthPage extends StatefulWidget {
-  const AuthPage({super.key, this.service, this.database, this.syncKeys});
+  const AuthPage({
+    super.key,
+    this.service,
+    this.database,
+    this.syncKeys,
+    this.devices,
+  });
 
   /// Injectable for tests; production uses the build-time config.
   final AuthService? service;
@@ -31,6 +39,9 @@ class AuthPage extends StatefulWidget {
 
   /// Injectable for tests.
   final SyncKeyService? syncKeys;
+
+  /// Injectable for tests.
+  final DeviceService? devices;
 
   @override
   State<AuthPage> createState() => _AuthPageState();
@@ -43,6 +54,9 @@ class _AuthPageState extends State<AuthPage> {
   late final SyncKeyService _keys =
       widget.syncKeys ??
       SyncKeyService(auth: _service, database: widget.database);
+  late final DeviceService _devices =
+      widget.devices ??
+      DeviceService(auth: _service, database: widget.database);
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _keyPassword = TextEditingController();
@@ -128,6 +142,10 @@ class _AuthPageState extends State<AuthPage> {
       'با این ایمیل قبلاً حساب ساخته شده است؛ وارد شوید.',
     AuthFailure.rateLimited =>
       'درخواست‌های زیادی فرستاده شد؛ کمی صبر کنید و دوباره تلاش کنید.',
+    AuthFailure.deviceRevoked =>
+      'این دستگاه از حساب حذف شده است و دیگر همگام نمی‌شود. '
+          'داده‌های روی دستگاه سر جایشان هستند؛ برای ادامه دوباره '
+          'با رمز حسابتان وارد شوید.',
     AuthFailure.offline =>
       'اتصال اینترنت نیست؛ برنامه آفلاین کار می‌کند و بعداً دوباره تلاش کنید.',
     AuthFailure.unknown => 'انجام نشد؛ دوباره تلاش کنید.',
@@ -181,6 +199,19 @@ class _AuthPageState extends State<AuthPage> {
           });
         case _Mode.signIn:
           final session = await _service.signIn(email, _password.text);
+          // Register this device for the new session (step 8.5).
+          try {
+            await _devices.ensureRegistered(session);
+          } on AuthException catch (e) {
+            if (e.failure == AuthFailure.deviceRevoked) {
+              await _keys.clearCachedKey(session.userId);
+              await _service.signOut();
+              _setMessage(_failureText(e.failure), error: true);
+              return;
+            }
+            // Registration retries on the next sync; sign-in
+            // itself already succeeded.
+          }
           if (!mounted) return;
           setState(() {
             _session = session;
@@ -338,9 +369,24 @@ class _AuthPageState extends State<AuthPage> {
               )
             else if (_recoveryKeyOnce != null)
               _recoveryKeyCard()
-            else if (_session != null)
-              _signedInCard()
-            else
+            else if (_session != null) ...[
+              _signedInCard(),
+              const SizedBox(height: LocketSpace.x4),
+              DevicesSection(
+                service: _service,
+                database: widget.database,
+                devices: _devices,
+                onSignedOutEverywhere: () {
+                  if (!mounted) return;
+                  setState(() {
+                    _session = null;
+                    _keyStatus = null;
+                    _message = 'از همه دستگاه‌ها خارج شدید.';
+                    _messageIsError = false;
+                  });
+                },
+              ),
+            ] else
               _formCard(),
             if (_message != null) ...[
               const SizedBox(height: LocketSpace.x4),
@@ -473,6 +519,11 @@ class _AuthPageState extends State<AuthPage> {
                           'داده‌ها سالم‌اند.'
                     : 'همگام‌سازی این بار انجام نشد؛ کمی بعد خودکار '
                           'دوباره تلاش می‌شود.',
+              );
+            case SyncPhase.revoked:
+              lines.add(
+                'این دستگاه از حساب حذف شده است و دیگر همگام '
+                'نمی‌شود؛ دوباره با رمز حسابتان وارد شوید.',
               );
             case SyncPhase.idle:
             case SyncPhase.notSignedIn:

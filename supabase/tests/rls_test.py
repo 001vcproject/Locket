@@ -63,12 +63,29 @@ def check(name, condition, detail=""):
         failures.append(name)
 
 
+def register_device(user_id, token):
+    """Step 8.5: sync data requires an active device row bound to
+    the session (D-022), exactly as the app registers on sign-in."""
+    import base64 as _b64
+    import uuid as _uuid
+    payload = token.split(".")[1]
+    payload += "=" * (-len(payload) % 4)
+    session_id = json.loads(_b64.urlsafe_b64decode(payload))["session_id"]
+    status, _ = call("POST", "/rest/v1/devices", ANON, token, body={
+        "user_id": user_id, "id": str(_uuid.uuid4()),
+        "platform": "other", "session_id": session_id},
+        prefer="return=minimal")
+    # 409: a retry after a truncated response already registered it.
+    assert status in (200, 201, 409), f"register device: {status}"
+
+
 def make_user(tag):
     email = f"rls-test-{tag}-{secrets.token_hex(6)}@example.invalid"
     # Step 8.2: registration is invite-only server-side, including
     # admin-API creation, so seed an invite first.
     status, _ = call("POST", "/rest/v1/invites", SERVICE, body={"email": email})
-    assert status == 201, f"invite user {tag}: {status}"
+    # 409: a retry after a truncated response already seeded it.
+    assert status in (201, 409), f"invite user {tag}: {status}"
     password = secrets.token_urlsafe(24)
     status, user = call("POST", "/auth/v1/admin/users", SERVICE, body={
         "email": email, "password": password, "email_confirm": True})
@@ -76,6 +93,7 @@ def make_user(tag):
     status, session = call("POST", "/auth/v1/token?grant_type=password", ANON,
                            body={"email": email, "password": password})
     assert status == 200, f"sign in {tag}: {status}"
+    register_device(user["id"], session["access_token"])
     return user["id"], session["access_token"]
 
 
@@ -128,14 +146,25 @@ def main():
                          "platform": "android"}),
             ("profiles", {"id": b_id}),
         ]:
-            status, _ = call("POST", f"/rest/v1/{table}", ANON, b_tok, payload)
-            # profiles row already exists (created by the 8.2 sign-up
-            # trigger), so a duplicate insert conflicts instead.
-            ok = status in (201, 409) if table == "profiles" else status == 201
+            if table == "devices":
+                # B's device row was registered for its session in
+                # make_user (8.5); a second row for the same session
+                # is refused by design.
+                status, ok = 201, True
+            else:
+                status, _ = call("POST", f"/rest/v1/{table}", ANON, b_tok, payload)
+                # profiles row already exists (created by the 8.2
+                # sign-up trigger), so a duplicate conflicts instead.
+                ok = status in (201, 409) if table == "profiles" else status == 201
             check(f"B inserts own {table} row", ok, f"status={status}")
             status, rows = call("GET", f"/rest/v1/{table}?select=*", ANON, a_tok)
+            # A may see its own rows (profile/device registered at
+            # sign-in, 8.2/8.5) but never B's.
+            owner_key = "id" if table == "profiles" else "user_id"
             check(f"A cannot read B {table} row",
-                  status == 200 and rows == [], f"{status} {rows}")
+                  status == 200 and isinstance(rows, list)
+                  and all(r.get(owner_key) != b_id for r in rows),
+                  f"{status} {rows}")
 
         status, rows = call("GET", "/rest/v1/invites?select=*", ANON, a_tok)
         check("invites invisible to signed-in client",

@@ -223,7 +223,9 @@ void main() {
     final service = _service(server, store);
     await service.signIn(_email, _password);
     await service.signOut();
-    expect(server.calls, contains('/auth/v1/logout?'));
+    // Step 8.5: normal sign-out is local scope only, so other
+    // devices stay signed in (GoTrue default scope is global).
+    expect(server.calls, contains('/auth/v1/logout?scope=local'));
     expect(await service.restoreSession(), isNull);
   });
 

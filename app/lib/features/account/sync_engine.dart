@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import '../../core/db/database.dart';
 import '../../core/settings.dart';
 import 'auth_service.dart';
+import 'device_service.dart';
 import 'sync_crypto.dart';
 import 'sync_key_service.dart';
 import 'sync_realtime.dart';
@@ -49,6 +50,7 @@ enum SyncPhase {
   waitingWifi,
   notSignedIn,
   locked,
+  revoked,
   error,
 }
 
@@ -162,8 +164,10 @@ class SyncEngine {
     DateTime Function()? clock,
     this.onApplied,
     this.enableRealtime = true,
+    DeviceService? devices,
   }) : _connectivity = connectivity ?? _platformConnectivity,
-       _clock = clock ?? (() => DateTime.now().toUtc());
+       _clock = clock ?? (() => DateTime.now().toUtc()),
+       _devicesOverride = devices;
 
   final LocketDatabase _db;
   final AuthService _auth;
@@ -175,6 +179,9 @@ class SyncEngine {
   /// settings and reminder schedules refresh in the shell).
   final Future<void> Function()? onApplied;
   final bool enableRealtime;
+  final DeviceService? _devicesOverride;
+  late final DeviceService _devices =
+      _devicesOverride ?? DeviceService(auth: _auth, database: _db);
 
   static const _batchSize = 100;
   static const _pullPageSize = 500;
@@ -265,6 +272,24 @@ class SyncEngine {
     }
     await _bindAccount(session.userId);
     final dataKey = await _keys.cachedKey(session.userId);
+    // Step 8.5: register this device for the session and check
+    // revocation before any sync data moves. Server RLS enforces
+    // the same rule; this check lets the app stop cleanly, drop
+    // the cached key and sign out with an honest message. A
+    // device revoked while offline learns it here on reconnect.
+    try {
+      await _devices.ensureRegistered(session, dataKey: dataKey);
+    } on AuthException catch (e) {
+      if (e.failure == AuthFailure.deviceRevoked) {
+        return _handleRevoked(session, changes.length);
+      }
+      return _fail(
+        e.failure == AuthFailure.offline
+            ? SyncErrorKind.offline
+            : SyncErrorKind.server,
+        changes.length,
+      );
+    }
     if (dataKey == null) {
       // Signed in but encryption not set up / not unlocked on
       // this device: the account page guides the owner; nothing
@@ -306,6 +331,9 @@ class SyncEngine {
         pending: pending,
       );
     } on AuthException catch (e) {
+      if (e.failure == AuthFailure.deviceRevoked) {
+        return _handleRevoked(session, changes.length);
+      }
       final kind = e.failure == AuthFailure.offline
           ? SyncErrorKind.offline
           : SyncErrorKind.server;
@@ -315,6 +343,22 @@ class SyncEngine {
     } catch (_) {
       return _fail(SyncErrorKind.unknown, changes.length);
     }
+  }
+
+  /// This device was revoked from another device (step 8.5):
+  /// stop realtime, drop the cached sync key and sign out
+  /// locally. Local data stays on the device (per-device PIN
+  /// lock untouched, R-019); queued changes stay queued and can
+  /// sync after signing in again with the account password.
+  Future<SyncRunResult> _handleRevoked(AuthSession session, int pending) async {
+    _realtime?.stop();
+    _realtime = null;
+    _realtimeUserId = null;
+    _retry?.cancel();
+    await _keys.clearCachedKey(session.userId);
+    await _auth.signOut();
+    _setStatus(phase: SyncPhase.revoked, pendingCount: pending);
+    return SyncRunResult(phase: SyncPhase.revoked, pending: pending);
   }
 
   SyncRunResult _finish(SyncPhase phase, int pending) {
@@ -573,7 +617,13 @@ class SyncEngine {
       );
       if (response.statusCode < 200 || response.statusCode >= 300) {
         await _noteQueueFailure(batch);
-        throw const AuthException(AuthFailure.unknown);
+        // 401/403 after registration passed means the device was
+        // revoked (or the session died) mid-run: RLS refused.
+        throw AuthException(
+          response.statusCode == 401 || response.statusCode == 403
+              ? AuthFailure.deviceRevoked
+              : AuthFailure.unknown,
+        );
       }
       await _db.transaction(() async {
         for (final change in batch) {
@@ -637,7 +687,11 @@ class SyncEngine {
         session,
       );
       if (response.statusCode != 200) {
-        throw const AuthException(AuthFailure.unknown);
+        throw AuthException(
+          response.statusCode == 401 || response.statusCode == 403
+              ? AuthFailure.deviceRevoked
+              : AuthFailure.unknown,
+        );
       }
       final decoded = jsonDecode(response.body);
       if (decoded is! List || decoded.isEmpty) break;

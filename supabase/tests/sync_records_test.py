@@ -69,6 +69,22 @@ def check(name, condition, detail=""):
         failures.append(name)
 
 
+def register_device(user_id, token):
+    """Step 8.5: sync data requires an active device row bound to
+    the session (D-022), exactly as the app registers on sign-in."""
+    import base64 as _b64
+    import uuid as _uuid
+    payload = token.split(".")[1]
+    payload += "=" * (-len(payload) % 4)
+    session_id = json.loads(_b64.urlsafe_b64decode(payload))["session_id"]
+    status, _ = call("POST", "/rest/v1/devices", ANON, token, body={
+        "user_id": user_id, "id": str(_uuid.uuid4()),
+        "platform": "other", "session_id": session_id},
+        prefer="return=minimal")
+    # 409: a retry after a truncated response already registered it.
+    assert status in (200, 201, 409), f"register device: {status}"
+
+
 def make_user(email, password):
     status, _ = call("POST", "/rest/v1/invites", SERVICE, body={"email": email})
     # 409 = a retry after a truncated response already seeded it.
@@ -90,6 +106,7 @@ def make_user(email, password):
     status, session = call("POST", "/auth/v1/token?grant_type=password",
                            ANON, body={"email": email, "password": password})
     assert status == 200, f"sign in {email}: {status}"
+    register_device(user_id, session["access_token"])
     return user_id, session["access_token"]
 
 
@@ -139,6 +156,7 @@ def main():
             body={"email": email_a, "password": password})
         assert status == 200, f"second device sign in: {status}"
         token_a2 = session["access_token"]
+        register_device(user_a, token_a2)
 
         # Device 1 initial upload: one batch, several collections.
         status, _ = push(token_a1, [

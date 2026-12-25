@@ -335,3 +335,14 @@ Issues to fix:
 - Security: PASS (secret scan clean; server rows ciphertext only with derived-UUID ids; raw SMS/device-only tables have no collection and cannot queue; realtime subscription RLS-filtered to the account; no keys in repo)
 - Build: NOT RUN (per R-071 no per-step release; connectivity_plus native plugin compile awaits next CI release)
 - Target acceptance: DEFERRED per R-071 (real two-device sync after owner registration at final testing; realtime promptness on his phone)
+
+## Latest run (2026-12-25, step 8.5 multi-device management)
+
+- Done-check: PASS (revoked device stops syncing server-side: live pull empty, push refused, key wraps unreadable; Dart engine learns revocation on next sync — including after being offline — stops realtime, drops cached key, signs out locally, pushes nothing)
+- Device tests: PASS (5 new in app/test/devices_test.dart against a fake Supabase mirroring D-022: register/list/rename with encrypted label + rename survives re-register, revoke blocks push/pull + current device cannot self-revoke, offline-revoked stops on reconnect, sign-out-everywhere revokes all rows + global logout + refresh dead + normal sign-out local-scope, widget devices page list/current-marked/revoke flow; 379/379 total)
+- Live device test: PASS (supabase/tests/device_revocation_test.py against live project, 20/20: two sessions register, B pushes, A pulls, A revokes B, B pull empty/push refused/key-wraps empty, B cannot un-revoke/delete/re-register same session, A unaffected, sign-out-everywhere revokes all rows + access token alone reads nothing + both refresh tokens dead; cleanup read back 0 sync_records/devices/invites/users). Migration 20261225000003 applied live (201), policies read back. Prior live tests re-run green after registering devices like the app (rls, sync_records, key_wrap; transient disconnect retries and one leaked synthetic user from a crashed run cleaned up, verified 0 users/invites)
+- Analyze/format: PASS (flutter analyze no issues; dart format applied)
+- Screenshots: PASS (390x844 devices page outside repo locket-step85; layout reviewed, Persian/icon glyphs absent in harness font — widget test asserts the Persian strings and revoke flow)
+- Security: PASS (secret scan clean; revocation enforced by RLS + guard trigger, not client-only; labels encrypted, platform only plaintext; local data/PIN untouched by revocation; no keys in repo)
+- Build: NOT RUN (per R-071 no per-step release)
+- Target acceptance: DEFERRED per R-071 (real second-device revoke after owner registration at final testing)
