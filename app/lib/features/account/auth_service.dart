@@ -1,0 +1,368 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import '../../core/app_lock.dart';
+
+/// Invite-only email/password account (step 8.2, R-018, R-039).
+///
+/// Registration is enforced server-side (auth hook + trigger on
+/// auth.users checking the invites table); this client only talks to
+/// the Supabase Auth REST API. The publishable (anon) key is safe to
+/// ship with RLS and is injected at build time, never committed:
+///
+///   flutter build apk \
+///     --dart-define=SUPABASE_URL=https://REF.supabase.co \
+///     --dart-define=SUPABASE_PUBLISHABLE_KEY=PUBLISHABLE_KEY
+///
+/// The service-role key must never enter the app. Without the defines
+/// the account page honestly reports that sync is not configured in
+/// this build, and the app keeps working fully offline (R-006).
+///
+/// The session (access + refresh token) lives only in platform secure
+/// storage. The account password is never stored; it is sent once over
+/// HTTPS to sign in / register and then dropped. Step 8.3 derives the
+/// data-encryption key from it at that moment.
+class AuthConfig {
+  const AuthConfig({required this.url, required this.publishableKey});
+
+  static const fromEnvironment = AuthConfig(
+    url: String.fromEnvironment('SUPABASE_URL'),
+    publishableKey: String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY'),
+  );
+
+  final String url;
+  final String publishableKey;
+
+  bool get isConfigured => url.isNotEmpty && publishableKey.isNotEmpty;
+}
+
+class AuthSession {
+  const AuthSession({
+    required this.userId,
+    required this.email,
+    required this.accessToken,
+    required this.refreshToken,
+    required this.expiresAt,
+  });
+
+  final String userId;
+  final String email;
+  final String accessToken;
+  final String refreshToken;
+
+  /// Unix seconds when the access token expires.
+  final int expiresAt;
+
+  bool isExpiredAt(DateTime now) =>
+      now.millisecondsSinceEpoch ~/ 1000 >= expiresAt - 30;
+
+  Map<String, Object?> toJson() => {
+    'userId': userId,
+    'email': email,
+    'accessToken': accessToken,
+    'refreshToken': refreshToken,
+    'expiresAt': expiresAt,
+  };
+
+  static AuthSession? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final userId = raw['userId'];
+    final email = raw['email'];
+    final access = raw['accessToken'];
+    final refresh = raw['refreshToken'];
+    final expires = raw['expiresAt'];
+    if (userId is! String ||
+        email is! String ||
+        access is! String ||
+        refresh is! String ||
+        expires is! int) {
+      return null;
+    }
+    return AuthSession(
+      userId: userId,
+      email: email,
+      accessToken: access,
+      refreshToken: refresh,
+      expiresAt: expires,
+    );
+  }
+}
+
+/// Failure kinds the UI maps to Persian messages. Server messages are
+/// never shown raw (they can echo the email) and never logged.
+enum AuthFailure {
+  notConfigured,
+  inviteRequired,
+  emailNotConfirmed,
+  invalidCredentials,
+  weakPassword,
+  emailTaken,
+  rateLimited,
+  offline,
+  unknown,
+}
+
+class AuthException implements Exception {
+  const AuthException(this.failure);
+  final AuthFailure failure;
+  @override
+  String toString() => 'AuthException($failure)';
+}
+
+class AuthHttpResponse {
+  const AuthHttpResponse(this.statusCode, this.body);
+  final int statusCode;
+  final String body;
+}
+
+/// Injectable transport so tests never touch the network.
+typedef AuthTransport = Future<AuthHttpResponse> Function(
+  String method,
+  Uri uri,
+  Map<String, String> headers,
+  String? body,
+);
+
+Future<AuthHttpResponse> _ioTransport(
+  String method,
+  Uri uri,
+  Map<String, String> headers,
+  String? body,
+) async {
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+  try {
+    final request = await client.openUrl(method, uri);
+    headers.forEach(request.headers.set);
+    if (body != null) request.write(body);
+    final response = await request.close().timeout(const Duration(seconds: 30));
+    final text = await response.transform(utf8.decoder).join();
+    return AuthHttpResponse(response.statusCode, text);
+  } finally {
+    client.close(force: true);
+  }
+}
+
+class AuthService {
+  AuthService({
+    this._config = AuthConfig.fromEnvironment,
+    SecureKeyValueStore? store,
+    AuthTransport? transport,
+    DateTime Function()? clock,
+  }) : _store = store ?? PlatformSecureStore(),
+       _transport = transport ?? _ioTransport,
+       _clock = clock ?? DateTime.now;
+
+  static const _sessionKey = 'locket.auth.session.v1';
+
+  final AuthConfig _config;
+  final SecureKeyValueStore _store;
+  final AuthTransport _transport;
+  final DateTime Function() _clock;
+
+  bool get isConfigured => _config.isConfigured;
+
+  /// Register with an invited email. Email verification is required
+  /// server-side, so success means "check your inbox", not a session.
+  Future<void> register(String email, String password) async {
+    final response = await _call('POST', '/auth/v1/signup', {
+      'email': email.trim().toLowerCase(),
+      'password': password,
+    });
+    if (response.statusCode == 200) return;
+    throw AuthException(_mapFailure(response));
+  }
+
+  Future<AuthSession> signIn(String email, String password) async {
+    final response = await _call('POST', '/auth/v1/token?grant_type=password', {
+      'email': email.trim().toLowerCase(),
+      'password': password,
+    });
+    final session = _sessionFrom(response);
+    await _save(session);
+    await _ensureProfile(session);
+    return session;
+  }
+
+  /// Send the password-reset email. The server answers the same way
+  /// whether or not the account exists, and so does this client.
+  Future<void> requestPasswordReset(String email) async {
+    final response = await _call('POST', '/auth/v1/recover', {
+      'email': email.trim().toLowerCase(),
+    });
+    if (response.statusCode == 200) return;
+    throw AuthException(_mapFailure(response));
+  }
+
+  /// Restore the stored session at app start. An expired access token
+  /// is refreshed when online; offline the stored session is kept so
+  /// the app stays usable and sync can retry later (R-006). A refresh
+  /// the server rejects (revoked/rotated) clears the session.
+  Future<AuthSession?> restoreSession() async {
+    final raw = await _store.read(_sessionKey);
+    if (raw == null) return null;
+    AuthSession? session;
+    try {
+      session = AuthSession.fromJson(jsonDecode(raw));
+    } on FormatException {
+      session = null;
+    }
+    if (session == null) {
+      await _store.delete(_sessionKey);
+      return null;
+    }
+    if (!session.isExpiredAt(_clock()) || !_config.isConfigured) {
+      return session;
+    }
+    try {
+      final response = await _call(
+        'POST',
+        '/auth/v1/token?grant_type=refresh_token',
+        {'refresh_token': session.refreshToken},
+      );
+      final refreshed = _sessionFrom(response, fallbackEmail: session.email);
+      await _save(refreshed);
+      return refreshed;
+    } on AuthException catch (e) {
+      if (e.failure == AuthFailure.offline ||
+          e.failure == AuthFailure.rateLimited) {
+        return session;
+      }
+      await _store.delete(_sessionKey);
+      return null;
+    }
+  }
+
+  /// Sign out on this device. The local session is always cleared,
+  /// even offline; the server call is best-effort revocation.
+  Future<void> signOut() async {
+    final raw = await _store.read(_sessionKey);
+    await _store.delete(_sessionKey);
+    if (raw == null || !_config.isConfigured) return;
+    try {
+      final session = AuthSession.fromJson(jsonDecode(raw));
+      if (session == null) return;
+      await _call('POST', '/auth/v1/logout', null, bearer: session.accessToken);
+    } catch (_) {
+      // Offline or already revoked: local sign-out already happened.
+    }
+  }
+
+  Future<void> _save(AuthSession session) =>
+      _store.write(_sessionKey, jsonEncode(session.toJson()));
+
+  /// Profile row is created by a server trigger at sign-up; this
+  /// upsert is a belt-and-braces no-op for accounts created before it.
+  Future<void> _ensureProfile(AuthSession session) async {
+    try {
+      await _call(
+        'POST',
+        '/rest/v1/profiles',
+        {'id': session.userId},
+        bearer: session.accessToken,
+        extraHeaders: const {'Prefer': 'resolution=ignore-duplicates'},
+      );
+    } catch (_) {
+      // Sign-in must not fail because the profile upsert did.
+    }
+  }
+
+  AuthSession _sessionFrom(
+    AuthHttpResponse response, {
+    String fallbackEmail = '',
+  }) {
+    if (response.statusCode != 200) {
+      throw AuthException(_mapFailure(response));
+    }
+    Object? decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } on FormatException {
+      decoded = null;
+    }
+    if (decoded is Map) {
+      final access = decoded['access_token'];
+      final refresh = decoded['refresh_token'];
+      final expiresAt = decoded['expires_at'];
+      final user = decoded['user'];
+      if (access is String && refresh is String && user is Map) {
+        final id = user['id'];
+        final email = user['email'];
+        if (id is String) {
+          return AuthSession(
+            userId: id,
+            email: email is String ? email : fallbackEmail,
+            accessToken: access,
+            refreshToken: refresh,
+            expiresAt: expiresAt is int
+                ? expiresAt
+                : _clock().millisecondsSinceEpoch ~/ 1000 + 3600,
+          );
+        }
+      }
+    }
+    throw const AuthException(AuthFailure.unknown);
+  }
+
+  AuthFailure _mapFailure(AuthHttpResponse response) {
+    var message = '';
+    var code = '';
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map) {
+        message =
+            '${decoded['msg'] ?? decoded['message'] ?? decoded['error_description'] ?? ''}';
+        code = '${decoded['error_code'] ?? decoded['code'] ?? ''}';
+      }
+    } on FormatException {
+      // Non-JSON error body: fall through to status mapping.
+    }
+    final text = '$code $message'.toLowerCase();
+    if (text.contains('invite_required')) return AuthFailure.inviteRequired;
+    if (text.contains('email_not_confirmed') ||
+        text.contains('email not confirmed')) {
+      return AuthFailure.emailNotConfirmed;
+    }
+    if (text.contains('invalid_credentials') ||
+        text.contains('invalid login credentials')) {
+      return AuthFailure.invalidCredentials;
+    }
+    if (text.contains('weak_password') || text.contains('password')) {
+      return AuthFailure.weakPassword;
+    }
+    if (text.contains('user_already_exists') ||
+        text.contains('already registered')) {
+      return AuthFailure.emailTaken;
+    }
+    if (response.statusCode == 429 || text.contains('rate limit')) {
+      return AuthFailure.rateLimited;
+    }
+    return AuthFailure.unknown;
+  }
+
+  Future<AuthHttpResponse> _call(
+    String method,
+    String path,
+    Map<String, Object?>? body, {
+    String? bearer,
+    Map<String, String> extraHeaders = const {},
+  }) async {
+    if (!_config.isConfigured) {
+      throw const AuthException(AuthFailure.notConfigured);
+    }
+    try {
+      return await _transport(method, Uri.parse('${_config.url}$path'), {
+        'apikey': _config.publishableKey,
+        'Authorization': 'Bearer ${bearer ?? _config.publishableKey}',
+        'Content-Type': 'application/json',
+        ...extraHeaders,
+      }, body == null ? null : jsonEncode(body));
+    } on SocketException {
+      throw const AuthException(AuthFailure.offline);
+    } on TimeoutException {
+      throw const AuthException(AuthFailure.offline);
+    } on HttpException {
+      throw const AuthException(AuthFailure.offline);
+    }
+  }
+}

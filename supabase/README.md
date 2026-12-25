@@ -34,3 +34,38 @@ SUPABASE_URL=https://ocnkmgpdicnhcrbuakbc.supabase.co \
 SUPABASE_ANON_KEY=... SUPABASE_SERVICE_ROLE_KEY=... \
 python3 supabase/tests/rls_test.py
 ```
+
+## Invite-only registration (step 8.2)
+
+Registration is enforced server-side in two layers (D-019): the
+GoTrue before-user-created hook `public.before_user_created_hook`
+(enabled in the project auth config) and a BEFORE INSERT trigger on
+`auth.users`, both rejecting sign-ups without an unused, unexpired
+row in `invites` with `invite_required`. An invite row must exist
+before ANY account is created, including the owner's first and
+admin-API creations; insert it with the SQL editor or service role:
+
+```sql
+insert into public.invites (email) values ('owner@example.com');
+```
+
+After sign-up the invite is marked used and a `profiles` row is
+created by trigger. Email verification is required
+(`mailer_autoconfirm=false`); password minimum length is 8.
+
+The built-in Supabase mailer is capped at 2 emails/hour and only
+delivers to project-team addresses. That is enough for the owner's
+own confirmation, but custom SMTP must be configured before inviting
+anyone else (phase 10 rollout).
+
+The app reads its config from build-time defines (CI secrets
+`SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY`); no key is in this repo.
+
+## Invite auth test
+
+`tests/invite_auth_test.py` proves an uninvited and an expired-invite
+email cannot register, an invited email can, sign-in waits for email
+confirmation, wrong passwords fail, profile/refresh/sign-out work,
+and cleans up its synthetic user and invites. Same env keys as the
+RLS test. Note the 2-emails/hour built-in cap: repeated runs within
+an hour fail at the invited sign-up with `email rate limit exceeded`.

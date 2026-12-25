@@ -8,6 +8,8 @@ import '../core/sample_state.dart';
 import '../core/settings.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
+import 'account/auth_page.dart';
+import 'account/auth_service.dart';
 import 'accounting/discrepancy_page.dart';
 import 'accounting/monthly_report_page.dart';
 import 'accounting/notifications_page.dart';
@@ -101,9 +103,18 @@ bool _largeText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(14) / 14 >= 1.3;
 
 class MorePage extends StatelessWidget {
-  const MorePage({super.key, this.onLock, this.lockService, this.database});
+  const MorePage({
+    super.key,
+    this.onLock,
+    this.lockService,
+    this.database,
+    this.authService,
+  });
   final VoidCallback? onLock;
   final AppLockService? lockService;
+
+  /// Invite-only account (step 8.2); injectable for tests.
+  final AuthService? authService;
 
   /// Encrypted database opened at unlock; backup (step 4.4) reads
   /// and restores it. Null in sample tests.
@@ -196,58 +207,7 @@ class MorePage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
       children: [
-        LocketCard(
-          onTap: () => openPlaceholder(context, 'پروفایل'),
-          child: Row(
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: LocketColors.accent,
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  'م',
-                  style: TextStyle(
-                    color: LocketColors.onColor,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              SizedBox(width: LocketSpace.x3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'میلاد',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    // Email is an LTR identifier: one line, ellipsis
-                    // instead of breaking mid-token at large text
-                    // scales (audit).
-                    Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Text(
-                        'meelad@example.com',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: LocketColors.textSecondary),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right),
-            ],
-          ),
-        ),
+        _AccountCard(service: authService),
         for (final group in groups) ...[
           const SizedBox(height: LocketSpace.x4),
           LocketCard(
@@ -324,28 +284,11 @@ class MorePage extends StatelessWidget {
                   style: TextStyle(color: LocketColors.danger),
                 ),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () async {
-                  final ok = await showDialog<bool>(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      title: const Text('خروج از حساب؟'),
-                      content: const Text(
-                        'داده‌های نمونه روی دستگاه می‌مانند.',
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.of(context).pop(false),
-                          child: const Text('انصراف'),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.of(context).pop(true),
-                          child: const Text('خروج'),
-                        ),
-                      ],
-                    ),
-                  );
-                  if (ok == true) onLock?.call();
-                },
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => AuthPage(service: authService),
+                  ),
+                ),
               ),
             ],
           ),
@@ -931,5 +874,102 @@ class _PinConfirmSheetState extends State<_PinConfirmSheet> {
     if (pin.length == 4 || pin.length == 6) {
       Navigator.of(context).pop(pin);
     }
+  }
+}
+
+/// Profile/account card at the top of More (step 8.2): shows the real
+/// signed-in email, or invites sign-in. Tapping opens the account page.
+class _AccountCard extends StatefulWidget {
+  const _AccountCard({this.service});
+  final AuthService? service;
+  @override
+  State<_AccountCard> createState() => _AccountCardState();
+}
+
+class _AccountCardState extends State<_AccountCard> {
+  AuthSession? _session;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final session = await (widget.service ?? AuthService()).restoreSession();
+      if (mounted) setState(() => _session = session);
+    } catch (_) {
+      // Secure storage unavailable: show the signed-out card.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final email = _session?.email;
+    return LocketCard(
+      onTap: () async {
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => AuthPage(service: widget.service),
+          ),
+        );
+        await _load();
+      },
+      child: Row(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: LocketColors.accent,
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              email == null || email.isEmpty ? 'م' : email[0].toUpperCase(),
+              style: const TextStyle(
+                color: LocketColors.onColor,
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(width: LocketSpace.x3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  email == null ? 'میلاد' : 'حساب لاکت',
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (email == null)
+                  const Text(
+                    'برای همگام‌سازی وارد حساب شوید',
+                    style: TextStyle(color: LocketColors.textSecondary),
+                  )
+                else
+                  // Email is an LTR identifier: one line, ellipsis
+                  // instead of breaking mid-token at large text.
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Text(
+                      email,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: LocketColors.textSecondary),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right),
+        ],
+      ),
+    );
   }
 }

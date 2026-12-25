@@ -65,6 +65,10 @@ def check(name, condition, detail=""):
 
 def make_user(tag):
     email = f"rls-test-{tag}-{secrets.token_hex(6)}@example.invalid"
+    # Step 8.2: registration is invite-only server-side, including
+    # admin-API creation, so seed an invite first.
+    status, _ = call("POST", "/rest/v1/invites", SERVICE, body={"email": email})
+    assert status == 201, f"invite user {tag}: {status}"
     password = secrets.token_urlsafe(24)
     status, user = call("POST", "/auth/v1/admin/users", SERVICE, body={
         "email": email, "password": password, "email_confirm": True})
@@ -125,7 +129,10 @@ def main():
             ("profiles", {"id": b_id}),
         ]:
             status, _ = call("POST", f"/rest/v1/{table}", ANON, b_tok, payload)
-            check(f"B inserts own {table} row", status == 201, f"status={status}")
+            # profiles row already exists (created by the 8.2 sign-up
+            # trigger), so a duplicate insert conflicts instead.
+            ok = status in (201, 409) if table == "profiles" else status == 201
+            check(f"B inserts own {table} row", ok, f"status={status}")
             status, rows = call("GET", f"/rest/v1/{table}?select=*", ANON, a_tok)
             check(f"A cannot read B {table} row",
                   status == 200 and rows == [], f"{status} {rows}")
@@ -144,6 +151,7 @@ def main():
             if uid:
                 status, _ = call("DELETE", f"/auth/v1/admin/users/{uid}", SERVICE)
                 print(f"cleanup delete user: status={status}")
+        call("DELETE", "/rest/v1/invites?email=like.rls-test-*", SERVICE)
 
     if failures:
         print(f"RLS TEST FAILED: {failures}")

@@ -52,7 +52,14 @@ jobs:
           flutter test
       - name: Build release APK (arm64-v8a only)
         working-directory: app
-        run: flutter build apk --release --target-platform android-arm64
+        env:
+          # Publishable key only (safe with RLS); never the service role.
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: >
+          flutter build apk --release --target-platform android-arm64
+          --dart-define=SUPABASE_URL=$SUPABASE_URL
+          --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY
       - name: Name asset with version
         run: |
           mkdir -p dist
@@ -76,10 +83,13 @@ jobs:
       - name: Build Windows release
         working-directory: app
         shell: pwsh
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
         run: |
           flutter config --enable-windows-desktop
           flutter pub get
-          flutter build windows --release
+          flutter build windows --release --dart-define=SUPABASE_URL=$env:SUPABASE_URL --dart-define=SUPABASE_PUBLISHABLE_KEY=$env:SUPABASE_PUBLISHABLE_KEY
       - name: Package single-file portable Locket.exe (7-Zip SFX)
         shell: pwsh
         run: |

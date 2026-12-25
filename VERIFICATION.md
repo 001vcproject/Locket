@@ -302,3 +302,14 @@ Issues to fix:
 - Security: PASS (secret scan over new files clean; no anon/service-role key, token or password in repo; test reads keys from environment only and never prints them; synthetic payloads only)
 - Build: NOT RUN (per R-071 no per-step release)
 - Target acceptance: DEFERRED per R-071 (real account/data sync is steps 8.2-8.6 with owner go/no-go at 8.6)
+
+## Latest run (2026-12-25, step 8.2 invite-only auth)
+- Migration: PASS (supabase/migrations/20261225000002_invite_only_auth.sql applied live via Management API, HTTP 201; auth config patched and read back: hook_before_user_created_enabled=true with pg-functions URI, disable_signup=false, mailer_autoconfirm=false, password_min_length=8)
+- Live invite gate: PASS (public sign-up with uninvited email rejected 403 invite_required — done-check; expired invite also rejected; admin-API creation of uninvited email also rejected by trigger backstop)
+- Live invited path: PASS via admin creation (public invited sign-up blocked by built-in mailer cap 2 emails/hour, 429 email rate limit exceeded on repeated attempts; raising rate_limit_email_sent via Management API returned 401 without custom SMTP): invited user created unconfirmed, sign-in before confirmation rejected, invite marked used by that user, profile row created and owner-readable, wrong password rejected, confirmed sign-in works, refresh works, sign-out works and refresh token is dead after; cleanup read back 0 invites / 0 synthetic users. Committed public-path test supabase/tests/invite_auth_test.py to re-run when SMTP/rate allows
+- App tests: PASS (354/354, 10 new in test/auth_test.dart: uninvited register failure mapping, invited register leaves no session, wrong password + unconfirmed mapping, sign-in saves session in secure store + profile upsert + password never persisted, expired refresh + rejected-refresh clears, offline restore keeps session + offline sign-out clears, sign-out revokes, unconfigured build honest, widget sign-in/account/sign-out and uninvited-register Persian message)
+- Analyze/format: PASS (flutter analyze no issues; dart format applied)
+- Screenshots: PASS (390x844 sign-in/register/signed-in outside repo locket-step82, real Vazirmatn; icon glyphs absent in harness font, layout + Persian reviewed)
+- Security: PASS (secret scan clean; publishable key only via --dart-define CI secrets SUPABASE_URL/SUPABASE_PUBLISHABLE_KEY set in GitHub Actions, never in repo; service-role never in app/repo; session only in secure storage; server error text never shown raw)
+- Build: NOT RUN (per R-071 no per-step release)
+- Target acceptance: DEFERRED per R-071 (owner registration needs his email inserted into invites first; custom SMTP before inviting non-team users)
