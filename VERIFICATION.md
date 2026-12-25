@@ -90,6 +90,13 @@ Issues to fix:
 ```
 
 
+## Latest run (2026-12-25, step 10.1 core-logic coverage)
+
+- Tests: PASS (434/434, incl. 14 new core_coverage tests: realtime join/nudge/throttle/reconnect/heartbeat/token-refresh, biometric probe/slot/wiring, DB migrations v1/v4/v10/v14/v15 -> v16, empty-passphrase refusal)
+- Coverage: core logic 89.8% (5119/5699, 34 files; before 87.8%); overall 60.6% incl. generated database.g.dart, 82.4% excl. generated. Per-file core >=80% except database.dart 35.2% (declarative column getters) and windows_store_guard 77.8% (7/9)
+- Analyze/format: PASS (no issues); secret scan: PASS (changed files only, synthetic values)
+- Build/release: NOT RUN (R-071, no release); real-data gate still pending owner go/no-go
+
 ## Latest run (2026-12-25, phase-9 audit, R-069)
 
 - Build: PASS (CI build-only run 51730606485 success: windows + android jobs, runner native compile, 420/420 in CI, release job skipped, no artifacts uploaded by design)
