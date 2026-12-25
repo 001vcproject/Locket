@@ -37,3 +37,9 @@ int get accountingAlertCount =>
     dueReminders.value +
     dueObligations.value +
     linkSuggestions.value;
+
+/// True while a native file dialog (backup save/pick) is open.
+/// The dialog deactivates the Windows window, which would
+/// otherwise start the auto-lock clock mid-export (phase-9
+/// audit); the shell skips backgrounding while this is set.
+final autoLockSuppressed = ValueNotifier<bool>(false);

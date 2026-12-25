@@ -82,8 +82,10 @@ void main() {
     await tester.pumpAndSettle();
     // Home profile header is not a dead control (audit).
     await tester.tap(find.text('سلام، میلاد'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('داده نمونه'), findsWidgets);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    // Phase-9 audit: profile opens the real account page.
+    expect(find.textContaining('حساب کاربری'), findsWidgets);
     await tester.tap(find.byIcon(Icons.arrow_back));
     await tester.pumpAndSettle();
 
@@ -292,14 +294,15 @@ void main() {
     }
     await tester.pumpAndSettle();
     await tester.tap(find.text('سلام، میلاد'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('داده نمونه'), findsWidgets);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.textContaining('حساب کاربری'), findsWidgets);
     // Windows keyboard: Esc goes back (design system 10); it did
     // nothing on pushed pages (audit).
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.text('سلام، میلاد'), findsOneWidget);
-    expect(find.textContaining('پروفایل با داده نمونه'), findsNothing);
+    expect(find.textContaining('حساب کاربری'), findsNothing);
   });
 
   testWidgets('audit: accessible navigation disables animations', (

@@ -126,6 +126,21 @@ class MorePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Phase-9 audit: badges were read once at build; the
+    // per-minute refresh never repainted this page.
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        pendingSmsSenders,
+        openDiscrepancies,
+        dueReminders,
+        dueObligations,
+        linkSuggestions,
+      ]),
+      builder: (context, _) => _buildList(context),
+    );
+  }
+
+  Widget _buildList(BuildContext context) {
     final groups = <List<_Row>>[
       [
         _Row(
@@ -143,7 +158,11 @@ class MorePage extends StatelessWidget {
               : '${toPersianDigits('$accountingAlertCount')} مورد',
           badgeDanger: true,
         ),
-        const _Row(Icons.search, 'جست‌وجوی سراسری'),
+        _Row(
+          Icons.search,
+          'جست‌وجوی سراسری',
+          page: SearchPage(database: database),
+        ),
         _Row(
           Icons.bar_chart_outlined,
           'گزارش ماهانه',
@@ -210,7 +229,12 @@ class MorePage extends StatelessWidget {
       ],
     ];
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        MediaQuery.sizeOf(context).width >= 600 ? 32 : 110,
+      ),
       children: [
         _AccountCard(service: authService, database: database),
         for (final group in groups) ...[
@@ -428,10 +452,9 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _enableFingerprint() async {
-    final pin = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => const _PinConfirmSheet(),
+    final pin = await showLocketSheet<String>(
+      context,
+      child: const _PinConfirmSheet(),
     );
     if (pin == null || !mounted) return;
     setState(() => _fingerprintBusy = true);
@@ -590,7 +613,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   Icons.person_outline,
                   'پروفایل',
                   // LTR isolate keeps the email one unbroken token.
-                  subtitle: 'میلاد، \u2066meelad@example.com\u2069',
+                  subtitle: 'حساب کاربری و همگام‌سازی',
+                  page: AuthPage(database: widget.database),
                 ),
                 _nav(
                   Icons.smartphone_outlined,
@@ -740,10 +764,16 @@ class _SettingsPageState extends State<SettingsPage> {
                   silentNotificationsSetting,
                   Icons.notifications_off_outlined,
                   'اعلان بی‌صدا برای تراکنش‌ها',
+                  subtitle: SmsPlatform().isSupported
+                      ? null
+                      : 'فقط روی گوشی اندروید',
                 ),
                 _nav(
                   Icons.nightlight_outlined,
                   'ساعت سکوت',
+                  subtitle: SmsPlatform().isSupported
+                      ? null
+                      : 'فقط روی گوشی اندروید',
                   value: '۲۳:۰۰ تا ۰۷:۰۰',
                 ),
               ]),

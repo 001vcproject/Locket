@@ -39,6 +39,14 @@ class _NotebookPageState extends State<NotebookPage> {
     _reload();
   }
 
+  @override
+  void didUpdateWidget(NotebookPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Phase-9 audit: notes created from Home/Ctrl+N must appear
+    // when the tab is shown again; state (query/filter) is kept.
+    _reload();
+  }
+
   Future<void> _reload() async {
     final service = _service;
     if (service == null) {
@@ -131,7 +139,12 @@ class _NotebookPageState extends State<NotebookPage> {
   Widget build(BuildContext context) {
     // No large repeated section title on main tabs (R-051).
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        MediaQuery.sizeOf(context).width >= 600 ? 32 : 110,
+      ),
       children: [
         TextField(
           decoration: InputDecoration(
@@ -583,6 +596,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
               ],
               TextField(
                 controller: _title,
+                autofocus: !_trashed && _title.text.isEmpty,
                 enabled: !_trashed,
                 style: const TextStyle(
                   fontSize: 20,

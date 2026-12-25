@@ -280,6 +280,7 @@ class VaultClipboard {
   final Future<void> Function(String value) _write;
   Timer? _timer;
   String? _pendingValue;
+  Future<void>? _inFlightWrite;
 
   static Future<String?> _platformRead() async =>
       (await Clipboard.getData(Clipboard.kTextPlain))?.text;
@@ -295,9 +296,20 @@ class VaultClipboard {
   /// tell the owner. A newer copy replaces the older schedule.
   Future<Duration> copy(String value, {Duration? clearAfter}) async {
     final delay = clearAfter ?? clipboardClearDuration();
-    _timer?.cancel();
-    await _write(value);
+    // Phase-9 audit: register the pending value before the
+    // async write, so a lock/close clearNow() during the write
+    // still knows the secret and clears it after it lands; a
+    // failed write restores the previous schedule.
+    final previousValue = _pendingValue;
     _pendingValue = value;
+    try {
+      _inFlightWrite = _write(value);
+      await _inFlightWrite;
+    } catch (_) {
+      _pendingValue = previousValue;
+      rethrow;
+    }
+    _timer?.cancel();
     _timer = Timer(delay, () => unawaited(_clearIfUnchanged()));
     return delay;
   }
@@ -320,6 +332,11 @@ class VaultClipboard {
   Future<void> clearNow() async {
     _timer?.cancel();
     _timer = null;
+    // A copy write may still be in flight; wait for it to
+    // land, then clear (phase-9 audit race).
+    try {
+      await _inFlightWrite;
+    } catch (_) {}
     await _clearIfUnchanged();
   }
 

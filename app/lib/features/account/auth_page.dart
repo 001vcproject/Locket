@@ -1085,6 +1085,8 @@ class _AuthPageState extends State<AuthPage> {
             textDirection: TextDirection.ltr,
             child: TextField(
               controller: _email,
+              autofocus: MediaQuery.sizeOf(context).width >= 600,
+              textInputAction: TextInputAction.next,
               keyboardType: TextInputType.emailAddress,
               autocorrect: false,
               enableSuggestions: false,
@@ -1100,6 +1102,10 @@ class _AuthPageState extends State<AuthPage> {
               textDirection: TextDirection.ltr,
               child: TextField(
                 controller: _password,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) {
+                  if (!_busy && _service.isConfigured) _submit();
+                },
                 obscureText: !_showPassword,
                 autocorrect: false,
                 enableSuggestions: false,
@@ -1128,6 +1134,10 @@ class _AuthPageState extends State<AuthPage> {
               textDirection: TextDirection.ltr,
               child: TextField(
                 controller: _inviteCode,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) {
+                  if (!_busy && _service.isConfigured) _submit();
+                },
                 autocorrect: false,
                 enableSuggestions: false,
                 decoration: const InputDecoration(

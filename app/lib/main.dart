@@ -10,11 +10,13 @@ import 'core/app_lock.dart';
 import 'core/settings.dart';
 import 'core/settings_store.dart';
 import 'core/theme.dart';
+import 'core/windows_store_guard.dart';
 import 'features/lock.dart';
 import 'ui/components.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await guardWindowsSecureStore();
   // Appearance/hide-amounts mirror (step 4.5): applied before the
   // first frame so the lock page honors them; database values win
   // after unlock. An unreadable mirror leaves defaults and the
@@ -150,6 +152,14 @@ class _LocketAppState extends State<LocketApp> {
                   actions: {
                     _EscapeIntent: CallbackAction<_EscapeIntent>(
                       onInvoke: (_) {
+                        // Phase-9 audit: Esc while typing first
+                        // leaves the field instead of discarding
+                        // the whole editor.
+                        final focus = FocusManager.instance.primaryFocus;
+                        if (focus?.context?.widget is EditableText) {
+                          focus?.unfocus();
+                          return null;
+                        }
                         _navigatorKey.currentState?.maybePop();
                         return null;
                       },

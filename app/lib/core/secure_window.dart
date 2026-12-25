@@ -22,7 +22,10 @@ abstract final class SecureWindow {
 
   static void acquire() {
     _holders++;
-    if (_holders == 1) _set(true);
+    // Phase-9 audit: re-send on every acquire, not only the
+    // 0->1 edge, so one refused/failed call does not leave the
+    // whole holder session capturable.
+    _set(true);
   }
 
   static void release() {

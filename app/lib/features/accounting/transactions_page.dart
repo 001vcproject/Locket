@@ -624,6 +624,8 @@ class _TransactionDetailState extends State<_TransactionDetail> {
         content: TextField(
           controller: controller,
           autofocus: true,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (v) => Navigator.of(context).pop(v.trim()),
           decoration: const InputDecoration(hintText: 'نام دسته'),
         ),
         actions: [
@@ -656,6 +658,9 @@ class _TransactionDetailState extends State<_TransactionDetail> {
         title: Text(category.name),
         content: TextField(
           controller: controller,
+          autofocus: true,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => Navigator.of(context).pop('rename'),
           decoration: const InputDecoration(labelText: 'نام دسته'),
         ),
         actions: [
@@ -829,6 +834,8 @@ class _TransactionDetailState extends State<_TransactionDetail> {
                 for (final category in picker)
                   GestureDetector(
                     onLongPress: () => _editCategory(category),
+                    // Phase-9 audit: right-click path on desktop.
+                    onSecondaryTap: () => _editCategory(category),
                     child: ChoiceChip(
                       label: Text(category.name),
                       selected: _tx.categoryId == category.id,
@@ -844,7 +851,7 @@ class _TransactionDetailState extends State<_TransactionDetail> {
             ),
             const SizedBox(height: LocketSpace.x2),
             const Text(
-              'با نگه داشتن هر دسته می‌توانید نامش را عوض یا پنهانش کنید',
+              'با نگه داشتن یا کلیک راست روی هر دسته می‌توانید نامش را عوض یا پنهانش کنید',
               style: TextStyle(
                 fontSize: 12.5,
                 color: LocketColors.textSecondary,

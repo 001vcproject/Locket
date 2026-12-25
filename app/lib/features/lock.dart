@@ -2,7 +2,12 @@ import 'dart:async';
 import 'dart:math' show sin;
 
 import 'package:flutter/services.dart'
-    show HapticFeedback, KeyDownEvent, LogicalKeyboardKey;
+    show
+        HapticFeedback,
+        HardwareKeyboard,
+        KeyDownEvent,
+        KeyRepeatEvent,
+        LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_lock.dart';
@@ -366,6 +371,20 @@ class _PinLockPageState extends State<PinLockPage>
       child: Focus(
         autofocus: true,
         onKeyEvent: (node, event) {
+          // Phase-9 audit: Ctrl/Alt+digit is a shortcut, not PIN
+          // entry; held Backspace repeats.
+          final keys = HardwareKeyboard.instance;
+          if (keys.isControlPressed ||
+              keys.isAltPressed ||
+              keys.isMetaPressed) {
+            return KeyEventResult.ignored;
+          }
+          if (event is KeyRepeatEvent &&
+              (event.logicalKey == LogicalKeyboardKey.backspace ||
+                  event.logicalKey == LogicalKeyboardKey.delete)) {
+            _backspace();
+            return KeyEventResult.handled;
+          }
           if (event is! KeyDownEvent) return KeyEventResult.ignored;
           final digit =
               _numpadDigits[event.logicalKey] ??

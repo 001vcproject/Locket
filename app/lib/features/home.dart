@@ -13,9 +13,12 @@ import 'accounting/discrepancy_page.dart';
 import 'accounting/monthly_report_page.dart';
 import 'accounting/notifications_page.dart';
 import 'accounting/senders_page.dart';
+import 'notebook/notes.dart';
+import 'notebook/notebook_page.dart';
 import 'notebook/reminders.dart';
 import 'notebook/obligations_page.dart';
 import 'notebook/reminders_page.dart';
+import 'account/auth_page.dart';
 import 'sample_pages.dart';
 import 'vault/vault.dart';
 import 'vault/vault_page.dart';
@@ -65,7 +68,12 @@ class HomePage extends StatelessWidget {
         builder: (context, snapshot) {
           final data = snapshot.data ?? _empty;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              16,
+              16,
+              MediaQuery.sizeOf(context).width >= 600 ? 32 : 110,
+            ),
             children: [
               Row(
                 children: [
@@ -80,7 +88,11 @@ class HomePage extends StatelessWidget {
                             borderRadius: BorderRadius.circular(
                               LocketRadius.md,
                             ),
-                            onTap: () => openSamplePage(context, 'پروفایل'),
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => AuthPage(database: database),
+                              ),
+                            ),
                             child: Row(
                               children: [
                                 // Solid accent avatar (R-065: no gradient tile).
@@ -304,15 +316,23 @@ class HomePage extends StatelessWidget {
                     _QuickAction(
                       icon: Icons.note_add_outlined,
                       label: 'یادداشت جدید',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const CreationPage(
-                            title: 'یادداشت جدید',
-                            hint: 'عنوان یادداشت',
-                            secondHint: 'متن یادداشت',
+                      // Phase-9 audit: this opened a sample form
+                      // that saved nothing; open the real editor.
+                      onTap: () async {
+                        if (database == null) {
+                          onGoToTab(2);
+                          return;
+                        }
+                        final service = NotesService(database!);
+                        final entry = await service.create();
+                        if (!context.mounted) return;
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                NoteEditorPage(service: service, entry: entry),
                           ),
-                        ),
-                      ),
+                        );
+                      },
                     ),
                     _QuickAction(
                       icon: Icons.alarm_add_outlined,

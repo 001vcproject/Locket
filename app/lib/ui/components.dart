@@ -371,6 +371,7 @@ class LocketSideNav extends StatelessWidget {
     required this.selectedIndex,
     required this.onSelected,
     required this.expanded,
+    this.badges = const [],
   });
 
   final List<LocketTabItem> items;
@@ -379,6 +380,11 @@ class LocketSideNav extends StatelessWidget {
 
   /// True: 264 sidebar with labels. False: 80 rail, icon + label.
   final bool expanded;
+
+  /// Attention counts per item (phase-9 audit: desktop chrome
+  /// showed no badges, so due reminders/pending senders were
+  /// invisible outside Home/More).
+  final List<int> badges;
 
   @override
   Widget build(BuildContext context) {
@@ -472,6 +478,27 @@ class LocketSideNav extends StatelessWidget {
                                         ),
                                       ),
                                     ),
+                                    if (i < badges.length && badges[i] > 0)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 7,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: LocketColors.danger,
+                                          borderRadius: BorderRadius.circular(
+                                            LocketRadius.full,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          '${badges[i]}',
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: LocketColors.onColor,
+                                          ),
+                                        ),
+                                      ),
                                   ],
                                 )
                               : Column(
@@ -518,7 +545,7 @@ class LocketSideNav extends StatelessWidget {
                 const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 12),
                   child: Text(
-                    'Ctrl+1…5 · Ctrl+F · Ctrl+L',
+                    'Ctrl+1…5 · Ctrl+F · Ctrl+N · Ctrl+L',
                     style: TextStyle(
                       fontSize: 11,
                       color: LocketColors.textDisabled,
@@ -584,7 +611,7 @@ class LocketCard extends StatelessWidget {
     if (onTap == null) return card;
     // A tappable card is a button for assistive tech, not just a
     // tap action on plain text (audit).
-    return MergeSemantics(child: Semantics(button: true, child: card));
+    return Semantics(button: true, child: card);
   }
 }
 
@@ -734,25 +761,32 @@ Future<T?> showLocketSheet<T>(BuildContext context, {required Widget child}) {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               child: Material(
                 type: MaterialType.transparency,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 36,
-                        height: 5,
-                        decoration: BoxDecoration(
-                          color: LocketColors.sheetHandle,
-                          borderRadius: BorderRadius.circular(
-                            LocketRadius.full,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.sizeOf(context).height * 0.9,
+                  ),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 36,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: LocketColors.sheetHandle,
+                              borderRadius: BorderRadius.circular(
+                                LocketRadius.full,
+                              ),
+                            ),
                           ),
                         ),
-                      ),
+                        const SizedBox(height: LocketSpace.x4),
+                        child,
+                      ],
                     ),
-                    const SizedBox(height: LocketSpace.x4),
-                    child,
-                  ],
+                  ),
                 ),
               ),
             ),

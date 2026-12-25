@@ -7,6 +7,7 @@ import '../core/backup.dart';
 import '../core/db/database.dart';
 import '../core/jalali.dart';
 import '../core/money.dart';
+import '../core/sample_state.dart';
 import '../core/settings_store.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
@@ -25,6 +26,17 @@ class PlatformBackupFileGateway implements BackupFileGateway {
 
   @override
   Future<bool> saveBackup(String fileName, Uint8List bytes) async {
+    // Phase-9 audit: the native dialog deactivates the Windows
+    // window; suppress auto-lock while it is open.
+    autoLockSuppressed.value = true;
+    try {
+      return await _save(fileName, bytes);
+    } finally {
+      autoLockSuppressed.value = false;
+    }
+  }
+
+  Future<bool> _save(String fileName, Uint8List bytes) async {
     final uri = await FilePicker.saveFile(
       dialogTitle: 'ذخیره پشتیبان لاکت',
       fileName: fileName,
@@ -35,6 +47,15 @@ class PlatformBackupFileGateway implements BackupFileGateway {
 
   @override
   Future<Uint8List?> pickBackup() async {
+    autoLockSuppressed.value = true;
+    try {
+      return await _pick();
+    } finally {
+      autoLockSuppressed.value = false;
+    }
+  }
+
+  Future<Uint8List?> _pick() async {
     final file = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: [BackupService.fileExtension],
@@ -77,7 +98,12 @@ class _BackupPageState extends State<BackupPage> {
       child: Scaffold(
         appBar: AppBar(title: const Text('پشتیبان‌گیری و خروجی')),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            16,
+            16,
+            MediaQuery.sizeOf(context).width >= 600 ? 32 : 110,
+          ),
           children: [
             LocketCard(
               child: Column(
@@ -292,6 +318,10 @@ class _PassphraseSheetState extends State<_PassphraseSheet> {
           TextField(
             controller: _first,
             autofocus: true,
+            textInputAction: widget.exportMode
+                ? TextInputAction.next
+                : TextInputAction.done,
+            onSubmitted: widget.exportMode ? null : (_) => _submit(),
             obscureText: _obscure,
             textDirection: TextDirection.ltr,
             onChanged: (_) => setState(() => _error = null),
@@ -313,6 +343,8 @@ class _PassphraseSheetState extends State<_PassphraseSheet> {
             const SizedBox(height: 12),
             TextField(
               controller: _second,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _submit(),
               obscureText: _obscure,
               textDirection: TextDirection.ltr,
               onChanged: (_) => setState(() => _error = null),

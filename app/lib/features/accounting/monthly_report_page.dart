@@ -64,6 +64,10 @@ class _MonthlyReportPageState extends State<MonthlyReportPage> {
     return LocketWideCap(
       child: Scaffold(
         appBar: AppBar(
+          toolbarHeight: (56 * MediaQuery.textScalerOf(context).scale(1)).clamp(
+            56,
+            112,
+          ),
           title: const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -128,7 +132,7 @@ class _MonthlyReportPageState extends State<MonthlyReportPage> {
         IconButton(
           tooltip: 'ماه قبل',
           onPressed: () => _move(_month.previous),
-          icon: const Icon(Icons.chevron_right),
+          icon: const Icon(Icons.chevron_left),
         ),
         Expanded(
           child: Text(
@@ -140,7 +144,7 @@ class _MonthlyReportPageState extends State<MonthlyReportPage> {
         IconButton(
           tooltip: 'ماه بعد',
           onPressed: canNext ? () => _move(_month.next) : null,
-          icon: const Icon(Icons.chevron_left),
+          icon: const Icon(Icons.chevron_right),
         ),
       ],
     ),

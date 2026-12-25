@@ -90,6 +90,16 @@ Issues to fix:
 ```
 
 
+## Latest run (2026-12-25, phase-9 audit, R-069)
+
+- Build: CI build-only dispatch after push (native runner touched); result recorded in STATUS session log
+- Types: PASS (flutter analyze, no issues)
+- Lint: PASS (dart format applied)
+- Tests: PASS (420/420, incl. 8 new phase9_audit tests: Ctrl+L/Ctrl+2 from pushed page, typing guard, home new-note saves, sidebar badge, resize state retention, DPAPI store guard, clipboard race, runner guards); coverage 60.0% overall
+- Screenshots: PASS (13 before + 13 after outside repo in locket-phase9-audit: lock/tabs/settings 1280x800, home 1024/800, accounts 390, 200% text; reviewed, no overflow; icon glyphs absent in harness font)
+- Security: PASS (secret scan clean, only pre-existing guard strings; single-instance, capture fail-closed, DPAPI guard, no build-only artifact upload)
+- Target: NOT PERFORMED (real Windows launch/mouse/keyboard/DPI/capture untested; final testing per R-071)
+
 ## Latest run (2026-12-25, step 9.2 desktop layout)
 
 - Build: NOT RUN (no release per R-071; Windows runner C++ change compiles in the next CI build)

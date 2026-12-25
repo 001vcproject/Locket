@@ -229,7 +229,12 @@ class _VaultPageState extends State<VaultPage> {
   Widget build(BuildContext context) {
     // No large repeated section title on main tabs (R-051).
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        MediaQuery.sizeOf(context).width >= 600 ? 32 : 110,
+      ),
       children: [
         TextField(
           decoration: InputDecoration(
@@ -717,7 +722,12 @@ class _VaultDetailPageState extends State<VaultDetailPage>
                         else
                           _secretRow(entry),
                         if ((entry.item.url ?? '').isNotEmpty)
-                          _row('نشانی', entry.item.url!, ltr: true),
+                          _copyableRow(
+                            'نشانی',
+                            entry.item.url!,
+                            copyLabel: 'نشانی',
+                            canCopy: !entry.trashed,
+                          ),
                         if ((entry.item.notes ?? '').isNotEmpty)
                           _row('یادداشت', entry.item.notes!),
                       ],
@@ -855,7 +865,7 @@ class _VaultDetailPageState extends State<VaultDetailPage>
           ),
           const SizedBox(height: LocketSpace.x2),
           Text(
-            'کد با ساعت گوشی ساخته می‌شود؛ اگر ساعت گوشی درست نباشد، '
+            'کد با ساعت دستگاه ساخته می‌شود؛ اگر ساعت دستگاه درست نباشد، '
             'کد هم درست نیست.',
             style: const TextStyle(
               fontSize: 12,
@@ -1085,10 +1095,9 @@ class _VaultEditorPageState extends State<VaultEditorPage>
   }
 
   Future<void> _openGenerator() async {
-    final generated = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => const PasswordGeneratorSheet(),
+    final generated = await showLocketSheet<String>(
+      context,
+      child: const PasswordGeneratorSheet(),
     );
     if (generated == null || !mounted) return;
     setState(() {
@@ -1369,7 +1378,7 @@ class _VaultEditorPageState extends State<VaultEditorPage>
                       ),
                       const SizedBox(height: LocketSpace.x2),
                       const Text(
-                        'کد با ساعت گوشی ساخته می‌شود؛ اگر ساعت گوشی '
+                        'کد با ساعت دستگاه ساخته می‌شود؛ اگر ساعت دستگاه '
                         'درست نباشد، کد هم درست نیست.',
                         style: TextStyle(
                           fontSize: 12,
@@ -1493,7 +1502,14 @@ class _PasswordGeneratorSheetState extends State<PasswordGeneratorSheet>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // The unsaved candidate does not sit on screen across a
     // backgrounding (phase-7 audit); a fresh one is generated.
-    if (state != AppLifecycleState.resumed && mounted) _regenerate();
+    // Phase-9 audit: only a real backgrounding (paused/hidden)
+    // regenerates; Alt-Tab focus loss (inactive) must not throw
+    // away the candidate being evaluated.
+    if ((state == AppLifecycleState.paused ||
+            state == AppLifecycleState.hidden) &&
+        mounted) {
+      _regenerate();
+    }
   }
 
   void _regenerate([PasswordGeneratorOptions? options]) {

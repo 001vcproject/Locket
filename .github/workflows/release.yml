@@ -126,7 +126,11 @@ jobs:
           cp app/build/app/outputs/flutter-apk/app-release.apk \
             "dist/Locket-$VERSION-arm64-v8a.apk"
           ls -la dist
-      - uses: actions/upload-artifact@v4
+      # Phase-9 audit: build-only artifacts are not uploaded;
+      # the debug-signed APK must never be downloadable from a
+      # public repo. Publishing uploads for the release job.
+      - if: inputs.publish
+        uses: actions/upload-artifact@v4
         with:
           name: release-android
           path: dist/*.apk
@@ -277,10 +281,20 @@ jobs:
               throw "payload is missing $required"
             }
           }
+          # Phase-9 audit: plugin/native DLLs and bundled fonts
+          # must be present too, not only the five core files.
+          $dlls = @($paths | Where-Object { $_ -like '*.dll' })
+          if ($dlls.Count -lt 3) {
+            throw "payload has too few DLLs: $($dlls -join ', ')"
+          }
+          if (-not ($paths | Where-Object { $_ -like '*Vazirmatn*.ttf' })) {
+            throw "payload is missing Vazirmatn fonts"
+          }
           $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
           Write-Host "Locket.exe size: $($bytes.Length) bytes"
           Write-Host "Locket.exe SHA256: $hash"
-      - uses: actions/upload-artifact@v4
+      - if: inputs.publish
+        uses: actions/upload-artifact@v4
         with:
           name: release-windows
           path: dist/Locket.exe

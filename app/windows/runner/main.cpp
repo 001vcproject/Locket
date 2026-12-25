@@ -13,6 +13,22 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     CreateAndAttachConsole();
   }
 
+  // Phase-9 audit: single instance. Two processes would share
+  // one SQLCipher DB and one whole-file DPAPI store (the
+  // plugin lock is in-process only), losing secure-storage
+  // updates and duplicating sync engines. A second launch
+  // focuses the running window and exits.
+  HANDLE mutex = ::CreateMutexW(nullptr, TRUE, L"ir.locket.locket.single");
+  if (mutex != nullptr && ::GetLastError() == ERROR_ALREADY_EXISTS) {
+    HWND existing = ::FindWindowW(nullptr, L"Locket");
+    if (existing != nullptr) {
+      ::ShowWindow(existing, SW_RESTORE);
+      ::SetForegroundWindow(existing);
+    }
+    ::CloseHandle(mutex);
+    return EXIT_SUCCESS;
+  }
+
   // Initialize COM, so that it is available for use in the library and/or
   // plugins.
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);

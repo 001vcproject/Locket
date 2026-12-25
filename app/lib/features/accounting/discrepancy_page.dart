@@ -111,6 +111,10 @@ class _DiscrepancyPageState extends State<DiscrepancyPage> {
     return LocketWideCap(
       child: Scaffold(
         appBar: AppBar(
+          toolbarHeight: (56 * MediaQuery.textScalerOf(context).scale(1)).clamp(
+            56,
+            112,
+          ),
           title: const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

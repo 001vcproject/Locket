@@ -183,8 +183,13 @@ Win32Window::MessageHandler(HWND hwnd,
       // Minimum window 400x640 (design system section 10,
       // step 9.2): below this the phone layout itself breaks.
       auto info = reinterpret_cast<MINMAXINFO*>(lparam);
-      info->ptMinTrackSize.x = 400;
-      info->ptMinTrackSize.y = 640;
+      // Phase-9 audit: ptMinTrackSize is physical pixels; scale
+      // by DPI so the logical minimum stays 400x640 at
+      // 150%/200% display scaling.
+      const UINT dpi = ::GetDpiForWindow(hwnd);
+      const double scale = dpi == 0 ? 1.0 : dpi / 96.0;
+      info->ptMinTrackSize.x = static_cast<LONG>(400 * scale);
+      info->ptMinTrackSize.y = static_cast<LONG>(640 * scale);
       return 0;
     }
     case WM_DESTROY:

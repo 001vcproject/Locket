@@ -70,7 +70,12 @@ class _AccountsPageState extends State<AccountsPage> {
       builder: (context, hidden, _) {
         if (service == null) {
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              16,
+              16,
+              MediaQuery.sizeOf(context).width >= 600 ? 32 : 110,
+            ),
             children: [_header(), _emptyState(context)],
           );
         }
@@ -79,7 +84,12 @@ class _AccountsPageState extends State<AccountsPage> {
           builder: (context, snapshot) {
             if (snapshot.hasError) {
               return ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  16,
+                  16,
+                  MediaQuery.sizeOf(context).width >= 600 ? 32 : 110,
+                ),
                 children: [
                   _header(),
                   LocketErrorState(onRetry: () => setState(() {})),
@@ -89,7 +99,12 @@ class _AccountsPageState extends State<AccountsPage> {
             final data = snapshot.data;
             if (data == null) {
               return ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  16,
+                  16,
+                  MediaQuery.sizeOf(context).width >= 600 ? 32 : 110,
+                ),
                 children: [
                   _header(),
                   const SizedBox(height: LocketSpace.x4),
@@ -114,7 +129,12 @@ class _AccountsPageState extends State<AccountsPage> {
         ? _openId
         : (data.visible.isEmpty ? null : data.visible.first.account.id);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        MediaQuery.sizeOf(context).width >= 600 ? 32 : 110,
+      ),
       children: [
         _header(),
         const SizedBox(height: LocketSpace.x4),

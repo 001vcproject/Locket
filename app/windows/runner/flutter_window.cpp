@@ -61,10 +61,18 @@ bool FlutterWindow::OnCreate() {
         if (call.method_name() == "setSecure") {
           const bool* secure =
               std::get_if<bool>(call.arguments());
-          const DWORD affinity = (secure != nullptr && *secure)
-                                     ? WDA_EXCLUDEFROMCAPTURE
-                                     : WDA_NONE;
-          ::SetWindowDisplayAffinity(GetHandle(), affinity);
+          if (secure == nullptr) {
+            // Phase-9 audit: never fail open on a bad argument.
+            result->Error("bad_args", "setSecure needs a bool");
+            return;
+          }
+          const DWORD affinity =
+              *secure ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE;
+          if (!::SetWindowDisplayAffinity(GetHandle(), affinity)) {
+            result->Error("affinity_failed",
+                          "SetWindowDisplayAffinity refused");
+            return;
+          }
           result->Success();
         } else {
           result->NotImplemented();
@@ -108,7 +116,9 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
 
   switch (message) {
     case WM_FONTCHANGE:
-      flutter_controller_->engine()->ReloadSystemFonts();
+      if (flutter_controller_) {
+        flutter_controller_->engine()->ReloadSystemFonts();
+      }
       break;
   }
 

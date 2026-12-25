@@ -334,7 +334,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('287 082'), findsOneWidget);
-      expect(find.textContaining('ساعت گوشی'), findsOneWidget);
+      expect(find.textContaining('ساعت دستگاه'), findsOneWidget);
       expect(find.textContaining(_rfcSecretBase32), findsNothing);
     });
 

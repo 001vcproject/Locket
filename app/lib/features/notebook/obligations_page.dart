@@ -255,11 +255,6 @@ class _ObligationsPageState extends State<ObligationsPage> {
             hidden: hidden,
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
-          const SizedBox(width: 4),
-          const Text(
-            'تومان',
-            style: TextStyle(fontSize: 12, color: LocketColors.textSecondary),
-          ),
         ],
       ),
     );
@@ -425,10 +420,9 @@ class _ObligationDetailPageState extends State<ObligationDetailPage> {
     );
     final noteController = TextEditingController();
     var paidDate = jalaliMonthOf(entry.nowUtc);
-    final confirmed = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => StatefulBuilder(
+    final confirmed = await showLocketSheet<bool>(
+      context,
+      child: StatefulBuilder(
         builder: (context, setSheetState) => SafeArea(
           child: Padding(
             padding: EdgeInsets.fromLTRB(
@@ -857,11 +851,6 @@ class _ObligationDetailPageState extends State<ObligationDetailPage> {
             hidden: hidden,
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
-          const SizedBox(width: 4),
-          const Text(
-            'تومان',
-            style: TextStyle(fontSize: 12, color: LocketColors.textSecondary),
-          ),
         ],
       ),
     );
@@ -945,10 +934,9 @@ Future<JalaliDate?> showJalaliDateSheet(
   var year = initial.year;
   var month = initial.month;
   var day = initial.day;
-  return showModalBottomSheet<JalaliDate>(
-    context: context,
-    isScrollControlled: true,
-    builder: (context) => StatefulBuilder(
+  return showLocketSheet<JalaliDate>(
+    context,
+    child: StatefulBuilder(
       builder: (context, setSheetState) {
         final days = jalaliMonthDays(year, month);
         if (day > days) day = days;
@@ -969,7 +957,7 @@ Future<JalaliDate?> showJalaliDateSheet(
                   children: [
                     IconButton(
                       tooltip: 'سال قبل',
-                      icon: const Icon(Icons.chevron_right),
+                      icon: const Icon(Icons.chevron_left),
                       onPressed: () => setSheetState(() => year--),
                     ),
                     Text(
@@ -981,7 +969,7 @@ Future<JalaliDate?> showJalaliDateSheet(
                     ),
                     IconButton(
                       tooltip: 'سال بعد',
-                      icon: const Icon(Icons.chevron_left),
+                      icon: const Icon(Icons.chevron_right),
                       onPressed: () => setSheetState(() => year++),
                     ),
                   ],

@@ -740,9 +740,22 @@ class RemindersService {
       final linkedIds = {
         for (final row in linked) row.read(db.obligations.reminderId),
       };
+      final now = _clock();
       dueReminders.value = [
         ...groups[ReminderGroup.overdue]!,
         ...groups[ReminderGroup.today]!,
+        // Phase-9 audit: on Windows there is no background
+        // notification, so an advance notice whose fire time
+        // has arrived must count in-app too, not only on the
+        // due day.
+        ...groups[ReminderGroup.upcoming]!.where(
+          (e) =>
+              e.reminder.advanceMinutes > 0 &&
+              e.pendingDueUtc != null &&
+              !e.pendingDueUtc!
+                  .subtract(Duration(minutes: e.reminder.advanceMinutes))
+                  .isAfter(now),
+        ),
       ].where((e) => !linkedIds.contains(e.reminder.id)).length;
     } catch (_) {
       // Badge keeps its last honest value.

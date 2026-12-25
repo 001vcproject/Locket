@@ -484,10 +484,9 @@ class _ReminderEditorPageState extends State<ReminderEditorPage> {
     var year = _year;
     var month = _month;
     var day = _day;
-    final picked = await showModalBottomSheet<JalaliDate>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => StatefulBuilder(
+    final picked = await showLocketSheet<JalaliDate>(
+      context,
+      child: StatefulBuilder(
         builder: (context, setSheetState) {
           final days = jalaliMonthDays(year, month);
           if (day > days) day = days;
@@ -508,7 +507,7 @@ class _ReminderEditorPageState extends State<ReminderEditorPage> {
                     children: [
                       IconButton(
                         tooltip: 'سال قبل',
-                        icon: const Icon(Icons.chevron_right),
+                        icon: const Icon(Icons.chevron_left),
                         onPressed: () => setSheetState(() => year--),
                       ),
                       Text(
@@ -520,7 +519,7 @@ class _ReminderEditorPageState extends State<ReminderEditorPage> {
                       ),
                       IconButton(
                         tooltip: 'سال بعد',
-                        icon: const Icon(Icons.chevron_left),
+                        icon: const Icon(Icons.chevron_right),
                         onPressed: () => setSheetState(() => year++),
                       ),
                     ],

@@ -77,6 +77,7 @@ void main() {
       // revealed detail pushed above the shell.
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
@@ -176,10 +177,16 @@ void main() {
         .map((t) => t.data ?? '')
         .firstWhere((d) => d.length == 16 && !d.contains(' '));
     final before = candidate();
+    // Phase-9 audit: Alt-Tab (inactive) keeps the candidate;
+    // a real backgrounding (paused) rotates it.
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     await tester.pumpAndSettle();
-    expect(candidate(), isNot(before));
+    expect(candidate(), before);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(candidate(), isNot(before));
     await tester.pumpAndSettle();
   });
 

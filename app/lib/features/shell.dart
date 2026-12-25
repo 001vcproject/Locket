@@ -1,13 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter/services.dart'
+    show HardwareKeyboard, KeyDownEvent, KeyEvent, PhysicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_lock.dart';
 import '../core/db/database.dart';
 import '../core/settings.dart';
 import '../core/settings_store.dart';
+import '../core/sample_state.dart';
 import '../core/secure_window.dart';
 import '../ui/components.dart';
 import 'account/auth_service.dart';
@@ -48,16 +50,35 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
   AutoLockOption _autoLock = AutoLockOption.fiveMinutes;
   SyncEngine? _syncEngine;
   Timer? _badgeTimer;
+  int _appliedRevision = 0;
+  bool _syncApplyDeferred = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Phase-9 audit: shortcuts must work on pushed routes too
+    // (settings, editors, sheets are Navigator siblings of the
+    // shell, so CallbackShortcuts never saw their keys) and on
+    // the Persian keyboard layout (physical keys, not logical).
+    HardwareKeyboard.instance.addHandler(_onKey);
     // Auto-lock choice persists in secure storage (step 4.3) and
     // mirrors the Settings choice page value.
     widget.lockService?.autoLockOption().then((option) {
       _autoLock = option;
       autoLockSetting.value = option.label;
+      // Phase-9 audit: if the window already lost focus before
+      // the saved option loaded, the 5-minute default timer must
+      // not outlive an 'immediate' choice.
+      final clock = _backgroundClock;
+      if (clock != null && mounted) {
+        if (clock.elapsed >= option.duration) {
+          _lockNow();
+        } else {
+          _autoLockTimer?.cancel();
+          _autoLockTimer = Timer(option.duration - clock.elapsed, _lockNow);
+        }
+      }
     });
     autoLockSetting.addListener(_autoLockChanged);
     final database = widget.database;
@@ -94,7 +115,29 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
   }
 
   void _syncApplied() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    // Phase-9 audit: remounting tabs mid-typing (remote edit
+    // landing while searching/writing on Windows) destroyed the
+    // query, scroll and focus. Defer the remount until the owner
+    // is back on a tab with no text field focused.
+    if (_editableFocused() || Navigator.of(context).canPop()) {
+      _syncApplyDeferred = true;
+      return;
+    }
+    setState(() => _appliedRevision = syncAppliedRevision.value);
+  }
+
+  bool _editableFocused() {
+    final focus = FocusManager.instance.primaryFocus;
+    return focus?.context?.widget is EditableText;
+  }
+
+  void _flushDeferredSync() {
+    if (!_syncApplyDeferred || _editableFocused()) return;
+    _syncApplyDeferred = false;
+    if (mounted) {
+      setState(() => _appliedRevision = syncAppliedRevision.value);
+    }
   }
 
   /// Real badges: pending SMS senders (5.3), reminder schedule
@@ -102,10 +145,18 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
   /// obligations (6.3), link suggestions awaiting confirmation
   /// (6.4, never auto-linked R-035).
   void _refreshBadges(LocketDatabase database) {
-    SenderApprovalService(database).refreshBadge();
-    RemindersService(database).resync();
-    ObligationsService(database).refreshBadge();
-    TransactionLinkingService(database).refreshBadge();
+    // Phase-9 audit: a refresh racing lock/DB-close must not
+    // become an unhandled async error.
+    unawaited(() async {
+      try {
+        await SenderApprovalService(database).refreshBadge();
+        await RemindersService(database).resync();
+        await ObligationsService(database).refreshBadge();
+        await TransactionLinkingService(database).refreshBadge();
+      } catch (_) {
+        // Database closing during lock; next unlock refreshes.
+      }
+    }());
   }
 
   void _autoLockChanged() {
@@ -155,6 +206,9 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
   }
 
   void _backgrounded() {
+    // Phase-9 audit: the native backup file picker deactivates
+    // the Windows window; that must not auto-lock mid-export.
+    if (autoLockSuppressed.value) return;
     if (_backgroundClock != null) return;
     _backgroundClock = Stopwatch()..start();
     if (_autoLock.duration == Duration.zero) {
@@ -198,7 +252,10 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
     if (secure && !_vaultSecure) SecureWindow.acquire();
     if (!secure && _vaultSecure) SecureWindow.release();
     _vaultSecure = secure;
+    // Phase-9 audit: never leave keyboard focus in a hidden tab.
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() => _tab = i);
+    _flushDeferredSync();
   }
 
   @override
@@ -208,6 +265,7 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
     _syncEngine?.stop();
     syncAppliedRevision.removeListener(_syncApplied);
     autoLockSetting.removeListener(_autoLockChanged);
+    HardwareKeyboard.instance.removeHandler(_onKey);
     WidgetsBinding.instance.removeObserver(this);
     if (_vaultSecure) SecureWindow.release();
     super.dispose();
@@ -236,6 +294,52 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
     LocketTabItem(Icons.lock_outline, Icons.lock, 'گاوصندوق'),
     LocketTabItem(Icons.more_horiz, Icons.more_horiz, 'بیشتر'),
   ];
+
+  bool _onKey(KeyEvent event) {
+    if (event is! KeyDownEvent || _locking || !mounted) return false;
+    final keys = HardwareKeyboard.instance;
+    if (!keys.isControlPressed || keys.isAltPressed || keys.isMetaPressed) {
+      return false;
+    }
+    final physical = event.physicalKey;
+    // Ctrl+L always locks, even while typing (security first).
+    if (physical == PhysicalKeyboardKey.keyL) {
+      _lockNow();
+      return true;
+    }
+    // Other shortcuts must not steal keys from a text field.
+    if (_editableFocused()) return false;
+    const digits = [
+      PhysicalKeyboardKey.digit1,
+      PhysicalKeyboardKey.digit2,
+      PhysicalKeyboardKey.digit3,
+      PhysicalKeyboardKey.digit4,
+      PhysicalKeyboardKey.digit5,
+    ];
+    const numpad = [
+      PhysicalKeyboardKey.numpad1,
+      PhysicalKeyboardKey.numpad2,
+      PhysicalKeyboardKey.numpad3,
+      PhysicalKeyboardKey.numpad4,
+      PhysicalKeyboardKey.numpad5,
+    ];
+    for (var i = 0; i < 5; i++) {
+      if (physical == digits[i] || physical == numpad[i]) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        _selectTab(i);
+        return true;
+      }
+    }
+    if (physical == PhysicalKeyboardKey.keyF) {
+      _openSearch();
+      return true;
+    }
+    if (physical == PhysicalKeyboardKey.keyN) {
+      _newNote();
+      return true;
+    }
+    return false;
+  }
 
   void _openSearch() {
     Navigator.of(context).push(
@@ -275,93 +379,102 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
     // Ctrl+1..5 tabs, Ctrl+F search, Ctrl+N new note, Ctrl+L
     // lock; Esc goes back (main.dart). Enter activates the
     // focused control through the framework default.
-    return CallbackShortcuts(
-      bindings: {
-        for (var i = 0; i < 5; i++)
-          SingleActivator(
-            [
-              LogicalKeyboardKey.digit1,
-              LogicalKeyboardKey.digit2,
-              LogicalKeyboardKey.digit3,
-              LogicalKeyboardKey.digit4,
-              LogicalKeyboardKey.digit5,
-            ][i],
-            control: true,
-          ): () =>
-              _selectTab(i),
-        const SingleActivator(LogicalKeyboardKey.keyF, control: true):
-            _openSearch,
-        const SingleActivator(LogicalKeyboardKey.keyN, control: true): _newNote,
-        const SingleActivator(LogicalKeyboardKey.keyL, control: true): _lockNow,
-      },
-      child: Focus(
-        autofocus: true,
-        child: PopScope(
-          canPop: _tab == 0,
-          onPopInvokedWithResult: (didPop, _) {
-            if (!didPop) _selectTab(0);
-          },
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final width = constraints.maxWidth;
-              final wide = width >= 600;
-              final content = SafeArea(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 720),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: wide ? 24 : 0),
-                      child: IndexedStack(
-                        index: _tab,
-                        children: [
-                          for (var i = 0; i < _pages.length; i++)
-                            AnimatedOpacity(
-                              key: ValueKey(
-                                'tab$i-${syncAppliedRevision.value}',
-                              ),
-                              opacity: i == _tab ? 1 : 0,
-                              duration: MediaQuery.disableAnimationsOf(context)
-                                  ? Duration.zero
-                                  : const Duration(milliseconds: 220),
-                              curve: Curves.easeOutCubic,
-                              // Each tab owns its scroll position:
-                              // the shared primary controller made
-                              // the desktop Scrollbar see five
-                              // positions at once (step 9.2).
-                              child: PrimaryScrollController.none(
-                                child: _pages[i],
+    // Shortcuts are a global HardwareKeyboard handler (see
+    // _onKey): physical keys so the Persian layout works, live
+    // on pushed routes, guarded while typing.
+    return Focus(
+      autofocus: true,
+      child: PopScope(
+        canPop: _tab == 0,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _selectTab(0);
+        },
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            final wide = width >= 600;
+            final content = SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: wide ? 24 : 0),
+                    child: IndexedStack(
+                      index: _tab,
+                      children: [
+                        for (var i = 0; i < _pages.length; i++)
+                          AnimatedOpacity(
+                            key: ValueKey('tab$i-$_appliedRevision'),
+                            opacity: i == _tab ? 1 : 0,
+                            duration: MediaQuery.disableAnimationsOf(context)
+                                ? Duration.zero
+                                : const Duration(milliseconds: 220),
+                            curve: Curves.easeOutCubic,
+                            // Each tab owns its scroll position:
+                            // the shared primary controller made
+                            // the desktop Scrollbar see five
+                            // positions at once (step 9.2).
+                            // Hidden tabs are excluded from focus
+                            // traversal and pointer input (phase-9
+                            // audit: typing used to land in an
+                            // invisible search field).
+                            child: ExcludeFocus(
+                              excluding: i != _tab,
+                              child: IgnorePointer(
+                                ignoring: i != _tab,
+                                child: PrimaryScrollController.none(
+                                  child: _pages[i],
+                                ),
                               ),
                             ),
-                        ],
-                      ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
-              );
-              return Scaffold(
-                body: wide
-                    ? Row(
-                        children: [
-                          LocketSideNav(
-                            items: _items,
-                            selectedIndex: _tab,
-                            onSelected: _selectTab,
-                            expanded: width >= 1024,
-                          ),
-                          Expanded(child: content),
-                        ],
-                      )
-                    : content,
-                bottomNavigationBar: wide
-                    ? null
-                    : LocketTabBar(
-                        selectedIndex: _tab,
-                        onSelected: _selectTab,
-                        items: _items,
+              ),
+            );
+            // The Row shape never changes across the 600
+            // breakpoint (nav collapses to zero width), so
+            // resizing the window does not remount every tab
+            // and lose scroll/search state (phase-9 audit).
+            return Scaffold(
+              body: Row(
+                children: [
+                  if (wide)
+                    ValueListenableBuilder<int>(
+                      valueListenable: pendingSmsSenders,
+                      builder: (_, _, _) => ValueListenableBuilder<int>(
+                        valueListenable: dueReminders,
+                        builder: (_, _, _) => LocketSideNav(
+                          items: _items,
+                          selectedIndex: _tab,
+                          onSelected: _selectTab,
+                          expanded: width >= 1024,
+                          badges: [
+                            0,
+                            pendingSmsSenders.value + openDiscrepancies.value,
+                            dueReminders.value + dueObligations.value,
+                            0,
+                            accountingAlertCount,
+                          ],
+                        ),
                       ),
-              );
-            },
-          ),
+                    )
+                  else
+                    const SizedBox.shrink(),
+                  Expanded(child: content),
+                ],
+              ),
+              bottomNavigationBar: wide
+                  ? null
+                  : LocketTabBar(
+                      selectedIndex: _tab,
+                      onSelected: _selectTab,
+                      items: _items,
+                    ),
+            );
+          },
         ),
       ),
     );
