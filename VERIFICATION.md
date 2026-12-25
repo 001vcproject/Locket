@@ -92,7 +92,7 @@ Issues to fix:
 
 ## Latest run (2026-12-25, phase-9 audit, R-069)
 
-- Build: CI build-only dispatch after push (native runner touched); result recorded in STATUS session log
+- Build: PASS (CI build-only run 51730606485 success: windows + android jobs, runner native compile, 420/420 in CI, release job skipped, no artifacts uploaded by design)
 - Types: PASS (flutter analyze, no issues)
 - Lint: PASS (dart format applied)
 - Tests: PASS (420/420, incl. 8 new phase9_audit tests: Ctrl+L/Ctrl+2 from pushed page, typing guard, home new-note saves, sidebar badge, resize state retention, DPAPI store guard, clipboard race, runner guards); coverage 60.0% overall
