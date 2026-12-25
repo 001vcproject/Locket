@@ -238,7 +238,16 @@ class DeviceService {
           '&session_id=eq.${Uri.encodeComponent(sessionId)}',
       session,
     );
-    if (response.statusCode != 200) return null;
+    // Step 8.6: a failed read is not "no device row" -- treating
+    // it as missing could re-register over a revoked row or
+    // misreport revocation as a generic error forever.
+    if (response.statusCode != 200) {
+      throw AuthException(
+        response.statusCode == 401 || response.statusCode == 403
+            ? AuthFailure.deviceRevoked
+            : AuthFailure.unknown,
+      );
+    }
     final decoded = jsonDecode(response.body);
     if (decoded is List && decoded.isNotEmpty && decoded.first is Map) {
       return _fromRow(session, decoded.first as Map, null);
@@ -289,6 +298,7 @@ class DeviceService {
           deviceId: id,
           envelope: ciphertext,
         );
+        if (label.length > 200) label = null;
       } on SyncCryptoException {
         label = null; // Renamed under another key era: show platform.
       }
@@ -298,7 +308,9 @@ class DeviceService {
     return DeviceInfo(
       id: id,
       platform: '${row['platform']}',
-      sessionId: row['session_id'] as String?,
+      sessionId: row['session_id'] is String
+          ? row['session_id'] as String
+          : null,
       label: label,
       createdAt: stamp(row['created_at']),
       lastSeenAt: stamp(row['last_seen_at']),
@@ -306,6 +318,30 @@ class DeviceService {
       isCurrent:
           session.sessionId != null && row['session_id'] == session.sessionId,
     );
+  }
+
+  /// PATCH that must actually change a row (step 8.6): PostgREST
+  /// answers 204 for an RLS/id-mismatch update of zero rows, so
+  /// return=minimal could report a revocation that never landed.
+  Future<void> _patchVerified(
+    AuthSession session,
+    String path,
+    Map<String, Object?> body,
+  ) async {
+    final response = await _auth.rest(
+      'PATCH',
+      path,
+      session,
+      body: body,
+      extraHeaders: const {'Prefer': 'return=representation'},
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw const AuthException(AuthFailure.unknown);
+    }
+    final decoded = jsonDecode(response.body);
+    if (decoded is! List || decoded.isEmpty) {
+      throw const AuthException(AuthFailure.unknown);
+    }
   }
 
   /// Rename a device. The label is encrypted before upload, so
@@ -318,24 +354,20 @@ class DeviceService {
   ) async {
     final trimmed = label.trim();
     if (trimmed.isEmpty || trimmed.length > 60) {
-      throw ArgumentError.value(label, 'label', 'must be 1-60 chars');
+      // Never embed the label itself in an exception (8.6).
+      throw ArgumentError('label must be 1-60 chars');
     }
-    final response = await _auth.rest(
-      'PATCH',
-      '/rest/v1/devices?id=eq.${Uri.encodeComponent(device.id)}',
+    await _patchVerified(
       session,
-      body: {
+      '/rest/v1/devices?id=eq.${Uri.encodeComponent(device.id)}',
+      {
         'label_ciphertext': await dataKey.encryptDeviceLabel(
           userId: session.userId,
           deviceId: device.id,
           label: trimmed,
         ),
       },
-      extraHeaders: const {'Prefer': 'return=minimal'},
     );
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw const AuthException(AuthFailure.unknown);
-    }
   }
 
   /// Revoke another device: its session immediately loses sync
@@ -347,17 +379,12 @@ class DeviceService {
       throw ArgumentError('current device cannot revoke itself');
     }
     if (device.isRevoked) return;
-    final response = await _auth.rest(
-      'PATCH',
-      '/rest/v1/devices?id=eq.${Uri.encodeComponent(device.id)}'
-          '&revoked_at=is.null',
+    await _patchVerified(
       session,
-      body: {'revoked_at': _clock().toIso8601String()},
-      extraHeaders: const {'Prefer': 'return=minimal'},
+      '/rest/v1/devices?id=eq.${Uri.encodeComponent(device.id)}'
+      '&revoked_at=is.null',
+      {'revoked_at': _clock().toIso8601String()},
     );
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw const AuthException(AuthFailure.unknown);
-    }
   }
 
   /// Sign out everywhere: revoke every device row first (RLS
@@ -371,9 +398,20 @@ class DeviceService {
       '/rest/v1/devices?revoked_at=is.null',
       session,
       body: {'revoked_at': _clock().toIso8601String()},
-      extraHeaders: const {'Prefer': 'return=minimal'},
+      extraHeaders: const {'Prefer': 'return=representation'},
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw const AuthException(AuthFailure.unknown);
+    }
+    // Verify nothing active remains (an empty representation is
+    // only acceptable when every row was already revoked).
+    final check = await _auth.rest(
+      'GET',
+      '/rest/v1/devices?select=id&revoked_at=is.null',
+      session,
+    );
+    final remaining = check.statusCode == 200 ? jsonDecode(check.body) : null;
+    if (remaining is! List || remaining.isNotEmpty) {
       throw const AuthException(AuthFailure.unknown);
     }
     await _auth.signOutEverywhere(session);

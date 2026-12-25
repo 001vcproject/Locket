@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io' show Platform;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_lock.dart';
@@ -18,6 +21,7 @@ import 'notebook/notebook_page.dart';
 import 'notebook/obligations.dart';
 import 'notebook/reminders.dart';
 import 'notebook/transaction_linking.dart';
+import 'vault/password_tools.dart';
 import 'vault/vault_page.dart';
 
 class LocketShell extends StatefulWidget {
@@ -35,7 +39,8 @@ class LocketShell extends StatefulWidget {
 class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
   int _tab = 0;
   bool _vaultSecure = false;
-  DateTime? _backgroundedAt;
+  Stopwatch? _backgroundClock;
+  Timer? _autoLockTimer;
   bool _locking = false;
   AutoLockOption _autoLock = AutoLockOption.fiveMinutes;
   SyncEngine? _syncEngine;
@@ -97,38 +102,56 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
     widget.lockService?.setAutoLockOption(_autoLock);
   }
 
-  /// Auto-lock (step 4.3): immediate locks as soon as the app leaves
-  /// the foreground; timed options lock on resume once the elapsed
-  /// background time reaches the chosen duration. Locking closes
-  /// the encrypted database.
+  /// Auto-lock (step 4.3, hardened 8.6): immediate locks as soon
+  /// as the app leaves the foreground; timed options schedule a
+  /// real timer, so the database closes and sync stops at the
+  /// deadline even if the app stays backgrounded -- not only on
+  /// resume. Elapsed time is monotonic (Stopwatch), so changing
+  /// the wall clock cannot defeat it. On Windows, losing focus
+  /// (inactive) also starts the clock; on Android inactive is
+  /// transient (dialogs, biometric prompt) and does not.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     switch (state) {
       case AppLifecycleState.paused:
       case AppLifecycleState.hidden:
-        _backgroundedAt ??= DateTime.now();
-        if (_autoLock.duration == Duration.zero) _lockNow();
+        _backgrounded();
+      case AppLifecycleState.inactive:
+        if (Platform.isWindows) _backgrounded();
       case AppLifecycleState.resumed:
-        final since = _backgroundedAt;
-        _backgroundedAt = null;
-        if (since != null &&
-            DateTime.now().difference(since) >= _autoLock.duration) {
+        _autoLockTimer?.cancel();
+        _autoLockTimer = null;
+        final clock = _backgroundClock;
+        _backgroundClock = null;
+        if (clock != null && clock.elapsed >= _autoLock.duration) {
           _lockNow();
         }
-      case AppLifecycleState.inactive:
       case AppLifecycleState.detached:
         break;
     }
   }
 
+  void _backgrounded() {
+    if (_backgroundClock != null) return;
+    _backgroundClock = Stopwatch()..start();
+    if (_autoLock.duration == Duration.zero) {
+      _lockNow();
+      return;
+    }
+    _autoLockTimer?.cancel();
+    _autoLockTimer = Timer(_autoLock.duration, _lockNow);
+  }
+
   Future<void> _lockNow() async {
     if (_locking || !mounted) return;
     _locking = true;
-    _syncEngine?.stop();
-    await SettingsPersistence.flush();
-    SettingsPersistence.detach();
-    await widget.database?.close();
-    if (!mounted) return;
+    _autoLockTimer?.cancel();
+    // Stop every engine, including manual account-page runs (8.6),
+    // and clear any copied secret still on the clipboard.
+    SyncEngine.stopAll();
+    unawaited(vaultClipboard.clearNow());
+    // Navigate first (8.6): the unlocked UI must not stay visible
+    // and interactive while settings flush and the DB closes.
     // Remove every route below the PIN page (phase-7 audit):
     // pushReplacement only replaced the top route, so with a
     // pushed page open (e.g. a revealed vault secret) the shell
@@ -140,6 +163,9 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
       ),
       (route) => false,
     );
+    await SettingsPersistence.flush();
+    SettingsPersistence.detach();
+    await widget.database?.close();
   }
 
   void _selectTab(int i) {
@@ -154,6 +180,7 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _autoLockTimer?.cancel();
     _syncEngine?.stop();
     syncAppliedRevision.removeListener(_syncApplied);
     autoLockSetting.removeListener(_autoLockChanged);

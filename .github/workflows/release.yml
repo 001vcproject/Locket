@@ -14,22 +14,56 @@ on:
         required: true
         default: "v1.0.3"
 
+# Step 8.6: least privilege. Build jobs run repo/dependency code
+# and must not hold a write token; only the release job (which
+# runs no repo code) may write.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   android:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate version input
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ! echo "$VERSION" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "version must look like v1.2.3" >&2; exit 1
+          fi
+          pubspec=$(grep -E '^version:' app/pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
+          if [ "v$pubspec" != "$VERSION" ]; then
+            echo "version $VERSION does not match pubspec $pubspec" >&2; exit 1
+          fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.50.4'
           channel: stable
           cache: true
+      - name: Analyze and test
+        working-directory: app
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter analyze
+          flutter test
+      - name: Guard publishable key
+        env:
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          case "$SUPABASE_PUBLISHABLE_KEY" in
+            sb_secret_*) echo "secret key must never ship in the app" >&2; exit 1;;
+          esac
+          payload=$(echo "$SUPABASE_PUBLISHABLE_KEY" | cut -d. -f2 | tr '_-' '/+')
+          if echo "$payload" | base64 -d 2>/dev/null | grep -q service_role; then
+            echo "service-role key must never ship in the app" >&2; exit 1
+          fi
       - name: Restore signing key from secrets
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -44,12 +78,6 @@ jobs:
           keyAlias=$KEY_ALIAS
           storeFile=upload-keystore.jks
           EOF
-      - name: Analyze and test
-        working-directory: app
-        run: |
-          flutter pub get
-          flutter analyze
-          flutter test
       - name: Build release APK (arm64-v8a only)
         working-directory: app
         env:
@@ -60,11 +88,18 @@ jobs:
           flutter build apk --release --target-platform android-arm64
           --dart-define=SUPABASE_URL=$SUPABASE_URL
           --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY
+      - name: Verify merged manifest has INTERNET (step 8.6)
+        run: |
+          merged=$(find app/build -path '*merged_manifest*release*AndroidManifest.xml' | head -1)
+          echo "merged manifest: $merged"
+          grep -q 'android.permission.INTERNET' "$merged"
       - name: Name asset with version
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
           mkdir -p dist
           cp app/build/app/outputs/flutter-apk/app-release.apk \
-            "dist/Locket-${{ inputs.version }}-arm64-v8a.apk"
+            "dist/Locket-$VERSION-arm64-v8a.apk"
           ls -la dist
       - uses: actions/upload-artifact@v4
         with:
@@ -76,8 +111,11 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.50.4'
           channel: stable
           cache: true
       - name: Build Windows release
@@ -88,7 +126,7 @@ jobs:
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
         run: |
           flutter config --enable-windows-desktop
-          flutter pub get
+          flutter pub get --enforce-lockfile
           flutter build windows --release --dart-define=SUPABASE_URL=$env:SUPABASE_URL --dart-define=SUPABASE_PUBLISHABLE_KEY=$env:SUPABASE_PUBLISHABLE_KEY
       - name: Package single-file portable Locket.exe (7-Zip SFX)
         shell: pwsh
@@ -119,6 +157,8 @@ jobs:
   release:
     needs: [android, windows]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -127,14 +167,15 @@ jobs:
       - name: Create GitHub Release with exactly two assets
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
         run: |
           ls -la dist
-          cat > notes.md <<'EOF'
-          ## Locket ${{ inputs.version }}
+          cat > notes.md <<EOF
+          ## Locket $VERSION
 
           نسخه تازه لاکت. داده‌ها هنوز نمونه‌اند و بخش‌های اصلی در فازهای بعدی کامل می‌شوند.
 
-          - **Android (arm64-v8a):** `Locket-${{ inputs.version }}-arm64-v8a.apk` — after installing, the app name stays **Locket**.
+          - **Android (arm64-v8a):** `Locket-$VERSION-arm64-v8a.apk` — after installing, the app name stays **Locket**.
           - **Windows portable:** `Locket.exe` — a single file, no installation needed.
 
           > Important, one time only: earlier test builds were signed with temporary debug keys, so Android cannot install this release over them. Uninstall the old test version once, install this one, and every future version will upgrade in place.
@@ -143,9 +184,9 @@ jobs:
 
           Sample data only; Accounting, Notebook and Vault features land in later phases.
           EOF
-          gh release create "${{ inputs.version }}" \
+          gh release create "$VERSION" \
             --repo "${{ github.repository }}" \
-            --title "Locket ${{ inputs.version }}" \
+            --title "Locket $VERSION" \
             --notes-file notes.md \
-            dist/Locket-${{ inputs.version }}-arm64-v8a.apk \
+            "dist/Locket-$VERSION-arm64-v8a.apk" \
             dist/Locket.exe

@@ -120,8 +120,10 @@ class _FakeServer {
       }
       if (method == 'GET') {
         final filter = uri.queryParameters['session_id'];
+        final onlyActive = uri.queryParameters['revoked_at'] == 'is.null';
         final rows = devices
             .where((d) => filter == null || 'eq.${d['session_id']}' == filter)
+            .where((d) => !onlyActive || d['revoked_at'] == null)
             .toList();
         return AuthHttpResponse(200, jsonEncode(rows));
       }
@@ -129,6 +131,7 @@ class _FakeServer {
         final patch = (data as Map).cast<String, Object?>();
         final idFilter = uri.queryParameters['id'];
         final onlyActive = uri.queryParameters['revoked_at'] == 'is.null';
+        final changed = <Map<String, Object?>>[];
         for (final row in devices) {
           if (idFilter != null && 'eq.${row['id']}' != idFilter) continue;
           if (onlyActive && row['revoked_at'] != null) continue;
@@ -137,8 +140,11 @@ class _FakeServer {
             return const AuthHttpResponse(403, '{"message":"device_revoked"}');
           }
           row.addAll(patch);
+          changed.add(row);
         }
-        return const AuthHttpResponse(204, '');
+        // Step 8.6: client asks return=representation and
+        // verifies a row actually changed.
+        return AuthHttpResponse(200, jsonEncode(changed));
       }
     }
     if (uri.path == '/rest/v1/sync_records') {

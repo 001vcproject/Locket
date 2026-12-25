@@ -52,6 +52,11 @@ enum SyncPhase {
   locked,
   revoked,
   error,
+
+  /// Step 8.6: a different account signed in while this device
+  /// holds the previous account's data. Nothing syncs until the
+  /// owner chooses merge vs wipe on the account page.
+  accountSwitchBlocked,
 }
 
 enum SyncErrorKind { offline, server, corrupted, unknown }
@@ -62,6 +67,7 @@ class SyncStatus {
     this.pendingCount = 0,
     this.lastSyncAt,
     this.errorKind,
+    this.unreadableCount = 0,
   });
 
   final SyncPhase phase;
@@ -69,17 +75,23 @@ class SyncStatus {
   final DateTime? lastSyncAt;
   final SyncErrorKind? errorKind;
 
+  /// Records skipped as unreadable in the last pull (step 8.6
+  /// quarantine): one corrupt record must never wedge all sync.
+  final int unreadableCount;
+
   SyncStatus copyWith({
     SyncPhase? phase,
     int? pendingCount,
     DateTime? lastSyncAt,
     SyncErrorKind? errorKind,
+    int? unreadableCount,
     bool clearError = false,
   }) => SyncStatus(
     phase: phase ?? this.phase,
     pendingCount: pendingCount ?? this.pendingCount,
     lastSyncAt: lastSyncAt ?? this.lastSyncAt,
     errorKind: clearError ? null : (errorKind ?? this.errorKind),
+    unreadableCount: unreadableCount ?? this.unreadableCount,
   );
 }
 
@@ -188,6 +200,18 @@ class SyncEngine {
 
   bool _running = false;
   bool _started = false;
+  int _generation = 0;
+
+  /// Every live engine (shell + manual account-page runs), so
+  /// app lock can stop all of them, not just the shell's (8.6).
+  static final Set<SyncEngine> _live = {};
+
+  static void stopAll() {
+    for (final engine in _live.toList()) {
+      engine.stop();
+    }
+  }
+
   Timer? _periodic;
   Timer? _retry;
   Timer? _debounce;
@@ -198,6 +222,7 @@ class SyncEngine {
   /// Begin automatic sync: one run now, a queue check every
   /// minute, and a realtime subscription once signed in.
   void start() {
+    _live.add(this);
     if (_started) return;
     _started = true;
     _periodic = Timer.periodic(const Duration(minutes: 1), (_) {
@@ -207,6 +232,8 @@ class SyncEngine {
   }
 
   void stop() {
+    _live.remove(this);
+    _generation++;
     _started = false;
     _periodic?.cancel();
     _retry?.cancel();
@@ -226,6 +253,7 @@ class SyncEngine {
   }
 
   Future<SyncRunResult> syncNow({bool manual = false}) async {
+    _live.add(this);
     if (_running) {
       return SyncRunResult(
         phase: SyncPhase.syncing,
@@ -270,6 +298,9 @@ class SyncEngine {
       _realtimeUserId = null;
       return _finish(SyncPhase.notSignedIn, changes.length);
     }
+    if (await _accountSwitchBlocked(session.userId)) {
+      return _finish(SyncPhase.accountSwitchBlocked, changes.length);
+    }
     await _bindAccount(session.userId);
     final dataKey = await _keys.cachedKey(session.userId);
     // Step 8.5: register this device for the session and check
@@ -298,11 +329,16 @@ class SyncEngine {
     }
 
     _setStatus(phase: SyncPhase.syncing, clearError: true);
+    final generation = _generation;
     try {
       var applied = await _pull(session, dataKey);
+      if (generation != _generation) {
+        // App locked mid-run: stop before pushing anything else.
+        return _finish(SyncPhase.idle, changes.length);
+      }
       final fresh = await _scanAndQueue();
       final pushed = await _push(session, dataKey, fresh);
-      if (pushed > 0) {
+      if (pushed > 0 && generation == _generation) {
         // Catch anything another device pushed while we did.
         applied += await _pull(session, dataKey);
       }
@@ -391,6 +427,7 @@ class SyncEngine {
     int? pendingCount,
     DateTime? lastSyncAt,
     SyncErrorKind? errorKind,
+    int? unreadableCount,
     bool clearError = false,
   }) {
     syncStatus.value = syncStatus.value.copyWith(
@@ -398,6 +435,7 @@ class SyncEngine {
       pendingCount: pendingCount,
       lastSyncAt: lastSyncAt,
       errorKind: errorKind,
+      unreadableCount: unreadableCount,
       clearError: clearError,
     );
   }
@@ -432,6 +470,54 @@ class SyncEngine {
       )..where((t) => t.key.equals('sync.watermark.$owner'))).go();
     }
     await _setMeta('sync.ownerUserId', userId);
+  }
+
+  /// Content tables whose presence means this device holds a
+  /// previous account's real data (seeded settings/categories
+  /// alone never block an account switch).
+  static const _contentTables = [
+    'sms_senders',
+    'bank_accounts',
+    'bank_transactions',
+    'balance_discrepancies',
+    'notes',
+    'note_checklist_items',
+    'reminders',
+    'obligations',
+    'obligation_payments',
+    'vault_items',
+  ];
+
+  Future<bool> _accountSwitchBlocked(String userId) async {
+    final owner = await _getMeta('sync.ownerUserId');
+    if (owner == null || owner == userId) return false;
+    for (final table in _contentTables) {
+      final rows = await _db
+          .customSelect('SELECT 1 FROM "$table" LIMIT 1;')
+          .get();
+      if (rows.isNotEmpty) return true;
+    }
+    return false;
+  }
+
+  /// Owner decision for a blocked account switch (step 8.6):
+  /// [merge] uploads this device's existing data into the new
+  /// account; otherwise the local syncable data is wiped first
+  /// so the new account starts from its own server state. Other
+  /// accounts' cached data keys are dropped either way.
+  Future<void> resolveAccountSwitch({required bool merge}) async {
+    final session = await _auth.restoreSession();
+    if (session == null) return;
+    if (!merge) {
+      await _db.transaction(() async {
+        for (final table in syncCollections) {
+          await _db.customStatement('DELETE FROM "$table";');
+        }
+      });
+    }
+    await _keys.clearOtherCachedKeys(keepUserId: session.userId);
+    await _bindAccount(session.userId);
+    await syncNow(manual: true);
   }
 
   // ------------------------------------------------------------------
@@ -559,9 +645,13 @@ class SyncEngine {
   /// id, so every device derives the same row for the same
   /// record with no mapping table; the original local id travels
   /// inside the encrypted payload.
-  static String serverId(String collection, String localId) {
+  /// Step 8.6: the owner id is part of the derivation, so the
+  /// same local record in two accounts does not produce the same
+  /// server row id (no cross-account correlation for the server).
+  /// Safe to change at the gate: no real rows exist yet.
+  static String serverId(String userId, String collection, String localId) {
     final digest = crypto.sha256
-        .convert(utf8.encode('locket.sync-id.v1|$collection|$localId'))
+        .convert(utf8.encode('locket.sync-id.v2|$userId|$collection|$localId'))
         .bytes;
     final bytes = digest.sublist(0, 16);
     bytes[6] = (bytes[6] & 0x0f) | 0x50; // version 5 style
@@ -586,26 +676,43 @@ class SyncEngine {
     for (var i = 0; i < changes.length; i += _batchSize) {
       final batch = changes.skip(i).take(_batchSize).toList();
       final body = <Map<String, Object?>>[];
+      final sent = <_Change>[];
+      // Step 8.6: clamp outgoing stamps/version to what the
+      // server accepts, so a fast device clock or a restored
+      // future-dated row cannot wedge the whole batch; skip a
+      // single oversize record instead of failing every push.
+      final stampCap = _clock().add(const Duration(hours: 1));
       for (final change in batch) {
-        final sid = serverId(change.collection, change.id);
+        final sid = serverId(session.userId, change.collection, change.id);
+        final version = change.version > 1000000000
+            ? 1000000000
+            : change.version;
+        final stamp = change.updatedAt.isAfter(stampCap)
+            ? stampCap
+            : change.updatedAt;
+        final ciphertext = await dataKey.encryptRecord(
+          userId: session.userId,
+          collection: change.collection,
+          id: sid,
+          version: version,
+          plaintext: change.payload,
+        );
+        if (ciphertext.length > 4194304) {
+          _setStatus(unreadableCount: syncStatus.value.unreadableCount + 1);
+          continue;
+        }
+        sent.add(change);
         body.add({
           'user_id': session.userId,
           'collection': change.collection,
           'id': sid,
-          'ciphertext': await dataKey.encryptRecord(
-            userId: session.userId,
-            collection: change.collection,
-            id: sid,
-            version: change.version,
-            plaintext: change.payload,
-          ),
-          'client_updated_at': change.updatedAt.toUtc().toIso8601String(),
-          'deleted_at': change.deleted
-              ? change.updatedAt.toUtc().toIso8601String()
-              : null,
-          'version': change.version,
+          'ciphertext': ciphertext,
+          'client_updated_at': stamp.toUtc().toIso8601String(),
+          'deleted_at': change.deleted ? stamp.toUtc().toIso8601String() : null,
+          'version': version,
         });
       }
+      if (body.isEmpty) continue;
       final response = await _auth.rest(
         'POST',
         '/rest/v1/sync_records?on_conflict=user_id,collection,id',
@@ -616,7 +723,7 @@ class SyncEngine {
         },
       );
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        await _noteQueueFailure(batch);
+        await _noteQueueFailure(sent);
         // 401/403 after registration passed means the device was
         // revoked (or the session died) mid-run: RLS refused.
         throw AuthException(
@@ -626,7 +733,7 @@ class SyncEngine {
         );
       }
       await _db.transaction(() async {
-        for (final change in batch) {
+        for (final change in sent) {
           await _writeShadow(
             change.collection,
             change.id,
@@ -643,7 +750,7 @@ class SyncEngine {
               .go();
         }
       });
-      pushed += batch.length;
+      pushed += sent.length;
     }
     return pushed;
   }
@@ -665,25 +772,31 @@ class SyncEngine {
     final watermarkKey = 'sync.watermark.${session.userId}';
     var watermark = await _getMeta(watermarkKey);
     var applied = 0;
+    var unreadable = 0;
+    // Step 8.6: offset paging over a fixed lower bound. The old
+    // watermark-only paging refetched the same first page forever
+    // when 500+ rows shared the 2-second overlap window (typical
+    // on first sync). New rows land at the end (server stamp =
+    // now), so offsets stay stable for the rows already seen;
+    // anything updated mid-pull is caught by the next pull via
+    // the overlap.
+    final since = watermark == null
+        ? null
+        : DateTime.parse(watermark)
+              .subtract(const Duration(seconds: 2))
+              .toUtc()
+              .toIso8601String();
+    final filter = since == null
+        ? ''
+        : '&server_updated_at=gt.${Uri.encodeComponent(since)}';
+    var offset = 0;
     while (true) {
-      // Overlap two seconds behind the watermark: server stamps
-      // can tie across a page boundary, and applying is
-      // idempotent, so re-seeing a row is harmless while missing
-      // one would diverge.
-      final since = watermark == null
-          ? null
-          : DateTime.parse(watermark)
-                .subtract(const Duration(seconds: 2))
-                .toUtc()
-                .toIso8601String();
-      final filter = since == null
-          ? ''
-          : '&server_updated_at=gt.${Uri.encodeComponent(since)}';
       final response = await _auth.rest(
         'GET',
         '/rest/v1/sync_records?select=collection,id,ciphertext,'
             'client_updated_at,deleted_at,version,server_updated_at'
-            '&order=server_updated_at.asc&limit=$_pullPageSize$filter',
+            '&order=server_updated_at.asc,id.asc'
+            '&limit=$_pullPageSize&offset=$offset$filter',
         session,
       );
       if (response.statusCode != 200) {
@@ -696,17 +809,29 @@ class SyncEngine {
       final decoded = jsonDecode(response.body);
       if (decoded is! List || decoded.isEmpty) break;
       for (final raw in decoded) {
-        if (raw is! Map) continue;
-        if (await _applyRemote(session, dataKey, raw)) applied++;
+        if (raw is! Map) {
+          unreadable++;
+          continue;
+        }
+        // Step 8.6 quarantine: one corrupt/tampered/future-format
+        // record is skipped and counted; it must never wedge
+        // every later pull and push behind it.
+        try {
+          if (await _applyRemote(session, dataKey, raw)) applied++;
+        } catch (_) {
+          unreadable++;
+        }
         final stamp = raw['server_updated_at'];
         if (stamp is String &&
             (watermark == null || stamp.compareTo(watermark) > 0)) {
           watermark = stamp;
         }
       }
+      offset += decoded.length;
       if (decoded.length < _pullPageSize) break;
     }
     if (watermark != null) await _setMeta(watermarkKey, watermark);
+    _setStatus(unreadableCount: unreadable);
     return applied;
   }
 
@@ -730,8 +855,7 @@ class SyncEngine {
         !syncCollections.contains(collection)) {
       return false;
     }
-    final remoteStamp = DateTime.tryParse(stampText)?.toUtc();
-    if (remoteStamp == null) return false;
+    if (version < 1 || version > 1000000000) return false;
     final payload = await dataKey.decryptRecord(
       userId: session.userId,
       collection: collection,
@@ -739,13 +863,35 @@ class SyncEngine {
       version: version,
       envelope: ciphertext,
     );
-    final remoteDeleted = record['deleted_at'] != null;
     final rowMap = payload['row'];
+    // Step 8.6: edit stamp and deletion come from inside the
+    // encrypted payload, never from the plaintext columns a
+    // server operator could flip. The column stamp is only a
+    // fallback for tombstones. Stamps are clamped to a plausible
+    // window so a future-dated record cannot poison
+    // last-writer-wins forever.
+    var remoteStamp = rowMap is Map
+        ? _rowStamp(rowMap.cast<String, Object?>())
+        : DateTime.tryParse(stampText)?.toUtc();
+    if (remoteStamp == null) return false;
+    final serverStamp = DateTime.tryParse('${record['server_updated_at']}')
+        ?.toUtc();
+    final cap = (serverStamp ?? _clock()).add(const Duration(days: 1));
+    if (remoteStamp.isAfter(cap)) remoteStamp = cap;
+    if (remoteStamp.isBefore(DateTime.utc(2020))) {
+      remoteStamp = DateTime.utc(2020);
+    }
+    final stamp = remoteStamp;
+    final remoteDeleted =
+        payload['tombstone'] == true ||
+        (rowMap is Map && rowMap['deleted_at'] != null);
     // The local id travels inside the encrypted payload (server
     // rows are keyed by derived uuid, see serverId).
     final localId = rowMap is Map ? rowMap['id'] : payload['id'];
-    if (localId is! String) return false;
-    if (serverId(collection, localId) != id) return false;
+    if (localId is! String || localId.isEmpty || localId.length > 512) {
+      return false;
+    }
+    if (serverId(session.userId, collection, localId) != id) return false;
     final remoteHash = rowMap is Map
         ? _payloadHash(rowMap.cast<String, Object?>())
         : _payloadHash(payload);
@@ -766,7 +912,7 @@ class SyncEngine {
     final localHash = local == null ? null : _payloadHash(local);
 
     final remoteWins = _remoteWins(
-      remoteStamp: remoteStamp,
+      remoteStamp: stamp,
       remoteVersion: version,
       remoteDeleted: remoteDeleted,
       remoteHash: remoteHash,
@@ -797,14 +943,22 @@ class SyncEngine {
           localId,
         ]);
       } else {
-        await _upsertRow(collection, rowMap.cast<String, Object?>());
+        // Store the clamped stamp, not a future-dated one, or
+        // this device would keep losing to it locally (8.6).
+        final row = rowMap.cast<String, Object?>();
+        final capSeconds = stamp.millisecondsSinceEpoch ~/ 1000;
+        for (final col in ['updated_at', 'deleted_at']) {
+          final v = row[col];
+          if (v is int && v > capSeconds) row[col] = capSeconds;
+        }
+        await _upsertRow(collection, row);
       }
       await _writeShadow(
         collection,
         localId,
         remoteHash,
         version,
-        remoteStamp,
+        stamp,
         remoteDeleted,
       );
       await (_db.delete(_db.syncOutbox)..where(
@@ -852,11 +1006,43 @@ class SyncEngine {
     final info = await _db
         .customSelect('PRAGMA table_info("$collection");')
         .get();
-    final known = {for (final c in info) c.read<String>('name')};
+    final types = {
+      for (final c in info) c.read<String>('name'): c.read<String>('type'),
+    };
+    final notNull = {
+      for (final c in info)
+        if (c.read<int>('notnull') == 1) c.read<String>('name'),
+    };
     // Only columns this schema knows: a newer device may send
     // columns this build predates; they are ignored, not fatal.
-    final columns = row.keys.where(known.contains).toList();
-    if (!columns.contains('id')) return;
+    final columns = row.keys.where(types.containsKey).toList();
+    if (!columns.contains('id') || columns.length < 2) {
+      throw const FormatException('remote row shape');
+    }
+    // Step 8.6 payload validation: a validly encrypted but
+    // malformed row (wrong types, nested maps, NULL in a NOT
+    // NULL column) must be quarantined by the caller, never
+    // written into SQLite where typed reads would crash later.
+    for (final col in columns) {
+      final value = row[col];
+      if (value == null) {
+        if (notNull.contains(col)) {
+          throw const FormatException('remote row null');
+        }
+        continue;
+      }
+      final type = (types[col] ?? '').toUpperCase();
+      final ok = switch (type) {
+        'INTEGER' || 'INT' || 'BIGINT' => value is int || value is bool,
+        'REAL' || 'DOUBLE' || 'FLOAT' => value is num,
+        'BLOB' => value is Map && value['\$blob'] is String,
+        _ => value is String || value is int,
+      };
+      if (!ok) throw const FormatException('remote row type');
+      if (value is String && value.length > 1000000) {
+        throw const FormatException('remote row size');
+      }
+    }
     final assignments = columns
         .where((c) => c != 'id')
         .map((c) => '"$c" = excluded."$c"')

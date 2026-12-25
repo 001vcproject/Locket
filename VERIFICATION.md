@@ -346,3 +346,13 @@ Issues to fix:
 - Security: PASS (secret scan clean; revocation enforced by RLS + guard trigger, not client-only; labels encrypted, platform only plaintext; local data/PIN untouched by revocation; no keys in repo)
 - Build: NOT RUN (per R-071 no per-step release)
 - Target acceptance: DEFERRED per R-071 (real second-device revoke after owner registration at final testing)
+
+## Latest run (2026-12-25, step 8.6 security review gate)
+
+- Done-check: PASS (review recorded in SECURITY.md with findings by severity, residual risks and owner go/no-go checklist; every critical/high finding fixed — none critical found; medium findings fixed too)
+- Dart tests: PASS (389/389 total, 10 new in app/test/phase8_security_test.dart: https/secret-key config rejection, invite token metadata, backup excludes sync key + raw SMS and restore strips them, poison-record quarantine, 501-row same-stamp pagination, future-stamp clamp, account-switch block + wipe, setup password verification + recovery-wrap repair, setup refuses over existing records, refresh single-flight)
+- Live tests: PASS (synthetic users only, cleanup read back 0 users/invites/records/wraps/devices/history/profiles: hardening_test.py 18/18, rls_test.py 15/15, invite_auth_test.py 15/15 incl. squat + wrong-token rejection, key_wrap_test.py 12/12, sync_records_test.py 12/12, device_revocation_test.py 20/20; catalog_assertions.sql 10/10; auth config snapshot verified live — hook enabled, autoconfirm off, magic link off, password minimum 10, anonymous/OAuth/phone off, site_url fixed). Note: flaky network caused truncated responses during runs; test helpers now recover from email-exists/incomplete-read retries, and leaked synthetic users from crashed runs were deleted and verified 0.
+- Analyze/format: PASS (flutter analyze no issues; dart format applied)
+- Security scan: PASS (pattern scan over repo: only the deliberate sb_secret_/service_role rejection strings and synthetic test values; no keys, tokens or invite codes in repo)
+- Build: NOT RUN (per R-071 no per-step release; 8.6 CI/manifest/Kotlin changes await next CI release to compile-verify)
+- Target acceptance: STOPPED AT GATE (no owner registration, no invite issued, no real data; owner go/no-go required before real-data sync, then final device testing per R-071)

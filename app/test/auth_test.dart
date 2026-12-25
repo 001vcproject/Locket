@@ -110,7 +110,7 @@ void main() {
     final server = _FakeServer()..invited = false;
     final service = _service(server, MemorySecureStore());
     await expectLater(
-      service.register(_email, _password),
+      service.register(_email, _password, inviteToken: 'TEST-CODE-1'),
       throwsA(
         isA<AuthException>().having(
           (e) => e.failure,
@@ -125,7 +125,11 @@ void main() {
     final server = _FakeServer();
     final store = MemorySecureStore();
     final service = _service(server, store);
-    await service.register('  Invited@Example.com ', _password);
+    await service.register(
+      '  Invited@Example.com ',
+      _password,
+      inviteToken: 'TEST-CODE-1',
+    );
     // No session before email confirmation.
     expect(await service.restoreSession(), isNull);
     expect(store.values, isEmpty);
@@ -241,7 +245,7 @@ void main() {
       );
       expect(service.isConfigured, isFalse);
       await expectLater(
-        service.register(_email, _password),
+        service.register(_email, _password, inviteToken: 'TEST-CODE-1'),
         throwsA(
           isA<AuthException>().having(
             (e) => e.failure,

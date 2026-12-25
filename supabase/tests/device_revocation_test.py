@@ -13,6 +13,7 @@ failure.
 Keys come from the environment only and are never printed:
   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
 """
+import hashlib
 import http.client
 import json
 import os
@@ -85,13 +86,17 @@ def register_device(user_id, token):
 
 
 def make_user(email, password):
-    status, _ = call("POST", "/rest/v1/invites", SERVICE, body={"email": email})
+    invite_token = secrets.token_hex(16).upper()
+    status, _ = call("POST", "/rest/v1/invites", SERVICE, body={
+        "email": email,
+        "token_hash": hashlib.sha256(invite_token.encode()).hexdigest()})
     # 409 = a retry after a truncated response already seeded it.
     assert status in (201, 409), f"seed invite {email}: {status}"
     # Admin creation (invite still required by the server trigger);
     # public sign-up would burn the built-in mailer quota (8.2).
     status, payload = call("POST", "/auth/v1/admin/users", SERVICE, body={
-        "email": email, "password": password, "email_confirm": True})
+        "email": email, "password": password, "email_confirm": True,
+        "user_metadata": {"invite_token": invite_token}})
     if status == 422 and payload.get("error_code") == "email_exists":
         # A retry after a truncated response already created it.
         _, listing = call("GET", "/auth/v1/admin/users", SERVICE)
@@ -191,12 +196,16 @@ def main():
               status == 200 and rows == [], f"status={status} rows={rows}")
 
         # B cannot resurrect itself: un-revoke, delete, re-register.
-        status, _ = call(
+        # Step 8.6: the UPDATE policy now requires an active
+        # session, so the revoked row matches nothing (204/empty)
+        # instead of reaching the guard trigger.
+        status, rows = call(
             "PATCH", f"/rest/v1/devices?id=eq.{row_b['id']}",
             ANON, token_b, body={"revoked_at": None},
-            prefer="return=minimal")
-        check("revoked device cannot un-revoke itself", status >= 400,
-              f"status={status}")
+            prefer="return=representation")
+        check("revoked device cannot un-revoke itself",
+              status >= 400 or rows == [],
+              f"status={status} rows={rows}")
         status, _ = call(
             "DELETE", f"/rest/v1/devices?id=eq.{row_b['id']}",
             ANON, token_b, prefer="return=minimal")
@@ -237,7 +246,10 @@ def main():
                   status >= 400, f"status={status}")
     finally:
         if user_id:
-            call("DELETE", f"/auth/v1/admin/users/{user_id}", SERVICE)
+            status, payload = call(
+                "DELETE", f"/auth/v1/admin/users/{user_id}", SERVICE,
+                body={"should_soft_delete": False})
+            print(f"cleanup delete user: status={status}")
         call("DELETE", f"/rest/v1/invites?email=eq.{email}", SERVICE)
         for table in ("sync_records", "devices", "invites"):
             status, rows = call("GET", f"/rest/v1/{table}?select=*", SERVICE)

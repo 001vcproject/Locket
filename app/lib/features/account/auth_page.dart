@@ -58,6 +58,7 @@ class _AuthPageState extends State<AuthPage> {
       widget.devices ??
       DeviceService(auth: _service, database: widget.database);
   final _email = TextEditingController();
+  final _inviteCode = TextEditingController();
   final _password = TextEditingController();
   final _keyPassword = TextEditingController();
   final _recoveryText = TextEditingController();
@@ -85,6 +86,7 @@ class _AuthPageState extends State<AuthPage> {
   void dispose() {
     if (_secureHeld) SecureWindow.release();
     _email.dispose();
+    _inviteCode.dispose();
     _password.dispose();
     _keyPassword.dispose();
     _recoveryText.dispose();
@@ -132,12 +134,12 @@ class _AuthPageState extends State<AuthPage> {
   String _failureText(AuthFailure failure) => switch (failure) {
     AuthFailure.notConfigured => 'همگام‌سازی در این نسخه تنظیم نشده است؛ برنامه بدون حساب هم کامل کار می‌کند.',
     AuthFailure.inviteRequired =>
-      'ثبت‌نام فقط با دعوت ممکن است؛ این ایمیل در فهرست دعوت نیست.',
+      'ثبت‌نام فقط با دعوت ممکن است؛ ایمیل یا کد دعوت درست نیست.',
     AuthFailure.emailNotConfirmed =>
       'ایمیل هنوز تأیید نشده است؛ پیوند تأیید را از صندوق ایمیل باز کنید.',
     AuthFailure.invalidCredentials => 'ایمیل یا رمز عبور درست نیست.',
     AuthFailure.weakPassword =>
-      'رمز عبور ضعیف است؛ دست‌کم ۸ نویسه با ترکیب حرف و عدد بگذارید.',
+      'رمز عبور ضعیف است؛ دست‌کم ۱۰ نویسه با ترکیب حرف و عدد بگذارید.',
     AuthFailure.emailTaken =>
       'با این ایمیل قبلاً حساب ساخته شده است؛ وارد شوید.',
     AuthFailure.rateLimited =>
@@ -177,8 +179,12 @@ class _AuthPageState extends State<AuthPage> {
       _setMessage('ایمیل درست وارد کنید.', error: true);
       return;
     }
-    if (_mode != _Mode.reset && _password.text.length < 8) {
-      _setMessage('رمز عبور دست‌کم ۸ نویسه باشد.', error: true);
+    if (_mode == _Mode.register && _password.text.length < 10) {
+      _setMessage('رمز عبور دست‌کم ۱۰ نویسه باشد.', error: true);
+      return;
+    }
+    if (_mode == _Mode.register && _inviteCode.text.trim().isEmpty) {
+      _setMessage('کد دعوت را وارد کنید.', error: true);
       return;
     }
     setState(() {
@@ -188,7 +194,13 @@ class _AuthPageState extends State<AuthPage> {
     try {
       switch (_mode) {
         case _Mode.register:
-          await _service.register(email, _password.text);
+          await _service.register(
+            email,
+            _password.text,
+            inviteToken: _inviteCode.text,
+          );
+          _password.clear();
+          _inviteCode.clear();
           if (!mounted) return;
           setState(() {
             _mode = _Mode.signIn;
@@ -199,6 +211,7 @@ class _AuthPageState extends State<AuthPage> {
           });
         case _Mode.signIn:
           final session = await _service.signIn(email, _password.text);
+          _password.clear();
           // Register this device for the new session (step 8.5).
           try {
             await _devices.ensureRegistered(session);
@@ -240,6 +253,7 @@ class _AuthPageState extends State<AuthPage> {
     final session = _session;
     setState(() => _busy = true);
     if (session != null) await _keys.clearCachedKey(session.userId);
+    await _keys.clearOtherCachedKeys();
     await _service.signOut();
     if (!mounted) return;
     setState(() {
@@ -257,7 +271,7 @@ class _AuthPageState extends State<AuthPage> {
   Future<void> _setupOrUnlock() async {
     final session = _session;
     if (session == null) return;
-    if (_keyPassword.text.length < 8) {
+    if (_keyPassword.text.isEmpty) {
       _setMessage('رمز عبور حسابتان را وارد کنید.', error: true);
       return;
     }
@@ -293,7 +307,7 @@ class _AuthPageState extends State<AuthPage> {
   Future<void> _unlockWithRecovery() async {
     final session = _session;
     if (session == null) return;
-    if (_keyPassword.text.length < 8) {
+    if (_keyPassword.text.isEmpty) {
       _setMessage('رمز عبور فعلی حسابتان را هم وارد کنید.', error: true);
       return;
     }
@@ -325,11 +339,8 @@ class _AuthPageState extends State<AuthPage> {
   Future<void> _changePassword() async {
     final session = _session;
     if (session == null) return;
-    if (_currentPassword.text.length < 8 || _newPassword.text.length < 8) {
-      _setMessage(
-        'رمز فعلی و رمز تازه، هر دو دست‌کم ۸ نویسه باشند.',
-        error: true,
-      );
+    if (_currentPassword.text.isEmpty || _newPassword.text.length < 10) {
+      _setMessage('رمز تازه دست‌کم ۱۰ نویسه باشد.', error: true);
       return;
     }
     setState(() {
@@ -525,10 +536,23 @@ class _AuthPageState extends State<AuthPage> {
                 'این دستگاه از حساب حذف شده است و دیگر همگام '
                 'نمی‌شود؛ دوباره با رمز حسابتان وارد شوید.',
               );
+            case SyncPhase.accountSwitchBlocked:
+              lines.add(
+                'روی این دستگاه داده‌های حساب قبلی هست و حساب '
+                'تازه‌ای وارد شده است. برای اینکه داده‌ها اشتباهی '
+                'به حساب تازه نروند، همگام‌سازی متوقف است؛ پایین '
+                'انتخاب کنید.',
+              );
             case SyncPhase.idle:
             case SyncPhase.notSignedIn:
             case SyncPhase.locked:
               break;
+          }
+          if (status.unreadableCount > 0) {
+            lines.add(
+              '${toPersianDigits('${status.unreadableCount}')} رکورد '
+              'خوانا نبود و رد شد؛ بقیه داده‌ها سالم‌اند.',
+            );
           }
           if (status.pendingCount > 0) {
             lines.add(
@@ -563,12 +587,56 @@ class _AuthPageState extends State<AuthPage> {
         },
       ),
       const SizedBox(height: LocketSpace.x3),
-      OutlinedButton.icon(
-        onPressed: _busy ? null : _syncNow,
-        icon: const Icon(Icons.sync_outlined),
-        label: const Text('همگام‌سازی همین حالا'),
+      ValueListenableBuilder<SyncStatus>(
+        valueListenable: syncStatus,
+        builder: (context, status, _) {
+          if (status.phase != SyncPhase.accountSwitchBlocked) {
+            return OutlinedButton.icon(
+              onPressed: _busy ? null : _syncNow,
+              icon: const Icon(Icons.sync_outlined),
+              label: const Text('همگام‌سازی همین حالا'),
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FilledButton(
+                onPressed: _busy
+                    ? null
+                    : () => _resolveAccountSwitch(merge: true),
+                child: const Text('داده‌های این دستگاه به حساب تازه برود'),
+              ),
+              const SizedBox(height: LocketSpace.x2),
+              OutlinedButton(
+                onPressed: _busy
+                    ? null
+                    : () => _resolveAccountSwitch(merge: false),
+                child: const Text('داده‌های این دستگاه پاک شود'),
+              ),
+            ],
+          );
+        },
       ),
     ];
+  }
+
+  Future<void> _resolveAccountSwitch({required bool merge}) async {
+    final database = widget.database;
+    if (database == null) return;
+    setState(() => _busy = true);
+    try {
+      final engine = SyncEngine(db: database, auth: _service, keys: _keys);
+      await engine.resolveAccountSwitch(merge: merge);
+      _setMessage(
+        merge
+            ? 'داده‌های این دستگاه با حساب تازه همگام می‌شوند.'
+            : 'داده‌های قبلی این دستگاه پاک شد و حساب تازه همگام می‌شود.',
+      );
+    } catch (_) {
+      _setMessage('انجام نشد؛ دوباره تلاش کنید.', error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Widget _signedInCard() {
@@ -744,8 +812,9 @@ class _AuthPageState extends State<AuthPage> {
           Text(switch (_mode) {
             _Mode.signIn => 'با ایمیل و رمز حسابتان وارد شوید.',
             _Mode.register =>
-              'ثبت‌نام فقط برای ایمیل‌های دعوت‌شده ممکن است؛ '
-                  'بعد از ثبت‌نام پیوند تأیید به ایمیل‌تان می‌آید.',
+              'ثبت‌نام فقط با دعوت ممکن است؛ ایمیل دعوت‌شده و کد '
+                  'دعوت را وارد کنید. بعد از ثبت‌نام پیوند تأیید '
+                  'به ایمیل‌تان می‌آید.',
             _Mode.reset => 'پیوند بازیابی رمز به ایمیل‌تان فرستاده می‌شود.',
           }, style: const TextStyle(color: LocketColors.textSecondary)),
           const SizedBox(height: LocketSpace.x4),
@@ -783,6 +852,21 @@ class _AuthPageState extends State<AuthPage> {
                     onPressed: () =>
                         setState(() => _showPassword = !_showPassword),
                   ),
+                ),
+              ),
+            ),
+          ],
+          if (_mode == _Mode.register) ...[
+            const SizedBox(height: LocketSpace.x3),
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: TextField(
+                controller: _inviteCode,
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: const InputDecoration(
+                  labelText: 'کد دعوت',
+                  border: OutlineInputBorder(),
                 ),
               ),
             ),

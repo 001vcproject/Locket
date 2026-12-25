@@ -11,6 +11,7 @@ end even on failure. No real data is used.
 Keys come from the environment only and are never printed:
   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
 """
+import hashlib
 import http.client
 import json
 import os
@@ -39,7 +40,10 @@ def call(method, path, key, token=None, body=None, prefer=None):
                                      headers=headers)
         try:
             with urllib.request.urlopen(req, timeout=30) as resp:
-                raw = resp.read().decode()
+                try:
+                    raw = resp.read().decode()
+                except http.client.IncompleteRead:
+                    continue
                 return resp.status, json.loads(raw) if raw else None
         except urllib.error.HTTPError as e:
             return _http_error(e)
@@ -83,13 +87,26 @@ def make_user(tag):
     email = f"rls-test-{tag}-{secrets.token_hex(6)}@example.invalid"
     # Step 8.2: registration is invite-only server-side, including
     # admin-API creation, so seed an invite first.
-    status, _ = call("POST", "/rest/v1/invites", SERVICE, body={"email": email})
+    invite_token = secrets.token_hex(16).upper()
+    status, _ = call("POST", "/rest/v1/invites", SERVICE, body={
+        "email": email,
+        "token_hash": hashlib.sha256(invite_token.encode()).hexdigest()})
     # 409: a retry after a truncated response already seeded it.
     assert status in (201, 409), f"invite user {tag}: {status}"
     password = secrets.token_urlsafe(24)
     status, user = call("POST", "/auth/v1/admin/users", SERVICE, body={
-        "email": email, "password": password, "email_confirm": True})
-    assert status in (200, 201), f"create user {tag}: {status}"
+        "email": email, "password": password, "email_confirm": True,
+        "user_metadata": {"invite_token": invite_token}})
+    if status == 422 and isinstance(user, dict) \
+            and user.get("error_code") == "email_exists":
+        # A retry after a truncated response already created it.
+        _, listing = call("GET", "/auth/v1/admin/users", SERVICE)
+        match = [u for u in listing.get("users", [])
+                 if u.get("email") == email]
+        assert match, f"create user {tag}: {status} {user}"
+        user = match[0]
+    else:
+        assert status in (200, 201), f"create user {tag}: {status} {user}"
     status, session = call("POST", "/auth/v1/token?grant_type=password", ANON,
                            body={"email": email, "password": password})
     assert status == 200, f"sign in {tag}: {status}"
@@ -128,7 +145,10 @@ def main():
         status, rows = call(
             "DELETE", f"/rest/v1/sync_records?id=eq.{record_id}", ANON, a_tok,
             prefer="return=representation")
-        check("A cannot delete B row", status == 200 and rows == [], f"{status} {rows}")
+        # Step 8.6: clients have no DELETE grant at all now, so
+        # this is a permission error rather than an empty result.
+        check("A cannot delete B row",
+              status >= 400 or rows == [], f"{status} {rows}")
 
         forged = dict(row, user_id=b_id, id=str(uuid.uuid4()))
         status, _ = call("POST", "/rest/v1/sync_records", ANON, a_tok, forged)
@@ -140,8 +160,10 @@ def main():
               status in (401, 403) or rows == [], f"{status} {rows}")
 
         for table, payload in [
-            ("key_wraps", {"user_id": b_id, "kind": "password", "salt": "c2FsdA==",
-                           "kdf_params": {}, "wrapped_key": "d3JhcHBlZA=="}),
+            ("key_wraps", {"user_id": b_id, "kind": "password",
+                           "salt": "c3ludGhldGljLXNhbHQtMTIzNDU2Nzg5MDEyMzQ1Njc4OTA=",
+                           "kdf_params": {"kdf": "argon2id"},
+                           "wrapped_key": "x" * 120}),
             ("devices", {"user_id": b_id, "id": str(uuid.uuid4()),
                          "platform": "android"}),
             ("profiles", {"id": b_id}),

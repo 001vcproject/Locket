@@ -3,7 +3,7 @@
 This is the live snapshot of the project. Anyone who reads it -- human or AI -- should immediately understand what works (with evidence), what failed (do not retry), what was intentionally removed (do not recreate), and the exact next step. Update this file at the end of every work session. Written in English only.
 
 Last updated: 2026-12-25
-Updated by: Nox (step 8.5 multi-device management)
+Updated by: Nox (step 8.6 security review gate — STOPPED at owner go/no-go for real-data sync)
 
 ---
 
@@ -13,7 +13,7 @@ Updated by: Nox (step 8.5 multi-device management)
 
 ## Current phase
 
-Phase 7: Vault — steps 7.1 items CRUD, 7.2 generator/strength/reveal/copy-auto-clear and 7.3 TOTP live codes done 2026-12-25 (schema v15, real Vault tab, masked by default, no separate lock R-037) and phase-7 audit done 2026-12-25 (R-069; auto-lock route-stack bypass and 10 further vault defects fixed), 344/344 tests. Step 8.1 Supabase schema + RLS done 2026-12-25 (D-018): ciphertext-only generic sync_records (14-collection allow-list, phone-only tables excluded R-047) + profiles/key_wraps/devices/invites (invites no client policy/grant), RLS deny-by-default owner-only, anon no grants, realtime publication, idempotent migration applied live, live RLS test 15/15 (A cannot read/update/delete B rows), synthetic users cleaned (0/0 read back), no keys in repo. Step 8.2 invite-only auth done 2026-12-25 (D-019): server-side two-layer enforcement (before-user-created hook + auth.users trigger backstop, invite consumed + profile created by trigger, email verification required, password min 8), Persian account page in More (sign-in/register/reset/sign-out, session in secure storage, password never stored, offline restore), publishable key via --dart-define CI secrets (set), live uninvited/expired sign-up rejected and invited path verified via admin creation (public invited sign-up blocked by built-in mailer 2/hour cap; custom SMTP before inviting non-team users), 354/354 tests. Next: step 8.3 device-side encryption + recovery key. Phase 6 notebook done and audited (R-069). Phase 5 accounting done and audited (R-069). Owner testing deferred to the end (R-071); no per-step releases.
+Phase 8: Account / Supabase sync — steps 8.1-8.6 done 2026-12-25 (D-018..D-023). Step 8.6 adversarial security review gate complete: no critical cross-user bypass; all high/medium findings fixed live + in client (tokenized invites, revoked-session device lockdown, minimal grants/no client DELETE, wrap-history archive, stamp/quota guards, poison-record quarantine, account-switch merge/wipe choice, atomic encryption setup, backup excludes sync key + raw SMS, release INTERNET permission, CI least-privilege). Full record, residual risks and owner go/no-go checklist in SECURITY.md. STOPPED at the gate: no owner account registered, no invite issued, no real data on the server (0 rows read back). Next after owner go: phase-8 audit (R-069), then phase 9 Windows. Owner testing deferred to the end (R-071); latest release still v1.0.4.
 
 ## Done (what worked, with evidence)
 
@@ -77,7 +77,7 @@ Latest real results (from `VERIFICATION.md`). Never mark an unrun check as `PASS
 
 ## Next step (one clear action)
 
-Phase 3 step 3.6 (ROADMAP.md, R-060): Android SDK + first APK on owner's real phone; owner checkpoint.
+Owner go/no-go for real-data sync (SECURITY.md checklist). On go: issue tokenized invite, owner registers + confirms email + sets up encryption + saves recovery key; then phase-8 audit (R-069) and phase 9 Windows.
 
 ## Active checkpoints
 
@@ -113,6 +113,8 @@ Flutter app in `app/`: `cd app && flutter pub get && flutter test`. Android run 
 ## Session log
 
 Newest first, one short entry per session.
+
+- 2026-12-25 Nox: Step 8.6 security review gate (D-023). Adversarial review of account/sync/encryption/devices + whole trust boundary (three independent reviewers + live catalog/config readback): no critical cross-user bypass; fixed tokenized invites (email squatting), revoked-session device management, minimal grants/no client DELETE (Supabase defaults had granted full rights incl. TRUNCATE), service-only wrap-history archive, forged-stamp/watermark poisoning + quotas, poison-record sync wedging + pull pagination, silent cross-account upload (merge/wipe choice), non-atomic encryption setup, backup carrying raw sync data key + raw SMS (excluded/stripped, fresh unlock after restore), missing INTERNET in release manifest, CI signing-key exposure, plus medium fixes (refresh single-flight, realtime wss/caps, monotonic background auto-lock + clipboard clear, Android backup blocking, private reminder notifications, magic link off, password minimum 10). Migration 20261225000004 + auth config applied live. Live tests: hardening 18/18, rls 15/15, invite_auth 15/15, key_wrap 12/12, sync_records 12/12, device_revocation 20/20, catalog assertions 10/10, cleanup 0 rows everywhere. Dart 389/389 (10 new phase8_security tests), analyze/format/secret scan clean. No release (R-071), no owner account, no real data. STOPPED at owner go/no-go gate (SECURITY.md checklist).
 
 - 2026-12-25 Nox: Step 8.5 multi-device management (R-019, R-020, D-022). Each sign-in registers a `devices` row bound to the GoTrue session id in the access token (unique per user+session, client may only insert its own session); migration 20261225000003 applied live adds session_id, `device_session_active()` and requires an active device session in the sync_records/key_wraps RLS policies, so revoking a device immediately blocks its push/pull/key-wrap access/realtime server-side even with an unexpired access token. Guard trigger freezes revoked rows (no un-revoke/rename/identity change), no client delete grant, same session cannot re-register; signing in again (new session) is the way back. Sign-out-everywhere revokes all device rows then global logout kills every refresh token; normal sign-out fixed to scope=local (GoTrue default global would have signed out other devices). Device labels encrypted with the sync data key (AAD owner+device), rename in UI, default label never overwrites a rename, last-seen touched hourly. Persian devices page/section in account page + More + Settings (sample devices page removed): current device marked, Jalali last activity, revoked shown, rename/revoke with confirmation, current device cannot self-revoke. Sync engine registers/checks revocation before any sync data moves; on revocation (including learned after offline period) it stops realtime, drops the cached data key, signs out locally with honest Persian status, queued changes stay queued, local data and per-device PIN untouched. Key service registers device before wrap fetch. 5 new Dart tests (379/379 total), analyze/format clean, live device_revocation_test.py 20/20 with cleanup 0, prior live rls/sync_records/key_wrap tests re-run green (register device in make_user; transient-disconnect retry tolerances; one leaked synthetic user from a crashed run deleted, verified 0 users/invites), screenshots 390x844 outside repo (locket-step85). No release (R-071). Next: 8.6 security review gate before real data (owner go/no-go).
 

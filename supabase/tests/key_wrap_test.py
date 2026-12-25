@@ -13,6 +13,7 @@ are deleted at the end even on failure.
 Keys come from the environment only and are never printed:
   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
 """
+import hashlib
 import http.client
 import json
 import os
@@ -84,13 +85,17 @@ def register_device(user_id, token):
 
 
 def make_user(email, password):
-    status, _ = call("POST", "/rest/v1/invites", SERVICE, body={"email": email})
+    invite_token = secrets.token_hex(16).upper()
+    status, _ = call("POST", "/rest/v1/invites", SERVICE, body={
+        "email": email,
+        "token_hash": hashlib.sha256(invite_token.encode()).hexdigest()})
     # 409: a retry after a truncated response already seeded it.
     assert status in (201, 409), f"seed invite {email}: {status}"
     # Admin creation (invite still required by the server trigger);
     # public sign-up would burn the built-in mailer quota (8.2).
     status, payload = call("POST", "/auth/v1/admin/users", SERVICE, body={
-        "email": email, "password": password, "email_confirm": True})
+        "email": email, "password": password, "email_confirm": True,
+        "user_metadata": {"invite_token": invite_token}})
     if status == 422 and payload.get("error_code") == "email_exists":
         _, listing = call("GET", "/auth/v1/admin/users", SERVICE)
         match = [u for u in listing.get("users", [])

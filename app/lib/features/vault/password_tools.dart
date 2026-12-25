@@ -314,6 +314,15 @@ class VaultClipboard {
     }
   }
 
+  /// Clear immediately if the clipboard still holds our value
+  /// (step 8.6: app lock must not leave a copied secret behind
+  /// for the scheduled timer).
+  Future<void> clearNow() async {
+    _timer?.cancel();
+    _timer = null;
+    await _clearIfUnchanged();
+  }
+
   /// Cancel a scheduled clear (tests / teardown).
   void cancelPendingClear() {
     _timer?.cancel();

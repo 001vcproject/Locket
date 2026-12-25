@@ -33,7 +33,14 @@ abstract interface class SecureKeyValueStore {
 /// clear.
 class PlatformSecureStore implements SecureKeyValueStore {
   PlatformSecureStore([FlutterSecureStorage? storage])
-    : _storage = storage ?? const FlutterSecureStorage();
+    : _storage =
+          storage ??
+          const FlutterSecureStorage(
+            // Step 8.6: never wipe on a Keystore error -- the
+            // default resetOnError would erase the PIN record
+            // and session, orphaning the encrypted database.
+            aOptions: AndroidOptions(resetOnError: false),
+          );
 
   final FlutterSecureStorage _storage;
 

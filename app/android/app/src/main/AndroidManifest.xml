@@ -2,6 +2,12 @@
     <!-- Fingerprint unlock (step 4.3): local_auth + biometric-bound
          secure storage. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+    <!-- Account + encrypted sync (phase 8). Step 8.6 review found
+         this missing from the release manifest: debug/profile
+         manifests add it, release did not, so sync could never
+         work in a release build. Cleartext stays off by default
+         and the app additionally requires an https endpoint. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Bank-SMS capture (step 5.2): requested only from the in-app
          explanation page, never on cold start. -->
     <uses-permission android:name="android.permission.RECEIVE_SMS"/>
@@ -14,6 +20,8 @@
     <application
         android:label="Locket"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

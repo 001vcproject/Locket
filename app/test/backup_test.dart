@@ -61,7 +61,9 @@ void main() {
       expect(await db.select(db.appMeta).get(), isEmpty);
 
       final summary = await service.restore(bytes, passphrase);
-      expect(summary.rowCount, 2);
+      // Step 8.6: the sync queue row no longer enters the backup
+      // at all, so only the app_meta probe row round-trips.
+      expect(summary.rowCount, 1);
       final meta = await db.select(db.appMeta).getSingle();
       expect(meta.value, 'plain-probe-value');
       expect(
@@ -177,7 +179,7 @@ void main() {
       ),
     );
     expect(backupPassphraseStrength('short'), 0);
-    expect(backupPassphraseStrength('abcdefgh'), 1);
+    expect(backupPassphraseStrength('abcdefghij'), 1);
     expect(backupPassphraseStrength('Correct-Horse-42!'), 3);
     await db.close();
   });

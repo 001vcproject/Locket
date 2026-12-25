@@ -47,6 +47,8 @@ class SyncRealtime {
   StreamSubscription<dynamic>? _subscription;
   Timer? _heartbeat;
   Timer? _reconnect;
+  Timer? _tokenRefresh;
+  DateTime? _lastNudge;
   bool _stopped = false;
   int _ref = 0;
   int _failures = 0;
@@ -62,6 +64,7 @@ class SyncRealtime {
     _stopped = true;
     _heartbeat?.cancel();
     _reconnect?.cancel();
+    _tokenRefresh?.cancel();
     unawaited(_subscription?.cancel());
     unawaited(_socket?.close());
     _socket = null;
@@ -70,7 +73,8 @@ class SyncRealtime {
   Uri get _uri {
     final base = Uri.parse(projectUrl);
     return base.replace(
-      scheme: base.scheme == 'http' ? 'ws' : 'wss',
+      // Step 8.6: never downgrade to a cleartext socket.
+      scheme: 'wss',
       path: '/realtime/v1/websocket',
       queryParameters: {'apikey': publishableKey, 'vsn': '1.0.0'},
     );
@@ -80,7 +84,13 @@ class SyncRealtime {
     if (_stopped) return;
     try {
       final token = await accessToken();
-      if (token == null || _stopped) return;
+      if (_stopped) return;
+      if (token == null) {
+        // No session yet: retry later instead of dying silently
+        // while the engine believes realtime exists (8.6).
+        _scheduleReconnect();
+        return;
+      }
       final socket = await _socketFactory(_uri);
       if (_stopped) {
         await socket.close();
@@ -117,6 +127,19 @@ class SyncRealtime {
           'ref': '${++_ref}',
         });
       });
+      // Step 8.6: refresh the socket's access token before it
+      // expires (1h), or realtime authorization decays silently.
+      _tokenRefresh?.cancel();
+      _tokenRefresh = Timer.periodic(const Duration(minutes: 50), (_) async {
+        final fresh = await accessToken();
+        if (fresh == null || _stopped) return;
+        _send({
+          'topic': _topic,
+          'event': 'access_token',
+          'payload': {'access_token': fresh},
+          'ref': '${++_ref}',
+        });
+      });
       _subscription = socket.listen(
         _onMessage,
         onError: (_) => _scheduleReconnect(),
@@ -129,14 +152,28 @@ class SyncRealtime {
   }
 
   void _onMessage(dynamic message) {
-    if (message is! String) return;
+    if (message is! String || message.length > 1048576) return;
     Object? decoded;
     try {
       decoded = jsonDecode(message);
     } on FormatException {
       return;
     }
-    if (decoded is Map && decoded['event'] == 'postgres_changes') {
+    if (decoded is! Map) return;
+    final event = decoded['event'];
+    if (event == 'phx_error' || event == 'phx_close') {
+      _scheduleReconnect();
+      return;
+    }
+    if (event == 'postgres_changes' && decoded['topic'] == _topic) {
+      // Throttle: a frame flood must not starve the debounced
+      // pull by resetting it forever (8.6).
+      final now = DateTime.now();
+      if (_lastNudge != null &&
+          now.difference(_lastNudge!) < const Duration(seconds: 1)) {
+        return;
+      }
+      _lastNudge = now;
       onRemoteChange();
     }
   }
@@ -152,6 +189,7 @@ class SyncRealtime {
   void _scheduleReconnect() {
     if (_stopped) return;
     _heartbeat?.cancel();
+    _tokenRefresh?.cancel();
     unawaited(_subscription?.cancel());
     _subscription = null;
     _socket = null;

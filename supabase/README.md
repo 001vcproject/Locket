@@ -46,12 +46,37 @@ before ANY account is created, including the owner's first and
 admin-API creations; insert it with the SQL editor or service role:
 
 ```sql
-insert into public.invites (email) values ('owner@example.com');
+insert into public.invites (email, token_hash) values (...); -- see below
 ```
 
 After sign-up the invite is marked used and a `profiles` row is
 created by trigger. Email verification is required
-(`mailer_autoconfirm=false`); password minimum length is 8.
+(`mailer_autoconfirm=false`); password minimum length is 10.
+
+Step 8.6 tokenized the invites (D-023): knowing an invited email
+is no longer enough to register it. Generate a high-entropy code,
+store only its SHA-256 hash (of the uppercase alphanumeric form),
+and give the plaintext code to the invitee privately; they enter
+email + code + password in the app. Invites expire after 30 days
+by default and work once; tokenless legacy rows never match.
+
+```sql
+-- code = e.g. 32 hex chars from a password generator; hash only:
+insert into public.invites (email, token_hash)
+values ('owner@example.com',
+        encode(sha256(convert_to('THECODE', 'UTF8')), 'hex'));
+```
+
+Never confirm an unexpected sign-up. If an invited email was
+squatted before tokenization (unconfirmed user, invite consumed),
+delete the unconfirmed user and issue a fresh invite. Migrations
+must be applied in filename order, once; re-running the first
+migration alone is not safe. `tests/catalog_assertions.sql`
+checks grants/RLS/function hardening against drift, and
+`config.snapshot.toml` records the expected auth config (magic
+link off, autoconfirm off, hook enabled, no OAuth/phone/anonymous).
+Live tests assert global emptiness, so they are a pre-launch gate
+and will false-fail once real users exist.
 
 The built-in Supabase mailer is capped at 2 emails/hour and only
 delivers to project-team addresses. That is enough for the owner's
@@ -109,3 +134,14 @@ global logout kills every refresh token. Device labels are
 encrypted with the sync data key; only the platform is plaintext.
 `tests/device_revocation_test.py` proves the rules live with
 synthetic cleanup to zero (D-022).
+
+## Security gate (step 8.6)
+
+`tests/hardening_test.py` proves the D-023 fixes live: a revoked
+session cannot list or revoke other devices, clients cannot
+hard-delete `sync_records`/`key_wraps`, forged server stamps are
+ignored, future client stamps are rejected, overwritten key wraps
+are archived where only the service role can read them, and
+invites/helper RPCs are not client-reachable. The full review
+record, residual risks and the owner go/no-go checklist for
+real-data sync live in `../SECURITY.md`.

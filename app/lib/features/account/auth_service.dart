@@ -34,7 +34,31 @@ class AuthConfig {
   final String url;
   final String publishableKey;
 
-  bool get isConfigured => url.isNotEmpty && publishableKey.isNotEmpty;
+  /// Step 8.6: only an HTTPS endpoint counts as configured (an
+  /// http:// URL would send the account password and session in
+  /// clear), and a secret/service-role key is refused outright --
+  /// the app must only ever carry the publishable key.
+  bool get isConfigured =>
+      url.startsWith('https://') &&
+      publishableKey.isNotEmpty &&
+      !publishableKey.startsWith('sb_secret_') &&
+      _jwtRole(publishableKey) != 'service_role';
+
+  static String? _jwtRole(String key) {
+    final parts = key.split('.');
+    if (parts.length != 3) return null;
+    try {
+      final payload = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+      );
+      if (payload is Map && payload['role'] is String) {
+        return payload['role'] as String;
+      }
+    } on FormatException {
+      return null;
+    }
+    return null;
+  }
 }
 
 class AuthSession {
@@ -147,8 +171,18 @@ Future<AuthHttpResponse> _ioTransport(
     headers.forEach(request.headers.set);
     if (body != null) request.write(body);
     final response = await request.close().timeout(const Duration(seconds: 30));
-    final text = await response.transform(utf8.decoder).join();
-    return AuthHttpResponse(response.statusCode, text);
+    // Step 8.6: cap the response body so a hostile/broken server
+    // cannot OOM the app with an unbounded payload. The largest
+    // legitimate body is a 500-record pull page of ciphertext.
+    const maxBodyBytes = 64 * 1024 * 1024;
+    final chunks = <int>[];
+    await for (final chunk in response) {
+      chunks.addAll(chunk);
+      if (chunks.length > maxBodyBytes) {
+        throw const HttpException('response too large');
+      }
+    }
+    return AuthHttpResponse(response.statusCode, utf8.decode(chunks));
   } finally {
     client.close(force: true);
   }
@@ -166,6 +200,17 @@ class AuthService {
 
   static const _sessionKey = 'locket.auth.session.v1';
 
+  /// Step 8.6: refresh is single-flight across every AuthService
+  /// instance (shell, account page, devices page each build their
+  /// own over one secure store). Parallel refreshes would present
+  /// the same rotating refresh token twice, which GoTrue reuse
+  /// detection can treat as theft and revoke the session family.
+  /// The generation counter stops a refresh that was in flight
+  /// during sign-out from resurrecting the deleted session.
+  static Future<AuthSession?>? _refreshInFlight;
+  static String? _refreshTokenInFlight;
+  static int _generation = 0;
+
   final AuthConfig _config;
   final SecureKeyValueStore _store;
   final AuthTransport _transport;
@@ -173,12 +218,21 @@ class AuthService {
 
   bool get isConfigured => _config.isConfigured;
 
-  /// Register with an invited email. Email verification is required
-  /// server-side, so success means "check your inbox", not a session.
-  Future<void> register(String email, String password) async {
+  /// Register with an invited email + invite code. Step 8.6: the
+  /// invite is a secret token (sent as user metadata, checked and
+  /// scrubbed server-side), not just an email allow-list, so
+  /// knowing the invited email cannot squat the account. Email
+  /// verification is required server-side, so success means
+  /// "check your inbox", not a session.
+  Future<void> register(
+    String email,
+    String password, {
+    required String inviteToken,
+  }) async {
     final response = await _call('POST', '/auth/v1/signup', {
       'email': email.trim().toLowerCase(),
       'password': password,
+      'data': {'invite_token': inviteToken.trim()},
     });
     if (response.statusCode == 200) return;
     throw AuthException(_mapFailure(response));
@@ -190,9 +244,36 @@ class AuthService {
       'password': password,
     });
     final session = _sessionFrom(response);
+    _generation++;
     await _save(session);
     await _ensureProfile(session);
     return session;
+  }
+
+  /// Check an email/password pair against the server without
+  /// disturbing the stored session (step 8.6: the password used
+  /// to wrap the sync data key must be the real account password,
+  /// or a typo silently makes the wrap unopenable on a new
+  /// device). The throwaway session is logged out immediately.
+  Future<bool> verifyPassword(String email, String password) async {
+    final response = await _call('POST', '/auth/v1/token?grant_type=password', {
+      'email': email.trim().toLowerCase(),
+      'password': password,
+    });
+    if (response.statusCode != 200) return false;
+    try {
+      final session = _sessionFrom(response);
+      await _call(
+        'POST',
+        '/auth/v1/logout?scope=local',
+        null,
+        bearer: session.accessToken,
+      );
+    } catch (_) {
+      // The password proved itself; the throwaway session expires
+      // on its own if the logout call could not land.
+    }
+    return true;
   }
 
   /// Send the password-reset email. The server answers the same way
@@ -209,7 +290,7 @@ class AuthService {
   /// is refreshed when online; offline the stored session is kept so
   /// the app stays usable and sync can retry later (R-006). A refresh
   /// the server rejects (revoked/rotated) clears the session.
-  Future<AuthSession?> restoreSession() async {
+  Future<AuthSession?> restoreSession({bool forceRefresh = false}) async {
     final raw = await _store.read(_sessionKey);
     if (raw == null) return null;
     AuthSession? session;
@@ -222,26 +303,51 @@ class AuthService {
       await _store.delete(_sessionKey);
       return null;
     }
-    if (!session.isExpiredAt(_clock()) || !_config.isConfigured) {
+    if ((!session.isExpiredAt(_clock()) && !forceRefresh) ||
+        !_config.isConfigured) {
       return session;
     }
-    try {
-      final response = await _call(
-        'POST',
-        '/auth/v1/token?grant_type=refresh_token',
-        {'refresh_token': session.refreshToken},
-      );
-      final refreshed = _sessionFrom(response, fallbackEmail: session.email);
-      await _save(refreshed);
-      return refreshed;
-    } on AuthException catch (e) {
-      if (e.failure == AuthFailure.offline ||
-          e.failure == AuthFailure.rateLimited) {
-        return session;
-      }
-      await _store.delete(_sessionKey);
-      return null;
+    final inFlight = _refreshInFlight;
+    if (inFlight != null && _refreshTokenInFlight == session.refreshToken) {
+      return inFlight;
     }
+    final generation = _generation;
+    final current = session;
+    late final Future<AuthSession?> future;
+    future = () async {
+      try {
+        final response = await _call(
+          'POST',
+          '/auth/v1/token?grant_type=refresh_token',
+          {'refresh_token': current.refreshToken},
+        );
+        final refreshed = _sessionFrom(response, fallbackEmail: current.email);
+        if (generation != _generation) {
+          // Signed out (or into another account) mid-refresh: do
+          // not resurrect the old session.
+          return null;
+        }
+        await _save(refreshed);
+        return refreshed;
+      } on AuthException catch (e) {
+        if (e.failure == AuthFailure.offline ||
+            e.failure == AuthFailure.rateLimited) {
+          return current;
+        }
+        if (generation == _generation) {
+          await _store.delete(_sessionKey);
+        }
+        return null;
+      } finally {
+        if (identical(_refreshInFlight, future)) {
+          _refreshInFlight = null;
+          _refreshTokenInFlight = null;
+        }
+      }
+    }();
+    _refreshInFlight = future;
+    _refreshTokenInFlight = session.refreshToken;
+    return future;
   }
 
   /// Sign out on this device only (scope=local; GoTrue's default
@@ -250,6 +356,12 @@ class AuthService {
   /// call is best-effort revocation of this session's refresh
   /// token.
   Future<void> signOut() async {
+    _generation++;
+    // Refresh first when the access token already expired, so the
+    // server logout can actually revoke the refresh token instead
+    // of 401ing and leaving it valid (step 8.6).
+    await restoreSession();
+    _generation++;
     final raw = await _store.read(_sessionKey);
     await _store.delete(_sessionKey);
     if (raw == null || !_config.isConfigured) return;
@@ -284,6 +396,7 @@ class AuthService {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw AuthException(_mapFailure(response));
     }
+    _generation++;
     await _store.delete(_sessionKey);
   }
 
@@ -308,13 +421,29 @@ class AuthService {
     AuthSession session, {
     Object? body,
     Map<String, String> extraHeaders = const {},
-  }) => _call(
-    method,
-    path,
-    body,
-    bearer: session.accessToken,
-    extraHeaders: extraHeaders,
-  );
+  }) async {
+    final response = await _call(
+      method,
+      path,
+      body,
+      bearer: session.accessToken,
+      extraHeaders: extraHeaders,
+    );
+    if (response.statusCode != 401) return response;
+    // Step 8.6: a mid-run token expiry is not a device revocation.
+    // Refresh once and retry before the caller concludes anything.
+    final refreshed = await restoreSession(forceRefresh: true);
+    if (refreshed == null || refreshed.userId != session.userId) {
+      return response;
+    }
+    return _call(
+      method,
+      path,
+      body,
+      bearer: refreshed.accessToken,
+      extraHeaders: extraHeaders,
+    );
+  }
 
   /// Project URL + publishable key for the realtime socket
   /// (step 8.4). The publishable key is safe to ship with RLS;

@@ -1,0 +1,34 @@
+# Checked snapshot of the live project's auth configuration
+# (step 8.6). This file is documentation, not applied by tooling:
+# the project was configured through the Management API. If the
+# live config drifts from these values, treat it as a finding.
+# Verified live 2026-12-25 via GET /v1/projects/{ref}/config/auth.
+
+[auth]
+site_url = "https://github.com/001vcproject/locket"
+disable_signup = false
+external_email_enabled = true
+external_email_magic_link_disabled = true
+mailer_autoconfirm = false
+mailer_allow_unverified_email_sign_ins = false
+password_min_length = 10
+jwt_exp = 3600
+refresh_token_rotation_enabled = true
+security_refresh_token_reuse_interval = 10
+rate_limit_email_sent = 2
+# Known residual risk (8.6): enabling this needs a nonce-email
+# flow in the app plus custom SMTP; required before inviting
+# other users (phase 10).
+security_update_password_require_reauthentication = false
+# No custom SMTP yet: built-in mailer is 2/hour, team-only.
+# Required before inviting non-team users (phase 10).
+smtp_host = ""
+
+[auth.hook.before_user_created]
+enabled = true
+uri = "pg-functions://postgres/public/before_user_created_hook"
+
+[auth.external]
+# Every OAuth/phone/anonymous provider stays off; email +
+# password with a tokenized invite is the only way in.
+anonymous_users_enabled = false

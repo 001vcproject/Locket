@@ -76,7 +76,10 @@ class _FakeServer {
                 b['server_updated_at']! as String,
               ),
             );
-      return AuthHttpResponse(200, jsonEncode(rows));
+      final limit = int.tryParse(uri.queryParameters['limit'] ?? '');
+      final offset = int.tryParse(uri.queryParameters['offset'] ?? '') ?? 0;
+      final page = rows.skip(offset).take(limit ?? rows.length).toList();
+      return AuthHttpResponse(200, jsonEncode(page));
     }
     return const AuthHttpResponse(404, '{}');
   }
@@ -283,7 +286,7 @@ void main() {
       (r) => r['collection'] == 'notes',
     );
     // Server id is a derived uuid, never the local id.
-    expect(record['id'], SyncEngine.serverId('notes', 'note:1'));
+    expect(record['id'], SyncEngine.serverId(_userId, 'notes', 'note:1'));
     expect(record['deleted_at'], isNotNull);
 
     await b.engine.syncNow(manual: true);

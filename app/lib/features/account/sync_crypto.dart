@@ -108,6 +108,9 @@ class RecoveryKey {
   }
 
   static Future<RecoveryKey> parse(String text) async {
+    if (text.length > 256) {
+      throw const SyncCryptoException(SyncCryptoFailure.invalidRecoveryKey);
+    }
     final cleaned = text
         .toUpperCase()
         .replaceAll(RegExp(r'[\s\-]'), '')
@@ -292,6 +295,11 @@ String _encodeEnvelope(SecretBox box) => jsonEncode({
 });
 
 SecretBox _decodeEnvelope(String envelope) {
+  // Step 8.6 size cap: server ciphertext is capped at 4 MiB; an
+  // envelope beyond that is never legitimate, don't decode it.
+  if (envelope.length > 4500000) {
+    throw const SyncCryptoException(SyncCryptoFailure.corrupted);
+  }
   Object? decoded;
   try {
     decoded = jsonDecode(envelope);
@@ -352,6 +360,19 @@ class KeyWrapRecord {
     'wrapped_key': wrappedKey,
   };
 
+  /// Argon2id parameters of a password wrap, or null for the
+  /// recovery wrap / malformed params. Used by step 8.6 to detect
+  /// a wrap minted with weaker-than-production parameters so it
+  /// can be re-wrapped on unlock (KDF downgrade must not stick).
+  PinKdfParams? get passwordKdfParams {
+    if (kind != 'password') return null;
+    try {
+      return _paramsFromWrap(kdfParams);
+    } on SyncCryptoException {
+      return null;
+    }
+  }
+
   static KeyWrapRecord? fromRow(Object? raw) {
     if (raw is! Map) return null;
     final kind = raw['kind'];
@@ -359,9 +380,12 @@ class KeyWrapRecord {
     final params = raw['kdf_params'];
     final wrapped = raw['wrapped_key'];
     if (kind is! String ||
+        (kind != 'password' && kind != 'recovery') ||
         salt is! String ||
+        salt.length > 512 ||
         params is! Map ||
-        wrapped is! String) {
+        wrapped is! String ||
+        wrapped.length > 8192) {
       return null;
     }
     return KeyWrapRecord(

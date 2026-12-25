@@ -35,9 +35,10 @@ class _FakeServer {
     if (offline) {
       throw const AuthException(AuthFailure.offline);
     }
-    final data = body == null
-        ? const <String, Object?>{}
-        : (jsonDecode(body) as Map).cast<String, Object?>();
+    final decodedBody = body == null ? null : jsonDecode(body);
+    final data = decodedBody is Map
+        ? decodedBody.cast<String, Object?>()
+        : const <String, Object?>{};
     if (uri.path == '/auth/v1/token') {
       if (data['password'] != password) {
         return const AuthHttpResponse(
@@ -63,8 +64,25 @@ class _FakeServer {
       return AuthHttpResponse(200, jsonEncode(wraps.values.toList()));
     }
     if (uri.path == '/rest/v1/key_wraps' && method == 'POST') {
+      // Step 8.6: setup inserts both wraps in one batch,
+      // insert-only (409 when a kind already exists); single-row
+      // upserts still merge (rotation/repair paths).
+      if (decodedBody is List) {
+        for (final row in decodedBody.cast<Map<String, Object?>>()) {
+          if (wraps.containsKey(row['kind'])) {
+            return const AuthHttpResponse(409, '{}');
+          }
+        }
+        for (final row in decodedBody.cast<Map<String, Object?>>()) {
+          wraps[row['kind']! as String] = row;
+        }
+        return const AuthHttpResponse(201, '');
+      }
       wraps[data['kind']! as String] = data;
       return const AuthHttpResponse(201, '');
+    }
+    if (uri.path == '/rest/v1/sync_records' && method == 'GET') {
+      return const AuthHttpResponse(200, '[]');
     }
     if (uri.path == '/rest/v1/profiles') {
       return const AuthHttpResponse(201, '');

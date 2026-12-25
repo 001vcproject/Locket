@@ -18,9 +18,17 @@ import 'db/database.dart';
 /// new device where no PIN exists yet. Nothing plaintext (no device
 /// key, no PIN, no row values) is stored in the file.
 ///
-/// The encrypted payload is a table-level export of every user table
+/// The encrypted payload is a table-level export of the user tables
 /// in the database, discovered from sqlite_master, so module tables
-/// added in phases 5-7 are included automatically. Restore replaces
+/// added in phases 5-7 are included automatically. Step 8.6
+/// exclusions: phone-only/transient tables (pending raw SMS inbox,
+/// sync queue/shadow) never enter the file, and neither do the
+/// `sync.*`/`device.*` app_meta rows -- the cached sync data key
+/// must not ride along in a backup, or whoever decrypts an old
+/// backup could decrypt future server records forever. Restore
+/// strips the same material from older backups and clears it
+/// locally, forcing a fresh account-password/recovery unlock.
+/// Restore replaces
 /// the contents of the current database tables inside one
 /// transaction, re-encrypted under the current device key simply
 /// because rows are written into the already-encrypted database; the
@@ -52,7 +60,7 @@ const backupKdfProduction = PinKdfParams(
 
 /// Minimum backup passphrase length. A passphrase, not a PIN: the
 /// UI explains it must differ from the app PIN.
-const backupPassphraseMinLength = 8;
+const backupPassphraseMinLength = 10;
 
 /// Rough strength score 0..3 for the UI hint. Length dominates;
 /// character variety adds a point. Not a security boundary.
@@ -82,6 +90,20 @@ class BackupService {
   static const magic = 'locket-backup';
   static const formatVersion = 1;
   static const fileExtension = 'locketbak';
+
+  /// Tables that never enter a backup file (step 8.6): pending
+  /// raw SMS stays on the phone (R-047); queue/shadow describe
+  /// server state at backup time and are rebuilt after restore.
+  static const excludedTables = {
+    'sms_inbox_items',
+    'sync_outbox',
+    'sync_shadow',
+  };
+
+  /// app_meta key prefixes that never enter a backup: the cached
+  /// sync data key, watermarks, owner binding, device row id.
+  static bool _isExcludedMetaKey(Object? key) =>
+      key is String && (key.startsWith('sync.') || key.startsWith('device.'));
 
   /// Upper bound accepted from a file header, so a crafted file
   /// cannot make restore allocate unbounded memory (DoS guard).
@@ -152,6 +174,9 @@ class BackupService {
       );
     }
     final tables = (payload['tables']! as Map).cast<String, Object?>();
+    // Older backups may carry excluded tables/keys (step 8.6):
+    // strip them instead of restoring them.
+    tables.removeWhere((name, _) => excludedTables.contains(name));
     final current = await _currentTables();
     // Validate everything before writing anything.
     for (final entry in tables.entries) {
@@ -200,24 +225,36 @@ class BackupService {
             'INSERT INTO ${_quote(entry.key)} '
             '(${columns.map(_quote).join(', ')}) '
             'VALUES (${List.filled(columns.length, '?').join(', ')});';
+        final keyIndex = entry.key == 'app_meta' ? columns.indexOf('key') : -1;
         for (final row in (table['rows']! as List)) {
+          // Never re-plant sync/device meta (above all the cached
+          // data key) from a backup, old or new.
+          if (keyIndex >= 0 && _isExcludedMetaKey((row as List)[keyIndex])) {
+            continue;
+          }
           await _db.customInsert(
             sql,
             variables: [for (final value in (row as List)) _variable(value)],
           );
         }
       }
+      // Inside the same transaction (step 8.6): no window where a
+      // periodic sync can push restored state under a stale key
+      // or shadow. Restored data re-syncs from scratch: shadow,
+      // queue, watermarks, owner binding and cached data keys
+      // are cleared, so the next sync pulls everything,
+      // reconciles by edit stamp, and pushes what the restored
+      // state wins -- after the owner unlocks sync again with
+      // the account password or recovery key. Pending raw SMS
+      // from before the restore is discarded with the old data.
+      await _db.delete(_db.syncShadow).go();
+      await _db.delete(_db.syncOutbox).go();
+      await _db.customStatement(
+        "DELETE FROM app_meta WHERE key LIKE 'sync.%' "
+        "OR key LIKE 'device.%';",
+      );
+      await _db.customStatement('DELETE FROM sms_inbox_items;');
     });
-    // Step 8.4: restored data must re-sync from scratch. A
-    // backup's sync shadow/watermark describe the server state
-    // at backup time, which may be stale; clearing them makes
-    // the next sync pull everything, reconcile by edit stamp,
-    // and push whatever the restored state wins.
-    await _db.delete(_db.syncShadow).go();
-    await _db.delete(_db.syncOutbox).go();
-    await _db.customStatement(
-      "DELETE FROM app_meta WHERE key LIKE 'sync.watermark.%';",
-    );
     return _summary(payload);
   }
 
@@ -234,18 +271,28 @@ class BackupService {
   Future<Map<String, Object?>> _exportPayload() async {
     final tables = await _currentTables();
     final exported = <String, Object?>{};
-    for (final entry in tables.entries) {
-      final rows = await _db
-          .customSelect('SELECT * FROM ${_quote(entry.key)};')
-          .get();
-      exported[entry.key] = {
-        'columns': entry.value,
-        'rows': [
-          for (final row in rows)
-            [for (final column in entry.value) _encodeValue(row.data[column])],
-        ],
-      };
-    }
+    // One read transaction: a consistent snapshot even while a
+    // sync apply lands mid-export (step 8.6).
+    await _db.transaction(() async {
+      for (final entry in tables.entries) {
+        if (excludedTables.contains(entry.key)) continue;
+        final rows = await _db
+            .customSelect('SELECT * FROM ${_quote(entry.key)};')
+            .get();
+        exported[entry.key] = {
+          'columns': entry.value,
+          'rows': [
+            for (final row in rows)
+              if (entry.key != 'app_meta' ||
+                  !_isExcludedMetaKey(row.data['key']))
+                [
+                  for (final column in entry.value)
+                    _encodeValue(row.data[column]),
+                ],
+          ],
+        };
+      }
+    });
     return {
       'format': magic,
       'version': formatVersion,

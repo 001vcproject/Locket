@@ -214,6 +214,21 @@ object ReminderStore {
             @Suppress("DEPRECATION")
             Notification.Builder(context)
         }
+        // Step 8.6: reminder titles/bodies are private user text
+        // (names, amounts, debts). On the lock screen only the
+        // generic public version shows; the real text appears
+        // after the device is unlocked, like the SMS notification.
+        val publicBuilder = if (Build.VERSION.SDK_INT >= 26) {
+            Notification.Builder(context, CHANNEL_ID)
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(context)
+        }
+        val publicVersion = publicBuilder
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle("یادآوری لاکت")
+            .setContentText("برای دیدن، لاکت را باز کنید")
+            .build()
         val notification = builder
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(item.title)
@@ -221,6 +236,8 @@ object ReminderStore {
             .setStyle(Notification.BigTextStyle().bigText(item.body))
             .setContentIntent(contentIntent)
             .setAutoCancel(true)
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion)
             .build()
         manager.notify(item.id.hashCode(), notification)
     }
