@@ -5,14 +5,24 @@ name: Release (Android arm64 + Windows portable)
 #   Locket.exe                   (single-file portable Windows)
 # Android is signed with the stable release key from Actions secrets
 # so future versions upgrade in place. The keystore is never in git.
+#
+# Step 9.1: publish defaults to false, so dispatching this workflow
+# is a build-only check (both platforms compile and the artifacts
+# are verified) unless publishing is explicitly requested. A real
+# release is therefore never created by accident.
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version, e.g. v1.0.3 (must match pubspec)"
+        description: "Release version, e.g. v1.0.4 (must match pubspec)"
         required: true
-        default: "v1.0.3"
+        default: "v1.0.4"
+      publish:
+        description: "Publish a GitHub Release (false = build-only check)"
+        required: true
+        type: boolean
+        default: false
 
 # Step 8.6: least privilege. Build jobs run repo/dependency code
 # and must not hold a write token; only the release job (which
@@ -64,7 +74,13 @@ jobs:
           if echo "$payload" | base64 -d 2>/dev/null | grep -q service_role; then
             echo "service-role key must never ship in the app" >&2; exit 1
           fi
+      # Step 9.1: the signing key only enters the runner when a
+      # release will actually be published. A build-only check
+      # compiles the release variant with the debug fallback
+      # signing config (see app/android/app/build.gradle.kts) and
+      # its APK must never be distributed.
       - name: Restore signing key from secrets
+        if: inputs.publish
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -113,11 +129,50 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Validate version input
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ($env:VERSION -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') {
+            throw "version must look like v1.2.3"
+          }
+          $line = Select-String -Path app/pubspec.yaml -Pattern '^version:' |
+            Select-Object -First 1
+          $pubspec = ($line.Line -split '\s+')[1].Split('+')[0]
+          if ("v$pubspec" -ne $env:VERSION) {
+            throw "version $env:VERSION does not match pubspec $pubspec"
+          }
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.4'
           channel: stable
           cache: true
+      - name: Guard publishable key
+        shell: pwsh
+        env:
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          # Same guard as the Android job: only the publishable
+          # (RLS-safe) key may ship; never a secret/service key.
+          if ($env:SUPABASE_PUBLISHABLE_KEY -like 'sb_secret_*') {
+            throw "secret key must never ship in the app"
+          }
+          $parts = $env:SUPABASE_PUBLISHABLE_KEY.Split('.')
+          if ($parts.Count -ge 2) {
+            $payload = $parts[1].Replace('-', '+').Replace('_', '/')
+            while ($payload.Length % 4) { $payload += '=' }
+            try {
+              $json = [Text.Encoding]::UTF8.GetString(
+                [Convert]::FromBase64String($payload))
+              if ($json -match 'service_role') {
+                throw "service-role key must never ship in the app"
+              }
+            } catch [FormatException] {
+              # Not a JWT (new-style publishable key); prefix
+              # check above already ran.
+            }
+          }
       - name: Build Windows release
         working-directory: app
         shell: pwsh
@@ -127,27 +182,95 @@ jobs:
         run: |
           flutter config --enable-windows-desktop
           flutter pub get --enforce-lockfile
+          flutter analyze
           flutter build windows --release --dart-define=SUPABASE_URL=$env:SUPABASE_URL --dart-define=SUPABASE_PUBLISHABLE_KEY=$env:SUPABASE_PUBLISHABLE_KEY
+          if ($LASTEXITCODE -ne 0) { throw "flutter build windows failed" }
+      - name: Verify inner executable identity
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          $exe = "app/build/windows/x64/runner/Release/Locket.exe"
+          if (-not (Test-Path $exe)) {
+            Get-ChildItem (Split-Path $exe)
+            throw "Locket.exe not found at $exe"
+          }
+          $info = (Get-Item $exe).VersionInfo
+          Write-Host "ProductName:    $($info.ProductName)"
+          Write-Host "FileDescription:$($info.FileDescription)"
+          Write-Host "FileVersion:    $($info.FileVersion)"
+          Write-Host "ProductVersion: $($info.ProductVersion)"
+          if ($info.ProductName -ne 'Locket') {
+            throw "inner exe ProductName is not Locket"
+          }
+          $want = $env:VERSION.TrimStart('v')
+          if (-not $info.FileVersion.StartsWith($want)) {
+            throw "inner exe FileVersion $($info.FileVersion) != $want"
+          }
       - name: Package single-file portable Locket.exe (7-Zip SFX)
         shell: pwsh
         run: |
           $release = "app/build/windows/x64/runner/Release"
-          if (-not (Test-Path "$release/Locket.exe")) {
-            Get-ChildItem $release
-            throw "Locket.exe not found in $release"
-          }
           New-Item -ItemType Directory -Force dist | Out-Null
-          # SFX config: extract to temp and run the inner Locket.exe.
+          # SFX config: extract to a temp folder and run the
+          # inner Locket.exe, without an installer-style dialog
+          # (GUIMode 2 hides the extraction window). App data
+          # lives under the user profile (path_provider), not
+          # next to the exe, so the temp extraction is safe.
           @"
           ;!@Install@!UTF-8!
           Title="Locket"
+          GUIMode="2"
           RunProgram="Locket.exe"
           ;!@InstallEnd@!
           "@ | Set-Content -Encoding UTF8 sfx-config.txt
-          & "C:\Program Files\7-Zip\7z.exe" a -t7z payload.7z ".\$release\*"
+          # -mtm/-mta/-mtc off: do not store file timestamps, so
+          # the payload archive does not change just because the
+          # build clock moved. (The SFX stub itself still varies
+          # with the runner's 7-Zip version; see STATUS.md.)
+          & "C:\Program Files\7-Zip\7z.exe" a -t7z -mtm=off -mta=off -mtc=off payload.7z ".\$release\*"
           if ($LASTEXITCODE -ne 0) { throw "7z archive failed" }
           cmd /c copy /b "C:\Program Files\7-Zip\7z.sfx" + sfx-config.txt + payload.7z dist\Locket.exe
+          if ($LASTEXITCODE -ne 0) { throw "SFX assembly failed" }
           Get-ChildItem dist
+      - name: Verify single-file artifact
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem dist -File)
+          if ($files.Count -ne 1 -or $files[0].Name -ne 'Locket.exe') {
+            throw "dist must contain exactly Locket.exe, found: $($files.Name -join ', ')"
+          }
+          $exe = $files[0].FullName
+          $bytes = [IO.File]::ReadAllBytes($exe)
+          if ($bytes.Length -lt 1MB) { throw "Locket.exe suspiciously small" }
+          if ($bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) {
+            throw "Locket.exe is not a PE executable (no MZ header)"
+          }
+          $text = [Text.Encoding]::UTF8.GetString($bytes)
+          if (-not $text.Contains('RunProgram="Locket.exe"')) {
+            throw "SFX RunProgram config missing from Locket.exe"
+          }
+          # Archive integrity + required payload contents.
+          & "C:\Program Files\7-Zip\7z.exe" t $exe | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "7z integrity test failed" }
+          $listing = & "C:\Program Files\7-Zip\7z.exe" l -slt $exe
+          $paths = $listing | Select-String '^Path = ' |
+            ForEach-Object { $_.Line.Substring(7).Replace('\', '/') }
+          Write-Host "Payload files:"
+          $paths | ForEach-Object { Write-Host "  $_" }
+          foreach ($required in @(
+              'Locket.exe',
+              'flutter_windows.dll',
+              'data/app.so',
+              'data/icudtl.dat',
+              'data/flutter_assets/AssetManifest.bin')) {
+            if ($paths -notcontains $required) {
+              throw "payload is missing $required"
+            }
+          }
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
+          Write-Host "Locket.exe size: $($bytes.Length) bytes"
+          Write-Host "Locket.exe SHA256: $hash"
       - uses: actions/upload-artifact@v4
         with:
           name: release-windows
@@ -155,6 +278,7 @@ jobs:
           if-no-files-found: error
 
   release:
+    if: inputs.publish
     needs: [android, windows]
     runs-on: ubuntu-latest
     permissions:
@@ -170,10 +294,16 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           ls -la dist
+          count=$(find dist -type f | wc -l)
+          if [ "$count" -ne 2 ]; then
+            echo "release must contain exactly two assets, found $count" >&2
+            exit 1
+          fi
+          sha256sum dist/*
           cat > notes.md <<EOF
           ## Locket $VERSION
 
-          نسخه تازه لاکت. داده‌ها هنوز نمونه‌اند و بخش‌های اصلی در فازهای بعدی کامل می‌شوند.
+          نسخه تازه لاکت: حساب‌ها، دفترچه و گاوصندوق، با همگام‌سازی رمزنگاری‌شده.
 
           - **Android (arm64-v8a):** `Locket-$VERSION-arm64-v8a.apk` — after installing, the app name stays **Locket**.
           - **Windows portable:** `Locket.exe` — a single file, no installation needed.
@@ -182,7 +312,7 @@ jobs:
           >
           > مهم، فقط یک بار: نسخه‌های آزمایشی قبلی امضای موقت داشتند، پس اندروید اجازه نصب این نسخه روی آن‌ها را نمی‌دهد. نسخه آزمایشی قدیمی را یک بار حذف و این نسخه را نصب کنید؛ از این به بعد همه نسخه‌های بعدی روی همین نصب می‌شوند.
 
-          Sample data only; Accounting, Notebook and Vault features land in later phases.
+          Accounting, Notebook and Vault with device-side encrypted sync.
           EOF
           gh release create "$VERSION" \
             --repo "${{ github.repository }}" \
