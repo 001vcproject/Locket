@@ -106,8 +106,14 @@ jobs:
           --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY
       - name: Verify merged manifest has INTERNET (step 8.6)
         run: |
-          merged=$(find app/build -path '*merged_manifest*release*AndroidManifest.xml' | head -1)
+          # AGP's intermediate layout varies by version
+          # (merged_manifest vs merged_manifests, extra task
+          # folders), so search broadly and show what was found.
+          find app/build -name AndroidManifest.xml | sort
+          merged=$(find app/build -name AndroidManifest.xml \
+            -path '*release*' | head -1)
           echo "merged manifest: $merged"
+          test -n "$merged"
           grep -q 'android.permission.INTERNET' "$merged"
       - name: Name asset with version
         env:
