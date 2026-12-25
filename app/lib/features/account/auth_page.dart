@@ -1,12 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/db/database.dart';
+import '../../core/jalali.dart';
+import '../../core/money.dart' show toPersianDigits;
 import '../../core/secure_window.dart';
 import '../../core/theme.dart';
 import '../../ui/components.dart';
 import '../vault/password_tools.dart' show vaultClipboard;
 import 'auth_service.dart';
 import 'sync_crypto.dart';
+import 'sync_engine.dart';
 import 'sync_key_service.dart';
 
 /// Account page (steps 8.2-8.3, R-018, R-039, R-040): invite-only
@@ -245,6 +248,7 @@ class _AuthPageState extends State<AuthPage> {
       } else {
         setState(() => _keyStatus = SyncKeyStatus.ready);
         _setMessage('رمزنگاری همگام‌سازی آماده است.');
+        await _syncNow();
       }
     } on SyncCryptoException catch (e) {
       _setMessage(_cryptoFailureText(e.failure), error: true);
@@ -277,6 +281,7 @@ class _AuthPageState extends State<AuthPage> {
       if (!mounted) return;
       setState(() => _keyStatus = SyncKeyStatus.ready);
       _setMessage('داده‌های همگام‌شده با کلید بازیابی باز شدند.');
+      await _syncNow();
     } on SyncCryptoException catch (e) {
       _setMessage(_cryptoFailureText(e.failure), error: true);
     } on AuthException catch (e) {
@@ -414,10 +419,11 @@ class _AuthPageState extends State<AuthPage> {
           ),
           FilledButton(
             onPressed: _recoverySaved
-                ? () {
+                ? () async {
                     _holdSecureWindow(false);
                     setState(() => _recoveryKeyOnce = null);
                     _setMessage('رمزنگاری همگام‌سازی آماده است.');
+                    await _syncNow();
                   }
                 : null,
             child: const Text('ذخیره کردم'),
@@ -425,6 +431,93 @@ class _AuthPageState extends State<AuthPage> {
         ],
       ),
     );
+  }
+
+  Future<void> _syncNow() async {
+    final database = widget.database;
+    if (database == null) return;
+    final engine = SyncEngine(db: database, auth: _service, keys: _keys);
+    await engine.syncNow(manual: true);
+  }
+
+  /// Sync status (step 8.4): last successful sync in Jalali,
+  /// pending offline changes, and an honest error line.
+  List<Widget> _syncSection() {
+    return [
+      const Text(
+        'وضعیت همگام‌سازی',
+        style: TextStyle(fontWeight: FontWeight.w700),
+      ),
+      const SizedBox(height: LocketSpace.x2),
+      ValueListenableBuilder<SyncStatus>(
+        valueListenable: syncStatus,
+        builder: (context, status, _) {
+          final lines = <String>[];
+          switch (status.phase) {
+            case SyncPhase.syncing:
+              lines.add('در حال همگام‌سازی…');
+            case SyncPhase.offline:
+              lines.add(
+                'آفلاین هستید؛ تغییرات روی همین دستگاه نگه داشته '
+                'می‌شوند و با برگشت اینترنت خودکار فرستاده می‌شوند.',
+              );
+            case SyncPhase.waitingWifi:
+              lines.add(
+                'منتظر وای‌فای است؛ در تنظیمات گفته‌اید فقط با '
+                'وای‌فای همگام شود.',
+              );
+            case SyncPhase.error:
+              lines.add(
+                status.errorKind == SyncErrorKind.corrupted
+                    ? 'یک رکورد همگام‌شده خوانا نبود و رد شد؛ بقیه '
+                          'داده‌ها سالم‌اند.'
+                    : 'همگام‌سازی این بار انجام نشد؛ کمی بعد خودکار '
+                          'دوباره تلاش می‌شود.',
+              );
+            case SyncPhase.idle:
+            case SyncPhase.notSignedIn:
+            case SyncPhase.locked:
+              break;
+          }
+          if (status.pendingCount > 0) {
+            lines.add(
+              '${toPersianDigits('${status.pendingCount}')} تغییر '
+              'در صف فرستادن است.',
+            );
+          } else if (status.phase == SyncPhase.idle &&
+              status.lastSyncAt != null) {
+            lines.add('همه تغییرات فرستاده شده‌اند.');
+          }
+          final last = status.lastSyncAt;
+          if (last != null) {
+            final tehran = last.toUtc().add(
+              const Duration(hours: 3, minutes: 30),
+            );
+            final jalali = jalaliFromGregorian(tehran);
+            final hh = tehran.hour.toString().padLeft(2, '0');
+            final mm = tehran.minute.toString().padLeft(2, '0');
+            lines.add(
+              'آخرین همگام‌سازی موفق: '
+              '${toPersianDigits('${jalali.year}/${jalali.month}/${jalali.day}')}'
+              ' ساعت ${toPersianDigits('$hh:$mm')}',
+            );
+          }
+          if (lines.isEmpty) {
+            lines.add('هنوز همگام‌سازی‌ای انجام نشده است.');
+          }
+          return Text(
+            lines.join('\n'),
+            style: const TextStyle(color: LocketColors.textSecondary),
+          );
+        },
+      ),
+      const SizedBox(height: LocketSpace.x3),
+      OutlinedButton.icon(
+        onPressed: _busy ? null : _syncNow,
+        icon: const Icon(Icons.sync_outlined),
+        label: const Text('همگام‌سازی همین حالا'),
+      ),
+    ];
   }
 
   Widget _signedInCard() {
@@ -480,6 +573,8 @@ class _AuthPageState extends State<AuthPage> {
             'را نگه می‌دارد.',
             style: TextStyle(color: LocketColors.textSecondary),
           ),
+          const SizedBox(height: LocketSpace.x4),
+          ..._syncSection(),
           const SizedBox(height: LocketSpace.x4),
           const Text(
             'تغییر رمز عبور حساب',

@@ -921,6 +921,439 @@ class SyncOutboxCompanion extends UpdateCompanion<SyncOutboxData> {
   }
 }
 
+class $SyncShadowTable extends SyncShadow
+    with TableInfo<$SyncShadowTable, SyncShadowData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncShadowTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _collectionMeta = const VerificationMeta(
+    'collection',
+  );
+  @override
+  late final GeneratedColumn<String> collection = GeneratedColumn<String>(
+    'collection',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entityIdMeta = const VerificationMeta(
+    'entityId',
+  );
+  @override
+  late final GeneratedColumn<String> entityId = GeneratedColumn<String>(
+    'entity_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadHashMeta = const VerificationMeta(
+    'payloadHash',
+  );
+  @override
+  late final GeneratedColumn<String> payloadHash = GeneratedColumn<String>(
+    'payload_hash',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _clientUpdatedAtMeta = const VerificationMeta(
+    'clientUpdatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> clientUpdatedAt =
+      GeneratedColumn<DateTime>(
+        'client_updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    collection,
+    entityId,
+    payloadHash,
+    version,
+    clientUpdatedAt,
+    deleted,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_shadow';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncShadowData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('collection')) {
+      context.handle(
+        _collectionMeta,
+        collection.isAcceptableOrUnknown(data['collection']!, _collectionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_collectionMeta);
+    }
+    if (data.containsKey('entity_id')) {
+      context.handle(
+        _entityIdMeta,
+        entityId.isAcceptableOrUnknown(data['entity_id']!, _entityIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityIdMeta);
+    }
+    if (data.containsKey('payload_hash')) {
+      context.handle(
+        _payloadHashMeta,
+        payloadHash.isAcceptableOrUnknown(
+          data['payload_hash']!,
+          _payloadHashMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadHashMeta);
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    }
+    if (data.containsKey('client_updated_at')) {
+      context.handle(
+        _clientUpdatedAtMeta,
+        clientUpdatedAt.isAcceptableOrUnknown(
+          data['client_updated_at']!,
+          _clientUpdatedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_clientUpdatedAtMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {collection, entityId};
+  @override
+  SyncShadowData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncShadowData(
+      collection: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}collection'],
+      )!,
+      entityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_id'],
+      )!,
+      payloadHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload_hash'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version'],
+      )!,
+      clientUpdatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}client_updated_at'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncShadowTable createAlias(String alias) {
+    return $SyncShadowTable(attachedDatabase, alias);
+  }
+}
+
+class SyncShadowData extends DataClass implements Insertable<SyncShadowData> {
+  final String collection;
+  final String entityId;
+  final String payloadHash;
+  final int version;
+  final DateTime clientUpdatedAt;
+  final bool deleted;
+  const SyncShadowData({
+    required this.collection,
+    required this.entityId,
+    required this.payloadHash,
+    required this.version,
+    required this.clientUpdatedAt,
+    required this.deleted,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['collection'] = Variable<String>(collection);
+    map['entity_id'] = Variable<String>(entityId);
+    map['payload_hash'] = Variable<String>(payloadHash);
+    map['version'] = Variable<int>(version);
+    map['client_updated_at'] = Variable<DateTime>(clientUpdatedAt);
+    map['deleted'] = Variable<bool>(deleted);
+    return map;
+  }
+
+  SyncShadowCompanion toCompanion(bool nullToAbsent) {
+    return SyncShadowCompanion(
+      collection: Value(collection),
+      entityId: Value(entityId),
+      payloadHash: Value(payloadHash),
+      version: Value(version),
+      clientUpdatedAt: Value(clientUpdatedAt),
+      deleted: Value(deleted),
+    );
+  }
+
+  factory SyncShadowData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncShadowData(
+      collection: serializer.fromJson<String>(json['collection']),
+      entityId: serializer.fromJson<String>(json['entityId']),
+      payloadHash: serializer.fromJson<String>(json['payloadHash']),
+      version: serializer.fromJson<int>(json['version']),
+      clientUpdatedAt: serializer.fromJson<DateTime>(json['clientUpdatedAt']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'collection': serializer.toJson<String>(collection),
+      'entityId': serializer.toJson<String>(entityId),
+      'payloadHash': serializer.toJson<String>(payloadHash),
+      'version': serializer.toJson<int>(version),
+      'clientUpdatedAt': serializer.toJson<DateTime>(clientUpdatedAt),
+      'deleted': serializer.toJson<bool>(deleted),
+    };
+  }
+
+  SyncShadowData copyWith({
+    String? collection,
+    String? entityId,
+    String? payloadHash,
+    int? version,
+    DateTime? clientUpdatedAt,
+    bool? deleted,
+  }) => SyncShadowData(
+    collection: collection ?? this.collection,
+    entityId: entityId ?? this.entityId,
+    payloadHash: payloadHash ?? this.payloadHash,
+    version: version ?? this.version,
+    clientUpdatedAt: clientUpdatedAt ?? this.clientUpdatedAt,
+    deleted: deleted ?? this.deleted,
+  );
+  SyncShadowData copyWithCompanion(SyncShadowCompanion data) {
+    return SyncShadowData(
+      collection: data.collection.present
+          ? data.collection.value
+          : this.collection,
+      entityId: data.entityId.present ? data.entityId.value : this.entityId,
+      payloadHash: data.payloadHash.present
+          ? data.payloadHash.value
+          : this.payloadHash,
+      version: data.version.present ? data.version.value : this.version,
+      clientUpdatedAt: data.clientUpdatedAt.present
+          ? data.clientUpdatedAt.value
+          : this.clientUpdatedAt,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncShadowData(')
+          ..write('collection: $collection, ')
+          ..write('entityId: $entityId, ')
+          ..write('payloadHash: $payloadHash, ')
+          ..write('version: $version, ')
+          ..write('clientUpdatedAt: $clientUpdatedAt, ')
+          ..write('deleted: $deleted')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    collection,
+    entityId,
+    payloadHash,
+    version,
+    clientUpdatedAt,
+    deleted,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncShadowData &&
+          other.collection == this.collection &&
+          other.entityId == this.entityId &&
+          other.payloadHash == this.payloadHash &&
+          other.version == this.version &&
+          other.clientUpdatedAt == this.clientUpdatedAt &&
+          other.deleted == this.deleted);
+}
+
+class SyncShadowCompanion extends UpdateCompanion<SyncShadowData> {
+  final Value<String> collection;
+  final Value<String> entityId;
+  final Value<String> payloadHash;
+  final Value<int> version;
+  final Value<DateTime> clientUpdatedAt;
+  final Value<bool> deleted;
+  final Value<int> rowid;
+  const SyncShadowCompanion({
+    this.collection = const Value.absent(),
+    this.entityId = const Value.absent(),
+    this.payloadHash = const Value.absent(),
+    this.version = const Value.absent(),
+    this.clientUpdatedAt = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncShadowCompanion.insert({
+    required String collection,
+    required String entityId,
+    required String payloadHash,
+    this.version = const Value.absent(),
+    required DateTime clientUpdatedAt,
+    this.deleted = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : collection = Value(collection),
+       entityId = Value(entityId),
+       payloadHash = Value(payloadHash),
+       clientUpdatedAt = Value(clientUpdatedAt);
+  static Insertable<SyncShadowData> custom({
+    Expression<String>? collection,
+    Expression<String>? entityId,
+    Expression<String>? payloadHash,
+    Expression<int>? version,
+    Expression<DateTime>? clientUpdatedAt,
+    Expression<bool>? deleted,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (collection != null) 'collection': collection,
+      if (entityId != null) 'entity_id': entityId,
+      if (payloadHash != null) 'payload_hash': payloadHash,
+      if (version != null) 'version': version,
+      if (clientUpdatedAt != null) 'client_updated_at': clientUpdatedAt,
+      if (deleted != null) 'deleted': deleted,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncShadowCompanion copyWith({
+    Value<String>? collection,
+    Value<String>? entityId,
+    Value<String>? payloadHash,
+    Value<int>? version,
+    Value<DateTime>? clientUpdatedAt,
+    Value<bool>? deleted,
+    Value<int>? rowid,
+  }) {
+    return SyncShadowCompanion(
+      collection: collection ?? this.collection,
+      entityId: entityId ?? this.entityId,
+      payloadHash: payloadHash ?? this.payloadHash,
+      version: version ?? this.version,
+      clientUpdatedAt: clientUpdatedAt ?? this.clientUpdatedAt,
+      deleted: deleted ?? this.deleted,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (collection.present) {
+      map['collection'] = Variable<String>(collection.value);
+    }
+    if (entityId.present) {
+      map['entity_id'] = Variable<String>(entityId.value);
+    }
+    if (payloadHash.present) {
+      map['payload_hash'] = Variable<String>(payloadHash.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (clientUpdatedAt.present) {
+      map['client_updated_at'] = Variable<DateTime>(clientUpdatedAt.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncShadowCompanion(')
+          ..write('collection: $collection, ')
+          ..write('entityId: $entityId, ')
+          ..write('payloadHash: $payloadHash, ')
+          ..write('version: $version, ')
+          ..write('clientUpdatedAt: $clientUpdatedAt, ')
+          ..write('deleted: $deleted, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $AppSettingsTable extends AppSettings
     with TableInfo<$AppSettingsTable, AppSetting> {
   @override
@@ -13630,6 +14063,7 @@ abstract class _$LocketDatabase extends GeneratedDatabase {
   $LocketDatabaseManager get managers => $LocketDatabaseManager(this);
   late final $AppMetaTable appMeta = $AppMetaTable(this);
   late final $SyncOutboxTable syncOutbox = $SyncOutboxTable(this);
+  late final $SyncShadowTable syncShadow = $SyncShadowTable(this);
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
   late final $SmsInboxItemsTable smsInboxItems = $SmsInboxItemsTable(this);
   late final $SmsSendersTable smsSenders = $SmsSendersTable(this);
@@ -13658,6 +14092,7 @@ abstract class _$LocketDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     appMeta,
     syncOutbox,
+    syncShadow,
     appSettings,
     smsInboxItems,
     smsSenders,
@@ -14166,6 +14601,238 @@ typedef $$SyncOutboxTableProcessedTableManager =
         BaseReferences<_$LocketDatabase, $SyncOutboxTable, SyncOutboxData>,
       ),
       SyncOutboxData,
+      PrefetchHooks Function()
+    >;
+typedef $$SyncShadowTableCreateCompanionBuilder = SyncShadowCompanion Function({
+  required String collection,
+  required String entityId,
+  required String payloadHash,
+  Value<int> version,
+  required DateTime clientUpdatedAt,
+  Value<bool> deleted,
+  Value<int> rowid,
+});
+typedef $$SyncShadowTableUpdateCompanionBuilder = SyncShadowCompanion Function({
+  Value<String> collection,
+  Value<String> entityId,
+  Value<String> payloadHash,
+  Value<int> version,
+  Value<DateTime> clientUpdatedAt,
+  Value<bool> deleted,
+  Value<int> rowid,
+});
+
+class $$SyncShadowTableFilterComposer
+    extends Composer<_$LocketDatabase, $SyncShadowTable> {
+  $$SyncShadowTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payloadHash => $composableBuilder(
+    column: $table.payloadHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get clientUpdatedAt => $composableBuilder(
+    column: $table.clientUpdatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncShadowTableOrderingComposer
+    extends Composer<_$LocketDatabase, $SyncShadowTable> {
+  $$SyncShadowTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payloadHash => $composableBuilder(
+    column: $table.payloadHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get clientUpdatedAt => $composableBuilder(
+    column: $table.clientUpdatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncShadowTableAnnotationComposer
+    extends Composer<_$LocketDatabase, $SyncShadowTable> {
+  $$SyncShadowTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get entityId =>
+      $composableBuilder(column: $table.entityId, builder: (column) => column);
+
+  GeneratedColumn<String> get payloadHash => $composableBuilder(
+    column: $table.payloadHash,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get clientUpdatedAt => $composableBuilder(
+    column: $table.clientUpdatedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+}
+
+class $$SyncShadowTableTableManager
+    extends
+        RootTableManager<
+          _$LocketDatabase,
+          $SyncShadowTable,
+          SyncShadowData,
+          $$SyncShadowTableFilterComposer,
+          $$SyncShadowTableOrderingComposer,
+          $$SyncShadowTableAnnotationComposer,
+          $$SyncShadowTableCreateCompanionBuilder,
+          $$SyncShadowTableUpdateCompanionBuilder,
+          (
+            SyncShadowData,
+            BaseReferences<_$LocketDatabase, $SyncShadowTable, SyncShadowData>,
+          ),
+          SyncShadowData,
+          PrefetchHooks Function()
+        > {
+  $$SyncShadowTableTableManager(_$LocketDatabase db, $SyncShadowTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncShadowTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncShadowTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncShadowTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> collection = const Value.absent(),
+                Value<String> entityId = const Value.absent(),
+                Value<String> payloadHash = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<DateTime> clientUpdatedAt = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncShadowCompanion(
+                collection: collection,
+                entityId: entityId,
+                payloadHash: payloadHash,
+                version: version,
+                clientUpdatedAt: clientUpdatedAt,
+                deleted: deleted,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String collection,
+                required String entityId,
+                required String payloadHash,
+                Value<int> version = const Value.absent(),
+                required DateTime clientUpdatedAt,
+                Value<bool> deleted = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncShadowCompanion.insert(
+                collection: collection,
+                entityId: entityId,
+                payloadHash: payloadHash,
+                version: version,
+                clientUpdatedAt: clientUpdatedAt,
+                deleted: deleted,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SyncShadowTable, SyncShadowData>(table),
+                  BaseReferences<
+                    _$LocketDatabase,
+                    $SyncShadowTable,
+                    SyncShadowData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncShadowTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocketDatabase,
+      $SyncShadowTable,
+      SyncShadowData,
+      $$SyncShadowTableFilterComposer,
+      $$SyncShadowTableOrderingComposer,
+      $$SyncShadowTableAnnotationComposer,
+      $$SyncShadowTableCreateCompanionBuilder,
+      $$SyncShadowTableUpdateCompanionBuilder,
+      (
+        SyncShadowData,
+        BaseReferences<_$LocketDatabase, $SyncShadowTable, SyncShadowData>,
+      ),
+      SyncShadowData,
       PrefetchHooks Function()
     >;
 typedef $$AppSettingsTableCreateCompanionBuilder =
@@ -20193,6 +20860,8 @@ class $LocketDatabaseManager {
       $$AppMetaTableTableManager(_db, _db.appMeta);
   $$SyncOutboxTableTableManager get syncOutbox =>
       $$SyncOutboxTableTableManager(_db, _db.syncOutbox);
+  $$SyncShadowTableTableManager get syncShadow =>
+      $$SyncShadowTableTableManager(_db, _db.syncShadow);
   $$AppSettingsTableTableManager get appSettings =>
       $$AppSettingsTableTableManager(_db, _db.appSettings);
   $$SmsInboxItemsTableTableManager get smsInboxItems =>

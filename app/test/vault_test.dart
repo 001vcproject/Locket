@@ -261,7 +261,7 @@ void main() {
     fileDb = LocketDatabase(encryptedExecutor(file, passphrase));
     final reopened = await VaultService(fileDb).get(created.item.id);
     expect(reopened!.item.secret, _fakeSecret);
-    expect(await fileDb.schemaVersionQuery(), 15);
+    expect(await fileDb.schemaVersionQuery(), 16);
     await fileDb.close();
   });
 
@@ -282,7 +282,7 @@ void main() {
 
     final migrated = LocketDatabase(NativeDatabase(file));
     addTearDown(migrated.close);
-    expect(await migrated.schemaVersionQuery(), 15);
+    expect(await migrated.schemaVersionQuery(), 16);
     final notes = await migrated.select(migrated.notes).get();
     expect(notes.single.title, 'keep');
     final entry = await VaultService(migrated, clock: clock).create(

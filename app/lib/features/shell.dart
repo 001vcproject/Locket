@@ -6,6 +6,9 @@ import '../core/settings.dart';
 import '../core/settings_store.dart';
 import '../core/secure_window.dart';
 import '../ui/components.dart';
+import 'account/auth_service.dart';
+import 'account/sync_engine.dart';
+import 'account/sync_key_service.dart';
 import 'accounting/accounts_page.dart';
 import 'accounting/sender_approval.dart';
 import 'home.dart';
@@ -35,6 +38,7 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
   DateTime? _backgroundedAt;
   bool _locking = false;
   AutoLockOption _autoLock = AutoLockOption.fiveMinutes;
+  SyncEngine? _syncEngine;
 
   @override
   void initState() {
@@ -60,7 +64,32 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
       // Step 6.4: near-amount link suggestions awaiting the
       // owner's confirmation (never auto-linked, R-035).
       TransactionLinkingService(database).refreshBadge();
+      // Step 8.4: encrypted sync (offline queue, pull/push,
+      // realtime). Only when this build carries the Supabase
+      // config; otherwise the app stays fully offline (R-006)
+      // and the account page says so honestly.
+      final auth = AuthService();
+      if (auth.isConfigured) {
+        _syncEngine = SyncEngine(
+          db: database,
+          auth: auth,
+          keys: SyncKeyService(auth: auth, database: database),
+          onApplied: () async {
+            SenderApprovalService(database).refreshBadge();
+            RemindersService(database).resync();
+            ObligationsService(database).refreshBadge();
+            TransactionLinkingService(database).refreshBadge();
+            await SettingsPersistence.reload();
+          },
+        )..start();
+      }
     }
+    // Remote applies rebuild tab pages (they load in initState).
+    syncAppliedRevision.addListener(_syncApplied);
+  }
+
+  void _syncApplied() {
+    if (mounted) setState(() {});
   }
 
   void _autoLockChanged() {
@@ -95,6 +124,7 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
   Future<void> _lockNow() async {
     if (_locking || !mounted) return;
     _locking = true;
+    _syncEngine?.stop();
     await SettingsPersistence.flush();
     SettingsPersistence.detach();
     await widget.database?.close();
@@ -124,6 +154,8 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _syncEngine?.stop();
+    syncAppliedRevision.removeListener(_syncApplied);
     autoLockSetting.removeListener(_autoLockChanged);
     WidgetsBinding.instance.removeObserver(this);
     if (_vaultSecure) SecureWindow.release();
@@ -171,6 +203,7 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
                   children: [
                     for (var i = 0; i < _pages.length; i++)
                       AnimatedOpacity(
+                        key: ValueKey('tab$i-${syncAppliedRevision.value}'),
                         opacity: i == _tab ? 1 : 0,
                         duration: MediaQuery.disableAnimationsOf(context)
                             ? Duration.zero

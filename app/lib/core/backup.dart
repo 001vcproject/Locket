@@ -208,6 +208,16 @@ class BackupService {
         }
       }
     });
+    // Step 8.4: restored data must re-sync from scratch. A
+    // backup's sync shadow/watermark describe the server state
+    // at backup time, which may be stale; clearing them makes
+    // the next sync pull everything, reconcile by edit stamp,
+    // and push whatever the restored state wins.
+    await _db.delete(_db.syncShadow).go();
+    await _db.delete(_db.syncOutbox).go();
+    await _db.customStatement(
+      "DELETE FROM app_meta WHERE key LIKE 'sync.watermark.%';",
+    );
     return _summary(payload);
   }
 

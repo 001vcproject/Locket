@@ -294,7 +294,11 @@ class CategoryService {
   /// rename/hide-safe: existing rows are never overwritten, so an
   /// owner's renamed or hidden category stays that way.
   Future<void> ensureSeeded() async {
-    final now = DateTime.now().toUtc();
+    // Fixed past stamp (step 8.4): a fresh second device seeds
+    // the same deterministic ids, and its untouched defaults must
+    // never outrank the owner's renamed/hidden categories in
+    // sync conflict resolution.
+    final now = DateTime.utc(2020);
     await _db.batch((batch) {
       for (var i = 0; i < categorySeeds.length; i++) {
         final seed = categorySeeds[i];

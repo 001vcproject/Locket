@@ -68,10 +68,11 @@ void main() {
         meta.updatedAt.millisecondsSinceEpoch,
         DateTime.utc(2026, 12, 24).millisecondsSinceEpoch,
       );
-      final outbox = await db.select(db.syncOutbox).getSingle();
-      expect(outbox.payload, '{"title":"probe"}');
-      expect(outbox.attempts, 0);
-      expect(outbox.deletedAt, isNull);
+      // Step 8.4: the offline queue is cleared on restore so
+      // restored data re-reconciles with the server from scratch
+      // instead of trusting the backup-time sync state.
+      expect(await db.select(db.syncOutbox).get(), isEmpty);
+      expect(await db.select(db.syncShadow).get(), isEmpty);
       await db.close();
     },
   );

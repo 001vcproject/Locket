@@ -159,7 +159,9 @@ class SettingsPersistence {
       for (final entry in _settings.entries) {
         if (!stored.containsKey(entry.key)) {
           final encoded = entry.value.encode();
-          if (encoded != null) await _writeDb(entry.key, encoded);
+          if (encoded != null) {
+            await _writeDb(entry.key, encoded, seed: true);
+          }
         }
       }
     }
@@ -194,10 +196,17 @@ class SettingsPersistence {
     );
   }
 
-  static Future<void> _writeDb(String key, String value) async {
+  static Future<void> _writeDb(
+    String key,
+    String value, {
+    bool seed = false,
+  }) async {
     final db = _db;
     if (db == null) return;
-    final now = DateTime.now().toUtc();
+    // Seeded defaults carry a fixed past stamp (step 8.4) so a
+    // fresh second device never outranks the owner's real
+    // settings in sync conflict resolution.
+    final now = seed ? DateTime.utc(2020) : DateTime.now().toUtc();
     final existing = await (db.select(
       db.appSettings,
     )..where((t) => t.settingKey.equals(key))).getSingleOrNull();

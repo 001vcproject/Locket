@@ -324,3 +324,14 @@ Issues to fix:
 - Security: PASS (secret scan clean; recovery key never stored/logged, shown once behind confirm-saved + screenshot block, copy auto-clears, plain text not selectable; data key cached only inside PIN-protected DB, cleared on sign-out; no keys in repo)
 - Build: NOT RUN (per R-071 no per-step release)
 - Target acceptance: DEFERRED per R-071 (owner first sign-in setup + saving the real recovery key at final testing; Argon2id 64 MiB unlock timing on his phone)
+
+## Latest run (2026-12-25, step 8.4 offline queue + retry + conflict + realtime)
+
+- Done-check: PASS (offline edits queue persistently in sync_outbox and push on reconnect; second device pulls initial upload and deltas with no duplicates and no echo; conflict resolves by the documented D-021 rule in both directions; delete-vs-older-edit tombstone wins and never resurrects)
+- Engine tests: PASS (8 new in app/test/sync_engine_test.dart against a fake Supabase with two in-memory devices: initial upload + pull with ciphertext marker scan, offline queue + reconnect, LWW both directions, tombstone, failed push keeps queue/attempts then retries, offline-simulation/Wi-Fi-only/auto-sync gates, raw SMS inbox never queued or uploaded, signed-out queues but uploads nothing; 374/374 total)
+- Live sync test: PASS (supabase/tests/sync_records_test.py against live project, 12/12: two sessions of one synthetic account batch-upload, delta pull with edit + tombstone, watermark re-pull empty, sms_inbox_items collection refused by server allow-list, other user cannot read/write, anonymous denied; cleanup read back 0 sync_records / 0 invites / 0 synthetic users)
+- Analyze/format: PASS (flutter analyze no issues; dart format applied)
+- Screenshots: PASS (390x844 sync status idle + offline queue outside repo locket-step84, real Vazirmatn, Jalali last-sync line; icon glyphs absent in harness font, layout + Persian reviewed)
+- Security: PASS (secret scan clean; server rows ciphertext only with derived-UUID ids; raw SMS/device-only tables have no collection and cannot queue; realtime subscription RLS-filtered to the account; no keys in repo)
+- Build: NOT RUN (per R-071 no per-step release; connectivity_plus native plugin compile awaits next CI release)
+- Target acceptance: DEFERRED per R-071 (real two-device sync after owner registration at final testing; realtime promptness on his phone)

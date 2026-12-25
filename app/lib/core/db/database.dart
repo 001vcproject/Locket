@@ -462,10 +462,31 @@ class VaultItems extends Table with SyncColumns {
   TextColumn get totpIssuer => text().nullable()();
 }
 
+/// Last-synced state per record (step 8.4, R-006/R-020/R-048):
+/// the hash of the payload this device last pushed or applied,
+/// its sync version and edit stamp. Change tracking diffs the
+/// live tables against this shadow, so offline edits, hard
+/// deletes and backup restores are all detected without triggers
+/// and remote applies never echo back. Device-only: no sync
+/// collection (D-018), cleared on backup restore so restored
+/// state re-pushes idempotently.
+class SyncShadow extends Table {
+  TextColumn get collection => text()();
+  TextColumn get entityId => text()();
+  TextColumn get payloadHash => text()();
+  IntColumn get version => integer().withDefault(const Constant(1))();
+  DateTimeColumn get clientUpdatedAt => dateTime()();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {collection, entityId};
+}
+
 @DriftDatabase(
   tables: [
     AppMeta,
     SyncOutbox,
+    SyncShadow,
     AppSettings,
     SmsInboxItems,
     SmsSenders,
@@ -490,7 +511,7 @@ class LocketDatabase extends _$LocketDatabase {
   LocketDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -626,6 +647,10 @@ class LocketDatabase extends _$LocketDatabase {
             await m.addColumn(vaultItems, vaultItems.totpPeriod);
             await m.addColumn(vaultItems, vaultItems.totpIssuer);
           }
+        }
+        if (from < 16) {
+          // Step 8.4: last-synced shadow for change tracking.
+          await m.createTable(syncShadow);
         }
         if (from < 13) {
           // Step 6.5: cash settlement stamp on reminders (R-046).

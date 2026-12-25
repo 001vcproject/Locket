@@ -145,7 +145,7 @@ void main() {
     await db.close();
 
     db = LocketDatabase(encryptedExecutor(file, passphrase));
-    expect(await db.schemaVersionQuery(), 15);
+    expect(await db.schemaVersionQuery(), 16);
     final meta = await db.select(db.appMeta).getSingle();
     expect(meta.value, 'kept');
     expect(await db.select(db.appSettings).get(), isEmpty);

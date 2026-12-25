@@ -177,7 +177,7 @@ void main() {
     expect(reopened.single.displayTitle, 'ماندگار');
     expect(reopened.single.note.pinned, isTrue);
     expect(reopened.single.items.length, 2);
-    expect(await fileDb.schemaVersionQuery(), 15);
+    expect(await fileDb.schemaVersionQuery(), 16);
   });
 
   test('schema v8 migrates to v9 keeping existing data', () async {
@@ -199,7 +199,7 @@ void main() {
 
     final migrated = LocketDatabase(NativeDatabase(file));
     addTearDown(migrated.close);
-    expect(await migrated.schemaVersionQuery(), 15);
+    expect(await migrated.schemaVersionQuery(), 16);
     final meta = await migrated.select(migrated.appMeta).get();
     expect(meta.single.value, 'synthetic');
     final entry = await NotesService(

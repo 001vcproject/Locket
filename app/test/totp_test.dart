@@ -260,7 +260,7 @@ void main() {
 
       final migrated = LocketDatabase(NativeDatabase(file));
       addTearDown(migrated.close);
-      expect(await migrated.schemaVersionQuery(), 15);
+      expect(await migrated.schemaVersionQuery(), 16);
       final row = await VaultService(migrated).get(kept.item.id);
       expect(row!.item.title, 'رمز قدیمی');
       expect(row.item.totpAlgorithm, 'sha1');

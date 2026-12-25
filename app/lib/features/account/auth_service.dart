@@ -267,7 +267,7 @@ class AuthService {
     String method,
     String path,
     AuthSession session, {
-    Map<String, Object?>? body,
+    Object? body,
     Map<String, String> extraHeaders = const {},
   }) => _call(
     method,
@@ -276,6 +276,12 @@ class AuthService {
     bearer: session.accessToken,
     extraHeaders: extraHeaders,
   );
+
+  /// Project URL + publishable key for the realtime socket
+  /// (step 8.4). The publishable key is safe to ship with RLS;
+  /// the session access token still gates every row.
+  String get projectUrl => _config.url;
+  String get publishableKey => _config.publishableKey;
 
   Future<void> _save(AuthSession session) =>
       _store.write(_sessionKey, jsonEncode(session.toJson()));
@@ -372,7 +378,7 @@ class AuthService {
   Future<AuthHttpResponse> _call(
     String method,
     String path,
-    Map<String, Object?>? body, {
+    Object? body, {
     String? bearer,
     Map<String, String> extraHeaders = const {},
   }) async {

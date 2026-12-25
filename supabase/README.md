@@ -81,3 +81,15 @@ recovery key is shown once at setup and never stored (D-020).
 `tests/key_wrap_test.py` proves the app's exact REST shape live:
 owner upsert/read/rotate, other user and anonymous denied,
 synthetic cleanup to zero.
+
+## Sync transport (step 8.4)
+
+The app pushes encrypted record batches to `sync_records`
+(upsert on user+collection+id, server ids are derived UUIDs),
+pulls by `server_updated_at` watermark, and subscribes to
+realtime changes on its own rows as a pull nudge (D-021).
+`tests/sync_records_test.py` proves the exact REST shape live
+with two sessions of one synthetic account: batch upload,
+delta pull, tombstone propagation, watermark idempotence,
+phone-only collection refused, other user and anonymous
+denied, synthetic cleanup to zero.
