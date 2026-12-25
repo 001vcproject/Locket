@@ -152,7 +152,7 @@ void main() {
 
     test('unknown sender discovered pending, no transaction', () async {
       final inbox = _FakeInbox([
-        _sms('BluBank', _bluBody, DateTime(2026, 11, 1)),
+        _sms('BluBank', _bluBody, DateTime.now().subtract(const Duration(days: 1))),
         _sms(
           'BluBank',
           _bluBody.replaceAll('۲٬۵۰۰٬۰۰۰', '۳٬۵۰۰٬۰۰۰'),
@@ -268,9 +268,9 @@ void main() {
         _sms(
           'BankMelli',
           _melliVariant('1,000,000', '7,000,000', '0925-10:00'),
-          DateTime(2026, 9, 25, 10),
+          DateTime.now().subtract(const Duration(days: 2)),
         ),
-        _sms('BluBank', _bluBody, DateTime(2026, 11, 1)),
+        _sms('BluBank', _bluBody, DateTime.now().subtract(const Duration(days: 1))),
       ]);
       await tester.pumpWidget(
         MaterialApp(
