@@ -844,7 +844,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 const ListTile(
                   leading: LocketIconChip(icon: Icons.info_outline),
                   title: Text('نسخه'),
-                  trailing: Text('۱٫۰٫۴'),
+                  trailing: Text('۱٫۱٫۰'),
                 ),
                 _nav(
                   Icons.shield_outlined,

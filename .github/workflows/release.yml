@@ -324,18 +324,18 @@ jobs:
           fi
           sha256sum dist/*
           cat > notes.md <<EOF
-          ## Locket $VERSION
+          ## Locket $VERSION — owner beta
 
-          نسخه تازه لاکت: حساب‌ها، دفترچه و گاوصندوق، با همگام‌سازی رمزنگاری‌شده.
+          نسخه بتای لاکت برای تست روی گوشی و ویندوز خودت: هر سه بخش کامل‌اند — **حساب‌ها** (پیامک بانکی، کارت‌ها، گزارش ماهانه)، **دفترچه** (یادداشت، یادآوری، بدهی و چک) و **گاوصندوق** (رمز، توکن و کد یک‌بارمصرف) — با انیمیشن‌های نرم سبک آی‌او‌اس و چیدمان دسکتاپ برای ویندوز.
 
-          - **Android (arm64-v8a):** `Locket-$VERSION-arm64-v8a.apk` — after installing, the app name stays **Locket**.
-          - **Windows portable:** `Locket.exe` — a single file, no installation needed.
+          - **Android (arm64-v8a):** `Locket-$VERSION-arm64-v8a.apk` — روی نسخه ۱٫۰٫۴ مستقیم نصب می‌شود و نام برنامه بعد از نصب **Locket** می‌ماند.
+          - **Windows portable:** `Locket.exe` — تک‌فایل، بدون نصب. چون امضای دیجیتال ندارد، ویندوز هنگام اولین اجرا هشدار نشان می‌دهد؛ این طبیعی است.
 
-          > Important, one time only: earlier test builds were signed with temporary debug keys, so Android cannot install this release over them. Uninstall the old test version once, install this one, and every future version will upgrade in place.
+          > **همگام‌سازی:** حساب و همگام‌سازی رمزنگاری‌شده ساخته شده، ولی هنوز هیچ حساب یا داده واقعی روی سرور نیست. شروع داده واقعی (ثبت‌نام با کد دعوت + نگه‌داشتن کلید بازیابی) منتظر تصمیم توست؛ برنامه بدون حساب هم کامل و آفلاین کار می‌کند.
           >
-          > مهم، فقط یک بار: نسخه‌های آزمایشی قبلی امضای موقت داشتند، پس اندروید اجازه نصب این نسخه روی آن‌ها را نمی‌دهد. نسخه آزمایشی قدیمی را یک بار حذف و این نسخه را نصب کنید؛ از این به بعد همه نسخه‌های بعدی روی همین نصب می‌شوند.
+          > **پشتیبان قدیمی:** هر فایل پشتیبانی که قبل از ۲۵ دسامبر ۲۰۲۵ گرفته شده را مثل خودِ رمز نگه دار یا حذفش کن؛ پشتیبان‌های تازه امن‌اند.
 
-          Accounting, Notebook and Vault with device-side encrypted sync.
+          Owner beta: Accounting (bank SMS, cards, monthly report), Notebook (notes, reminders, debts/checks) and Vault (passwords, tokens, TOTP), iOS-style spring animations, Windows desktop layout. Installs directly over v1.0.4 (same permanent signing); installed name stays **Locket**. `Locket.exe` is unsigned, so Windows SmartScreen will warn on first run. Account + device-side encrypted sync are built, but no real account or real data exists on the server yet — starting real-data sync (invite code + recovery key) waits for the owner's go/no-go; the app works fully offline without an account. Treat any backup file made before 2026-12-25 like a password, or delete it.
           EOF
           gh release create "$VERSION" \
             --repo "${{ github.repository }}" \
