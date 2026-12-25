@@ -135,6 +135,7 @@ enum AuthFailure {
   rateLimited,
   deviceRevoked,
   offline,
+  server,
   unknown,
 }
 
@@ -286,6 +287,18 @@ class AuthService {
     throw AuthException(_mapFailure(response));
   }
 
+  /// Resend the sign-up confirmation email (phase-8 audit: the
+  /// first email can be lost or expire; without this the invited
+  /// account is stuck). Same anti-enumeration answer as reset.
+  Future<void> resendConfirmation(String email) async {
+    final response = await _call('POST', '/auth/v1/resend', {
+      'type': 'signup',
+      'email': email.trim().toLowerCase(),
+    });
+    if (response.statusCode == 200) return;
+    throw AuthException(_mapFailure(response));
+  }
+
   /// Restore the stored session at app start. An expired access token
   /// is refreshed when online; offline the stored session is kept so
   /// the app stays usable and sync can retry later (R-006). A refresh
@@ -331,7 +344,10 @@ class AuthService {
         return refreshed;
       } on AuthException catch (e) {
         if (e.failure == AuthFailure.offline ||
-            e.failure == AuthFailure.rateLimited) {
+            e.failure == AuthFailure.rateLimited ||
+            e.failure == AuthFailure.server) {
+          // Transient: keep the stored session for a later retry
+          // instead of signing the owner out (phase-8 audit).
           return current;
         }
         if (generation == _generation) {
@@ -387,11 +403,17 @@ class AuthService {
   /// which is why the device service also revokes every device
   /// row first: RLS then blocks sync immediately (D-022).
   Future<void> signOutEverywhere(AuthSession session) async {
+    // A stale (expired) access token must not strand the retry
+    // after devices were already revoked (phase-8 audit).
+    final fresh = await restoreSession();
+    final token = fresh?.userId == session.userId
+        ? fresh!.accessToken
+        : session.accessToken;
     final response = await _call(
       'POST',
       '/auth/v1/logout?scope=global',
       null,
-      bearer: session.accessToken,
+      bearer: token,
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw AuthException(_mapFailure(response));
@@ -403,9 +425,13 @@ class AuthService {
   /// Change the account password (step 8.3 re-wraps the sync data
   /// key under the new password right after this succeeds).
   Future<void> updatePassword(AuthSession session, String newPassword) async {
+    final fresh = await restoreSession();
+    final token = fresh?.userId == session.userId
+        ? fresh!.accessToken
+        : session.accessToken;
     final response = await _call('PUT', '/auth/v1/user', {
       'password': newPassword,
-    }, bearer: session.accessToken);
+    }, bearer: token);
     if (response.statusCode != 200) {
       throw AuthException(_mapFailure(response));
     }
@@ -541,6 +567,7 @@ class AuthService {
     if (response.statusCode == 429 || text.contains('rate limit')) {
       return AuthFailure.rateLimited;
     }
+    if (response.statusCode >= 500) return AuthFailure.server;
     return AuthFailure.unknown;
   }
 

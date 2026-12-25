@@ -254,6 +254,18 @@ class BackupService {
         "OR key LIKE 'device.%';",
       );
       await _db.customStatement('DELETE FROM sms_inbox_items;');
+      // Unknown-owner sentinel (phase-8 audit): restored data
+      // must not silently upload to whichever account signs in
+      // next; sync asks merge-vs-wipe first.
+      await _db
+          .into(_db.appMeta)
+          .insertOnConflictUpdate(
+            AppMetaCompanion.insert(
+              key: 'sync.ownerUserId',
+              value: 'unknown-restored',
+              updatedAt: DateTime.now().toUtc(),
+            ),
+          );
     });
     return _summary(payload);
   }

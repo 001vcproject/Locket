@@ -64,7 +64,15 @@ void main() {
       // Step 8.6: the sync queue row no longer enters the backup
       // at all, so only the app_meta probe row round-trips.
       expect(summary.rowCount, 1);
-      final meta = await db.select(db.appMeta).getSingle();
+      final metaRows = await db.select(db.appMeta).get();
+      // Phase-8 audit: restore also writes the unknown-owner
+      // sentinel so restored data cannot silently upload to a
+      // different account.
+      expect(
+        metaRows.singleWhere((r) => r.key == 'sync.ownerUserId').value,
+        'unknown-restored',
+      );
+      final meta = metaRows.singleWhere((r) => r.key != 'sync.ownerUserId');
       expect(meta.value, 'plain-probe-value');
       expect(
         meta.updatedAt.millisecondsSinceEpoch,

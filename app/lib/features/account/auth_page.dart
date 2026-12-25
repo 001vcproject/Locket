@@ -64,6 +64,7 @@ class _AuthPageState extends State<AuthPage> {
   final _recoveryText = TextEditingController();
   final _currentPassword = TextEditingController();
   final _newPassword = TextEditingController();
+  final _newPasswordConfirm = TextEditingController();
   _Mode _mode = _Mode.signIn;
   AuthSession? _session;
   SyncKeyStatus? _keyStatus;
@@ -73,13 +74,44 @@ class _AuthPageState extends State<AuthPage> {
   bool _loading = true;
   bool _busy = false;
   bool _showPassword = false;
+  bool _needsConfirmation = false;
   String? _message;
   bool _messageIsError = false;
 
   @override
   void initState() {
     super.initState();
+    syncStatus.addListener(_onSyncStatus);
     _restore();
+  }
+
+  /// If this device is revoked elsewhere, the engine signs out
+  /// locally; collapse the open page to the sign-in form instead
+  /// of showing a stale signed-in state (phase-8 audit).
+  void _onSyncStatus() {
+    if (!mounted || _session == null) return;
+    if (syncStatus.value.phase != SyncPhase.revoked) return;
+    _clearSecrets();
+    setState(() {
+      _session = null;
+      _keyStatus = null;
+      _message =
+          'این دستگاه از حساب حذف شده است و دیگر همگام نمی‌شود. '
+          'داده‌های روی دستگاه سر جایشان هستند؛ برای ادامه دوباره '
+          'با رمز حسابتان وارد شوید.';
+      _messageIsError = true;
+    });
+  }
+
+  void _clearSecrets() {
+    _password.clear();
+    _inviteCode.clear();
+    _keyPassword.clear();
+    _recoveryText.clear();
+    _currentPassword.clear();
+    _newPassword.clear();
+    _newPasswordConfirm.clear();
+    _showPassword = false;
   }
 
   @override
@@ -92,6 +124,8 @@ class _AuthPageState extends State<AuthPage> {
     _recoveryText.dispose();
     _currentPassword.dispose();
     _newPassword.dispose();
+    _newPasswordConfirm.dispose();
+    syncStatus.removeListener(_onSyncStatus);
     super.dispose();
   }
 
@@ -124,10 +158,27 @@ class _AuthPageState extends State<AuthPage> {
     SyncKeyStatus status;
     try {
       status = await _keys.status(session);
+    } on AuthException catch (e) {
+      if (!mounted || _session?.userId != session.userId) return;
+      if (e.failure == AuthFailure.deviceRevoked) {
+        _clearSecrets();
+        setState(() {
+          _session = null;
+          _keyStatus = null;
+          _message = _failureText(e.failure);
+          _messageIsError = true;
+        });
+        return;
+      }
+      status = SyncKeyStatus.unknownOffline;
+      _setMessage(_failureText(e.failure), error: true);
+    } on SyncCryptoException catch (e) {
+      status = SyncKeyStatus.unknownOffline;
+      _setMessage(_cryptoFailureText(e.failure), error: true);
     } catch (_) {
       status = SyncKeyStatus.unknownOffline;
     }
-    if (!mounted) return;
+    if (!mounted || _session?.userId != session.userId) return;
     setState(() => _keyStatus = status);
   }
 
@@ -150,6 +201,7 @@ class _AuthPageState extends State<AuthPage> {
           'با رمز حسابتان وارد شوید.',
     AuthFailure.offline =>
       'اتصال اینترنت نیست؛ برنامه آفلاین کار می‌کند و بعداً دوباره تلاش کنید.',
+    AuthFailure.server => 'سرور موقتاً پاسخ نمی‌دهد؛ کمی بعد دوباره تلاش کنید.',
     AuthFailure.unknown => 'انجام نشد؛ دوباره تلاش کنید.',
   };
 
@@ -175,8 +227,12 @@ class _AuthPageState extends State<AuthPage> {
 
   Future<void> _submit() async {
     final email = _email.text.trim();
-    if (!email.contains('@') || email.length < 5) {
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
       _setMessage('ایمیل درست وارد کنید.', error: true);
+      return;
+    }
+    if (_mode == _Mode.signIn && _password.text.isEmpty) {
+      _setMessage('رمز عبور را وارد کنید.', error: true);
       return;
     }
     if (_mode == _Mode.register && _password.text.length < 10) {
@@ -199,10 +255,10 @@ class _AuthPageState extends State<AuthPage> {
             _password.text,
             inviteToken: _inviteCode.text,
           );
-          _password.clear();
-          _inviteCode.clear();
+          _clearSecrets();
           if (!mounted) return;
           setState(() {
+            _needsConfirmation = true;
             _mode = _Mode.signIn;
             _message =
                 'حساب ساخته شد؛ پیوند تأیید به ایمیل‌تان فرستاده شد. '
@@ -211,7 +267,8 @@ class _AuthPageState extends State<AuthPage> {
           });
         case _Mode.signIn:
           final session = await _service.signIn(email, _password.text);
-          _password.clear();
+          _clearSecrets();
+          syncStatus.value = const SyncStatus();
           // Register this device for the new session (step 8.5).
           try {
             await _devices.ensureRegistered(session);
@@ -243,6 +300,28 @@ class _AuthPageState extends State<AuthPage> {
           });
       }
     } on AuthException catch (e) {
+      if (e.failure == AuthFailure.emailNotConfirmed) {
+        setState(() => _needsConfirmation = true);
+      }
+      _setMessage(_failureText(e.failure), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _resendConfirmation() async {
+    final email = _email.text.trim();
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      _setMessage('ایمیل درست وارد کنید.', error: true);
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await _service.resendConfirmation(email);
+      _setMessage(
+        'ایمیل تأیید دوباره فرستاده شد؛ صندوق ورودی و هرزنامه را ببینید.',
+      );
+    } on AuthException catch (e) {
       _setMessage(_failureText(e.failure), error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -250,11 +329,18 @@ class _AuthPageState extends State<AuthPage> {
   }
 
   Future<void> _signOut() async {
+    if (_busy) return;
     final session = _session;
     setState(() => _busy = true);
-    if (session != null) await _keys.clearCachedKey(session.userId);
-    await _keys.clearOtherCachedKeys();
+    try {
+      if (session != null) await _keys.clearCachedKey(session.userId);
+      await _keys.clearOtherCachedKeys();
+    } catch (_) {
+      // Local sign-out below must still happen.
+    }
     await _service.signOut();
+    syncStatus.value = const SyncStatus();
+    _clearSecrets();
     if (!mounted) return;
     setState(() {
       _session = null;
@@ -339,8 +425,19 @@ class _AuthPageState extends State<AuthPage> {
   Future<void> _changePassword() async {
     final session = _session;
     if (session == null) return;
-    if (_currentPassword.text.isEmpty || _newPassword.text.length < 10) {
-      _setMessage('رمز تازه دست‌کم ۱۰ نویسه باشد.', error: true);
+    if (_currentPassword.text.isEmpty) {
+      _setMessage('رمز عبور فعلی را وارد کنید.', error: true);
+      return;
+    }
+    if (_newPassword.text.length < 10) {
+      _setMessage(
+        'رمز تازه دست‌کم ۱۰ نویسه با ترکیب حرف و عدد باشد.',
+        error: true,
+      );
+      return;
+    }
+    if (_newPassword.text != _newPasswordConfirm.text) {
+      _setMessage('رمز تازه و تکرارش یکی نیستند.', error: true);
       return;
     }
     setState(() {
@@ -355,6 +452,7 @@ class _AuthPageState extends State<AuthPage> {
       );
       _currentPassword.clear();
       _newPassword.clear();
+      _newPasswordConfirm.clear();
       _setMessage('رمز عبور عوض شد و رمزنگاری همگام‌سازی با رمز تازه قفل شد.');
     } on SyncCryptoException catch (e) {
       _setMessage(_cryptoFailureText(e.failure), error: true);
@@ -367,50 +465,105 @@ class _AuthPageState extends State<AuthPage> {
 
   @override
   Widget build(BuildContext context) {
-    return LocketWideCap(
-      child: Scaffold(
-        appBar: AppBar(title: const Text('حساب کاربری')),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
-          children: [
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.only(top: 48),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_recoveryKeyOnce != null)
-              _recoveryKeyCard()
-            else if (_session != null) ...[
-              _signedInCard(),
-              const SizedBox(height: LocketSpace.x4),
-              DevicesSection(
-                service: _service,
-                database: widget.database,
-                devices: _devices,
-                onSignedOutEverywhere: () {
-                  if (!mounted) return;
-                  setState(() {
-                    _session = null;
-                    _keyStatus = null;
-                    _message = 'از همه دستگاه‌ها خارج شدید.';
-                    _messageIsError = false;
-                  });
-                },
+    return PopScope(
+      // The one-time recovery key must not be lost to a stray
+      // back press (phase-8 audit).
+      canPop: _recoveryKeyOnce == null,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop || _recoveryKeyOnce == null) return;
+        final leave = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('بدون ذخیره کلید خارج می‌شوید؟'),
+            content: const Text(
+              'کلید بازیابی دیگر نشان داده نمی‌شود. اگر رمز حسابتان '
+              'را فراموش کنید، داده‌های همگام‌شده برای همیشه خوانا '
+              'نمی‌مانند.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('می‌مانم و ذخیره می‌کنم'),
               ),
-            ] else
-              _formCard(),
-            if (_message != null) ...[
-              const SizedBox(height: LocketSpace.x4),
-              Text(
-                _message!,
-                style: TextStyle(
-                  color: _messageIsError
-                      ? LocketColors.danger
-                      : LocketColors.textSecondary,
-                ),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: const Text('خارج می‌شوم'),
               ),
             ],
-          ],
+          ),
+        );
+        if (leave == true && context.mounted) {
+          _holdSecureWindow(false);
+          Navigator.of(context).pop();
+        }
+      },
+      child: LocketWideCap(
+        child: Scaffold(
+          appBar: AppBar(title: const Text('حساب کاربری')),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+            children: [
+              if (_message != null) ...[
+                Semantics(
+                  liveRegion: true,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        _messageIsError
+                            ? Icons.error_outline
+                            : Icons.check_circle_outline,
+                        size: 20,
+                        color: _messageIsError
+                            ? LocketColors.danger
+                            : LocketColors.textSecondary,
+                      ),
+                      const SizedBox(width: LocketSpace.x2),
+                      Expanded(
+                        child: Text(
+                          _message!,
+                          style: TextStyle(
+                            color: _messageIsError
+                                ? LocketColors.danger
+                                : LocketColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: LocketSpace.x4),
+              ],
+              if (_loading)
+                const Padding(
+                  padding: EdgeInsets.only(top: 48),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (_recoveryKeyOnce != null)
+                _recoveryKeyCard()
+              else if (_session != null) ...[
+                _signedInCard(),
+                const SizedBox(height: LocketSpace.x4),
+                DevicesSection(
+                  service: _service,
+                  database: widget.database,
+                  devices: _devices,
+                  onSignedOutEverywhere: () {
+                    if (!mounted) return;
+                    _clearSecrets();
+                    syncStatus.value = const SyncStatus();
+                    setState(() {
+                      _session = null;
+                      _keyStatus = null;
+                      _message = 'از همه دستگاه‌ها خارج شدید.';
+                      _messageIsError = false;
+                    });
+                  },
+                ),
+              ] else
+                _formCard(),
+            ],
+          ),
         ),
       ),
     );
@@ -461,8 +614,19 @@ class _AuthPageState extends State<AuthPage> {
           const SizedBox(height: LocketSpace.x3),
           OutlinedButton.icon(
             onPressed: () async {
-              await vaultClipboard.copy(keyText);
-              _setMessage('کلید بازیابی کپی شد و کمی بعد خودکار پاک می‌شود.');
+              try {
+                final delay = await vaultClipboard.copy(keyText);
+                _setMessage(
+                  'کلید بازیابی کپی شد و '
+                  '${toPersianDigits('${delay.inSeconds}')} ثانیه بعد '
+                  'خودکار از حافظه موقت پاک می‌شود.',
+                );
+              } catch (_) {
+                _setMessage(
+                  'کپی انجام نشد؛ کلید را با دست بنویسید.',
+                  error: true,
+                );
+              }
             },
             icon: const Icon(Icons.copy_outlined),
             label: const Text('کپی کردن کلید'),
@@ -492,9 +656,20 @@ class _AuthPageState extends State<AuthPage> {
 
   Future<void> _syncNow() async {
     final database = widget.database;
-    if (database == null) return;
-    final engine = SyncEngine(db: database, auth: _service, keys: _keys);
-    await engine.syncNow(manual: true);
+    if (database == null) {
+      _setMessage('همگام‌سازی روی این صفحه در دسترس نیست.', error: true);
+      return;
+    }
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final engine = SyncEngine(db: database, auth: _service, keys: _keys);
+      await engine.syncNow(manual: true);
+    } catch (_) {
+      _setMessage('همگام‌سازی انجام نشد؛ دوباره تلاش کنید.', error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   /// Sync status (step 8.4): last successful sync in Jalali,
@@ -597,36 +772,80 @@ class _AuthPageState extends State<AuthPage> {
               label: const Text('همگام‌سازی همین حالا'),
             );
           }
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              FilledButton(
-                onPressed: _busy
-                    ? null
-                    : () => _resolveAccountSwitch(merge: true),
-                child: const Text('داده‌های این دستگاه به حساب تازه برود'),
-              ),
-              const SizedBox(height: LocketSpace.x2),
-              OutlinedButton(
-                onPressed: _busy
-                    ? null
-                    : () => _resolveAccountSwitch(merge: false),
-                child: const Text('داده‌های این دستگاه پاک شود'),
-              ),
-            ],
-          );
+          return _accountSwitchButtons();
         },
       ),
     ];
   }
 
+  Widget _accountSwitchButtons() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OutlinedButton(
+          onPressed: _busy ? null : () => _confirmAccountSwitch(merge: true),
+          child: const Text('داده‌های این دستگاه به حساب تازه برود'),
+        ),
+        const SizedBox(height: LocketSpace.x2),
+        OutlinedButton(
+          onPressed: _busy ? null : () => _confirmAccountSwitch(merge: false),
+          style: OutlinedButton.styleFrom(foregroundColor: LocketColors.danger),
+          child: const Text('داده‌های این دستگاه پاک شود'),
+        ),
+      ],
+    );
+  }
+
+  /// Merge uploads the previous account's data into the new
+  /// account and wipe deletes it from this device; both are
+  /// irreversible, so neither runs on a single tap (phase-8
+  /// audit).
+  Future<void> _confirmAccountSwitch({required bool merge}) async {
+    final email = _session?.email ?? '';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          merge ? 'داده‌ها به حساب تازه برود؟' : 'داده‌های این دستگاه پاک شود؟',
+        ),
+        content: Text(
+          merge
+              ? 'همه داده‌های روی این دستگاه (حساب‌ها، دفترچه و '
+                    'گاوصندوق) به حساب $email فرستاده می‌شوند و '
+                    'دیگر از آن حساب جدا نمی‌شوند.'
+              : 'همه داده‌های روی این دستگاه (حساب‌ها، دفترچه و '
+                    'گاوصندوق) برای همیشه پاک می‌شوند و فقط داده‌های '
+                    'حساب $email می‌آیند. این کار برگشت ندارد.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('انصراف'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(merge ? 'بله، برود' : 'بله، پاک شود'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) await _resolveAccountSwitch(merge: merge);
+  }
+
   Future<void> _resolveAccountSwitch({required bool merge}) async {
     final database = widget.database;
-    if (database == null) return;
+    if (database == null) {
+      _setMessage('انجام نشد؛ دوباره تلاش کنید.', error: true);
+      return;
+    }
     setState(() => _busy = true);
     try {
       final engine = SyncEngine(db: database, auth: _service, keys: _keys);
       await engine.resolveAccountSwitch(merge: merge);
+      if (syncStatus.value.phase == SyncPhase.accountSwitchBlocked) {
+        _setMessage('انجام نشد؛ دوباره تلاش کنید.', error: true);
+        return;
+      }
       _setMessage(
         merge
             ? 'داده‌های این دستگاه با حساب تازه همگام می‌شوند.'
@@ -643,7 +862,7 @@ class _AuthPageState extends State<AuthPage> {
     final session = _session!;
     return LocketCard(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Row(
             children: [
@@ -660,10 +879,8 @@ class _AuthPageState extends State<AuthPage> {
           const SizedBox(height: LocketSpace.x3),
           Directionality(
             textDirection: TextDirection.ltr,
-            child: Text(
+            child: SelectableText(
               session.email,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: const TextStyle(color: LocketColors.textSecondary),
             ),
           ),
@@ -681,6 +898,25 @@ class _AuthPageState extends State<AuthPage> {
   }
 
   List<Widget> _encryptionSection() {
+    final blocked =
+        syncStatus.value.phase == SyncPhase.accountSwitchBlocked &&
+        _keyStatus != SyncKeyStatus.ready;
+    return [
+      if (blocked) ...[
+        const Text(
+          'روی این دستگاه داده‌های حساب قبلی هست و حساب تازه‌ای '
+          'وارد شده است. همگام‌سازی تا انتخاب شما متوقف است:',
+          style: TextStyle(color: LocketColors.danger),
+        ),
+        const SizedBox(height: LocketSpace.x3),
+        _accountSwitchButtons(),
+        const SizedBox(height: LocketSpace.x4),
+      ],
+      ..._encryptionSectionBody(),
+    ];
+  }
+
+  List<Widget> _encryptionSectionBody() {
     switch (_keyStatus) {
       case null:
         return const [Center(child: CircularProgressIndicator())];
@@ -703,6 +939,8 @@ class _AuthPageState extends State<AuthPage> {
           _passwordField(_currentPassword, 'رمز عبور فعلی'),
           const SizedBox(height: LocketSpace.x2),
           _passwordField(_newPassword, 'رمز عبور تازه'),
+          const SizedBox(height: LocketSpace.x2),
+          _passwordField(_newPasswordConfirm, 'تکرار رمز عبور تازه'),
           const SizedBox(height: LocketSpace.x2),
           OutlinedButton(
             onPressed: _busy ? null : _changePassword,
@@ -735,13 +973,29 @@ class _AuthPageState extends State<AuthPage> {
             style: TextStyle(color: LocketColors.textSecondary),
           ),
           const SizedBox(height: LocketSpace.x3),
+          const Text(
+            'با رمز عبور حساب',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: LocketSpace.x2),
           _passwordField(_keyPassword, 'رمز عبور حساب'),
           const SizedBox(height: LocketSpace.x3),
           FilledButton(
             onPressed: _busy ? null : _setupOrUnlock,
-            child: const Text('ادامه'),
+            child: const Text('باز کردن با رمز عبور حساب'),
           ),
           const SizedBox(height: LocketSpace.x4),
+          const Text(
+            'با کلید بازیابی',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: LocketSpace.x2),
+          const Text(
+            'اگر رمز را با ایمیل عوض کرده‌اید، رمز فعلی بالا و '
+            'کلید بازیابی را اینجا وارد کنید.',
+            style: TextStyle(color: LocketColors.textSecondary),
+          ),
+          const SizedBox(height: LocketSpace.x2),
           Directionality(
             textDirection: TextDirection.ltr,
             child: TextField(
@@ -763,10 +1017,18 @@ class _AuthPageState extends State<AuthPage> {
       case SyncKeyStatus.unknownOffline:
         return [
           const Text(
-            'وضعیت رمزنگاری همگام‌سازی معلوم نیست؛ اینترنت که وصل شد '
-            'دوباره این صفحه را باز کنید. داده‌های روی دستگاه سر '
+            'وضعیت رمزنگاری همگام‌سازی معلوم نشد؛ اینترنت را بررسی '
+            'کنید و دوباره تلاش کنید. داده‌های روی دستگاه سر '
             'جایشان هستند.',
             style: TextStyle(color: LocketColors.textSecondary),
+          ),
+          const SizedBox(height: LocketSpace.x3),
+          OutlinedButton.icon(
+            onPressed: _busy || _session == null
+                ? null
+                : () => _loadKeyStatus(_session!),
+            icon: const Icon(Icons.refresh_outlined),
+            label: const Text('تلاش دوباره'),
           ),
         ];
     }
@@ -806,6 +1068,7 @@ class _AuthPageState extends State<AuthPage> {
                 : (selection) => setState(() {
                     _mode = selection.first;
                     _message = null;
+                    _clearSecrets();
                   }),
           ),
           const SizedBox(height: LocketSpace.x3),
@@ -844,6 +1107,9 @@ class _AuthPageState extends State<AuthPage> {
                   labelText: 'رمز عبور',
                   border: const OutlineInputBorder(),
                   suffixIcon: IconButton(
+                    tooltip: _showPassword
+                        ? 'پنهان کردن رمز عبور'
+                        : 'نمایش رمز عبور',
                     icon: Icon(
                       _showPassword
                           ? Icons.visibility_off_outlined
@@ -871,9 +1137,24 @@ class _AuthPageState extends State<AuthPage> {
               ),
             ),
           ],
+          if (_mode == _Mode.register) ...[
+            const SizedBox(height: LocketSpace.x2),
+            const Text(
+              'رمز عبور دست‌کم ۱۰ نویسه با ترکیب حرف و عدد باشد.',
+              style: TextStyle(color: LocketColors.textSecondary),
+            ),
+          ],
+          if (!_service.isConfigured) ...[
+            const SizedBox(height: LocketSpace.x3),
+            const Text(
+              'همگام‌سازی در این نسخه تنظیم نشده است؛ '
+              'برنامه بدون حساب هم کامل کار می‌کند.',
+              style: TextStyle(color: LocketColors.danger),
+            ),
+          ],
           const SizedBox(height: LocketSpace.x4),
           FilledButton(
-            onPressed: _busy ? null : _submit,
+            onPressed: _busy || !_service.isConfigured ? null : _submit,
             child: Text(
               _busy
                   ? 'در حال انجام…'
@@ -884,12 +1165,11 @@ class _AuthPageState extends State<AuthPage> {
                     },
             ),
           ),
-          if (!_service.isConfigured) ...[
+          if (_mode == _Mode.signIn && _needsConfirmation) ...[
             const SizedBox(height: LocketSpace.x3),
-            const Text(
-              'همگام‌سازی در این نسخه تنظیم نشده است؛ '
-              'برنامه بدون حساب هم کامل کار می‌کند.',
-              style: TextStyle(color: LocketColors.textSecondary),
+            OutlinedButton(
+              onPressed: _busy ? null : _resendConfirmation,
+              child: const Text('فرستادن دوباره ایمیل تأیید'),
             ),
           ],
         ],

@@ -192,6 +192,9 @@ class SyncRealtime {
     _tokenRefresh?.cancel();
     unawaited(_subscription?.cancel());
     _subscription = null;
+    // Close, don't leak: stop() can no longer reach this socket
+    // once the field is nulled (phase-8 audit).
+    unawaited(_socket?.close().catchError((_) => null));
     _socket = null;
     _failures++;
     // 2s, 4s, 8s ... capped at a minute; the engine's periodic

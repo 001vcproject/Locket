@@ -839,19 +839,24 @@ Widget samplePageFor(String title) => switch (title) {
       ],
     },
   ),
+  // Honest explainer (phase-8 audit): the recovery key is shown
+  // exactly once at encryption setup and can never be viewed
+  // again; this page must not promise otherwise.
   'کلید بازیابی' => const SampleListPage(
     title: 'کلید بازیابی',
     sections: {
       '': [
         SampleRow(
           Icons.key_outlined,
-          'مشاهده کلید',
-          'فقط با تأیید شما و پس از قفل',
+          'فقط یک بار نشان داده می‌شود',
+          'هنگام راه‌اندازی رمزنگاری همگام‌سازی؛ بعد از آن قابل '
+              'مشاهده نیست',
         ),
         SampleRow(
-          Icons.print_outlined,
-          'چاپ یا ذخیره امن',
+          Icons.lock_outline,
           'جای امن نگه دارید',
+          'اگر رمز حساب و کلید بازیابی هر دو گم شوند، داده '
+              'همگام‌شده خوانا نمی‌ماند',
         ),
       ],
     },

@@ -674,7 +674,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 _nav(
                   Icons.key_outlined,
                   'کلید بازیابی',
-                  subtitle: 'مشاهده فقط با تأیید شما',
+                  subtitle: 'فقط هنگام راه‌اندازی نشان داده می‌شود',
                 ),
               ]),
               _group('حسابداری', [

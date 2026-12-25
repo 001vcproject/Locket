@@ -159,6 +159,10 @@ class _Change {
   final int version;
 }
 
+class _UnsupportedRecord implements Exception {
+  const _UnsupportedRecord();
+}
+
 class _Shadow {
   _Shadow(this.hash, this.version, this.updatedAt, this.deleted);
   final String hash;
@@ -198,7 +202,11 @@ class SyncEngine {
   static const _batchSize = 100;
   static const _pullPageSize = 500;
 
-  bool _running = false;
+  /// One run at a time across every engine instance (shell
+  /// periodic/realtime + account-page manual): concurrent runs
+  /// race queue/shadow/watermark writes (phase-8 audit).
+  static Future<SyncRunResult>? _inFlight;
+  int _runUnreadable = 0;
   bool _started = false;
   int _generation = 0;
 
@@ -254,20 +262,26 @@ class SyncEngine {
 
   Future<SyncRunResult> syncNow({bool manual = false}) async {
     _live.add(this);
-    if (_running) {
-      return SyncRunResult(
-        phase: SyncPhase.syncing,
-        pending: syncStatus.value.pendingCount,
-      );
-    }
     if (!manual && !autoSyncSetting.value) {
       return const SyncRunResult(phase: SyncPhase.idle);
     }
-    _running = true;
+    final inFlight = _inFlight;
+    if (inFlight != null) {
+      // Serialize instead of dropping the wakeup: after the
+      // current run, run once more so manual/realtime changes
+      // are not lost (phase-8 audit).
+      try {
+        await inFlight;
+      } catch (_) {}
+      return syncNow(manual: manual);
+    }
+    _runUnreadable = 0;
+    final future = _run(manual: manual);
+    _inFlight = future;
     try {
-      return await _run(manual: manual);
+      return await future;
     } finally {
-      _running = false;
+      if (identical(_inFlight, future)) _inFlight = null;
     }
   }
 
@@ -464,10 +478,17 @@ class SyncEngine {
       await _db.delete(_db.syncShadow).go();
       await _db.delete(_db.syncOutbox).go();
     });
-    if (owner != null) {
-      await (_db.delete(
-        _db.appMeta,
-      )..where((t) => t.key.equals('sync.watermark.$owner'))).go();
+    // Clear both sides: returning to a previously synced account
+    // must full-pull, not resume from its stale watermark after
+    // the shadow was wiped (phase-8 audit).
+    for (final id in [owner, userId]) {
+      if (id == null) continue;
+      await (_db.delete(_db.appMeta)..where(
+            (t) =>
+                t.key.equals('sync.watermark.$id') |
+                t.key.equals('sync.lastSyncAt.$id'),
+          ))
+          .go();
     }
     await _setMeta('sync.ownerUserId', userId);
   }
@@ -486,6 +507,8 @@ class SyncEngine {
     'obligations',
     'obligation_payments',
     'vault_items',
+    'category_learnings',
+    'link_rejections',
   ];
 
   Future<bool> _accountSwitchBlocked(String userId) async {
@@ -494,6 +517,18 @@ class SyncEngine {
     for (final table in _contentTables) {
       final rows = await _db
           .customSelect('SELECT 1 FROM "$table" LIMIT 1;')
+          .get();
+      if (rows.isNotEmpty) return true;
+    }
+    // Seeded categories/settings carry a fixed 2020 stamp; any
+    // newer row is the previous account's own data.
+    final seedStamp = DateTime.utc(2021).millisecondsSinceEpoch ~/ 1000;
+    for (final table in ['tx_categories', 'app_settings']) {
+      final rows = await _db
+          .customSelect(
+            'SELECT 1 FROM "$table" WHERE updated_at > ? LIMIT 1;',
+            variables: [Variable<int>(seedStamp)],
+          )
           .get();
       if (rows.isNotEmpty) return true;
     }
@@ -513,6 +548,9 @@ class SyncEngine {
         for (final table in syncCollections) {
           await _db.customStatement('DELETE FROM "$table";');
         }
+        // Pending parsed SMS belongs to the previous account too:
+        // approving it later would sync it into the new account.
+        await _db.customStatement('DELETE FROM sms_inbox_items;');
       });
     }
     await _keys.clearOtherCachedKeys(keepUserId: session.userId);
@@ -580,6 +618,10 @@ class SyncEngine {
         );
       }
     }
+    final queued = {
+      for (final r in await _db.select(_db.syncOutbox).get())
+        '${r.entityType}/${r.entityId}': r,
+    };
     // Hard deletes: in the shadow, gone locally, not already a
     // synced tombstone.
     for (final entry in shadow.entries) {
@@ -599,7 +641,10 @@ class SyncEngine {
           id: id,
           payload: payload,
           hash: _payloadHash(payload),
-          updatedAt: _clock(),
+          // First-detected deletion time, not reconnect time: a
+          // delete made offline must not outrank a genuinely
+          // later edit from another device (phase-8 audit).
+          updatedAt: queued[entry.key]?.createdAt.toUtc() ?? _clock(),
           deleted: true,
           version: entry.value.version + 1,
         ),
@@ -780,12 +825,19 @@ class SyncEngine {
     // now), so offsets stay stable for the rows already seen;
     // anything updated mid-pull is caught by the next pull via
     // the overlap.
-    final since = watermark == null
+    var parsedWatermark = watermark == null
         ? null
-        : DateTime.parse(watermark)
-              .subtract(const Duration(seconds: 2))
-              .toUtc()
-              .toIso8601String();
+        : DateTime.tryParse(watermark)?.toUtc();
+    if (parsedWatermark != null &&
+        parsedWatermark.isAfter(_clock().add(const Duration(days: 1)))) {
+      // Malformed/future watermark must not wedge pull forever.
+      parsedWatermark = null;
+      watermark = null;
+    }
+    final since = parsedWatermark
+        ?.subtract(const Duration(seconds: 2))
+        .toUtc()
+        .toIso8601String();
     final filter = since == null
         ? ''
         : '&server_updated_at=gt.${Uri.encodeComponent(since)}';
@@ -818,6 +870,13 @@ class SyncEngine {
         // every later pull and push behind it.
         try {
           if (await _applyRemote(session, dataKey, raw)) applied++;
+        } on _UnsupportedRecord {
+          unreadable++;
+          // Do not advance the watermark past this record.
+          if (watermark != null) await _setMeta(watermarkKey, watermark);
+          _runUnreadable += unreadable;
+          _setStatus(unreadableCount: _runUnreadable);
+          return applied;
         } catch (_) {
           unreadable++;
         }
@@ -831,7 +890,8 @@ class SyncEngine {
       if (decoded.length < _pullPageSize) break;
     }
     if (watermark != null) await _setMeta(watermarkKey, watermark);
-    _setStatus(unreadableCount: unreadable);
+    _runUnreadable += unreadable;
+    _setStatus(unreadableCount: _runUnreadable);
     return applied;
   }
 
@@ -863,6 +923,13 @@ class SyncEngine {
       version: version,
       envelope: ciphertext,
     );
+    final payloadSchema = payload['schema'];
+    if (payloadSchema is int && payloadSchema > _db.schemaVersion) {
+      // Written by a newer app: quarantine without advancing the
+      // watermark past it, so an upgrade re-pulls it instead of
+      // the record being forgotten (phase-8 audit).
+      throw const _UnsupportedRecord();
+    }
     final rowMap = payload['row'];
     // Step 8.6: edit stamp and deletion come from inside the
     // encrypted payload, never from the plaintext columns a
@@ -922,22 +989,36 @@ class SyncEngine {
       localHash: localHash,
     );
     if (!remoteWins) {
-      // Local state is newer: remember the remote version so the
-      // re-push outranks it in tie-breaks on other devices.
-      if (shadow != null && version > shadow.version) {
+      // Local state wins but the server holds a different
+      // (older/rolled-back/overwritten) record: invalidate the
+      // shadow hash so the next scan re-pushes local state at a
+      // higher version. Without this the divergence is permanent
+      // -- e.g. two devices push concurrently and the older push
+      // lands last (phase-8 audit).
+      if (shadow != null && shadow.hash != remoteHash) {
         await _writeShadow(
           collection,
           localId,
-          shadow.hash,
-          version,
+          '',
+          version > shadow.version ? version : shadow.version,
           shadow.updatedAt,
-          shadow.deleted,
+          // A winning local tombstone must re-push as a tombstone
+          // change, which the scan only emits for non-deleted
+          // shadows.
+          local == null ? false : shadow.deleted,
         );
       }
       return false;
     }
 
+    var appliedNow = false;
     await _db.transaction(() async {
+      // Re-check inside the transaction: a local edit made while
+      // pulling must not be overwritten by the older remote row.
+      final current = await _localRow(collection, localId);
+      final currentHash = current == null ? null : _payloadHash(current);
+      if (currentHash != localHash) return;
+      appliedNow = true;
       if (payload['tombstone'] == true || rowMap is! Map) {
         await _db.customStatement('DELETE FROM "$collection" WHERE id = ?;', [
           localId,
@@ -953,10 +1034,14 @@ class SyncEngine {
         }
         await _upsertRow(collection, row);
       }
+      // Shadow hash of what was actually stored (known columns,
+      // clamped stamps): unknown columns from a newer device
+      // must not make this device re-push a downgraded row.
+      final stored = await _localRow(collection, localId);
       await _writeShadow(
         collection,
         localId,
-        remoteHash,
+        stored == null ? remoteHash : _payloadHash(stored),
         version,
         stamp,
         remoteDeleted,
@@ -966,7 +1051,7 @@ class SyncEngine {
           ))
           .go();
     });
-    return true;
+    return appliedNow;
   }
 
   static bool _remoteWins({

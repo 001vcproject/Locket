@@ -285,10 +285,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('ثبت‌نام'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, _email);
-    await tester.enterText(find.byType(TextField).last, _password);
+    await tester.enterText(find.byType(TextField).at(0), _email);
+    await tester.enterText(find.byType(TextField).at(1), _password);
+    await tester.enterText(find.byType(TextField).at(2), 'TEST-CODE-1');
     await tester.tap(find.widgetWithText(FilledButton, 'ساختن حساب'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('فقط با دعوت'), findsWidgets);
+    // The server was actually asked and rejected the invite.
+    expect(server.calls, contains('/auth/v1/signup?'));
+    expect(find.textContaining('ایمیل یا کد دعوت درست نیست'), findsOneWidget);
   });
 }

@@ -79,6 +79,7 @@ class _DevicesSectionState extends State<DevicesSection> {
   SyncDataKey? _dataKey;
   List<DeviceInfo>? _list;
   bool _loading = true;
+  bool _loadFailed = false;
   bool _busy = false;
   String? _message;
   bool _messageIsError = false;
@@ -105,8 +106,9 @@ class _DevicesSectionState extends State<DevicesSection> {
       }
       return;
     }
-    final dataKey = await _keys.cachedKey(session.userId);
+    SyncDataKey? dataKey;
     try {
+      dataKey = await _keys.cachedKey(session.userId);
       await _devices.ensureRegistered(session, dataKey: dataKey);
       final list = await _devices.list(session, dataKey: dataKey);
       if (!mounted) return;
@@ -115,6 +117,7 @@ class _DevicesSectionState extends State<DevicesSection> {
         _dataKey = dataKey;
         _list = list;
         _loading = false;
+        _loadFailed = false;
       });
     } on AuthException catch (e) {
       if (!mounted) return;
@@ -122,11 +125,24 @@ class _DevicesSectionState extends State<DevicesSection> {
         _session = session;
         _dataKey = dataKey;
         _loading = false;
+        _loadFailed = true;
         _message = e.failure == AuthFailure.deviceRevoked
             ? 'این دستگاه از حساب حذف شده است و دیگر همگام نمی‌شود. '
                   'برای ادامه دوباره با رمز حسابتان وارد شوید.'
             : 'فهرست دستگاه‌ها خوانده نشد؛ اینترنت را بررسی کنید و '
                   'دوباره تلاش کنید.';
+        _messageIsError = true;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _session = session;
+        _dataKey = dataKey;
+        _loading = false;
+        _loadFailed = true;
+        _message =
+            'فهرست دستگاه‌ها خوانده نشد؛ اینترنت را بررسی کنید و '
+            'دوباره تلاش کنید.';
         _messageIsError = true;
       });
     }
@@ -146,7 +162,7 @@ class _DevicesSectionState extends State<DevicesSection> {
     final hh = tehran.hour.toString().padLeft(2, '0');
     final mm = tehran.minute.toString().padLeft(2, '0');
     return '${toPersianDigits('${jalali.year}/${jalali.month}/${jalali.day}')}'
-        ' ساعت ${toPersianDigits('$hh:$mm')}';
+        '، ${toPersianDigits('$hh:$mm')} (به وقت تهران)';
   }
 
   IconData _platformIcon(String platform) => switch (platform) {
@@ -193,7 +209,12 @@ class _DevicesSectionState extends State<DevicesSection> {
         ],
       ),
     );
-    if (label == null || label.isEmpty) return;
+    controller.dispose();
+    if (label == null) return;
+    if (label.isEmpty) {
+      _setMessage('نام دستگاه نمی‌تواند خالی باشد.', error: true);
+      return;
+    }
     setState(() => _busy = true);
     try {
       await _devices.rename(session, device, label, dataKey);
@@ -213,8 +234,10 @@ class _DevicesSectionState extends State<DevicesSection> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text('حذف «${device.displayName}»؟'),
-        content: const Text(
-          'این دستگاه دیگر همگام نمی‌شود و از حساب بیرون می‌افتد. '
+        content: Text(
+          'آخرین فعالیت: ${_jalaliStamp(device.lastSeenAt)}\n'
+          'همگام‌سازی این دستگاه همان لحظه روی سرور قطع می‌شود؛ '
+          'تغییراتی که هنوز از آن دستگاه فرستاده نشده‌اند نمی‌رسند. '
           'داده‌های روی خودش سر جایشان می‌مانند و اگر دوباره با رمز '
           'حساب وارد شود، برمی‌گردد.',
         ),
@@ -276,6 +299,7 @@ class _DevicesSectionState extends State<DevicesSection> {
       setState(() {
         _session = null;
         _list = null;
+        _dataKey = null;
         _busy = false;
       });
       _setMessage('از همه دستگاه‌ها خارج شدید.');
@@ -284,9 +308,12 @@ class _DevicesSectionState extends State<DevicesSection> {
       _setMessage(
         e.failure == AuthFailure.offline
             ? 'اینترنت نیست؛ خروج از همه دستگاه‌ها نیاز به اتصال دارد.'
-            : 'خروج از همه دستگاه‌ها انجام نشد؛ دوباره تلاش کنید.',
+            : 'خروج از همه دستگاه‌ها کامل انجام نشد؛ فهرست تازه '
+                  'خوانده شد، وضعیت دستگاه‌ها را ببینید و دوباره '
+                  'تلاش کنید.',
         error: true,
       );
+      await _load();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -349,12 +376,42 @@ class _DevicesSectionState extends State<DevicesSection> {
           ),
           const SizedBox(height: LocketSpace.x2),
           const Text(
-            'حذف یک دستگاه، همگام‌سازی‌اش را همان لحظه قطع می‌کند؛ '
-            'رمز قفل هر دستگاه فقط روی خودش می‌ماند.',
+            'حذف یک دستگاه، همگام‌سازی‌اش را همان لحظه روی سرور '
+            'قطع می‌کند؛ رمز قفل هر دستگاه فقط روی خودش می‌ماند.',
             style: TextStyle(color: LocketColors.textSecondary),
           ),
+          if (_message != null) ...[
+            const SizedBox(height: LocketSpace.x3),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                _message!,
+                style: TextStyle(
+                  color: _messageIsError
+                      ? LocketColors.danger
+                      : LocketColors.textSecondary,
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: LocketSpace.x3),
-          if (devices.isEmpty)
+          if (_loadFailed) ...[
+            const Text(
+              'فهرست دستگاه‌ها خوانده نشد.',
+              style: TextStyle(color: LocketColors.danger),
+            ),
+            const SizedBox(height: LocketSpace.x2),
+            OutlinedButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () {
+                      setState(() => _loading = true);
+                      _load();
+                    },
+              icon: const Icon(Icons.refresh_outlined),
+              label: const Text('تلاش دوباره'),
+            ),
+          ] else if (devices.isEmpty)
             const Text(
               'هنوز دستگاهی ثبت نشده است.',
               style: TextStyle(color: LocketColors.textSecondary),
@@ -376,15 +433,17 @@ class _DevicesSectionState extends State<DevicesSection> {
               trailing: device.isRevoked
                   ? null
                   : PopupMenuButton<String>(
+                      tooltip: 'گزینه‌های ${device.displayName}',
                       enabled: !_busy,
                       onSelected: (value) {
                         if (value == 'rename') _rename(device);
                         if (value == 'revoke') _revoke(device);
                       },
                       itemBuilder: (context) => [
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'rename',
-                          child: Text('تغییر نام'),
+                          enabled: _dataKey != null,
+                          child: const Text('تغییر نام'),
                         ),
                         if (!device.isCurrent)
                           const PopupMenuItem(
@@ -397,21 +456,10 @@ class _DevicesSectionState extends State<DevicesSection> {
           ],
           const SizedBox(height: LocketSpace.x3),
           OutlinedButton.icon(
-            onPressed: _busy ? null : _signOutEverywhere,
+            onPressed: _busy || _loadFailed ? null : _signOutEverywhere,
             icon: const Icon(Icons.logout_outlined),
             label: const Text('خروج از همه دستگاه‌ها'),
           ),
-          if (_message != null) ...[
-            const SizedBox(height: LocketSpace.x3),
-            Text(
-              _message!,
-              style: TextStyle(
-                color: _messageIsError
-                    ? LocketColors.danger
-                    : LocketColors.textSecondary,
-              ),
-            ),
-          ],
         ],
       ),
     );

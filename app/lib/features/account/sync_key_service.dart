@@ -233,21 +233,23 @@ class SyncKeyService {
   /// return the recovery key text to show exactly once. Used
   /// when the password wrap exists but the recovery wrap is
   /// missing (interrupted legacy setup).
-  Future<String> _repairRecoveryWrap(
+  Future<String?> _repairRecoveryWrap(
     AuthSession session,
     SyncDataKey dataKey,
   ) async {
     final recoveryKey = RecoveryKey.generate(_random);
-    await _uploadWrap(
-      session,
+    // Insert-only: if another device repaired first, its key is
+    // the live one and this one must never be shown as valid
+    // (phase-8 audit). Empty text = nothing to show.
+    final inserted = await _insertWraps(session, [
       await wrapDataKeyWithRecoveryKey(
         userId: session.userId,
         dataKey: dataKey,
         recoveryKey: recoveryKey,
         random: _random,
       ),
-    );
-    return recoveryKey.formatted();
+    ]);
+    return inserted ? recoveryKey.formatted() : null;
   }
 
   Future<void> _verifyAccountPassword(

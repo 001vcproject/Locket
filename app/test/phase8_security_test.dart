@@ -274,7 +274,12 @@ void main() {
     // not re-planted from the file.
     await service.restore(bytes, 'correct horse battery');
     final meta = await db.select(db.appMeta).get();
-    expect(meta.where((r) => r.key.startsWith('sync.')), isEmpty);
+    // Only the unknown-owner sentinel may remain (phase-8 audit):
+    // no cached key, watermark or owner binding from the backup.
+    expect(
+      meta.where((r) => r.key.startsWith('sync.')).map((r) => r.value),
+      ['unknown-restored'],
+    );
     final sms = await db
         .customSelect('SELECT COUNT(*) AS c FROM sms_inbox_items;')
         .getSingle();

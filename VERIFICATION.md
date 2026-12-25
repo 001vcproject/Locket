@@ -90,6 +90,15 @@ Issues to fix:
 ```
 
 
+## Latest run (2026-12-25, phase-8 audit, R-069)
+
+- Build: NOT RUN (no release per R-071; CI compile at next release)
+- Types: PASS (flutter analyze, no issues)
+- Lint: PASS (dart format applied)
+- Tests: PASS (399/399; coverage 59.7% overall)
+- Security: PASS (secret scan over diff clean; synthetic data only, no real account/invite)
+- Target: NOT PERFORMED (owner phone/Windows at final testing, R-071)
+
 ## Latest run (2026-12-24)
 
 - Build: BLOCKED (no Android SDK/Java; Windows build impossible on Linux)
