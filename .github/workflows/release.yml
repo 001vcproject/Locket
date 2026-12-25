@@ -109,9 +109,12 @@ jobs:
           # AGP's intermediate layout varies by version
           # (merged_manifest vs merged_manifests, extra task
           # folders), so search broadly and show what was found.
-          find app/build -name AndroidManifest.xml | sort
-          merged=$(find app/build -name AndroidManifest.xml \
-            -path '*release*' | head -1)
+          find app/build/app -name AndroidManifest.xml | sort
+          # Scope to the app module: plugin manifests under
+          # app/build/<plugin>/ must not be picked by head -1.
+          merged=$(find app/build/app -name AndroidManifest.xml \
+            -path '*merged_manifest*/release/processReleaseMainManifest/*' \
+            | head -1)
           echo "merged manifest: $merged"
           test -n "$merged"
           grep -q 'android.permission.INTERNET' "$merged"
