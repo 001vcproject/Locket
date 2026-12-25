@@ -199,6 +199,25 @@ ThemeData locketTheme() {
         ),
       ),
     ),
+    // Dialogs cap at 560 centred on wide windows (design system
+    // section 10, step 9.2); phone dialogs keep Material insets.
+    dialogTheme: DialogThemeData(
+      constraints: const BoxConstraints(maxWidth: 560),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+    ),
+    // Visible desktop scrollbar (step 9.2): thicker thumb with a
+    // clear colour; visibility itself is decided by the scroll
+    // behavior in main.dart (wide windows only).
+    scrollbarTheme: ScrollbarThemeData(
+      thickness: WidgetStateProperty.all(8),
+      radius: const Radius.circular(4),
+      thumbColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.hovered)
+            ? LocketColors.accent.withValues(alpha: 0.55)
+            : LocketColors.textDisabled.withValues(alpha: 0.7),
+      ),
+      trackVisibility: WidgetStateProperty.all(false),
+    ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: LocketColors.surface,
       indicatorColor: LocketColors.accentSoft,

@@ -359,6 +359,180 @@ class LocketTabBar extends StatelessWidget {
   }
 }
 
+/// Desktop side navigation (step 9.2, design system section 10):
+/// 600-1023 a slim rail, 1024+ a labelled sidebar at the start
+/// edge (right in RTL). Regular tint, no BackdropFilter: nothing
+/// scrolls behind it. Hover, focus ring and click cursor come
+/// from InkWell; targets stay 48+.
+class LocketSideNav extends StatelessWidget {
+  const LocketSideNav({
+    super.key,
+    required this.items,
+    required this.selectedIndex,
+    required this.onSelected,
+    required this.expanded,
+  });
+
+  final List<LocketTabItem> items;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  /// True: 264 sidebar with labels. False: 80 rail, icon + label.
+  final bool expanded;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: expanded ? 264 : 80,
+      decoration: BoxDecoration(
+        color: LocketColors.onColor.withValues(alpha: 0.55),
+        border: BorderDirectional(
+          end: BorderSide(color: LocketColors.onColor.withValues(alpha: 0.7)),
+        ),
+      ),
+      child: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: expanded ? 16 : 8,
+            vertical: 20,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (expanded) ...[
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    'Locket',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      color: LocketColors.accent,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+              ],
+              for (var i = 0; i < items.length; i++) ...[
+                MergeSemantics(
+                  child: Semantics(
+                    button: true,
+                    selected: i == selectedIndex,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(LocketRadius.md),
+                      focusColor: LocketColors.accent.withValues(alpha: 0.18),
+                      hoverColor: LocketColors.accent.withValues(alpha: 0.08),
+                      onTap: () => onSelected(i),
+                      child: LocketFocusRing(
+                        radius: LocketRadius.md,
+                        child: AnimatedContainer(
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 200),
+                          curve: Curves.easeOutCubic,
+                          constraints: const BoxConstraints(minHeight: 52),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: expanded ? 14 : 4,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: i == selectedIndex
+                                ? LocketColors.accentSoft
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(
+                              LocketRadius.md,
+                            ),
+                          ),
+                          child: expanded
+                              ? Row(
+                                  children: [
+                                    Icon(
+                                      i == selectedIndex
+                                          ? items[i].selectedIcon
+                                          : items[i].icon,
+                                      size: 24,
+                                      color: i == selectedIndex
+                                          ? LocketColors.accent
+                                          : LocketColors.textSecondary,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Text(
+                                        items[i].label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: i == selectedIndex
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
+                                          color: i == selectedIndex
+                                              ? LocketColors.accent
+                                              : LocketColors.textPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      i == selectedIndex
+                                          ? items[i].selectedIcon
+                                          : items[i].icon,
+                                      size: 24,
+                                      color: i == selectedIndex
+                                          ? LocketColors.accent
+                                          : LocketColors.textSecondary,
+                                    ),
+                                    const SizedBox(height: 2),
+                                    MediaQuery.withClampedTextScaling(
+                                      maxScaleFactor: 1.3,
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          items[i].label,
+                                          maxLines: 1,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            color: i == selectedIndex
+                                                ? LocketColors.accent
+                                                : LocketColors.textSecondary,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+              ],
+              const Spacer(),
+              if (expanded)
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    'Ctrl+1…5 · Ctrl+F · Ctrl+L',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: LocketColors.textDisabled,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Opaque content card, radius lg, hairline separator border.
 class LocketCard extends StatelessWidget {
   const LocketCard({super.key, required this.child, this.onTap, this.padding});
@@ -506,6 +680,35 @@ class LocketButton extends StatelessWidget {
 
 /// Prominent-glass bottom sheet with grabber (design system §7).
 Future<T?> showLocketSheet<T>(BuildContext context, {required Widget child}) {
+  // Desktop (step 9.2, design system section 10): sheets become
+  // centred dialogs capped at 560 instead of a bottom sheet
+  // floating in a wide window.
+  if (MediaQuery.sizeOf(context).width >= 1024) {
+    return showDialog<T>(
+      context: context,
+      barrierColor: LocketColors.shadowInk.withValues(alpha: 0.32),
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: GlassSurface(
+            radius: 28,
+            tintAlpha: 0.95,
+            blurSigma: 28,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+              child: Material(
+                type: MaterialType.transparency,
+                child: SingleChildScrollView(child: child),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
   return showModalBottomSheet<T>(
     context: context,
     // Wide windows: sheet caps at 560 centred (design system

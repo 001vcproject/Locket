@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
@@ -30,6 +31,41 @@ class _EscapeIntent extends Intent {
   const _EscapeIntent();
 }
 
+/// Desktop scrolling (step 9.2, design system section 10):
+/// mouse/trackpad drag and wheel work everywhere, and wide
+/// windows (>=600) show a persistent scrollbar on vertical
+/// lists. Phone widths keep the clean no-scrollbar look.
+class _LocketScrollBehavior extends MaterialScrollBehavior {
+  const _LocketScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+    PointerDeviceKind.touch,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.trackpad,
+    PointerDeviceKind.stylus,
+  };
+
+  @override
+  Widget buildScrollbar(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    if (details.direction != AxisDirection.down &&
+        details.direction != AxisDirection.up) {
+      return child;
+    }
+    if (MediaQuery.sizeOf(context).width < 600) return child;
+    return Scrollbar(
+      controller: details.controller,
+      thumbVisibility: true,
+      interactive: true,
+      child: child,
+    );
+  }
+}
+
 class LocketApp extends StatefulWidget {
   const LocketApp({super.key, this.lockService, this.openDatabase});
 
@@ -51,6 +87,7 @@ class _LocketAppState extends State<LocketApp> {
     return MaterialApp(
       navigatorKey: _navigatorKey,
       title: 'Locket',
+      scrollBehavior: const _LocketScrollBehavior(),
       debugShowCheckedModeBanner: false,
       // Opaque slide transitions (R-067): routes are transparent
       // over the ambient mesh, so the default fade showed the page

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_lock.dart';
@@ -18,6 +19,8 @@ import 'home.dart';
 import 'lock.dart';
 import 'more.dart';
 import 'notebook/notebook_page.dart';
+import 'notebook/notes.dart';
+import 'sample_pages.dart' show SearchPage;
 import 'notebook/obligations.dart';
 import 'notebook/reminders.dart';
 import 'notebook/transaction_linking.dart';
@@ -201,63 +204,143 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
     ),
   ];
 
+  static const _items = [
+    LocketTabItem(Icons.home_outlined, Icons.home, 'خانه'),
+    LocketTabItem(
+      Icons.account_balance_wallet_outlined,
+      Icons.account_balance_wallet,
+      'حساب‌ها',
+    ),
+    LocketTabItem(Icons.note_alt_outlined, Icons.note_alt, 'دفترچه'),
+    LocketTabItem(Icons.lock_outline, Icons.lock, 'گاوصندوق'),
+    LocketTabItem(Icons.more_horiz, Icons.more_horiz, 'بیشتر'),
+  ];
+
+  void _openSearch() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SearchPage(database: widget.database),
+      ),
+    );
+  }
+
+  Future<void> _newNote() async {
+    final database = widget.database;
+    if (database == null) {
+      _selectTab(2);
+      return;
+    }
+    final service = NotesService(database);
+    final entry = await service.create();
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => NoteEditorPage(service: service, entry: entry),
+      ),
+    );
+    // Notebook tab reloads on entry through its own state; a
+    // rebuild here keeps badges honest after the editor closes.
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     // System back from a non-home tab returns Home instead of
     // leaving the app (audit); on Home it exits as usual.
-    return PopScope(
-      canPop: _tab == 0,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _selectTab(0);
+    // Desktop layout (step 9.2, design system section 10):
+    // <600 floating tab bar, 600-1023 rail 80 at the start edge,
+    // 1024+ sidebar 264; content column capped at 720 with at
+    // least 24 side spacing beside the navigation. Keyboard:
+    // Ctrl+1..5 tabs, Ctrl+F search, Ctrl+N new note, Ctrl+L
+    // lock; Esc goes back (main.dart). Enter activates the
+    // focused control through the framework default.
+    return CallbackShortcuts(
+      bindings: {
+        for (var i = 0; i < 5; i++)
+          SingleActivator(
+            [
+              LogicalKeyboardKey.digit1,
+              LogicalKeyboardKey.digit2,
+              LogicalKeyboardKey.digit3,
+              LogicalKeyboardKey.digit4,
+              LogicalKeyboardKey.digit5,
+            ][i],
+            control: true,
+          ): () =>
+              _selectTab(i),
+        const SingleActivator(LogicalKeyboardKey.keyF, control: true):
+            _openSearch,
+        const SingleActivator(LogicalKeyboardKey.keyN, control: true): _newNote,
+        const SingleActivator(LogicalKeyboardKey.keyL, control: true): _lockNow,
       },
-      child: Scaffold(
-        // IndexedStack keeps each tab's state (scroll position, hidden
-        // amounts, expanded account) across tab switches; swapping the
-        // body widget reset all of it (audit). Wide windows cap the
-        // column at 720 centred (design system section 10); full-width
-        // cards stretched edge to edge on Windows (audit).
-        body: SafeArea(
+      child: Focus(
+        autofocus: true,
+        child: PopScope(
+          canPop: _tab == 0,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) _selectTab(0);
+          },
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final inset = ((constraints.maxWidth - 720) / 2).clamp(
-                0.0,
-                double.infinity,
-              );
-              return Padding(
-                padding: EdgeInsets.symmetric(horizontal: inset),
-                child: IndexedStack(
-                  index: _tab,
-                  children: [
-                    for (var i = 0; i < _pages.length; i++)
-                      AnimatedOpacity(
-                        key: ValueKey('tab$i-${syncAppliedRevision.value}'),
-                        opacity: i == _tab ? 1 : 0,
-                        duration: MediaQuery.disableAnimationsOf(context)
-                            ? Duration.zero
-                            : const Duration(milliseconds: 220),
-                        curve: Curves.easeOutCubic,
-                        child: _pages[i],
+              final width = constraints.maxWidth;
+              final wide = width >= 600;
+              final content = SafeArea(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 720),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: wide ? 24 : 0),
+                      child: IndexedStack(
+                        index: _tab,
+                        children: [
+                          for (var i = 0; i < _pages.length; i++)
+                            AnimatedOpacity(
+                              key: ValueKey(
+                                'tab$i-${syncAppliedRevision.value}',
+                              ),
+                              opacity: i == _tab ? 1 : 0,
+                              duration: MediaQuery.disableAnimationsOf(context)
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 220),
+                              curve: Curves.easeOutCubic,
+                              // Each tab owns its scroll position:
+                              // the shared primary controller made
+                              // the desktop Scrollbar see five
+                              // positions at once (step 9.2).
+                              child: PrimaryScrollController.none(
+                                child: _pages[i],
+                              ),
+                            ),
+                        ],
                       ),
-                  ],
+                    ),
+                  ),
                 ),
+              );
+              return Scaffold(
+                body: wide
+                    ? Row(
+                        children: [
+                          LocketSideNav(
+                            items: _items,
+                            selectedIndex: _tab,
+                            onSelected: _selectTab,
+                            expanded: width >= 1024,
+                          ),
+                          Expanded(child: content),
+                        ],
+                      )
+                    : content,
+                bottomNavigationBar: wide
+                    ? null
+                    : LocketTabBar(
+                        selectedIndex: _tab,
+                        onSelected: _selectTab,
+                        items: _items,
+                      ),
               );
             },
           ),
-        ),
-        bottomNavigationBar: LocketTabBar(
-          selectedIndex: _tab,
-          onSelected: _selectTab,
-          items: const [
-            LocketTabItem(Icons.home_outlined, Icons.home, 'خانه'),
-            LocketTabItem(
-              Icons.account_balance_wallet_outlined,
-              Icons.account_balance_wallet,
-              'حساب‌ها',
-            ),
-            LocketTabItem(Icons.note_alt_outlined, Icons.note_alt, 'دفترچه'),
-            LocketTabItem(Icons.lock_outline, Icons.lock, 'گاوصندوق'),
-            LocketTabItem(Icons.more_horiz, Icons.more_horiz, 'بیشتر'),
-          ],
         ),
       ),
     );

@@ -90,6 +90,16 @@ Issues to fix:
 ```
 
 
+## Latest run (2026-12-25, step 9.2 desktop layout)
+
+- Build: NOT RUN (no release per R-071; Windows runner C++ change compiles in the next CI build)
+- Types: PASS (flutter analyze, no issues)
+- Lint: PASS (dart format applied to changed Dart files)
+- Tests: PASS (405/405, incl. 6 new desktop_layout tests: sidebar 264 at 1280, rail 80 at 800, phone tab bar at 390, Ctrl+3/Ctrl+F, Ctrl+L lock, wide sheet centred dialog capped 560)
+- Screenshots: PASS (five tabs 1280x800, home 1024x768, phone 390x844 outside repo in locket-step92, reviewed; no overflow, scrollbar visible at left edge; icon glyphs absent in harness font)
+- Security: PASS (secret scan over changed files clean; only the pre-existing service_role guard string matches)
+- Target: NOT PERFORMED (real Windows mouse/keyboard/window behaviour untested; final testing per R-071)
+
 ## Latest run (2026-12-25, step 9.1 Windows build pipeline)
 
 - Build: PASS (CI build-only run 51722659669: windows + android jobs success, release job skipped; single-file Locket.exe artifact verified in CI — exactly one file, PE header, SFX RunProgram config, 7z integrity, required payload files; inner exe ProductName Locket and FileVersion matches pubspec; downloaded artifact re-checked locally: PE32 GUI, 10,737,764 bytes in the prior run)
