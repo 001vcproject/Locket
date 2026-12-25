@@ -90,6 +90,19 @@ Issues to fix:
 ```
 
 
+## Latest run (2026-12-25, step 10.3 owner beta v1.1.0)
+
+- Analyze: clean. Tests: 451/451 passed locally.
+- Secret scan: clean (only deliberate guard strings); diff checked.
+- CI publish run 51741706083: android + windows + release success.
+- Release v1.1.0 read back via API: exactly two assets
+  (Locket-v1.1.0-arm64-v8a.apk 23,957,935 bytes; Locket.exe
+  10,777,292 bytes), not draft/prerelease.
+- APK verified: ir.locket.locket, 1.1.0 (6), label Locket,
+  arm64-v8a only, signer SHA-256 identical to v1.0.4.
+- Owner device testing + real-data gate: NOT PERFORMED yet
+  (owner beta week, step 10.3 done-check pending).
+
 ## Latest run (2026-12-25, step 10.2b iOS-style animations, R-070)
 
 - Analyze: clean. Format: clean.
