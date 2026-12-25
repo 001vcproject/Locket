@@ -6,7 +6,8 @@ synced local row travels as one device-side-encrypted payload in
 `sync_records`, keyed by owner + collection (local table name) + client
 UUID. `key_wraps` holds the data key wrapped by the account password and
 by the recovery key (step 8.3), `devices` the signed-in devices (8.5),
-`profiles` one content-free row per user, and `invites` the invite-only
+`profiles` one content-free row per user (with a `role`:
+`admin`/`member`, R-073), and `invites` the invite-only
 registration list (R-039, step 8.2) with no client access at all.
 
 Row-level security is deny-by-default on every table; signed-in users can
@@ -35,65 +36,88 @@ SUPABASE_ANON_KEY=... SUPABASE_SERVICE_ROLE_KEY=... \
 python3 supabase/tests/rls_test.py
 ```
 
-## Invite-only registration (step 8.2)
+## Registration: first account is admin, then invite-only (R-073)
 
-Registration is enforced server-side in two layers (D-019): the
-GoTrue before-user-created hook `public.before_user_created_hook`
-(enabled in the project auth config) and a BEFORE INSERT trigger on
-`auth.users`, both rejecting sign-ups without an unused, unexpired
-row in `invites` with `invite_required`. An invite row must exist
-before ANY account is created, including the owner's first and
-admin-API creations; insert it with the SQL editor or service role:
+The first account ever created registers without an invite and
+becomes the main admin (`profiles.role = 'admin'`); everyone after
+that needs an invite issued by the admin and joins as `member`.
+Migration `20261225000005_admin_bootstrap.sql` enforces this
+server-side in the same two layers as before (D-019): the GoTrue
+before-user-created hook `public.before_user_created_hook` and a
+BEFORE INSERT trigger on `auth.users`. The trigger takes a
+transaction-scoped advisory lock before counting accounts, so two
+concurrent first registrations serialize -- exactly one commits as
+admin, the other is rejected with `invite_required`. Clients can
+never assign a role (guard trigger on `profiles`); the app reads
+its own `profiles.role` to decide whether to show admin UI.
+
+The admin invites from inside the app via RPCs (security definer,
+admin-only, not executable by anon):
+
+- `POST /rest/v1/rpc/create_invite` with `{"email": "..."}`
+  returns the invite code once, as text: 32 uppercase hex
+  characters in four groups of eight separated by `-`
+  (`0123ABCD-4567EF89-...`). Only the SHA-256 hash of the
+  normalized code is stored (step 8.6 scheme: uppercase
+  alphanumerics, separators ignored, so entry is
+  case-insensitive). The invite expires in 30 days and works
+  once; creating a new invite for the same email rotates the
+  code (the old one stops working) and resets the expiry.
+  Inviting an already-registered email fails with
+  `already_registered`; a non-admin caller gets `admin_required`.
+- `POST /rest/v1/rpc/list_my_invites` with `{}` returns
+  `email, expires_at, used, created_at` for every invite,
+  newest first (never the hash).
+
+The invitee registers with email + code + password; the code goes
+in sign-up user metadata as `invite_token` and is scrubbed from
+the stored metadata after use. Knowing an invited email alone is
+not enough (no squatting), tokenless legacy invites never match,
+and the invite is consumed at sign-up. Manual seeding with the
+service role still works the same way:
 
 ```sql
-insert into public.invites (email, token_hash) values (...); -- see below
-```
-
-After sign-up the invite is marked used and a `profiles` row is
-created by trigger. Email verification is required
-(`mailer_autoconfirm=false`); password minimum length is 10.
-
-Step 8.6 tokenized the invites (D-023): knowing an invited email
-is no longer enough to register it. Generate a high-entropy code,
-store only its SHA-256 hash (of the uppercase alphanumeric form),
-and give the plaintext code to the invitee privately; they enter
-email + code + password in the app. Invites expire after 30 days
-by default and work once; tokenless legacy rows never match.
-
-```sql
--- code = e.g. 32 hex chars from a password generator; hash only:
 insert into public.invites (email, token_hash)
-values ('owner@example.com',
+values ('someone@example.com',
         encode(sha256(convert_to('THECODE', 'UTF8')), 'hex'));
 ```
 
-Never confirm an unexpected sign-up. If an invited email was
-squatted before tokenization (unconfirmed user, invite consumed),
-delete the unconfirmed user and issue a fresh invite. Migrations
-must be applied in filename order, once; re-running the first
-migration alone is not safe. `tests/catalog_assertions.sql`
-checks grants/RLS/function hardening against drift, and
-`config.snapshot.toml` records the expected auth config (magic
-link off, autoconfirm off, hook enabled, no OAuth/phone/anonymous).
-Live tests assert global emptiness, so they are a pre-launch gate
-and will false-fail once real users exist.
+Email confirmation is OFF (`mailer_autoconfirm=true`): the
+built-in Supabase mailer only delivers to project-team addresses
+(2 emails/hour), which would strand the owner's own first
+registration. Registration stays gated by the bootstrap rule and
+invite codes, and a session is issued immediately at sign-up; the
+trade-off is that email ownership is not verified, so a typo'd
+admin email would also break password reset. Password-reset mail
+still cannot reach real users until custom SMTP is configured
+(phase 10). Password minimum length is 10.
 
-The built-in Supabase mailer is capped at 2 emails/hour and only
-delivers to project-team addresses. That is enough for the owner's
-own confirmation, but custom SMTP must be configured before inviting
-anyone else (phase 10 rollout).
+Never confirm an unexpected sign-up. Migrations must be applied
+in filename order, once; re-running the first migration alone is
+not safe. `tests/catalog_assertions.sql` checks grants/RLS/
+function hardening against drift, and `config.snapshot.toml`
+records the expected auth config (magic link off, autoconfirm
+on, hook enabled, no OAuth/phone/anonymous). Live tests assert
+global emptiness, so they are a pre-launch gate and will
+false-fail (by refusing to run) once real users exist.
 
 The app reads its config from build-time defines (CI secrets
 `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY`); no key is in this repo.
 
 ## Invite auth test
 
-`tests/invite_auth_test.py` proves an uninvited and an expired-invite
-email cannot register, an invited email can, sign-in waits for email
-confirmation, wrong passwords fail, profile/refresh/sign-out work,
-and cleans up its synthetic user and invites. Same env keys as the
-RLS test. Note the 2-emails/hour built-in cap: repeated runs within
-an hour fail at the invited sign-up with `email rate limit exceeded`.
+`tests/invite_auth_test.py` bootstraps a synthetic admin (first
+account, no invite), then proves an uninvited and an
+expired-invite email cannot register, an invited email can only
+with its code, wrong passwords fail, profile/refresh/sign-out
+work, and cleans up to 0 users/invites/profiles.
+`tests/admin_bootstrap_test.py` proves the R-073 rules: two
+concurrent first registrations produce exactly one admin, the
+second account without an invite is rejected, the admin RPC
+creates a working invite (invitee joins as member), member and
+anon RPC calls are rejected, and cleanup returns counts to zero
+so the owner's registration becomes the first admin. Same env
+keys as the RLS test.
 
 ## Device-side encryption (step 8.3)
 

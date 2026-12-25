@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
-"""Step 8.2 invite-only auth acceptance test against the live project.
+"""Invite-only auth acceptance test against the live project.
 
-Proves server-side enforcement (R-039): an uninvited email cannot
-register, an expired invite cannot register, an invited email can
-register but cannot sign in before email confirmation, wrong passwords
-are rejected, a confirmed invited user signs in, gets a profile row,
-can refresh and sign out, and the consumed invite cannot register a
-second account. Synthetic users/invites are deleted at the end even on
-failure. Confirmation is simulated with the admin API (the synthetic
-address cannot receive mail); no real data is used.
+Updated for R-073 (migration 20261225000005): the first account
+ever registers without an invite and becomes the admin; everyone
+after that still needs a tokenized invite (R-039, step 8.6). This
+test bootstraps a synthetic admin first, then proves an uninvited
+and an expired-invite email cannot register, an invited email can
+register only with its code, wrong passwords are rejected, the
+invited member signs in (email confirmation is autoconfirmed --
+the built-in mailer cannot reach non-team addresses), gets a
+member profile row, can refresh and sign out, and the consumed
+invite cannot register a second account. Synthetic users/invites
+are deleted at the end even on failure.
+
+Pre-launch gate: refuses to run unless the project has zero
+users/invites/profiles, and verifies the counts return to zero.
 
 Keys come from the environment only and are never printed:
   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
@@ -19,6 +25,7 @@ import json
 import os
 import secrets
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -36,14 +43,15 @@ def call(method, path, key, token=None, body=None, prefer=None):
         headers["Prefer"] = prefer
     data = json.dumps(body).encode() if body is not None else None
     last_error = None
-    for attempt in range(4):  # transient disconnects must not fake a failure
+    for attempt in range(8):  # transient disconnects must not fake a failure
         req = urllib.request.Request(URL + path, data=data, method=method,
                                      headers=headers)
         try:
             with urllib.request.urlopen(req, timeout=30) as resp:
                 try:
                     raw = resp.read().decode()
-                except http.client.IncompleteRead:
+                except http.client.IncompleteRead as e:
+                    last_error = e
                     continue
                 return resp.status, json.loads(raw) if raw else None
         except urllib.error.HTTPError as e:
@@ -58,7 +66,11 @@ def call(method, path, key, token=None, body=None, prefer=None):
         except (ConnectionError, TimeoutError, urllib.error.URLError,
                 http.client.HTTPException, OSError) as e:
             # Includes IncompleteRead/RemoteDisconnected mid-body.
+            # A retried sign-up whose first attempt created the
+            # account surfaces as user_already_exists; success
+            # checks below fall back to sign-in for that case.
             last_error = e
+        time.sleep(0.5 * (attempt + 1))
     raise last_error
 
 
@@ -76,17 +88,72 @@ def err_text(payload):
     return ""
 
 
+def counts():
+    _, users = call("GET", "/auth/v1/admin/users?per_page=1000", SERVICE)
+    _, invites = call("GET", "/rest/v1/invites?select=email", SERVICE)
+    _, profiles = call("GET", "/rest/v1/profiles?select=id", SERVICE)
+    return (len(users.get("users", [])), len(invites or []),
+            len(profiles or []))
+
+
+def signup(email, password, token=None):
+    body = {"email": email, "password": password}
+    if token is not None:
+        body["data"] = {"invite_token": token}
+    return call("POST", "/auth/v1/signup", ANON, body=body)
+
+
+def signin(email, password):
+    return call("POST", "/auth/v1/token?grant_type=password", ANON,
+                body={"email": email, "password": password})
+
+
+def session_for(email, password, status, payload):
+    """Session from a sign-up response, or by signing in when the
+    sign-up response was lost and the retry hit user_already_exists."""
+    if status == 200 and isinstance(payload, dict) \
+            and payload.get("access_token"):
+        return payload
+    status, payload = signin(email, password)
+    if status == 200 and isinstance(payload, dict) \
+            and payload.get("access_token"):
+        return payload
+    return None
+
+
 def main():
     tag = secrets.token_hex(6)
+    admin = f"invite-admin-{tag}@example.com"
     invited = f"invite-test-{tag}@example.com"
     uninvited = f"uninvited-test-{tag}@example.com"
     expired = f"expired-test-{tag}@example.com"
     password = "Test-" + secrets.token_urlsafe(18)
-    user_id = None
+    emails = [admin, invited, uninvited, expired]
+
+    before = counts()
+    if before != (0, 0, 0):
+        print(f"ABORT: pre-launch gate needs 0 users/invites/profiles, "
+              f"found {before}; refusing to touch a live project.")
+        sys.exit(2)
+
     try:
-        # Done-check: uninvited email cannot register (server-side).
-        status, payload = call("POST", "/auth/v1/signup", ANON,
-                               body={"email": uninvited, "password": password})
+        # R-073 bootstrap: the first account ever needs no invite
+        # and becomes the admin, with a session issued at once
+        # (mailer_autoconfirm; no confirmation mail is sent).
+        status, payload = signup(admin, password)
+        admin_session = session_for(admin, password, status, payload)
+        check("first account registers without invite, session issued",
+              admin_session is not None,
+              f"status={status} err={err_text(payload)}")
+        status, rows = call("GET", "/rest/v1/profiles?select=id,role",
+                            ANON, admin_session["access_token"])
+        check("first account role is admin",
+              status == 200 and len(rows) == 1 and rows[0]["role"] == "admin",
+              f"status={status} rows={rows}")
+
+        # Done-check: after the bootstrap, an uninvited email
+        # cannot register (server-side).
+        status, payload = signup(uninvited, password)
         check("uninvited email cannot register (done-check)",
               status >= 400 and "invite" in err_text(payload).lower(),
               f"status={status} err={err_text(payload)}")
@@ -97,111 +164,58 @@ def main():
             "email": expired, "expires_at": "2020-01-01T00:00:00Z",
             "token_hash": hashlib.sha256(expired_token.encode()).hexdigest()})
         assert status in (201, 409), f"seed expired invite: {status}"
-        status, payload = call("POST", "/auth/v1/signup", ANON, body={
-            "email": expired, "password": password,
-            "data": {"invite_token": expired_token}})
+        status, payload = signup(expired, password, token=expired_token)
         check("expired invite cannot register",
               status >= 400 and "invite" in err_text(payload).lower(),
               f"status={status} err={err_text(payload)}")
 
         # Invited email can register only with the invite token
         # (step 8.6): knowing the email alone (squatting) and a
-        # wrong token are both rejected; verification still
-        # required, so no session is issued yet.
+        # wrong token are both rejected.
         invite_token = secrets.token_hex(16).upper()
         status, _ = call("POST", "/rest/v1/invites", SERVICE, body={
             "email": invited,
             "token_hash": hashlib.sha256(invite_token.encode()).hexdigest()})
         assert status in (201, 409), f"seed invite: {status}"
-        status, payload = call("POST", "/auth/v1/signup", ANON,
-                               body={"email": invited, "password": password})
+        status, payload = signup(invited, password)
         check("invited email without token cannot squat (8.6)",
               status >= 400 and "invite" in err_text(payload).lower(),
               f"status={status} err={err_text(payload)}")
-        status, payload = call("POST", "/auth/v1/signup", ANON, body={
-            "email": invited, "password": password,
-            "data": {"invite_token": "WRONGTOKENWRONGTOKEN"}})
+        status, payload = signup(invited, password,
+                                 token="WRONGTOKENWRONGTOKEN")
         check("invited email with wrong token cannot register (8.6)",
               status >= 400 and "invite" in err_text(payload).lower(),
               f"status={status} err={err_text(payload)}")
-        status, payload = call("POST", "/auth/v1/signup", ANON, body={
-            "email": invited, "password": password,
-            "data": {"invite_token": invite_token}})
-        # The built-in mailer refuses synthetic example.com
-        # addresses (and non-team recipients generally, step 8.2),
-        # so public sign-up may stop at the mailer after passing
-        # the invite gate. Either outcome proves the token was
-        # accepted; the account is then created via admin with
-        # the same token so the rest of the flow still runs.
-        mailer_blocked = status >= 400 and \
-            "invite_required" not in err_text(payload).lower()
-        check("invited email + token passes invite gate",
-              (status == 200 and isinstance(payload, dict)
-               and payload.get("id")
-               and not payload.get("access_token")) or mailer_blocked,
+        status, payload = signup(invited, password, token=invite_token)
+        session = session_for(invited, password, status, payload)
+        check("invited email + token registers, session issued at once",
+              session is not None,
               f"status={status} err={err_text(payload)}")
-        user_id = payload.get("id") if isinstance(payload, dict) else None
-        if not user_id:
-            # The mailer failure may still have created the
-            # unconfirmed user; look it up before creating.
-            match = []
-            for _ in range(5):
-                _, listing = call(
-                    "GET", "/auth/v1/admin/users?per_page=1000", SERVICE)
-                match = [u for u in listing.get("users", [])
-                         if u.get("email") == invited]
-                if match:
-                    break
-            if match:
-                user_id = match[0]["id"]
-            else:
-                status, payload = call(
-                    "POST", "/auth/v1/admin/users", SERVICE, body={
-                        "email": invited, "password": password,
-                        "email_confirm": False,
-                        "user_metadata": {"invite_token": invite_token}})
-                assert status in (200, 201), \
-                    f"admin create invited: {status} {payload}"
-                user_id = payload["id"]
-
-        status, payload = call("POST", "/auth/v1/token?grant_type=password",
-                               ANON, body={"email": invited,
-                                           "password": password})
-        check("unconfirmed user cannot sign in yet",
-              status >= 400, f"status={status} err={err_text(payload)}")
+        user_id = session["user"]["id"]
 
         # The consumed invite cannot register a second account.
-        status, payload = call("POST", "/auth/v1/signup", ANON,
-                               body={"email": invited, "password": password})
+        status, payload = signup(uninvited, password, token=invite_token)
         check("consumed invite cannot register again",
-              status >= 400 or not (isinstance(payload, dict)
-                                    and payload.get("access_token")),
+              status >= 400 and "invite" in err_text(payload).lower(),
               f"status={status} err={err_text(payload)}")
 
-        # Simulate clicking the confirmation link, then sign in.
-        status, _ = call("PUT", f"/auth/v1/admin/users/{user_id}", SERVICE,
-                         body={"email_confirm": True})
-        assert status == 200, f"confirm user: {status}"
-
-        status, payload = call("POST", "/auth/v1/token?grant_type=password",
-                               ANON, body={"email": invited,
-                                           "password": password + "-wrong"})
+        status, payload = signin(invited, password + "-wrong")
         check("wrong password rejected", status >= 400,
               f"status={status} err={err_text(payload)}")
 
-        status, session = call("POST", "/auth/v1/token?grant_type=password",
-                               ANON, body={"email": invited,
-                                           "password": password})
-        check("confirmed invited user signs in",
+        status, session = signin(invited, password)
+        check("invited member signs in",
               status == 200 and session.get("access_token")
               and session.get("refresh_token"),
               f"status={status}")
         access = session["access_token"]
         refresh = session["refresh_token"]
 
-        status, rows = call("GET", "/rest/v1/profiles?select=id", ANON, access)
-        check("profile row created and readable by owner",
-              status == 200 and rows == [{"id": user_id}],
+        status, rows = call("GET", "/rest/v1/profiles?select=id,role",
+                            ANON, access)
+        check("profile row created, role member, readable by owner",
+              status == 200
+              and rows == [{"id": user_id, "role": "member"}],
               f"status={status} rows={rows}")
 
         status, session2 = call("POST", "/auth/v1/token?grant_type=refresh_token",
@@ -212,26 +226,30 @@ def main():
         access = session2["access_token"]
         refresh = session2["refresh_token"]
 
-        status, _ = call("POST", "/auth/v1/logout", ANON, access, body={})
-        check("sign out succeeds", status in (200, 204), f"status={status}")
+        logout_status, _ = call("POST", "/auth/v1/logout", ANON, access,
+                                body={})
         status, payload = call("POST", "/auth/v1/token?grant_type=refresh_token",
                                ANON, body={"refresh_token": refresh})
+        # A retried logout whose first attempt succeeded (lost
+        # response) returns 403 session-not-found; the invariant
+        # that matters is the refresh token being dead.
+        check("sign out succeeds",
+              logout_status in (200, 204)
+              or (logout_status == 403 and status >= 400),
+              f"logout_status={logout_status}")
         check("refresh token dead after sign out", status >= 400,
               f"status={status} err={err_text(payload)}")
     finally:
-        if user_id:
-            call("DELETE", f"/auth/v1/admin/users/{user_id}", SERVICE,
-                 body={"should_soft_delete": False})
-        for email in (invited, uninvited, expired):
+        _, users = call("GET", "/auth/v1/admin/users?per_page=1000", SERVICE)
+        for user in users.get("users", []):
+            if user.get("email") in emails:
+                call("DELETE", f"/auth/v1/admin/users/{user['id']}", SERVICE,
+                     body={"should_soft_delete": False})
+        for email in emails:
             call("DELETE", f"/rest/v1/invites?email=eq.{email}", SERVICE)
-        status, rows = call("GET", "/rest/v1/invites?select=email", SERVICE)
-        check("cleanup: no invites left", status == 200 and rows == [],
-              f"status={status} rows={rows}")
-        status, users = call("GET", "/auth/v1/admin/users", SERVICE)
-        left = [u for u in users.get("users", [])
-                if u.get("email", "").endswith("@example.com")]
-        check("cleanup: no synthetic users left", left == [],
-              f"left={len(left)}")
+        after = counts()
+        check("cleanup: 0 users / 0 invites / 0 profiles",
+              after == (0, 0, 0), f"counts={after}")
 
     if failures:
         print(f"\n{len(failures)} FAILURES")

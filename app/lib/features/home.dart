@@ -683,10 +683,15 @@ class _HomePageState extends State<HomePage> {
               ),
               const _Title('تراکنش‌های اخیر'),
               if (data.recent.isEmpty)
-                const LocketCard(
+                LocketCard(
                   child: LocketEmptyState(
                     icon: Icons.receipt_long_outlined,
                     message: 'هنوز تراکنشی ثبت نشده است',
+                    hint:
+                        'وقتی پیامک بانکی برسد و فرستنده‌اش را تأیید '
+                        'کنید، تراکنش‌ها خودکار اینجا می‌آیند.',
+                    actionLabel: 'دیدن حساب‌ها و فرستنده‌ها',
+                    onAction: () => widget.onGoToTab(1),
                   ),
                 )
               else
@@ -772,9 +777,25 @@ class _SummaryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final labelText = Text(
-      label,
-      style: TextStyle(fontWeight: bold ? FontWeight.w700 : FontWeight.w500),
+    final labelText = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: LocketSpace.x2),
+        Flexible(
+          child: Text(
+            label,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
+        ),
+      ],
     );
     final amountText = TomanText(
       rial,

@@ -29,7 +29,18 @@ class AuthPage extends StatefulWidget {
     this.database,
     this.syncKeys,
     this.devices,
+    this.onReady,
+    this.gateMode = false,
   });
+
+  /// Onboarding gate (R-072): fired once when a session exists,
+  /// sync encryption is ready and any one-time recovery key was
+  /// saved, so the gate can move to the SMS step.
+  final VoidCallback? onReady;
+
+  /// Gate mode hides the devices section and starts on register:
+  /// the first account is the main admin (R-073).
+  final bool gateMode;
 
   /// Injectable for tests; production uses the build-time config.
   final AuthService? service;
@@ -65,7 +76,7 @@ class _AuthPageState extends State<AuthPage> {
   final _currentPassword = TextEditingController();
   final _newPassword = TextEditingController();
   final _newPasswordConfirm = TextEditingController();
-  _Mode _mode = _Mode.signIn;
+  late _Mode _mode = widget.gateMode ? _Mode.register : _Mode.signIn;
   AuthSession? _session;
   SyncKeyStatus? _keyStatus;
   String? _recoveryKeyOnce;
@@ -77,6 +88,11 @@ class _AuthPageState extends State<AuthPage> {
   bool _needsConfirmation = false;
   String? _message;
   bool _messageIsError = false;
+  String? _role;
+  bool _readyFired = false;
+  final _inviteEmail = TextEditingController();
+  String? _createdInviteCode;
+  bool _inviteBusy = false;
 
   @override
   void initState() {
@@ -125,6 +141,7 @@ class _AuthPageState extends State<AuthPage> {
     _currentPassword.dispose();
     _newPassword.dispose();
     _newPasswordConfirm.dispose();
+    _inviteEmail.dispose();
     syncStatus.removeListener(_onSyncStatus);
     super.dispose();
   }
@@ -154,6 +171,23 @@ class _AuthPageState extends State<AuthPage> {
     if (session != null) await _loadKeyStatus(session);
   }
 
+  void _maybeReady() {
+    if (_readyFired || widget.onReady == null) return;
+    if (_session == null ||
+        _keyStatus != SyncKeyStatus.ready ||
+        _recoveryKeyOnce != null) {
+      return;
+    }
+    _readyFired = true;
+    widget.onReady!();
+  }
+
+  Future<void> _loadRole(AuthSession session) async {
+    final role = await _service.fetchRole(session);
+    if (!mounted || _session?.userId != session.userId) return;
+    setState(() => _role = role);
+  }
+
   Future<void> _loadKeyStatus(AuthSession session) async {
     SyncKeyStatus status;
     try {
@@ -180,12 +214,14 @@ class _AuthPageState extends State<AuthPage> {
     }
     if (!mounted || _session?.userId != session.userId) return;
     setState(() => _keyStatus = status);
+    _loadRole(session);
+    _maybeReady();
   }
 
   String _failureText(AuthFailure failure) => switch (failure) {
-    AuthFailure.notConfigured => 'همگام‌سازی در این نسخه تنظیم نشده است؛ برنامه بدون حساب هم کامل کار می‌کند.',
+    AuthFailure.notConfigured => 'همگام‌سازی در این نسخه تنظیم نشده است.',
     AuthFailure.inviteRequired =>
-      'ثبت‌نام فقط با دعوت ممکن است؛ ایمیل یا کد دعوت درست نیست.',
+      'برای ساختن حساب کد دعوت لازم است؛ ایمیل یا کد دعوت درست نیست.',
     AuthFailure.emailNotConfirmed =>
       'ایمیل هنوز تأیید نشده است؛ پیوند تأیید را از صندوق ایمیل باز کنید.',
     AuthFailure.invalidCredentials => 'ایمیل یا رمز عبور درست نیست.',
@@ -239,10 +275,6 @@ class _AuthPageState extends State<AuthPage> {
       _setMessage('رمز عبور دست‌کم ۱۰ نویسه باشد.', error: true);
       return;
     }
-    if (_mode == _Mode.register && _inviteCode.text.trim().isEmpty) {
-      _setMessage('کد دعوت را وارد کنید.', error: true);
-      return;
-    }
     setState(() {
       _busy = true;
       _message = null;
@@ -250,21 +282,39 @@ class _AuthPageState extends State<AuthPage> {
     try {
       switch (_mode) {
         case _Mode.register:
-          await _service.register(
+          final registered = await _service.register(
             email,
             _password.text,
             inviteToken: _inviteCode.text,
           );
           _clearSecrets();
           if (!mounted) return;
-          setState(() {
-            _needsConfirmation = true;
-            _mode = _Mode.signIn;
-            _message =
-                'حساب ساخته شد؛ پیوند تأیید به ایمیل‌تان فرستاده شد. '
-                'بعد از تأیید، اینجا وارد شوید.';
-            _messageIsError = false;
-          });
+          if (registered != null) {
+            // Email confirmation off server-side (R-073): the
+            // account is live immediately, first one as admin.
+            syncStatus.value = const SyncStatus();
+            try {
+              await _devices.ensureRegistered(registered);
+            } catch (_) {
+              // Retried on the next sync.
+            }
+            if (!mounted) return;
+            setState(() {
+              _session = registered;
+              _message = 'حساب ساخته شد و وارد شدید.';
+              _messageIsError = false;
+            });
+            await _loadKeyStatus(registered);
+          } else {
+            setState(() {
+              _needsConfirmation = true;
+              _mode = _Mode.signIn;
+              _message =
+                  'حساب ساخته شد؛ پیوند تأیید به ایمیل‌تان فرستاده شد. '
+                  'بعد از تأیید، اینجا وارد شوید.';
+              _messageIsError = false;
+            });
+          }
         case _Mode.signIn:
           final session = await _service.signIn(email, _password.text);
           _clearSecrets();
@@ -379,6 +429,7 @@ class _AuthPageState extends State<AuthPage> {
       } else {
         setState(() => _keyStatus = SyncKeyStatus.ready);
         _setMessage('رمزنگاری همگام‌سازی آماده است.');
+        _maybeReady();
         await _syncNow();
       }
     } on SyncCryptoException catch (e) {
@@ -412,6 +463,7 @@ class _AuthPageState extends State<AuthPage> {
       if (!mounted) return;
       setState(() => _keyStatus = SyncKeyStatus.ready);
       _setMessage('داده‌های همگام‌شده با کلید بازیابی باز شدند.');
+      _maybeReady();
       await _syncNow();
     } on SyncCryptoException catch (e) {
       _setMessage(_cryptoFailureText(e.failure), error: true);
@@ -499,7 +551,9 @@ class _AuthPageState extends State<AuthPage> {
       },
       child: LocketWideCap(
         child: Scaffold(
-          appBar: AppBar(title: const Text('حساب کاربری')),
+          appBar: AppBar(
+            title: Text(widget.gateMode ? 'ساختن حساب' : 'حساب کاربری'),
+          ),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
             children: [
@@ -548,23 +602,25 @@ class _AuthPageState extends State<AuthPage> {
                 _recoveryKeyCard()
               else if (_session != null) ...[
                 _signedInCard(),
-                const SizedBox(height: LocketSpace.x4),
-                DevicesSection(
-                  service: _service,
-                  database: widget.database,
-                  devices: _devices,
-                  onSignedOutEverywhere: () {
-                    if (!mounted) return;
-                    _clearSecrets();
-                    syncStatus.value = const SyncStatus();
-                    setState(() {
-                      _session = null;
-                      _keyStatus = null;
-                      _message = 'از همه دستگاه‌ها خارج شدید.';
-                      _messageIsError = false;
-                    });
-                  },
-                ),
+                if (!widget.gateMode) ...[
+                  const SizedBox(height: LocketSpace.x4),
+                  DevicesSection(
+                    service: _service,
+                    database: widget.database,
+                    devices: _devices,
+                    onSignedOutEverywhere: () {
+                      if (!mounted) return;
+                      _clearSecrets();
+                      syncStatus.value = const SyncStatus();
+                      setState(() {
+                        _session = null;
+                        _keyStatus = null;
+                        _message = 'از همه دستگاه‌ها خارج شدید.';
+                        _messageIsError = false;
+                      });
+                    },
+                  ),
+                ],
               ] else
                 _formCard(),
             ],
@@ -649,6 +705,7 @@ class _AuthPageState extends State<AuthPage> {
                     _holdSecureWindow(false);
                     setState(() => _recoveryKeyOnce = null);
                     _setMessage('رمزنگاری همگام‌سازی آماده است.');
+                    _maybeReady();
                     await _syncNow();
                   }
                 : null,
@@ -897,6 +954,10 @@ class _AuthPageState extends State<AuthPage> {
           ),
           const SizedBox(height: LocketSpace.x4),
           ..._encryptionSection(),
+          if (_role == 'admin') ...[
+            const SizedBox(height: LocketSpace.x4),
+            ..._adminInviteSection(),
+          ],
           const SizedBox(height: LocketSpace.x4),
           OutlinedButton.icon(
             onPressed: _busy ? null : _signOut,
@@ -906,6 +967,110 @@ class _AuthPageState extends State<AuthPage> {
         ],
       ),
     );
+  }
+
+  /// Main-admin invite creation (R-073). Only the first
+  /// account ever is admin; the server rejects invite creation
+  /// from anyone else, this section is just the door.
+  List<Widget> _adminInviteSection() {
+    return [
+      const Row(
+        children: [
+          LocketIconChip(icon: Icons.admin_panel_settings_outlined),
+          SizedBox(width: LocketSpace.x3),
+          Expanded(
+            child: Text(
+              'ادمین اصلی',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: LocketSpace.x2),
+      const Text(
+        'شما ادمین اصلی لاکت هستید. برای اینکه کس دیگری بتواند '
+        'حساب بسازد، ایمیلش را اینجا وارد کنید و کد دعوت را '
+        'به او بدهید؛ کد ۳۰ روز اعتبار دارد و فقط یک بار کار می‌کند.',
+        style: TextStyle(color: LocketColors.textSecondary),
+      ),
+      const SizedBox(height: LocketSpace.x3),
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: TextField(
+          controller: _inviteEmail,
+          keyboardType: TextInputType.emailAddress,
+          autocorrect: false,
+          enableSuggestions: false,
+          decoration: const InputDecoration(
+            labelText: 'ایمیل دعوت‌شونده',
+            border: OutlineInputBorder(),
+          ),
+        ),
+      ),
+      const SizedBox(height: LocketSpace.x3),
+      FilledButton.icon(
+        onPressed: _inviteBusy ? null : _createInvite,
+        icon: const Icon(Icons.mail_outline),
+        label: Text(_inviteBusy ? 'در حال ساختن…' : 'ساختن کد دعوت'),
+      ),
+      if (_createdInviteCode != null) ...[
+        const SizedBox(height: LocketSpace.x3),
+        const Text(
+          'کد دعوت (فقط همین یک بار نشان داده می‌شود):',
+          style: TextStyle(color: LocketColors.textSecondary),
+        ),
+        const SizedBox(height: LocketSpace.x2),
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: SelectableText(
+            _createdInviteCode!,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1,
+            ),
+          ),
+        ),
+        const SizedBox(height: LocketSpace.x2),
+        OutlinedButton.icon(
+          onPressed: () async {
+            try {
+              await vaultClipboard.copy(_createdInviteCode!);
+              _setMessage('کد دعوت کپی شد.');
+            } catch (_) {
+              _setMessage('کپی انجام نشد؛ کد را با دست بنویسید.', error: true);
+            }
+          },
+          icon: const Icon(Icons.copy_outlined),
+          label: const Text('کپی کردن کد دعوت'),
+        ),
+      ],
+    ];
+  }
+
+  Future<void> _createInvite() async {
+    final session = _session;
+    final email = _inviteEmail.text.trim();
+    if (session == null) return;
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      _setMessage('ایمیل دعوت‌شونده را درست وارد کنید.', error: true);
+      return;
+    }
+    setState(() {
+      _inviteBusy = true;
+      _createdInviteCode = null;
+    });
+    try {
+      final code = await _service.createInvite(session, email);
+      if (!mounted) return;
+      setState(() => _createdInviteCode = code);
+      _setMessage('کد دعوت ساخته شد؛ آن را به صاحب ایمیل بدهید.');
+    } on AuthException catch (e) {
+      _setMessage(_failureText(e.failure), error: true);
+    } finally {
+      if (mounted) setState(() => _inviteBusy = false);
+    }
   }
 
   List<Widget> _encryptionSection() {
@@ -1093,9 +1258,9 @@ class _AuthPageState extends State<AuthPage> {
           Text(switch (_mode) {
             _Mode.signIn => 'با ایمیل و رمز حسابتان وارد شوید.',
             _Mode.register =>
-              'ثبت‌نام فقط با دعوت ممکن است؛ ایمیل دعوت‌شده و کد '
-                  'دعوت را وارد کنید. بعد از ثبت‌نام پیوند تأیید '
-                  'به ایمیل‌تان می‌آید.',
+              'اولین حساب، ادمین اصلی لاکت می‌شود و کد دعوت '
+                  'نمی‌خواهد. حساب‌های بعدی فقط با کد دعوتی که '
+                  'ادمین می‌سازد ساخته می‌شوند.',
             _Mode.reset => 'پیوند بازیابی رمز به ایمیل‌تان فرستاده می‌شود.',
           }, style: const TextStyle(color: LocketColors.textSecondary)),
           const SizedBox(height: LocketSpace.x4),
@@ -1165,7 +1330,7 @@ class _AuthPageState extends State<AuthPage> {
                 autocorrect: false,
                 enableSuggestions: false,
                 decoration: const InputDecoration(
-                  labelText: 'کد دعوت',
+                  labelText: 'کد دعوت (اگر دارید)',
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -1181,8 +1346,7 @@ class _AuthPageState extends State<AuthPage> {
           if (!_service.isConfigured) ...[
             const SizedBox(height: LocketSpace.x3),
             const Text(
-              'همگام‌سازی در این نسخه تنظیم نشده است؛ '
-              'برنامه بدون حساب هم کامل کار می‌کند.',
+              'همگام‌سازی در این نسخه تنظیم نشده است.',
               style: TextStyle(color: LocketColors.danger),
             ),
           ],

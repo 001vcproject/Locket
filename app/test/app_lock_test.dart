@@ -131,6 +131,7 @@ void main() {
       await tester.pumpWidget(
         wrap(
           PinLockPage(
+            onboardingGate: false,
             lockService: testLockService(store),
             openDatabase: (_) async => LocketDatabase.memory(),
           ),
@@ -154,6 +155,7 @@ void main() {
       await tester.pumpWidget(
         wrap(
           PinLockPage(
+            onboardingGate: false,
             lockService: testLockService(MemorySecureStore()),
             openDatabase: (_) async => LocketDatabase.memory(),
           ),
@@ -209,6 +211,7 @@ void main() {
       await tester.pumpWidget(
         wrap(
           PinLockPage(
+            onboardingGate: false,
             lockService: service,
             openDatabase: (_) async => LocketDatabase.memory(),
           ),

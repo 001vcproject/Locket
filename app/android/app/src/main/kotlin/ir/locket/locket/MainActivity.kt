@@ -4,7 +4,13 @@ import android.Manifest
 import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
+import android.content.ComponentName
 import android.content.pm.PackageManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.os.PowerManager
 import android.net.Uri
 import android.provider.Settings
 import android.os.Build
@@ -100,6 +106,68 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+        // Onboarding permissions bridge (R-072): one status map
+        // plus per-permission request/settings intents. SMS and
+        // notifications are runtime permissions; exact alarm,
+        // battery exemption and Xiaomi autostart live in system
+        // settings, so those open the right screen and Dart
+        // re-checks status on resume.
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "ir.locket.locket/permissions",
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "status" -> result.success(permissionStatus())
+                "requestSms" -> {
+                    if (hasSmsPermission()) {
+                        result.success(true)
+                    } else {
+                        smsPermissionResult = result
+                        ActivityCompat.requestPermissions(
+                            this,
+                            arrayOf(
+                                Manifest.permission.RECEIVE_SMS,
+                                Manifest.permission.READ_SMS,
+                            ),
+                            SMS_REQUEST,
+                        )
+                    }
+                }
+                "requestNotifications" -> {
+                    if (hasNotificationPermission()) {
+                        result.success(true)
+                    } else if (Build.VERSION.SDK_INT >= 33) {
+                        reminderPermissionResult = result
+                        ActivityCompat.requestPermissions(
+                            this,
+                            arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                            REMINDER_REQUEST,
+                        )
+                    } else {
+                        result.success(true)
+                    }
+                }
+                "openExactAlarmSettings" -> {
+                    openExactAlarmSettings()
+                    result.success(null)
+                }
+                "requestBatteryExemption" -> {
+                    requestBatteryExemption()
+                    result.success(null)
+                }
+                "openAutostartSettings" -> result.success(openAutostartSettings())
+                "openAppSettings" -> {
+                    startActivity(
+                        Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.parse("package:$packageName"),
+                        ),
+                    )
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
         // Reminder scheduling bridge (step 6.2, D-017): Dart
         // computes Jalali fire instants and mirrors them here;
         // titles are stored encrypted (ReminderStore).
@@ -171,6 +239,119 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 else -> result.notImplemented()
             }
+        }
+    }
+
+    private fun permissionStatus(): Map<String, Any> {
+        val alarmManager =
+            getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val powerManager =
+            getSystemService(Context.POWER_SERVICE) as PowerManager
+        val manufacturer = Build.MANUFACTURER ?: ""
+        return mapOf(
+            "sms" to hasSmsPermission(),
+            "notifications" to hasNotificationPermission(),
+            "exactAlarm" to (
+                Build.VERSION.SDK_INT < 31 ||
+                    alarmManager.canScheduleExactAlarms()
+                ),
+            "batteryExempt" to
+                powerManager.isIgnoringBatteryOptimizations(packageName),
+            "manufacturer" to manufacturer,
+            "isXiaomi" to manufacturer.equals("Xiaomi", ignoreCase = true),
+        )
+    }
+
+    private fun openExactAlarmSettings() {
+        if (Build.VERSION.SDK_INT < 31) return
+        try {
+            startActivity(
+                Intent(
+                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                    Uri.parse("package:$packageName"),
+                ),
+            )
+        } catch (_: Exception) {
+            startActivity(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:$packageName"),
+                ),
+            )
+        }
+    }
+
+    private fun requestBatteryExemption() {
+        val powerManager =
+            getSystemService(Context.POWER_SERVICE) as PowerManager
+        if (powerManager.isIgnoringBatteryOptimizations(packageName)) return
+        try {
+            startActivity(
+                Intent(
+                    Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:$packageName"),
+                ),
+            )
+        } catch (_: Exception) {
+            try {
+                startActivity(
+                    Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+                )
+            } catch (_: Exception) {
+                startActivity(
+                    Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:$packageName"),
+                    ),
+                )
+            }
+        }
+    }
+
+    /**
+     * Xiaomi/MIUI autostart has no public API; try the known
+     * MIUI security-center screens in order and report whether
+     * one opened, so Dart can show honest manual guidance when
+     * none did (R-072).
+     */
+    private fun openAutostartSettings(): Boolean {
+        val candidates = listOf(
+            ComponentName(
+                "com.miui.securitycenter",
+                "com.miui.permcenter.autostart.AutoStartManagementActivity",
+            ),
+            ComponentName(
+                "com.miui.securitycenter",
+                "com.miui.permcenter.permissions.PermissionsEditorActivity",
+            ),
+            ComponentName(
+                "com.miui.securitycenter",
+                "com.miui.appmanager.ApplicationsDetailsActivity",
+            ),
+        )
+        for (component in candidates) {
+            try {
+                val intent = Intent().apply {
+                    this.component = component
+                    putExtra("package_name", packageName)
+                    putExtra("package_label", "Locket")
+                }
+                startActivity(intent)
+                return true
+            } catch (_: Exception) {
+                // Try the next known MIUI screen.
+            }
+        }
+        return try {
+            startActivity(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:$packageName"),
+                ),
+            )
+            false
+        } catch (_: Exception) {
+            false
         }
     }
 

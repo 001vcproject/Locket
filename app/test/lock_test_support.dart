@@ -16,6 +16,7 @@ Future<LocketApp> testLockApp({
   );
   await service.setupPin(pin);
   return LocketApp(
+    onboardingGate: false,
     lockService: service,
     openDatabase: (_) async {
       final db = LocketDatabase.memory();

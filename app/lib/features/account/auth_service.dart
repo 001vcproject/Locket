@@ -231,24 +231,96 @@ class AuthService {
 
   bool get isConfigured => _config.isConfigured;
 
-  /// Register with an invited email + invite code. Step 8.6: the
-  /// invite is a secret token (sent as user metadata, checked and
-  /// scrubbed server-side), not just an email allow-list, so
-  /// knowing the invited email cannot squat the account. Email
-  /// verification is required server-side, so success means
-  /// "check your inbox", not a session.
-  Future<void> register(
+  /// Register an account (R-073). The very first account ever
+  /// becomes the main admin and needs no invite (server-enforced
+  /// bootstrap, atomic); everyone after needs an invited email +
+  /// invite code, so [inviteToken] is optional here and the
+  /// server decides. When email confirmation is off server-side
+  /// the sign-up response already carries a session, which is
+  /// saved and returned so onboarding continues without a second
+  /// sign-in; otherwise null means "confirm, then sign in".
+  Future<AuthSession?> register(
     String email,
     String password, {
-    required String inviteToken,
+    String inviteToken = '',
   }) async {
     final response = await _call('POST', '/auth/v1/signup', {
       'email': email.trim().toLowerCase(),
       'password': password,
-      'data': {'invite_token': inviteToken.trim()},
+      if (inviteToken.trim().isNotEmpty)
+        'data': {'invite_token': inviteToken.trim()},
     });
-    if (response.statusCode == 200) return;
-    throw AuthException(_mapFailure(response));
+    if (response.statusCode != 200) {
+      throw AuthException(_mapFailure(response));
+    }
+    try {
+      final session = _sessionFrom(response, fallbackEmail: email.trim());
+      _generation++;
+      await _save(session);
+      await _ensureProfile(session);
+      return session;
+    } on AuthException {
+      // No session in the response: email confirmation pending.
+      return null;
+    }
+  }
+
+  /// Account role from the profile row ('admin' for the first
+  /// account, R-073; 'member' otherwise). Null when it cannot be
+  /// read (offline / older server): the UI then hides admin
+  /// tools instead of guessing.
+  Future<String?> fetchRole(AuthSession session) async {
+    try {
+      final response = await rest(
+        'GET',
+        '/rest/v1/profiles?select=role&id=eq.${session.userId}',
+        session,
+      );
+      if (response.statusCode != 200) return null;
+      final decoded = jsonDecode(response.body);
+      if (decoded is List && decoded.isNotEmpty) {
+        final role = (decoded.first as Map?)?['role'];
+        if (role is String && role.isNotEmpty) return role;
+      }
+    } catch (_) {
+      // Role is a UI hint; the server enforces admin actions.
+    }
+    return null;
+  }
+
+  /// Admin only (R-073): create a single-use invite for [email]
+  /// and return the code to hand over. The server stores only
+  /// the code hash, expires it in 30 days, and rejects calls
+  /// from non-admins; the code is shown once in the UI.
+  Future<String> createInvite(AuthSession session, String email) async {
+    final response = await rest(
+      'POST',
+      '/rest/v1/rpc/create_invite',
+      session,
+      body: {'email': email.trim().toLowerCase()},
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw AuthException(_mapFailure(response));
+    }
+    final decoded = jsonDecode(response.body);
+    if (decoded is String && decoded.isNotEmpty) return decoded;
+    if (decoded is Map) {
+      for (final key in ['code', 'invite_code', 'create_invite']) {
+        final value = decoded[key];
+        if (value is String && value.isNotEmpty) return value;
+      }
+    }
+    if (decoded is List && decoded.isNotEmpty) {
+      final first = decoded.first;
+      if (first is String && first.isNotEmpty) return first;
+      if (first is Map) {
+        for (final key in ['code', 'invite_code', 'create_invite']) {
+          final value = first[key];
+          if (value is String && value.isNotEmpty) return value;
+        }
+      }
+    }
+    throw const AuthException(AuthFailure.unknown);
   }
 
   Future<AuthSession> signIn(String email, String password) async {

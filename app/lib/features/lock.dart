@@ -21,7 +21,11 @@ import '../core/theme.dart';
 import '../ui/components.dart' show LocketFocusRing;
 import '../ui/motion.dart';
 import 'accounting/sms_import.dart';
+import 'account/auth_service.dart';
+import 'account/sync_key_service.dart';
 import 'accounting/sms_inbox.dart';
+import 'onboarding/onboarding_page.dart';
+import 'onboarding/permissions.dart';
 import 'shell.dart';
 
 /// Real PIN setup and unlock (R-019, step 4.2). First run chooses a
@@ -78,13 +82,27 @@ typedef DatabaseOpener = Future<LocketDatabase> Function(String passphrase);
 enum _LockMode { loading, setup, confirm, unlock, failed }
 
 class PinLockPage extends StatefulWidget {
-  const PinLockPage({super.key, this.lockService, this.openDatabase});
+  const PinLockPage({
+    super.key,
+    this.lockService,
+    this.openDatabase,
+    this.onboardingGate = true,
+    this.permissions,
+    this.authService,
+  });
 
   /// Injectable for tests; production uses platform secure storage.
   final AppLockService? lockService;
 
   /// Injectable for tests; production opens the encrypted file DB.
   final DatabaseOpener? openDatabase;
+
+  /// Mandatory onboarding gate after unlock (R-072).
+  final bool onboardingGate;
+
+  /// Injectable for onboarding tests.
+  final PermissionsPlatform? permissions;
+  final AuthService? authService;
 
   @override
   State<PinLockPage> createState() => _PinLockPageState();
@@ -271,14 +289,41 @@ class _PinLockPageState extends State<PinLockPage>
         }
       }());
       if (!mounted) return;
+      // Onboarding gate (R-072): permissions, account and SMS
+      // discovery come before the tabs. Existing installs with
+      // a PIN but no account go through it too; local data is
+      // never wiped. Once finished (flag in the encrypted DB)
+      // and signed in with encryption ready, unlock goes
+      // straight to the shell.
+      final startStep = await _onboardingStartStep(database);
+      if (!mounted) return;
+      void enterShell() {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute<void>(
+            builder: (_) => LocketShell(database: database, lockService: _lock),
+          ),
+          (route) => false,
+        );
+      }
+
       // Nothing may stay under the shell either (phase-7 audit):
       // a stale route below would resurface on system back.
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute<void>(
-          builder: (_) => LocketShell(database: database, lockService: _lock),
-        ),
-        (route) => false,
-      );
+      if (startStep == null) {
+        enterShell();
+      } else {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute<void>(
+            builder: (_) => OnboardingPage(
+              database: database,
+              startStep: startStep,
+              permissions: widget.permissions,
+              authService: widget.authService,
+              onDone: enterShell,
+            ),
+          ),
+          (route) => false,
+        );
+      }
     } on BiometricCancelledException {
       if (!mounted) return;
       setState(() {
@@ -328,6 +373,43 @@ class _PinLockPageState extends State<PinLockPage>
       // (setup refuses to overwrite); reload so the page switches
       // to unlock (phase-4 audit).
       if (_mode == _LockMode.confirm) await _load();
+    }
+  }
+
+  /// Null when onboarding is complete; otherwise the step to
+  /// start from. Any doubt (offline key check, unreadable flag)
+  /// keeps the owner in the gate flow only when there is no
+  /// session at all; a signed-in owner with a cached key is
+  /// never trapped by a network hiccup.
+  Future<int?> _onboardingStartStep(LocketDatabase database) async {
+    if (!widget.onboardingGate) return null;
+    try {
+      final auth = widget.authService ?? AuthService();
+      final session = await auth.restoreSession();
+      final done = await onboardingDone(database);
+      if (session == null) {
+        final status = await (widget.permissions ?? MethodChannelPermissions())
+            .status();
+        return status.requiredGranted && status.exactAlarm ? 1 : 0;
+      }
+      final keys = SyncKeyService(auth: auth, database: database);
+      final cached = await keys.cachedKey(session.userId);
+      if (cached != null && done) return null;
+      if (cached != null && !done) {
+        // Account + encryption ready but SMS discovery never
+        // ran (upgraded install): permissions, then discovery.
+        final status = await (widget.permissions ?? MethodChannelPermissions())
+            .status();
+        return status.supported && !status.sms ? 0 : 2;
+      }
+      // Signed in but encryption not ready on this device.
+      return 1;
+    } catch (_) {
+      // Never trap the owner behind a broken check when a
+      // session may exist; the account page remains reachable
+      // from More and the gate retries next unlock if the
+      // flag is still unset and no session is stored.
+      return null;
     }
   }
 

@@ -446,3 +446,19 @@ Issues to fix:
 - Security: PASS (secret scan clean — only deliberate sb_secret_/service_role rejection strings; no fake Hello gate; capture exclusion WDA_EXCLUDEFROMCAPTURE in runner; clipboard-history limit labelled)
 - Build: PASS (CI build-only run 51726341179 success: windows + android jobs incl. runner C++ capture-exclusion channel compile and 412/412 tests in CI, release job skipped, artifacts release-windows 10,659,147 bytes + release-android 11,586,717 bytes); no GitHub Release (R-071)
 - Target acceptance: DEFERRED per R-071 (real Windows launch, DPAPI/portable behaviour, capture exclusion, sync data match after owner registration)
+
+## Beta-1 fix round (2026-12-25, v1.1.1)
+
+- `flutter analyze lib test`: clean.
+- `flutter test`: 456/456 passed (451 at v1.1.0 + 4 beta1 onboarding/
+  double-back/bootstrap/invite + 1 inert capture harness).
+- Live Supabase synthetic: admin_bootstrap 16/16, invite_auth 15/15,
+  catalog assertions 13/13; cleanup verified 0 users / 0 profiles /
+  0 invites (owner registers first as admin).
+- Screenshot audit: 18 screens before/after at 390x844 outside repo
+  (locket-beta1-audit; harness font glyphs absent, layout reviewed;
+  owner phone screenshots are the real-font before).
+- Performance/battery: harness-only evidence (lazy tabs, cheaper
+  blur, background pause of sync/realtime/badge timers; timer audit:
+  no wakelocks, no polling loops, realtime only while app open).
+  Device lag/battery feel pending owner retest — not claimed.

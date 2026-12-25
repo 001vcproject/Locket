@@ -119,6 +119,7 @@ void main() {
     await tester.pumpWidget(
       wrap(
         PinLockPage(
+          onboardingGate: false,
           lockService: service,
           openDatabase: (_) async => LocketDatabase.memory(),
         ),

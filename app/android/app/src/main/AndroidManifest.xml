@@ -17,6 +17,11 @@
          system settings; boot reschedules them. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Onboarding (R-072): owner asked the app to require the
+         battery-optimization exemption so SMS capture and
+         reminders survive Xiaomi battery management. Requested
+         only from the onboarding explanation step. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
     <application
         android:label="Locket"
         android:allowBackup="false"

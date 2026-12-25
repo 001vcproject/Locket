@@ -120,6 +120,7 @@ void main() {
     await service.setAutoLockOption(AutoLockOption.immediate);
     await tester.pumpWidget(
       LocketApp(
+        onboardingGate: false,
         lockService: service,
         openDatabase: (_) async => LocketDatabase.memory(),
       ),
@@ -153,6 +154,7 @@ void main() {
     await service.setupPin('1234');
     await tester.pumpWidget(
       LocketApp(
+        onboardingGate: false,
         lockService: service,
         openDatabase: (_) async => captured = LocketDatabase.memory(),
       ),

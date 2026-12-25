@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/settings.dart';
 import '../../core/theme.dart';
 import '../../ui/components.dart';
+import '../onboarding/permissions.dart';
 import 'sms_inbox.dart';
 
 class SmsTrackingPage extends StatefulWidget {
@@ -43,6 +44,7 @@ class _SmsTrackingPageState extends State<SmsTrackingPage> {
     });
     if (granted) {
       smsTrackingSetting.value = true;
+      await MethodChannelPermissions().setPersistentNotification(true);
       await _platform.setReceiverPrefs(
         trackingEnabled: true,
         silentNotifications: silentNotificationsSetting.value,
@@ -52,6 +54,7 @@ class _SmsTrackingPageState extends State<SmsTrackingPage> {
 
   Future<void> _disable() async {
     smsTrackingSetting.value = false;
+    await MethodChannelPermissions().setPersistentNotification(false);
     await _platform.setReceiverPrefs(
       trackingEnabled: false,
       silentNotifications: silentNotificationsSetting.value,

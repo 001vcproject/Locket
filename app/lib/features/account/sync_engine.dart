@@ -267,6 +267,26 @@ class SyncEngine {
     unawaited(syncNow());
   }
 
+  /// R-078 battery: backgrounding pauses the periodic check and
+  /// the realtime socket; resume catches up immediately.
+  void pause() {
+    if (!_started) return;
+    _periodic?.cancel();
+    _periodic = null;
+    _retry?.cancel();
+    _realtime?.stop();
+    _realtime = null;
+    _realtimeUserId = null;
+  }
+
+  void resume() {
+    if (!_started || _periodic != null) return;
+    _periodic = Timer.periodic(const Duration(minutes: 1), (_) {
+      unawaited(syncNow());
+    });
+    unawaited(syncNow());
+  }
+
   void stop() {
     _live.remove(this);
     _generation++;

@@ -72,7 +72,7 @@ abstract final class LocketColors {
 }
 
 abstract final class LocketSpace {
-  static const x2 = 8.0, x3 = 12.0, x4 = 16.0, x5 = 20.0, x6 = 24.0;
+  static const x1 = 4.0, x2 = 8.0, x3 = 12.0, x4 = 16.0, x5 = 20.0, x6 = 24.0;
 }
 
 abstract final class LocketRadius {
@@ -258,6 +258,7 @@ ThemeData locketTheme() {
     // clear colour; visibility itself is decided by the scroll
     // behavior in main.dart (wide windows only).
     scrollbarTheme: ScrollbarThemeData(
+      thumbVisibility: WidgetStateProperty.all(false),
       thickness: WidgetStateProperty.all(8),
       radius: const Radius.circular(4),
       thumbColor: WidgetStateProperty.resolveWith(

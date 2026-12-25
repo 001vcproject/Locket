@@ -243,3 +243,19 @@ Go means all of these are understood and accepted:
 - [ ] Real-data sync starts only on the owner's explicit go.
       Until then: no owner account, no invite issued, no real
       data on the server (verified 0 rows at this gate).
+
+## Beta-1 admin bootstrap (2026-12-25, R-073, D-025)
+
+First account ever = main admin, enforced server-side (advisory-lock
+serialized sign-up trigger; zero users + zero profiles only). Later
+accounts need an admin-issued invite code (hash-only, 30-day,
+single-use, created in-app via admin-only RPC). Role is never
+client-assignable. `mailer_autoconfirm=true`: email ownership is
+unverified (a typo in the admin email breaks password reset, and
+reset mail cannot reach real users until custom SMTP exists);
+registration remains gated by bootstrap + invite codes. Residual:
+whoever registers first on the empty project becomes admin — owner
+registers promptly after v1.1.1; synthetic tests cleaned back to
+0 users / 0 profiles / 0 invites, re-verified before release. A
+bootstrap race loser rejected by the trigger may see a generic
+database error instead of clean `invite_required`.

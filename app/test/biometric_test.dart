@@ -166,6 +166,7 @@ void main() {
     Widget app(AppLockService service) => MaterialApp(
       locale: const Locale('fa', 'IR'),
       home: PinLockPage(
+        onboardingGate: false,
         lockService: service,
         openDatabase: (_) async => LocketDatabase.memory(),
       ),

@@ -78,6 +78,33 @@ where table_schema = 'public' and table_name = 'invites'
   and column_name = 'token_hash'
 
 union all
+select 'profiles.role column exists with member default',
+       count(*) = 1
+from information_schema.columns
+where table_schema = 'public' and table_name = 'profiles'
+  and column_name = 'role' and column_default like '%member%'
+
+union all
+select 'admin invite RPCs: authenticated only, security definer',
+       count(*) = 2 and bool_and(p.prosecdef)
+         and bool_and(has_function_privilege('authenticated', p.oid, 'execute'))
+         and bool_and(not has_function_privilege('anon', p.oid, 'execute'))
+from pg_proc p
+join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+  and p.proname in ('create_invite', 'list_my_invites')
+
+union all
+select 'bootstrap helpers not executable by clients',
+       count(*) = 0
+from pg_proc p
+join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+  and p.proname in ('no_accounts_yet', 'guard_profile_role')
+  and (has_function_privilege('anon', p.oid, 'execute')
+       or has_function_privilege('authenticated', p.oid, 'execute'))
+
+union all
 select 'sync_records in realtime publication',
        count(*) = 1
 from pg_publication_tables

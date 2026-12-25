@@ -2,7 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart'
-    show HardwareKeyboard, KeyDownEvent, KeyEvent, PhysicalKeyboardKey;
+    show
+        HardwareKeyboard,
+        KeyDownEvent,
+        KeyEvent,
+        PhysicalKeyboardKey,
+        SystemNavigator;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_lock.dart';
@@ -22,6 +27,7 @@ import 'home.dart';
 import 'lock.dart';
 import 'more.dart';
 import 'notebook/notebook_page.dart';
+import 'onboarding/permissions.dart';
 import 'notebook/notes.dart';
 import 'sample_pages.dart' show SearchPage;
 import 'notebook/obligations.dart';
@@ -44,6 +50,8 @@ class LocketShell extends StatefulWidget {
 
 class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
   int _tab = 0;
+  final Set<int> _visitedTabs = {0};
+  DateTime? _lastExitBack;
   bool _vaultSecure = false;
   Stopwatch? _backgroundClock;
   Timer? _autoLockTimer;
@@ -82,6 +90,9 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
       }
     });
     autoLockSetting.addListener(_autoLockChanged);
+    if (smsTrackingSetting.value) {
+      unawaited(MethodChannelPermissions().setPersistentNotification(true));
+    }
     final database = widget.database;
     if (database != null) {
       _refreshBadges(database);
@@ -178,6 +189,12 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
     switch (state) {
       case AppLifecycleState.paused:
       case AppLifecycleState.hidden:
+        // R-078: no polling/realtime while backgrounded; SMS and
+        // alarms are event-driven natively, sync resumes (and
+        // catches up) on return.
+        _badgeTimer?.cancel();
+        _badgeTimer = null;
+        _syncEngine?.pause();
         _backgrounded();
       case AppLifecycleState.inactive:
         if (defaultTargetPlatform == TargetPlatform.windows) {
@@ -195,7 +212,14 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
           // while minimized, especially on Windows where there
           // is no background notification.
           final database = widget.database;
-          if (database != null) _refreshBadges(database);
+          if (database != null) {
+            _refreshBadges(database);
+            _badgeTimer ??= Timer.periodic(
+              const Duration(minutes: 1),
+              (_) => _refreshBadges(database),
+            );
+          }
+          _syncEngine?.resume();
         }
       case AppLifecycleState.detached:
         // Window closing (step 9.3): best-effort stop sync and
@@ -267,7 +291,10 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
       return true;
     });
     if (!focusInNav) FocusManager.instance.primaryFocus?.unfocus();
-    setState(() => _tab = i);
+    setState(() {
+      _tab = i;
+      _visitedTabs.add(i);
+    });
     _flushDeferredSync();
   }
 
@@ -405,9 +432,34 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
     return Focus(
       autofocus: true,
       child: PopScope(
-        canPop: _tab == 0,
+        // R-076 double-back-to-exit: back never pops the shell
+        // directly. Non-home tabs return Home; on Home the first
+        // back shows a hint and only a second back within two
+        // seconds exits.
+        canPop: false,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) _selectTab(0);
+          if (didPop) return;
+          if (_tab != 0) {
+            _selectTab(0);
+            return;
+          }
+          final now = DateTime.now();
+          final last = _lastExitBack;
+          if (last != null &&
+              now.difference(last) < const Duration(seconds: 2)) {
+            SystemNavigator.pop();
+            return;
+          }
+          _lastExitBack = now;
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              const SnackBar(
+                content: Text('برای خروج دوباره برگشت را بزنید'),
+                duration: Duration(seconds: 2),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
         },
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -472,7 +524,9 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
                                       child: IgnorePointer(
                                         ignoring: i != _tab,
                                         child: PrimaryScrollController.none(
-                                          child: _pages[i],
+                                          child: _visitedTabs.contains(i)
+                                              ? _pages[i]
+                                              : const SizedBox.shrink(),
                                         ),
                                       ),
                                     ),

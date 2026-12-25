@@ -120,7 +120,7 @@ class GlassSurface extends StatelessWidget {
     this.radius = 28,
     this.borderRadius,
     this.tintAlpha = 0.66,
-    this.blurSigma = 20,
+    this.blurSigma = 12,
   });
 
   final Widget child;
@@ -864,7 +864,7 @@ Future<T?> showLocketSheet<T>(BuildContext context, {required Widget child}) {
           child: GlassSurface(
             radius: 28,
             tintAlpha: 0.95,
-            blurSigma: 28,
+            blurSigma: 16,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
               child: Material(
@@ -911,7 +911,7 @@ Future<T?> showLocketSheet<T>(BuildContext context, {required Widget child}) {
         child: GlassSurface(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
           tintAlpha: 0.92,
-          blurSigma: 28,
+          blurSigma: 16,
           child: SafeArea(
             top: false,
             child: Padding(
@@ -948,12 +948,17 @@ class LocketEmptyState extends StatelessWidget {
     super.key,
     required this.icon,
     required this.message,
+    this.hint,
     this.actionLabel,
     this.onAction,
   });
 
   final IconData icon;
   final String message;
+
+  /// Next-step guidance under the message (beta audit: empty
+  /// states were a lone card over a huge blank area).
+  final String? hint;
   final String? actionLabel;
   final VoidCallback? onAction;
 
@@ -969,8 +974,23 @@ class LocketEmptyState extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: LocketColors.textSecondary),
+            style: const TextStyle(
+              color: LocketColors.textPrimary,
+              fontWeight: FontWeight.w600,
+              height: 1.7,
+            ),
           ),
+          if (hint != null) ...[
+            const SizedBox(height: LocketSpace.x2),
+            Text(
+              hint!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: LocketColors.textSecondary,
+                height: 1.8,
+              ),
+            ),
+          ],
           if (actionLabel != null) ...[
             const SizedBox(height: LocketSpace.x4),
             // Full-width action like every other primary button; it

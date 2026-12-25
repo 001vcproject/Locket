@@ -70,11 +70,20 @@ class _LocketScrollBehavior extends MaterialScrollBehavior {
 }
 
 class LocketApp extends StatefulWidget {
-  const LocketApp({super.key, this.lockService, this.openDatabase});
+  const LocketApp({
+    super.key,
+    this.lockService,
+    this.openDatabase,
+    this.onboardingGate = true,
+  });
 
   /// Injectable for tests; production uses platform secure storage.
   final AppLockService? lockService;
   final DatabaseOpener? openDatabase;
+
+  /// Mandatory onboarding gate (R-072). Tests that enter the
+  /// shell directly turn it off; production always gates.
+  final bool onboardingGate;
 
   @override
   State<LocketApp> createState() => _LocketAppState();
@@ -176,6 +185,7 @@ class _LocketAppState extends State<LocketApp> {
       home: PinLockPage(
         lockService: widget.lockService,
         openDatabase: widget.openDatabase,
+        onboardingGate: widget.onboardingGate,
       ),
     );
   }
