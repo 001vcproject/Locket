@@ -19,6 +19,7 @@ import '../core/settings_store.dart';
 import '../core/secure_window.dart';
 import '../core/theme.dart';
 import '../ui/components.dart' show LocketFocusRing;
+import '../ui/motion.dart';
 import 'accounting/sms_import.dart';
 import 'accounting/sms_inbox.dart';
 import 'shell.dart';
@@ -532,15 +533,11 @@ class _PinLockPageState extends State<PinLockPage>
                                         for (var i = 0; i < _pinLength; i++)
                                           AnimatedScale(
                                             scale: i < _pin.length ? 1.25 : 1,
-                                            duration:
-                                                MediaQuery.disableAnimationsOf(
-                                                  context,
-                                                )
-                                                ? Duration.zero
-                                                : const Duration(
-                                                    milliseconds: 180,
-                                                  ),
-                                            curve: Curves.easeOutBack,
+                                            duration: motionDuration(
+                                              context,
+                                              const Duration(milliseconds: 260),
+                                            ),
+                                            curve: LocketMotion.pop,
                                             child: Container(
                                               width: 14,
                                               height: 14,
@@ -633,85 +630,92 @@ class _PinLockPageState extends State<PinLockPage>
                                                       )
                                                     : const SizedBox.shrink())
                                               : Center(
-                                                  child: LocketFocusRing(
-                                                    radius: LocketRadius.full,
-                                                    child: key == 'back'
-                                                        ? IconButton(
-                                                            tooltip: 'پاک کردن',
-                                                            // Disabled (dimmed) until a
-                                                            // digit exists (audit).
-                                                            onPressed:
-                                                                _pin.isEmpty ||
-                                                                    !_padEnabled
-                                                                ? null
-                                                                : _backspace,
-                                                            icon: const Icon(
-                                                              Icons
-                                                                  .backspace_outlined,
+                                                  // Step 10.2b: keypad keys
+                                                  // dip under the finger.
+                                                  child: LocketPressScale(
+                                                    scale: 0.92,
+                                                    child: LocketFocusRing(
+                                                      radius: LocketRadius.full,
+                                                      child: key == 'back'
+                                                          ? IconButton(
+                                                              tooltip:
+                                                                  'پاک کردن',
+                                                              // Disabled (dimmed) until a
+                                                              // digit exists (audit).
+                                                              onPressed:
+                                                                  _pin.isEmpty ||
+                                                                      !_padEnabled
+                                                                  ? null
+                                                                  : _backspace,
+                                                              icon: const Icon(
+                                                                Icons
+                                                                    .backspace_outlined,
+                                                              ),
+                                                              style: IconButton.styleFrom(
+                                                                fixedSize: Size(
+                                                                  keySize,
+                                                                  keySize,
+                                                                ),
+                                                                backgroundColor:
+                                                                    LocketColors
+                                                                        .onColor
+                                                                        .withValues(
+                                                                          alpha:
+                                                                              0.8,
+                                                                        ),
+                                                                foregroundColor:
+                                                                    LocketColors
+                                                                        .textPrimary,
+                                                                disabledBackgroundColor:
+                                                                    LocketColors
+                                                                        .surface,
+                                                                // textDisabled, not the
+                                                                // separator colour: the
+                                                                // disabled backspace was
+                                                                // almost invisible (audit).
+                                                                disabledForegroundColor:
+                                                                    LocketColors
+                                                                        .textDisabled,
+                                                              ).copyWith(overlayColor: _keyOverlay),
+                                                            )
+                                                          : TextButton(
+                                                              onPressed:
+                                                                  _padEnabled
+                                                                  ? () =>
+                                                                        _press(
+                                                                          key,
+                                                                        )
+                                                                  : null,
+                                                              style: TextButton.styleFrom(
+                                                                fixedSize: Size(
+                                                                  keySize,
+                                                                  keySize,
+                                                                ),
+                                                                backgroundColor:
+                                                                    LocketColors
+                                                                        .onColor
+                                                                        .withValues(
+                                                                          alpha:
+                                                                              0.8,
+                                                                        ),
+                                                                foregroundColor:
+                                                                    LocketColors
+                                                                        .textPrimary,
+                                                                shape:
+                                                                    const CircleBorder(),
+                                                              ).copyWith(overlayColor: _keyOverlay),
+                                                              child: Text(
+                                                                toPersianDigits(
+                                                                  key,
+                                                                ),
+                                                                style:
+                                                                    const TextStyle(
+                                                                      fontSize:
+                                                                          28,
+                                                                    ),
+                                                              ),
                                                             ),
-                                                            style: IconButton.styleFrom(
-                                                              fixedSize: Size(
-                                                                keySize,
-                                                                keySize,
-                                                              ),
-                                                              backgroundColor:
-                                                                  LocketColors
-                                                                      .onColor
-                                                                      .withValues(
-                                                                        alpha:
-                                                                            0.8,
-                                                                      ),
-                                                              foregroundColor:
-                                                                  LocketColors
-                                                                      .textPrimary,
-                                                              disabledBackgroundColor:
-                                                                  LocketColors
-                                                                      .surface,
-                                                              // textDisabled, not the
-                                                              // separator colour: the
-                                                              // disabled backspace was
-                                                              // almost invisible (audit).
-                                                              disabledForegroundColor:
-                                                                  LocketColors
-                                                                      .textDisabled,
-                                                            ).copyWith(overlayColor: _keyOverlay),
-                                                          )
-                                                        : TextButton(
-                                                            onPressed:
-                                                                _padEnabled
-                                                                ? () => _press(
-                                                                    key,
-                                                                  )
-                                                                : null,
-                                                            style: TextButton.styleFrom(
-                                                              fixedSize: Size(
-                                                                keySize,
-                                                                keySize,
-                                                              ),
-                                                              backgroundColor:
-                                                                  LocketColors
-                                                                      .onColor
-                                                                      .withValues(
-                                                                        alpha:
-                                                                            0.8,
-                                                                      ),
-                                                              foregroundColor:
-                                                                  LocketColors
-                                                                      .textPrimary,
-                                                              shape:
-                                                                  const CircleBorder(),
-                                                            ).copyWith(overlayColor: _keyOverlay),
-                                                            child: Text(
-                                                              toPersianDigits(
-                                                                key,
-                                                              ),
-                                                              style:
-                                                                  const TextStyle(
-                                                                    fontSize:
-                                                                        28,
-                                                                  ),
-                                                            ),
-                                                          ),
+                                                    ),
                                                   ),
                                                 ),
                                         ),

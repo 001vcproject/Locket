@@ -7,6 +7,7 @@ import '../../core/money.dart' show toPersianDigits;
 import '../../core/secure_window.dart';
 import '../../core/theme.dart';
 import '../../ui/components.dart';
+import '../../ui/motion.dart';
 import 'password_tools.dart';
 import 'totp.dart';
 import 'vault.dart';
@@ -292,8 +293,8 @@ class _VaultPageState extends State<VaultPage> {
             message: _emptyMessage,
           )
         else
-          for (final entry in _entries) ...[
-            _vaultCard(entry),
+          for (final (index, entry) in _entries.indexed) ...[
+            LocketEntrance(index: index, child: _vaultCard(entry)),
             const SizedBox(height: LocketSpace.x3),
           ],
         const SizedBox(height: LocketSpace.x2),

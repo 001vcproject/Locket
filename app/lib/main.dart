@@ -13,6 +13,7 @@ import 'core/theme.dart';
 import 'core/windows_store_guard.dart';
 import 'features/lock.dart';
 import 'ui/components.dart';
+import 'ui/motion.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -195,18 +196,57 @@ class _OpaqueSlideTransitions extends PageTransitionsBuilder {
     if (MediaQuery.disableAnimationsOf(context)) {
       return AmbientBackground(child: child);
     }
+    // Step 10.2b (R-070): iOS push character. The incoming page
+    // slides in from the trailing edge (left in RTL) on the
+    // spring with a whisper of scale, while the page underneath
+    // parallaxes toward the leading edge and dims under a scrim,
+    // exactly the depth cue iOS navigation uses. Transform and
+    // opacity only; the ambient background keeps it opaque
+    // (R-067 ghosting stays fixed).
     final curved = CurvedAnimation(
       parent: animation,
-      curve: Curves.easeOutCubic,
+      curve: LocketMotion.spring,
+      reverseCurve: Curves.easeInCubic,
+    );
+    final parallax = CurvedAnimation(
+      parent: secondaryAnimation,
+      curve: LocketMotion.spring,
       reverseCurve: Curves.easeInCubic,
     );
     return AmbientBackground(
-      child: SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(-0.22, 0),
-          end: Offset.zero,
-        ).animate(curved),
-        child: FadeTransition(opacity: curved, child: child),
+      child: AnimatedBuilder(
+        animation: Listenable.merge([curved, parallax]),
+        builder: (context, child) {
+          final push = curved.value;
+          final covered = parallax.value;
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              Transform.translate(
+                offset: Offset(
+                  -0.28 * (1 - push) + 0.07 * covered,
+                  0,
+                ).scale(MediaQuery.sizeOf(context).width, 1),
+                child: Transform.scale(
+                  scale: 0.985 + 0.015 * push - 0.02 * covered,
+                  child: Opacity(
+                    opacity: (0.35 + 0.65 * push).clamp(0, 1),
+                    child: child,
+                  ),
+                ),
+              ),
+              if (covered > 0)
+                IgnorePointer(
+                  child: ColoredBox(
+                    color: LocketColors.shadowInk.withValues(
+                      alpha: 0.14 * covered,
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+        child: child,
       ),
     );
   }

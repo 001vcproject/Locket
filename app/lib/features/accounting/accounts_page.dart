@@ -7,6 +7,7 @@ import '../../core/sample_state.dart';
 import '../../core/settings.dart';
 import '../../core/theme.dart';
 import '../../ui/components.dart';
+import '../../ui/motion.dart';
 import 'accounts.dart';
 import 'banks.dart';
 import 'discrepancy_page.dart';
@@ -140,148 +141,176 @@ class _AccountsPageState extends State<AccountsPage> {
     final openId = data.visible.any((v) => v.account.id == _openId)
         ? _openId
         : (data.visible.isEmpty ? null : data.visible.first.account.id);
-    return ListView(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        16,
-        16,
-        MediaQuery.sizeOf(context).width >= 600 ? 32 : 110,
-      ),
-      children: [
-        _header(),
-        const SizedBox(height: LocketSpace.x4),
-        if (!data.hasAccounts)
-          _emptyState(context, pending: data.pendingSenders)
-        else ...[
-          Row(
-            children: [
-              Expanded(
-                // One line even at 200% text (phase-5 audit): the
-                // label used to wrap into three stacked words.
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(
-                    'مجموع موجودی ${toPersianDigits('${data.countedAccounts}')} حساب',
-                    maxLines: 1,
-                    style: const TextStyle(color: LocketColors.textSecondary),
-                  ),
-                ),
-              ),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: TomanText(
-                    data.totalRial,
-                    hidden: _hidden,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: LocketSpace.x3),
-          if (_showTransactions)
-            // Full real list (step 5.7): search, filters, Jalali
-            // day groups, detail sheet, categories, suggestions.
-            TransactionsView(database: widget.database!)
+    // Step 10.2b: pull-to-refresh with the accent spinner,
+    // same reconciliation the card refresh button runs.
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      color: LocketColors.accent,
+      displacement: 28,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          MediaQuery.sizeOf(context).width >= 600 ? 32 : 110,
+        ),
+        children: [
+          _header(),
+          const SizedBox(height: LocketSpace.x4),
+          if (!data.hasAccounts)
+            _emptyState(context, pending: data.pendingSenders)
           else ...[
-            for (final view in data.visible)
-              Padding(
-                padding: const EdgeInsets.only(bottom: LocketSpace.x3),
-                child: AnimatedSize(
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : const Duration(milliseconds: 300),
-                  curve: Curves.easeInOutCubic,
-                  alignment: Alignment.topCenter,
-                  child: AnimatedSwitcher(
-                    duration: MediaQuery.disableAnimationsOf(context)
-                        ? Duration.zero
-                        : const Duration(milliseconds: 220),
-                    child: openId == view.account.id
-                        ? KeyedSubtree(
-                            key: const ValueKey('open'),
-                            child: _expandedCard(context, view),
-                          )
-                        : KeyedSubtree(
-                            key: const ValueKey('closed'),
-                            child: _collapsedCard(context, view, largeText),
-                          ),
+            Row(
+              children: [
+                Expanded(
+                  // One line even at 200% text (phase-5 audit): the
+                  // label used to wrap into three stacked words.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      'مجموع موجودی ${toPersianDigits('${data.countedAccounts}')} حساب',
+                      maxLines: 1,
+                      style: const TextStyle(color: LocketColors.textSecondary),
+                    ),
                   ),
                 ),
-              ),
-            if (data.recent.isNotEmpty) ...[
-              Padding(
-                padding: const EdgeInsets.only(
-                  top: LocketSpace.x2,
-                  bottom: LocketSpace.x3,
-                ),
-                child: Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'تراکنش‌های اخیر',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: TomanText(
+                      data.totalRial,
+                      hidden: _hidden,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                    TextButton(
-                      onPressed: () => setState(() => _showTransactions = true),
-                      child: const Text('همه'),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-              RecentTransactionsCard(
-                items: data.recent.take(3).toList(),
-                hidden: _hidden,
-                onTap: () => setState(() => _showTransactions = true),
-              ),
-            ],
-            if (data.hidden.isNotEmpty) ...[
-              const Padding(
-                padding: EdgeInsets.only(
-                  top: LocketSpace.x5,
-                  bottom: LocketSpace.x3,
-                ),
-                child: Text(
-                  'حساب‌های پنهان',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                ),
-              ),
-              LocketCard(
-                padding: EdgeInsets.zero,
-                child: Column(
-                  children: [
-                    for (var i = 0; i < data.hidden.length; i++) ...[
-                      ListTile(
-                        leading: BankLogoMark(data.hidden[i].bank, size: 40),
-                        title: Text(data.hidden[i].title),
-                        subtitle: Text(data.hidden[i].tailLine),
-                        trailing: TextButton(
-                          onPressed: () => _service?.setHidden(
-                            data.hidden[i].account.id,
-                            false,
+              ],
+            ),
+            const SizedBox(height: LocketSpace.x3),
+            if (_showTransactions)
+              // Full real list (step 5.7): search, filters, Jalali
+              // day groups, detail sheet, categories, suggestions.
+              TransactionsView(database: widget.database!)
+            else ...[
+              for (final (index, view) in data.visible.indexed)
+                LocketEntrance(
+                  index: index,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: LocketSpace.x3),
+                    child: AnimatedSize(
+                      // Step 10.2b: bank-card accordion opens on the
+                      // iOS spring; content cross-fades with a rise.
+                      duration: motionDuration(
+                        context,
+                        const Duration(milliseconds: 440),
+                      ),
+                      curve: LocketMotion.spring,
+                      alignment: Alignment.topCenter,
+                      child: AnimatedSwitcher(
+                        duration: motionDuration(
+                          context,
+                          const Duration(milliseconds: 300),
+                        ),
+                        switchInCurve: LocketMotion.spring,
+                        switchOutCurve: Curves.easeInCubic,
+                        transitionBuilder: (child, animation) => FadeTransition(
+                          opacity: animation,
+                          child: SlideTransition(
+                            position: Tween<Offset>(
+                              begin: const Offset(0, 0.03),
+                              end: Offset.zero,
+                            ).animate(animation),
+                            child: child,
                           ),
-                          child: const Text('نمایش'),
+                        ),
+                        child: openId == view.account.id
+                            ? KeyedSubtree(
+                                key: const ValueKey('open'),
+                                child: _expandedCard(context, view),
+                              )
+                            : KeyedSubtree(
+                                key: const ValueKey('closed'),
+                                child: _collapsedCard(context, view, largeText),
+                              ),
+                      ),
+                    ),
+                  ),
+                ),
+              if (data.recent.isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.only(
+                    top: LocketSpace.x2,
+                    bottom: LocketSpace.x3,
+                  ),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'تراکنش‌های اخیر',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
-                      if (i < data.hidden.length - 1)
-                        const Divider(height: 1, indent: 56),
+                      TextButton(
+                        onPressed: () =>
+                            setState(() => _showTransactions = true),
+                        child: const Text('همه'),
+                      ),
                     ],
-                  ],
+                  ),
                 ),
-              ),
+                RecentTransactionsCard(
+                  items: data.recent.take(3).toList(),
+                  hidden: _hidden,
+                  onTap: () => setState(() => _showTransactions = true),
+                ),
+              ],
+              if (data.hidden.isNotEmpty) ...[
+                const Padding(
+                  padding: EdgeInsets.only(
+                    top: LocketSpace.x5,
+                    bottom: LocketSpace.x3,
+                  ),
+                  child: Text(
+                    'حساب‌های پنهان',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                LocketCard(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < data.hidden.length; i++) ...[
+                        ListTile(
+                          leading: BankLogoMark(data.hidden[i].bank, size: 40),
+                          title: Text(data.hidden[i].title),
+                          subtitle: Text(data.hidden[i].tailLine),
+                          trailing: TextButton(
+                            onPressed: () => _service?.setHidden(
+                              data.hidden[i].account.id,
+                              false,
+                            ),
+                            child: const Text('نمایش'),
+                          ),
+                        ),
+                        if (i < data.hidden.length - 1)
+                          const Divider(height: 1, indent: 56),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ],
           ],
         ],
-      ],
+      ),
     );
   }
 

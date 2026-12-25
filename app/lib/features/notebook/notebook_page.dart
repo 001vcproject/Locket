@@ -6,6 +6,7 @@ import '../../core/db/database.dart';
 import '../../core/money.dart';
 import '../../core/theme.dart';
 import '../../ui/components.dart';
+import '../../ui/motion.dart';
 import '../sample_pages.dart';
 import 'notes.dart';
 import 'obligations_page.dart';
@@ -208,8 +209,8 @@ class _NotebookPageState extends State<NotebookPage> {
             message: _emptyMessage,
           )
         else
-          for (final entry in _entries) ...[
-            _noteCard(entry),
+          for (final (index, entry) in _entries.indexed) ...[
+            LocketEntrance(index: index, child: _noteCard(entry)),
             const SizedBox(height: LocketSpace.x3),
           ],
         const SizedBox(height: LocketSpace.x2),

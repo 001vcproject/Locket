@@ -7,6 +7,7 @@ import '../core/sample_state.dart';
 import '../core/settings.dart';
 import '../core/theme.dart';
 import '../ui/components.dart';
+import '../ui/motion.dart';
 import 'accounting/accounts.dart';
 import 'accounting/accounts_page.dart';
 import 'accounting/discrepancy_page.dart';
@@ -234,101 +235,106 @@ class _HomePageState extends State<HomePage> {
               // Hero balance sits directly on the ambient mesh like
               // the prototype; a white card here was the biggest
               // fidelity gap (R-064).
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: AlignmentDirectional.centerStart,
-                            child: Container(
-                              constraints: const BoxConstraints(minHeight: 48),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: LocketColors.onColor.withValues(
-                                  alpha: 0.65,
+              LocketEntrance(
+                index: 1,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Container(
+                                constraints: const BoxConstraints(
+                                  minHeight: 48,
                                 ),
-                                borderRadius: BorderRadius.circular(
-                                  LocketRadius.full,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
                                 ),
-                                border: Border.all(
+                                decoration: BoxDecoration(
                                   color: LocketColors.onColor.withValues(
-                                    alpha: 0.8,
+                                    alpha: 0.65,
                                   ),
-                                ),
-                              ),
-                              child: Semantics(
-                                button: true,
-                                toggled: hidden,
-                                label: hidden
-                                    ? 'موجودی کل، مبالغ پنهان است؛ نمایش مبالغ'
-                                    : 'موجودی کل؛ پنهان کردن مبالغ',
-                                child: InkWell(
                                   borderRadius: BorderRadius.circular(
                                     LocketRadius.full,
                                   ),
-                                  onTap: () =>
-                                      hideAmountsSetting.value = !hidden,
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        hidden
-                                            ? Icons.visibility_off_outlined
-                                            : Icons.visibility_outlined,
-                                        size: 18,
-                                        color: LocketColors.textSecondary,
-                                      ),
-                                      const SizedBox(width: 6),
-                                      const Text(
-                                        'موجودی کل',
-                                        style: TextStyle(
-                                          fontSize: 13.5,
-                                          fontWeight: FontWeight.w600,
+                                  border: Border.all(
+                                    color: LocketColors.onColor.withValues(
+                                      alpha: 0.8,
+                                    ),
+                                  ),
+                                ),
+                                child: Semantics(
+                                  button: true,
+                                  toggled: hidden,
+                                  label: hidden
+                                      ? 'موجودی کل، مبالغ پنهان است؛ نمایش مبالغ'
+                                      : 'موجودی کل؛ پنهان کردن مبالغ',
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(
+                                      LocketRadius.full,
+                                    ),
+                                    onTap: () =>
+                                        hideAmountsSetting.value = !hidden,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          hidden
+                                              ? Icons.visibility_off_outlined
+                                              : Icons.visibility_outlined,
+                                          size: 18,
                                           color: LocketColors.textSecondary,
                                         ),
-                                      ),
-                                    ],
+                                        const SizedBox(width: 6),
+                                        const Text(
+                                          'موجودی کل',
+                                          style: TextStyle(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: LocketColors.textSecondary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
+                        ],
+                      ),
+                      const SizedBox(height: LocketSpace.x3),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TomanText(
+                          data.totalRial,
+                          hidden: hidden,
+                          style: const TextStyle(
+                            fontSize: 40,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.5,
+                          ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: LocketSpace.x3),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: AlignmentDirectional.centerStart,
-                      child: TomanText(
-                        data.totalRial,
-                        hidden: hidden,
+                      ),
+                      const SizedBox(height: LocketSpace.x2),
+                      Text(
+                        data.hasAccounts
+                            ? 'مجموع ${toPersianDigits('${data.countedAccounts}')} حساب بانکی'
+                            : 'هنوز حسابی تأیید نشده است',
                         style: const TextStyle(
-                          fontSize: 40,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.5,
+                          fontSize: 13,
+                          color: LocketColors.textSecondary,
                         ),
                       ),
-                    ),
-                    const SizedBox(height: LocketSpace.x2),
-                    Text(
-                      data.hasAccounts
-                          ? 'مجموع ${toPersianDigits('${data.countedAccounts}')} حساب بانکی'
-                          : 'هنوز حسابی تأیید نشده است',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: LocketColors.textSecondary,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: LocketSpace.x4),

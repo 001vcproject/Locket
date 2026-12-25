@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/money.dart';
 import '../core/settings.dart';
 import '../core/theme.dart';
+import 'motion.dart';
 
 /// Shared UI components (step 3.3, R-050). Content is opaque,
 /// chrome (tab bar, sheets) is glass. Light theme only, fa-IR RTL.
@@ -262,140 +263,170 @@ class LocketTabBar extends StatelessWidget {
           radius: LocketRadius.full,
           child: SizedBox(
             height: 64,
-            child: Row(
-              children: [
-                for (var i = 0; i < items.length; i++)
-                  Expanded(
-                    // Merged so the label is announced once, not twice
-                    // (explicit label plus child text, audit).
-                    child: MergeSemantics(
-                      child: Semantics(
-                        button: true,
-                        selected: i == selectedIndex,
-                        label: i < badges.length && badges[i] > 0
-                            ? '${items[i].label}، '
-                                  '${toPersianDigits('${badges[i]}')} مورد نیازمند توجه'
-                            : null,
-                        child: InkWell(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final slot = constraints.maxWidth / items.length;
+                return Stack(
+                  children: [
+                    // Step 10.2b: one pill glides between tabs with
+                    // the iOS spring instead of each tab fading its
+                    // own background in place.
+                    AnimatedPositionedDirectional(
+                      duration: motionDuration(
+                        context,
+                        const Duration(milliseconds: 380),
+                      ),
+                      curve: LocketMotion.spring,
+                      start: slot * selectedIndex + 6,
+                      width: slot - 12,
+                      top: 6,
+                      bottom: 6,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: LocketColors.accentSoft,
                           borderRadius: BorderRadius.circular(
                             LocketRadius.full,
-                          ),
-                          focusColor: LocketColors.accent.withValues(
-                            alpha: 0.18,
-                          ),
-                          hoverColor: LocketColors.accent.withValues(
-                            alpha: 0.08,
-                          ),
-                          onTap: () => onSelected(i),
-                          child: LocketFocusRing(
-                            radius: LocketRadius.full,
-                            // Pill glides/fades between tabs instead of
-                            // snapping (R-068 animation audit).
-                            child: AnimatedContainer(
-                              duration: MediaQuery.disableAnimationsOf(context)
-                                  ? Duration.zero
-                                  : const Duration(milliseconds: 240),
-                              curve: Curves.easeOutCubic,
-                              margin: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: i == selectedIndex
-                                    ? LocketColors.accentSoft
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(
-                                  LocketRadius.full,
-                                ),
-                              ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Stack(
-                                    clipBehavior: Clip.none,
-                                    children: [
-                                      AnimatedScale(
-                                        scale: i == selectedIndex ? 1.12 : 1,
-                                        duration:
-                                            MediaQuery.disableAnimationsOf(
-                                              context,
-                                            )
-                                            ? Duration.zero
-                                            : const Duration(milliseconds: 240),
-                                        curve: Curves.easeOutBack,
-                                        child: Icon(
-                                          i == selectedIndex
-                                              ? items[i].selectedIcon
-                                              : items[i].icon,
-                                          size: 24,
-                                          color: i == selectedIndex
-                                              ? LocketColors.accent
-                                              : LocketColors.textSecondary,
-                                        ),
-                                      ),
-                                      if (i < badges.length && badges[i] > 0)
-                                        PositionedDirectional(
-                                          end: -10,
-                                          top: -4,
-                                          child: ExcludeSemantics(
-                                            child: Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 5,
-                                                    vertical: 1,
-                                                  ),
-                                              decoration: BoxDecoration(
-                                                color: LocketColors.danger,
-                                                borderRadius:
-                                                    BorderRadius.circular(
-                                                      LocketRadius.full,
-                                                    ),
-                                              ),
-                                              child: Text(
-                                                toPersianDigits('${badges[i]}'),
-                                                style: const TextStyle(
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: LocketColors.onColor,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                  // Tab labels cap at 1.3x text scale and use
-                                  // the tabLabel line height (design system
-                                  // sections 4.1 and 12); the natural
-                                  // Vazirmatn line box overflowed the
-                                  // 64-high bar even at 100% (audit).
-                                  MediaQuery.withClampedTextScaling(
-                                    maxScaleFactor: 1.3,
-                                    // Scale down instead of clipping the
-                                    // word mid-letter in a narrow bar at
-                                    // large text (320dp, audit).
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text(
-                                        items[i].label,
-                                        maxLines: 1,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          height: 1.55,
-                                          fontWeight: FontWeight.w600,
-                                          color: i == selectedIndex
-                                              ? LocketColors.accent
-                                              : LocketColors.textSecondary,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                    Row(
+                      children: [
+                        for (var i = 0; i < items.length; i++)
+                          Expanded(
+                            // Merged so the label is announced once, not twice
+                            // (explicit label plus child text, audit).
+                            child: MergeSemantics(
+                              child: Semantics(
+                                button: true,
+                                selected: i == selectedIndex,
+                                label: i < badges.length && badges[i] > 0
+                                    ? '${items[i].label}، '
+                                          '${toPersianDigits('${badges[i]}')} مورد نیازمند توجه'
+                                    : null,
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(
+                                    LocketRadius.full,
+                                  ),
+                                  focusColor: LocketColors.accent.withValues(
+                                    alpha: 0.18,
+                                  ),
+                                  hoverColor: LocketColors.accent.withValues(
+                                    alpha: 0.08,
+                                  ),
+                                  onTap: () => onSelected(i),
+                                  child: LocketFocusRing(
+                                    radius: LocketRadius.full,
+                                    // Pill glides/fades between tabs instead of
+                                    // snapping (R-068 animation audit).
+                                    child: Container(
+                                      margin: const EdgeInsets.all(6),
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Stack(
+                                            clipBehavior: Clip.none,
+                                            children: [
+                                              AnimatedScale(
+                                                scale: i == selectedIndex
+                                                    ? 1.12
+                                                    : 1,
+                                                duration: motionDuration(
+                                                  context,
+                                                  const Duration(
+                                                    milliseconds: 320,
+                                                  ),
+                                                ),
+                                                curve: LocketMotion.pop,
+                                                child: Icon(
+                                                  i == selectedIndex
+                                                      ? items[i].selectedIcon
+                                                      : items[i].icon,
+                                                  size: 24,
+                                                  color: i == selectedIndex
+                                                      ? LocketColors.accent
+                                                      : LocketColors
+                                                            .textSecondary,
+                                                ),
+                                              ),
+                                              if (i < badges.length &&
+                                                  badges[i] > 0)
+                                                PositionedDirectional(
+                                                  end: -10,
+                                                  top: -4,
+                                                  child: ExcludeSemantics(
+                                                    child: Container(
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 5,
+                                                            vertical: 1,
+                                                          ),
+                                                      decoration: BoxDecoration(
+                                                        color:
+                                                            LocketColors.danger,
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              LocketRadius.full,
+                                                            ),
+                                                      ),
+                                                      child: Text(
+                                                        toPersianDigits(
+                                                          '${badges[i]}',
+                                                        ),
+                                                        style: const TextStyle(
+                                                          fontSize: 10,
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                          color: LocketColors
+                                                              .onColor,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                          // Tab labels cap at 1.3x text scale and use
+                                          // the tabLabel line height (design system
+                                          // sections 4.1 and 12); the natural
+                                          // Vazirmatn line box overflowed the
+                                          // 64-high bar even at 100% (audit).
+                                          MediaQuery.withClampedTextScaling(
+                                            maxScaleFactor: 1.3,
+                                            // Scale down instead of clipping the
+                                            // word mid-letter in a narrow bar at
+                                            // large text (320dp, audit).
+                                            child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              child: Text(
+                                                items[i].label,
+                                                maxLines: 1,
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  height: 1.55,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: i == selectedIndex
+                                                      ? LocketColors.accent
+                                                      : LocketColors
+                                                            .textSecondary,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),
@@ -667,8 +698,8 @@ class LocketCard extends StatelessWidget {
     );
     if (onTap == null) return card;
     // A tappable card is a button for assistive tech, not just a
-    // tap action on plain text (audit).
-    return Semantics(button: true, child: card);
+    // tap action on plain text (audit). Step 10.2b: iOS press dip.
+    return Semantics(button: true, child: LocketPressScale(child: card));
   }
 }
 
@@ -708,57 +739,64 @@ class LocketButton extends StatelessWidget {
     // section 12, audit). The label wraps and the button grows.
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 52),
-      child: LocketFocusRing(
-        child: FilledButton(
-          onPressed: enabled ? onPressed : null,
-          style:
-              FilledButton.styleFrom(
-                backgroundColor: bg,
-                foregroundColor: fg,
-                disabledBackgroundColor: loading ? bg : LocketColors.sunken,
-                disabledForegroundColor: LocketColors.textSecondary,
-                minimumSize: const Size(0, 52),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(LocketRadius.md),
-                ),
-                textStyle: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: 'Vazirmatn',
-                ),
-              ).copyWith(
-                // Visible keyboard focus / hover (design system 7);
-                // the default overlay was near-invisible (audit).
-                overlayColor: WidgetStateProperty.resolveWith((states) {
-                  final tint = kind == LocketButtonKind.secondary
-                      ? LocketColors.accent
-                      : LocketColors.onColor;
-                  if (states.contains(WidgetState.focused)) {
-                    return tint.withValues(alpha: 0.24);
-                  }
-                  if (states.contains(WidgetState.pressed)) {
-                    return tint.withValues(alpha: 0.16);
-                  }
-                  if (states.contains(WidgetState.hovered)) {
-                    return tint.withValues(alpha: 0.10);
-                  }
-                  return null;
-                }),
-              ),
-          child: loading
-              ? Semantics(
-                  label: '$label، در حال انجام',
-                  child: SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+      child: LocketPressScale(
+        enabled: enabled,
+        scale: 0.98,
+        child: LocketFocusRing(
+          child: FilledButton(
+            onPressed: enabled ? onPressed : null,
+            style:
+                FilledButton.styleFrom(
+                  backgroundColor: bg,
+                  foregroundColor: fg,
+                  disabledBackgroundColor: loading ? bg : LocketColors.sunken,
+                  disabledForegroundColor: LocketColors.textSecondary,
+                  minimumSize: const Size(0, 52),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
                   ),
-                )
-              : Text(label, textAlign: TextAlign.center),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(LocketRadius.md),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    fontFamily: 'Vazirmatn',
+                  ),
+                ).copyWith(
+                  // Visible keyboard focus / hover (design system 7);
+                  // the default overlay was near-invisible (audit).
+                  overlayColor: WidgetStateProperty.resolveWith((states) {
+                    final tint = kind == LocketButtonKind.secondary
+                        ? LocketColors.accent
+                        : LocketColors.onColor;
+                    if (states.contains(WidgetState.focused)) {
+                      return tint.withValues(alpha: 0.24);
+                    }
+                    if (states.contains(WidgetState.pressed)) {
+                      return tint.withValues(alpha: 0.16);
+                    }
+                    if (states.contains(WidgetState.hovered)) {
+                      return tint.withValues(alpha: 0.10);
+                    }
+                    return null;
+                  }),
+                ),
+            child: loading
+                ? Semantics(
+                    label: '$label، در حال انجام',
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: fg,
+                      ),
+                    ),
+                  )
+                : Text(label, textAlign: TextAlign.center),
+          ),
         ),
       ),
     );
@@ -806,10 +844,18 @@ Future<T?> showLocketSheet<T>(BuildContext context, {required Widget child}) {
   // centred dialogs capped at 560 instead of a bottom sheet
   // floating in a wide window.
   if (MediaQuery.sizeOf(context).width >= 1024) {
-    return showDialog<T>(
+    // Step 10.2b: iOS alert pop instead of the Material fade.
+    return showGeneralDialog<T>(
       context: context,
+      barrierDismissible: true,
+      barrierLabel: 'بستن',
       barrierColor: LocketColors.shadowInk.withValues(alpha: 0.32),
-      builder: (context) => Dialog(
+      transitionDuration: motionDuration(
+        context,
+        const Duration(milliseconds: 300),
+      ),
+      transitionBuilder: locketDialogTransition,
+      pageBuilder: (context, _, _) => Dialog(
         backgroundColor: Colors.transparent,
         elevation: 0,
         insetPadding: const EdgeInsets.all(24),
@@ -845,6 +891,16 @@ Future<T?> showLocketSheet<T>(BuildContext context, {required Widget child}) {
     backgroundColor: Colors.transparent,
     barrierColor: LocketColors.shadowInk.withValues(alpha: 0.32),
     isScrollControlled: true,
+    // Step 10.2b: sheet rises and settles with the iOS spring.
+    sheetAnimationStyle: AnimationStyle(
+      duration: motionDuration(context, const Duration(milliseconds: 420)),
+      reverseDuration: motionDuration(
+        context,
+        const Duration(milliseconds: 300),
+      ),
+      curve: LocketMotion.spring,
+      reverseCurve: Curves.easeInCubic,
+    ),
     builder: (context) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       // Full-width sheet with top corners only (design system section
@@ -1044,27 +1100,19 @@ class TomanText extends StatelessWidget {
   Widget build(BuildContext context) {
     final base = style ?? const TextStyle(fontWeight: FontWeight.w700);
     final unitSize = (base.fontSize ?? 14) * 0.58;
-    final text = Text.rich(
-      TextSpan(
-        style: base,
-        children: [
-          TextSpan(
-            text: hidden ? '••••••' : formatToman(rial, showPlus: showPlus),
-          ),
-          TextSpan(
-            text: ' تومان',
-            style: TextStyle(
-              fontSize: unitSize,
-              fontWeight: FontWeight.w600,
-              // Step 10.2: 0.75 alpha measured <4.5:1 for the
-              // small unit text on white; keep it readable.
-              color: base.color?.withValues(alpha: 0.92),
-            ),
-          ),
-        ],
-      ),
-      maxLines: 1,
-    );
+    // Step 10.2b: balances count to their new value with the
+    // spring instead of snapping; hidden amounts never animate
+    // (nothing to count, and no value leaks through motion).
+    if (!hidden && !MediaQuery.disableAnimationsOf(context)) {
+      return TweenAnimationBuilder<int>(
+        tween: IntTween(end: rial),
+        duration: LocketMotion.slow,
+        curve: LocketMotion.spring,
+        builder: (context, value, _) =>
+            _tomanText(base, unitSize, value, showPlus),
+      );
+    }
+    final text = _tomanText(base, unitSize, rial, showPlus, hidden: hidden);
     if (!hidden) return text;
     // Hidden amounts announce as words, not bullets (10.2).
     return Semantics(
@@ -1072,4 +1120,32 @@ class TomanText extends StatelessWidget {
       child: ExcludeSemantics(child: text),
     );
   }
+
+  Widget _tomanText(
+    TextStyle base,
+    double unitSize,
+    int value,
+    bool showPlus, {
+    bool hidden = false,
+  }) => Text.rich(
+    TextSpan(
+      style: base,
+      children: [
+        TextSpan(
+          text: hidden ? '••••••' : formatToman(value, showPlus: showPlus),
+        ),
+        TextSpan(
+          text: ' تومان',
+          style: TextStyle(
+            fontSize: unitSize,
+            fontWeight: FontWeight.w600,
+            // Step 10.2: 0.75 alpha measured <4.5:1 for the
+            // small unit text on white; keep it readable.
+            color: base.color?.withValues(alpha: 0.92),
+          ),
+        ),
+      ],
+    ),
+    maxLines: 1,
+  );
 }

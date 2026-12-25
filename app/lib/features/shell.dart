@@ -12,6 +12,7 @@ import '../core/settings_store.dart';
 import '../core/sample_state.dart';
 import '../core/secure_window.dart';
 import '../ui/components.dart';
+import '../ui/motion.dart';
 import 'account/auth_service.dart';
 import 'account/sync_engine.dart';
 import 'account/sync_key_service.dart';
@@ -425,10 +426,11 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
                           AnimatedOpacity(
                             key: ValueKey('tab$i-$_appliedRevision'),
                             opacity: i == _tab ? 1 : 0,
-                            duration: MediaQuery.disableAnimationsOf(context)
-                                ? Duration.zero
-                                : const Duration(milliseconds: 220),
-                            curve: Curves.easeOutCubic,
+                            duration: motionDuration(
+                              context,
+                              const Duration(milliseconds: 300),
+                            ),
+                            curve: LocketMotion.spring,
                             // Each tab owns its scroll position:
                             // the shared primary controller made
                             // the desktop Scrollbar see five
@@ -443,16 +445,36 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
                             // including live TOTP codes in the
                             // hidden Vault -- and can activate
                             // hidden controls.
-                            child: TickerMode(
-                              enabled: i == _tab,
-                              child: ExcludeSemantics(
-                                excluding: i != _tab,
-                                child: ExcludeFocus(
-                                  excluding: i != _tab,
-                                  child: IgnorePointer(
-                                    ignoring: i != _tab,
-                                    child: PrimaryScrollController.none(
-                                      child: _pages[i],
+                            // Step 10.2b: the incoming tab settles
+                            // from 98.5% with a small rise, iOS-style.
+                            child: AnimatedScale(
+                              scale: i == _tab ? 1 : 0.985,
+                              duration: motionDuration(
+                                context,
+                                const Duration(milliseconds: 380),
+                              ),
+                              curve: LocketMotion.spring,
+                              child: AnimatedSlide(
+                                offset: i == _tab
+                                    ? Offset.zero
+                                    : const Offset(0, 0.012),
+                                duration: motionDuration(
+                                  context,
+                                  const Duration(milliseconds: 380),
+                                ),
+                                curve: LocketMotion.spring,
+                                child: TickerMode(
+                                  enabled: i == _tab,
+                                  child: ExcludeSemantics(
+                                    excluding: i != _tab,
+                                    child: ExcludeFocus(
+                                      excluding: i != _tab,
+                                      child: IgnorePointer(
+                                        ignoring: i != _tab,
+                                        child: PrimaryScrollController.none(
+                                          child: _pages[i],
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),

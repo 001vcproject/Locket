@@ -90,6 +90,19 @@ Issues to fix:
 ```
 
 
+## Latest run (2026-12-25, step 10.2b iOS-style animations, R-070)
+
+- Analyze: clean. Format: clean.
+- Tests: 451/451 passed (6 new in test/motion_test.dart: press dip
+  and spring back, reduce-motion instant press/entrance, entrance
+  fade/rise to rest, tab pill glide, balance count with hidden
+  amounts never animating, sheet spring).
+- Frame audit: 86 frames at 390x844 + 6.9s tour video + contact
+  sheet outside repo (locket-step102b), reviewed; no overflow or
+  transition ghosting. Owner real-phone feel deferred (R-071).
+- Secret scan: clean (only deliberate guard strings).
+- No release (R-071); no real account/data.
+
 ## Latest run (2026-12-25, step 10.2 accessibility + performance)
 
 - Tests: PASS (445/445, incl. 11 new accessibility_performance tests: bank-card contrast >=4.5:1 all banks, tab badge/hidden-amount/skeleton semantics, sheet close, 200% no-overflow, schema v17 indexes, reconcile updatedAt untouched, SQL paging/count, transfer pairing incl. fee, category seed no-write)
