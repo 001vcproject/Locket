@@ -55,7 +55,9 @@
             android:name=".SmsReceiver"
             android:exported="true"
             android:permission="android.permission.BROADCAST_SMS">
-            <intent-filter android:priority="999">
+            <!-- R-086: passive listener, NO priority: never sit ahead of
+                 the system messaging app in the ordered broadcast. -->
+            <intent-filter>
                 <action android:name="android.provider.Telephony.SMS_RECEIVED"/>
             </intent-filter>
         </receiver>

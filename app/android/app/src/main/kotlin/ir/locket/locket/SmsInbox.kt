@@ -200,8 +200,28 @@ object SmsInboxStore {
 }
 
 class SmsReceiver : BroadcastReceiver() {
+    // R-086: passive listener ONLY. Never abort the broadcast, never
+    // result manipulation, no manifest priority, no default-SMS role: the
+    // system messaging app must always receive every SMS. All work
+    // runs off the broadcast thread via goAsync so a slow Keystore
+    // or file write can never stall the ordered SMS broadcast.
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
+        val pending = goAsync()
+        val appContext = context.applicationContext
+        Thread {
+            try {
+                handle(appContext, intent)
+            } catch (_: Exception) {
+                // Never crash or interfere with SMS delivery;
+                // the catch-up inbox scan covers any gap.
+            } finally {
+                pending.finish()
+            }
+        }.start()
+    }
+
+    private fun handle(context: Context, intent: Intent) {
         val prefs = SmsInboxStore.prefs(context)
         if (!prefs.getBoolean(SmsInboxStore.PREF_TRACKING, false)) return
 
