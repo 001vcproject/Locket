@@ -1,18 +1,33 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/db/database.dart';
+import '../../core/secure_window.dart';
 import '../../core/theme.dart';
 import '../../ui/components.dart';
+import '../vault/password_tools.dart' show vaultClipboard;
 import 'auth_service.dart';
+import 'sync_crypto.dart';
+import 'sync_key_service.dart';
 
-/// Account page (step 8.2, R-018, R-039): invite-only registration
-/// with email verification, sign-in, password reset and sign-out.
-/// Sync itself arrives in steps 8.3-8.4; signing in here only proves
-/// the account and stores the session in secure storage.
+/// Account page (steps 8.2-8.3, R-018, R-039, R-040): invite-only
+/// registration with email verification, sign-in, password reset,
+/// sign-out, and device-side sync encryption setup. On first
+/// sign-in the data key is created and the one-time recovery key
+/// is shown exactly once; on a new device the account password
+/// (or, after a password reset, the recovery key) unlocks it.
+/// Daily use needs no extra prompt: the key is cached inside the
+/// PIN-protected local database.
 class AuthPage extends StatefulWidget {
-  const AuthPage({super.key, this.service});
+  const AuthPage({super.key, this.service, this.database, this.syncKeys});
 
   /// Injectable for tests; production uses the build-time config.
   final AuthService? service;
+
+  /// Encrypted local DB holding the cached sync data key.
+  final LocketDatabase? database;
+
+  /// Injectable for tests.
+  final SyncKeyService? syncKeys;
 
   @override
   State<AuthPage> createState() => _AuthPageState();
@@ -22,10 +37,21 @@ enum _Mode { signIn, register, reset }
 
 class _AuthPageState extends State<AuthPage> {
   late final AuthService _service = widget.service ?? AuthService();
+  late final SyncKeyService _keys =
+      widget.syncKeys ??
+      SyncKeyService(auth: _service, database: widget.database);
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _keyPassword = TextEditingController();
+  final _recoveryText = TextEditingController();
+  final _currentPassword = TextEditingController();
+  final _newPassword = TextEditingController();
   _Mode _mode = _Mode.signIn;
   AuthSession? _session;
+  SyncKeyStatus? _keyStatus;
+  String? _recoveryKeyOnce;
+  bool _recoverySaved = false;
+  bool _secureHeld = false;
   bool _loading = true;
   bool _busy = false;
   bool _showPassword = false;
@@ -40,9 +66,24 @@ class _AuthPageState extends State<AuthPage> {
 
   @override
   void dispose() {
+    if (_secureHeld) SecureWindow.release();
     _email.dispose();
     _password.dispose();
+    _keyPassword.dispose();
+    _recoveryText.dispose();
+    _currentPassword.dispose();
+    _newPassword.dispose();
     super.dispose();
+  }
+
+  void _holdSecureWindow(bool hold) {
+    if (hold && !_secureHeld) {
+      SecureWindow.acquire();
+      _secureHeld = true;
+    } else if (!hold && _secureHeld) {
+      SecureWindow.release();
+      _secureHeld = false;
+    }
   }
 
   Future<void> _restore() async {
@@ -57,6 +98,18 @@ class _AuthPageState extends State<AuthPage> {
       _session = session;
       _loading = false;
     });
+    if (session != null) await _loadKeyStatus(session);
+  }
+
+  Future<void> _loadKeyStatus(AuthSession session) async {
+    SyncKeyStatus status;
+    try {
+      status = await _keys.status(session);
+    } catch (_) {
+      status = SyncKeyStatus.unknownOffline;
+    }
+    if (!mounted) return;
+    setState(() => _keyStatus = status);
   }
 
   String _failureText(AuthFailure failure) => switch (failure) {
@@ -77,20 +130,34 @@ class _AuthPageState extends State<AuthPage> {
     AuthFailure.unknown => 'انجام نشد؛ دوباره تلاش کنید.',
   };
 
+  String _cryptoFailureText(SyncCryptoFailure failure) => switch (failure) {
+    SyncCryptoFailure.wrongSecret =>
+      'این رمز یا کلید بازیابی، داده‌های همگام‌شده را باز نمی‌کند. '
+          'اگر رمز حسابتان را با ایمیل عوض کرده‌اید، با کلید بازیابی بازش کنید.',
+    SyncCryptoFailure.invalidRecoveryKey =>
+      'کلید بازیابی درست وارد نشده است؛ نویسه‌ها را دوباره بررسی کنید.',
+    SyncCryptoFailure.corrupted =>
+      'داده رمزنگاری‌شده روی سرور خوانا نیست؛ دوباره تلاش کنید.',
+    SyncCryptoFailure.unsupported =>
+      'این داده با نسخه تازه‌تری از برنامه ساخته شده است.',
+  };
+
+  void _setMessage(String text, {bool error = false}) {
+    if (!mounted) return;
+    setState(() {
+      _message = text;
+      _messageIsError = error;
+    });
+  }
+
   Future<void> _submit() async {
     final email = _email.text.trim();
     if (!email.contains('@') || email.length < 5) {
-      setState(() {
-        _message = 'ایمیل درست وارد کنید.';
-        _messageIsError = true;
-      });
+      _setMessage('ایمیل درست وارد کنید.', error: true);
       return;
     }
     if (_mode != _Mode.reset && _password.text.length < 8) {
-      setState(() {
-        _message = 'رمز عبور دست‌کم ۸ نویسه باشد.';
-        _messageIsError = true;
-      });
+      _setMessage('رمز عبور دست‌کم ۸ نویسه باشد.', error: true);
       return;
     }
     setState(() {
@@ -117,6 +184,7 @@ class _AuthPageState extends State<AuthPage> {
             _message = 'وارد حساب شدید.';
             _messageIsError = false;
           });
+          await _loadKeyStatus(session);
         case _Mode.reset:
           await _service.requestPasswordReset(email);
           if (!mounted) return;
@@ -128,26 +196,126 @@ class _AuthPageState extends State<AuthPage> {
           });
       }
     } on AuthException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _message = _failureText(e.failure);
-        _messageIsError = true;
-      });
+      _setMessage(_failureText(e.failure), error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _signOut() async {
+    final session = _session;
     setState(() => _busy = true);
+    if (session != null) await _keys.clearCachedKey(session.userId);
     await _service.signOut();
     if (!mounted) return;
     setState(() {
       _session = null;
+      _keyStatus = null;
       _busy = false;
       _message = 'از حساب خارج شدید؛ داده‌های روی دستگاه سر جایشان می‌مانند.';
       _messageIsError = false;
     });
+  }
+
+  /// Setup (first sign-in) or unlock with the account password the
+  /// user re-enters here, so a restored session alone never
+  /// creates or rotates wraps.
+  Future<void> _setupOrUnlock() async {
+    final session = _session;
+    if (session == null) return;
+    if (_keyPassword.text.length < 8) {
+      _setMessage('رمز عبور حسابتان را وارد کنید.', error: true);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    try {
+      final result = await _keys.setupOrUnlock(session, _keyPassword.text);
+      _keyPassword.clear();
+      if (!mounted) return;
+      if (result.recoveryKeyText != null) {
+        _holdSecureWindow(true);
+        setState(() {
+          _recoveryKeyOnce = result.recoveryKeyText;
+          _recoverySaved = false;
+          _keyStatus = SyncKeyStatus.ready;
+        });
+      } else {
+        setState(() => _keyStatus = SyncKeyStatus.ready);
+        _setMessage('رمزنگاری همگام‌سازی آماده است.');
+      }
+    } on SyncCryptoException catch (e) {
+      _setMessage(_cryptoFailureText(e.failure), error: true);
+    } on AuthException catch (e) {
+      _setMessage(_failureText(e.failure), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _unlockWithRecovery() async {
+    final session = _session;
+    if (session == null) return;
+    if (_keyPassword.text.length < 8) {
+      _setMessage('رمز عبور فعلی حسابتان را هم وارد کنید.', error: true);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    try {
+      await _keys.unlockWithRecoveryKey(
+        session,
+        _recoveryText.text,
+        _keyPassword.text,
+      );
+      _keyPassword.clear();
+      _recoveryText.clear();
+      if (!mounted) return;
+      setState(() => _keyStatus = SyncKeyStatus.ready);
+      _setMessage('داده‌های همگام‌شده با کلید بازیابی باز شدند.');
+    } on SyncCryptoException catch (e) {
+      _setMessage(_cryptoFailureText(e.failure), error: true);
+    } on AuthException catch (e) {
+      _setMessage(_failureText(e.failure), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _changePassword() async {
+    final session = _session;
+    if (session == null) return;
+    if (_currentPassword.text.length < 8 || _newPassword.text.length < 8) {
+      _setMessage(
+        'رمز فعلی و رمز تازه، هر دو دست‌کم ۸ نویسه باشند.',
+        error: true,
+      );
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    try {
+      await _keys.changePassword(
+        session,
+        _currentPassword.text,
+        _newPassword.text,
+      );
+      _currentPassword.clear();
+      _newPassword.clear();
+      _setMessage('رمز عبور عوض شد و رمزنگاری همگام‌سازی با رمز تازه قفل شد.');
+    } on SyncCryptoException catch (e) {
+      _setMessage(_cryptoFailureText(e.failure), error: true);
+    } on AuthException catch (e) {
+      _setMessage(_failureText(e.failure), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
@@ -163,6 +331,8 @@ class _AuthPageState extends State<AuthPage> {
                 padding: EdgeInsets.only(top: 48),
                 child: Center(child: CircularProgressIndicator()),
               )
+            else if (_recoveryKeyOnce != null)
+              _recoveryKeyCard()
             else if (_session != null)
               _signedInCard()
             else
@@ -184,17 +354,90 @@ class _AuthPageState extends State<AuthPage> {
     );
   }
 
+  /// Shown exactly once at setup. The key is never stored; leaving
+  /// this card without saving it means a forgotten account
+  /// password makes synced data unreadable forever.
+  Widget _recoveryKeyCard() {
+    final keyText = _recoveryKeyOnce!;
+    return LocketCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Row(
+            children: [
+              LocketIconChip(icon: Icons.key_outlined),
+              SizedBox(width: LocketSpace.x3),
+              Expanded(
+                child: Text(
+                  'کلید بازیابی',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: LocketSpace.x3),
+          const Text(
+            'این کلید فقط همین یک بار نشان داده می‌شود. آن را جایی امن '
+            'بنویسید و نگه دارید؛ اگر رمز حسابتان را فراموش کنید، فقط '
+            'با همین کلید داده‌های همگام‌شده باز می‌شوند و بدون آن '
+            'برای همیشه خوانا نمی‌مانند.',
+            style: TextStyle(color: LocketColors.textSecondary),
+          ),
+          const SizedBox(height: LocketSpace.x4),
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(
+              keyText,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1,
+              ),
+            ),
+          ),
+          const SizedBox(height: LocketSpace.x3),
+          OutlinedButton.icon(
+            onPressed: () async {
+              await vaultClipboard.copy(keyText);
+              _setMessage('کلید بازیابی کپی شد و کمی بعد خودکار پاک می‌شود.');
+            },
+            icon: const Icon(Icons.copy_outlined),
+            label: const Text('کپی کردن کلید'),
+          ),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _recoverySaved,
+            onChanged: (value) =>
+                setState(() => _recoverySaved = value ?? false),
+            title: const Text('کلید بازیابی را ذخیره کردم'),
+          ),
+          FilledButton(
+            onPressed: _recoverySaved
+                ? () {
+                    _holdSecureWindow(false);
+                    setState(() => _recoveryKeyOnce = null);
+                    _setMessage('رمزنگاری همگام‌سازی آماده است.');
+                  }
+                : null,
+            child: const Text('ذخیره کردم'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _signedInCard() {
     final session = _session!;
     return LocketCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          const Row(
             children: [
-              const LocketIconChip(icon: Icons.cloud_done_outlined),
-              const SizedBox(width: LocketSpace.x3),
-              const Expanded(
+              LocketIconChip(icon: Icons.cloud_done_outlined),
+              SizedBox(width: LocketSpace.x3),
+              Expanded(
                 child: Text(
                   'وارد حساب هستید',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
@@ -212,12 +455,8 @@ class _AuthPageState extends State<AuthPage> {
               style: const TextStyle(color: LocketColors.textSecondary),
             ),
           ),
-          const SizedBox(height: LocketSpace.x2),
-          const Text(
-            'همگام‌سازی رمزنگاری‌شده در قدم‌های بعدی روشن می‌شود؛ '
-            'تا آن وقت داده‌ها فقط روی همین دستگاه‌اند.',
-            style: TextStyle(color: LocketColors.textSecondary),
-          ),
+          const SizedBox(height: LocketSpace.x4),
+          ..._encryptionSection(),
           const SizedBox(height: LocketSpace.x4),
           OutlinedButton.icon(
             onPressed: _busy ? null : _signOut,
@@ -225,6 +464,112 @@ class _AuthPageState extends State<AuthPage> {
             label: const Text('خروج از حساب'),
           ),
         ],
+      ),
+    );
+  }
+
+  List<Widget> _encryptionSection() {
+    switch (_keyStatus) {
+      case null:
+        return const [Center(child: CircularProgressIndicator())];
+      case SyncKeyStatus.ready:
+        return [
+          const Text(
+            'رمزنگاری همگام‌سازی آماده است؛ داده‌ها پیش از فرستادن روی '
+            'همین دستگاه رمزنگاری می‌شوند و سرور فقط متن رمزنگاری‌شده '
+            'را نگه می‌دارد.',
+            style: TextStyle(color: LocketColors.textSecondary),
+          ),
+          const SizedBox(height: LocketSpace.x4),
+          const Text(
+            'تغییر رمز عبور حساب',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: LocketSpace.x2),
+          _passwordField(_currentPassword, 'رمز عبور فعلی'),
+          const SizedBox(height: LocketSpace.x2),
+          _passwordField(_newPassword, 'رمز عبور تازه'),
+          const SizedBox(height: LocketSpace.x2),
+          OutlinedButton(
+            onPressed: _busy ? null : _changePassword,
+            child: const Text('تغییر رمز عبور'),
+          ),
+        ];
+      case SyncKeyStatus.needsSetup:
+        return [
+          const Text(
+            'برای همگام‌سازی، داده‌ها روی همین دستگاه رمزنگاری می‌شوند '
+            'تا سرور نتواند آن‌ها را بخواند. در پایان یک کلید بازیابی '
+            'می‌گیرید که فقط یک بار نشان داده می‌شود. رمز عبور حسابتان '
+            'را برای ساختن قفل رمزنگاری وارد کنید.',
+            style: TextStyle(color: LocketColors.textSecondary),
+          ),
+          const SizedBox(height: LocketSpace.x3),
+          _passwordField(_keyPassword, 'رمز عبور حساب'),
+          const SizedBox(height: LocketSpace.x3),
+          FilledButton(
+            onPressed: _busy ? null : _setupOrUnlock,
+            child: const Text('راه‌اندازی رمزنگاری همگام‌سازی'),
+          ),
+        ];
+      case SyncKeyStatus.locked:
+        return [
+          const Text(
+            'داده‌های همگام‌شده روی این دستگاه هنوز قفل‌اند. با رمز '
+            'عبور حساب بازشان کنید؛ اگر رمز را با ایمیل عوض کرده‌اید، '
+            'کلید بازیابی و رمز فعلی را وارد کنید.',
+            style: TextStyle(color: LocketColors.textSecondary),
+          ),
+          const SizedBox(height: LocketSpace.x3),
+          _passwordField(_keyPassword, 'رمز عبور حساب'),
+          const SizedBox(height: LocketSpace.x3),
+          FilledButton(
+            onPressed: _busy ? null : _setupOrUnlock,
+            child: const Text('ادامه'),
+          ),
+          const SizedBox(height: LocketSpace.x4),
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: TextField(
+              controller: _recoveryText,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: const InputDecoration(
+                labelText: 'کلید بازیابی',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ),
+          const SizedBox(height: LocketSpace.x2),
+          OutlinedButton(
+            onPressed: _busy ? null : _unlockWithRecovery,
+            child: const Text('باز کردن با کلید بازیابی'),
+          ),
+        ];
+      case SyncKeyStatus.unknownOffline:
+        return [
+          const Text(
+            'وضعیت رمزنگاری همگام‌سازی معلوم نیست؛ اینترنت که وصل شد '
+            'دوباره این صفحه را باز کنید. داده‌های روی دستگاه سر '
+            'جایشان هستند.',
+            style: TextStyle(color: LocketColors.textSecondary),
+          ),
+        ];
+    }
+  }
+
+  Widget _passwordField(TextEditingController controller, String label) {
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: TextField(
+        controller: controller,
+        obscureText: true,
+        autocorrect: false,
+        enableSuggestions: false,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+        ),
       ),
     );
   }

@@ -313,3 +313,14 @@ Issues to fix:
 - Security: PASS (secret scan clean; publishable key only via --dart-define CI secrets SUPABASE_URL/SUPABASE_PUBLISHABLE_KEY set in GitHub Actions, never in repo; service-role never in app/repo; session only in secure storage; server error text never shown raw)
 - Build: NOT RUN (per R-071 no per-step release)
 - Target acceptance: DEFERRED per R-071 (owner registration needs his email inserted into invites first; custom SMTP before inviting non-team users)
+
+## Latest run (2026-12-25, step 8.3 device-side encryption + recovery key)
+
+- Done-check: PASS (server payload is ciphertext only — Dart tests encrypt accounting/notebook/vault/reminder/obligation payloads and scan envelopes for plaintext markers; wrong account password cannot unwrap the password wrap; recovery key unwraps and restores after a simulated email password reset, then a fresh password wrap opens with the new password)
+- Crypto tests: PASS (12 new in app/test/sync_crypto_test.dart: all-module round-trip, phone-only collections refused, tamper/row-swap/owner-swap/version-swap/wrong-key fail, recovery format parse + checksum typo + short key rejected, crafted KDF parameters rejected before deriving, setup uploads both wraps + recovery shown once + server rows hold no clear key, second-device unlock, password change re-wrap + old password dead + recovery still opens, offline status + cache clear, widget recovery-once confirm gate; 366/366 total)
+- Live key-wrap test: PASS (supabase/tests/key_wrap_test.py against live project, 12/12: owner uploads password+recovery wraps via the app's exact PostgREST upsert shape, reads back, rotates password wrap in place, other user cannot read or write owner's wraps and owner row unchanged, anonymous denied; cleanup read back 0 key_wraps / 0 invites / 0 synthetic users)
+- Analyze/format: PASS (flutter analyze no issues; dart format applied)
+- Screenshots: PASS (390x844 encryption setup / recovery key once / ready+change-password outside repo locket-step83, real Vazirmatn, synthetic recovery key; icon glyphs absent in harness font, layout + Persian reviewed)
+- Security: PASS (secret scan clean; recovery key never stored/logged, shown once behind confirm-saved + screenshot block, copy auto-clears, plain text not selectable; data key cached only inside PIN-protected DB, cleared on sign-out; no keys in repo)
+- Build: NOT RUN (per R-071 no per-step release)
+- Target acceptance: DEFERRED per R-071 (owner first sign-in setup + saving the real recovery key at final testing; Argon2id 64 MiB unlock timing on his phone)

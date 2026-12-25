@@ -248,6 +248,35 @@ class AuthService {
     }
   }
 
+  /// Change the account password (step 8.3 re-wraps the sync data
+  /// key under the new password right after this succeeds).
+  Future<void> updatePassword(AuthSession session, String newPassword) async {
+    final response = await _call('PUT', '/auth/v1/user', {
+      'password': newPassword,
+    }, bearer: session.accessToken);
+    if (response.statusCode != 200) {
+      throw AuthException(_mapFailure(response));
+    }
+  }
+
+  /// Authenticated PostgREST call for the sync key service
+  /// (step 8.3 key_wraps; step 8.4 sync records). Same transport
+  /// and error mapping as the auth calls; the caller interprets
+  /// non-2xx statuses for REST semantics.
+  Future<AuthHttpResponse> rest(
+    String method,
+    String path,
+    AuthSession session, {
+    Map<String, Object?>? body,
+    Map<String, String> extraHeaders = const {},
+  }) => _call(
+    method,
+    path,
+    body,
+    bearer: session.accessToken,
+    extraHeaders: extraHeaders,
+  );
+
   Future<void> _save(AuthSession session) =>
       _store.write(_sessionKey, jsonEncode(session.toJson()));
 

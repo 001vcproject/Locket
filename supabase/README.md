@@ -69,3 +69,15 @@ confirmation, wrong passwords fail, profile/refresh/sign-out work,
 and cleans up its synthetic user and invites. Same env keys as the
 RLS test. Note the 2-emails/hour built-in cap: repeated runs within
 an hour fail at the invited sign-up with `email rate limit exceeded`.
+
+## Device-side encryption (step 8.3)
+
+One random data key per account encrypts every sync record payload
+(AES-256-GCM, per-record nonce, AAD binds owner/collection/id/
+version). `key_wraps` holds that key wrapped by the account
+password (Argon2id 64 MiB/3) and by the one-time recovery key
+(HKDF-SHA256); neither wrap opens without its secret, and the
+recovery key is shown once at setup and never stored (D-020).
+`tests/key_wrap_test.py` proves the app's exact REST shape live:
+owner upsert/read/rotate, other user and anonymous denied,
+synthetic cleanup to zero.

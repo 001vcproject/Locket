@@ -207,7 +207,7 @@ class MorePage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
       children: [
-        _AccountCard(service: authService),
+        _AccountCard(service: authService, database: database),
         for (final group in groups) ...[
           const SizedBox(height: LocketSpace.x4),
           LocketCard(
@@ -286,7 +286,8 @@ class MorePage extends StatelessWidget {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => AuthPage(service: authService),
+                    builder: (_) =>
+                        AuthPage(service: authService, database: database),
                   ),
                 ),
               ),
@@ -880,8 +881,9 @@ class _PinConfirmSheetState extends State<_PinConfirmSheet> {
 /// Profile/account card at the top of More (step 8.2): shows the real
 /// signed-in email, or invites sign-in. Tapping opens the account page.
 class _AccountCard extends StatefulWidget {
-  const _AccountCard({this.service});
+  const _AccountCard({this.service, this.database});
   final AuthService? service;
+  final LocketDatabase? database;
   @override
   State<_AccountCard> createState() => _AccountCardState();
 }
@@ -911,7 +913,8 @@ class _AccountCardState extends State<_AccountCard> {
       onTap: () async {
         await Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => AuthPage(service: widget.service),
+            builder: (_) =>
+                AuthPage(service: widget.service, database: widget.database),
           ),
         );
         await _load();
