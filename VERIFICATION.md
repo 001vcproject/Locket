@@ -293,3 +293,12 @@ Issues to fix:
 - Security: PASS (pattern + long-number scan over diff and new files clean, synthetic fake secrets only; vault secrets live only in the encrypted database and its encrypted backups, never in logs, notifications or search; reveal auto-hides and hides on background; clipboard only via copy buttons with auto-clear; detail/editor hold FLAG_SECURE from every entry point; auto-lock clears the route stack and the PIN page refuses system back; no separate vault lock per R-037)
 - Build: NOT RUN (per R-071 no release at phase audit)
 - Target acceptance: DEFERRED per R-071 (clipboard auto-clear, reveal behavior and FLAG_SECURE on owner's phone, live TOTP code vs owner's authenticator, Kotlin compile via CI at next release)
+
+## Latest run (2026-12-25, step 8.1 Supabase schema + RLS)
+- Migration: PASS (supabase/migrations/20261225000001_sync_schema_rls.sql applied to live project ocnkmgpdicnhcrbuakbc via Management API database/query, HTTP 201; idempotent DDL; policies + relrowsecurity read back from pg_policies/pg_class: 4 owner policies, RLS on all 5 tables, invites policy-less)
+- RLS test: PASS (supabase/tests/rls_test.py live, 15/15: B inserts/reads own sync_records/key_wraps/devices/profiles; A cannot read/update/delete B sync_records and cannot insert into B account; anonymous sees nothing; invites invisible to signed-in client; B row unchanged after A attempts; two transient connection drops during earlier attempts were retried, not counted)
+- Cleanup: PASS (both synthetic users deleted by the test; leftover test users from interrupted attempts deleted; read back 0 auth users, 0 sync_records, 0 invites)
+- App code: NOT TOUCHED this step (no analyze/test run needed; last full run 344/344 at phase-7 audit)
+- Security: PASS (secret scan over new files clean; no anon/service-role key, token or password in repo; test reads keys from environment only and never prints them; synthetic payloads only)
+- Build: NOT RUN (per R-071 no per-step release)
+- Target acceptance: DEFERRED per R-071 (real account/data sync is steps 8.2-8.6 with owner go/no-go at 8.6)

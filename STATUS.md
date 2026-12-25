@@ -3,7 +3,7 @@
 This is the live snapshot of the project. Anyone who reads it -- human or AI -- should immediately understand what works (with evidence), what failed (do not retry), what was intentionally removed (do not recreate), and the exact next step. Update this file at the end of every work session. Written in English only.
 
 Last updated: 2026-12-25
-Updated by: Nox (phase-7 audit, R-069)
+Updated by: Nox (step 8.1 Supabase schema + RLS)
 
 ---
 
@@ -13,7 +13,7 @@ Updated by: Nox (phase-7 audit, R-069)
 
 ## Current phase
 
-Phase 7: Vault — steps 7.1 items CRUD, 7.2 generator/strength/reveal/copy-auto-clear and 7.3 TOTP live codes done 2026-12-25 (schema v15, real Vault tab, masked by default, no separate lock R-037) and phase-7 audit done 2026-12-25 (R-069; auto-lock route-stack bypass and 10 further vault defects fixed), 344/344 tests. Next: phase 8 step 8.1 Supabase schema + RLS tests. Phase 6 notebook done and audited (R-069). Phase 5 accounting done and audited (R-069). Owner testing deferred to the end (R-071); no per-step releases.
+Phase 7: Vault — steps 7.1 items CRUD, 7.2 generator/strength/reveal/copy-auto-clear and 7.3 TOTP live codes done 2026-12-25 (schema v15, real Vault tab, masked by default, no separate lock R-037) and phase-7 audit done 2026-12-25 (R-069; auto-lock route-stack bypass and 10 further vault defects fixed), 344/344 tests. Step 8.1 Supabase schema + RLS done 2026-12-25 (D-018): ciphertext-only generic sync_records (14-collection allow-list, phone-only tables excluded R-047) + profiles/key_wraps/devices/invites (invites no client policy/grant), RLS deny-by-default owner-only, anon no grants, realtime publication, idempotent migration applied live, live RLS test 15/15 (A cannot read/update/delete B rows), synthetic users cleaned (0/0 read back), no keys in repo. Next: step 8.2 invite-only registration. Phase 6 notebook done and audited (R-069). Phase 5 accounting done and audited (R-069). Owner testing deferred to the end (R-071); no per-step releases.
 
 ## Done (what worked, with evidence)
 
@@ -113,6 +113,8 @@ Flutter app in `app/`: `cd app && flutter pub get && flutter test`. Android run 
 ## Session log
 
 Newest first, one short entry per session.
+
+- 2026-12-25 Nox: Step 8.1 Supabase schema + RLS (R-018, D-018). Generic ciphertext-only `public.sync_records` (PK user_id+collection+client UUID; collection allow-list = 14 sync-ready local tables, phone-only sms_inbox_items/sync_outbox/app_meta excluded so raw SMS can never sync, R-047; opaque ciphertext envelope owned by 8.3, client_updated_at, deleted_at tombstone, version, trigger server_updated_at pull cursor, realtime publication) + content-free `profiles`, `key_wraps` (password/recovery wrapped data key, 8.3), `devices` (platform + encrypted label, 8.5), `invites` (R-039; RLS on, no client policy and no client grant, service-role only). RLS deny-by-default on all 5 tables, one owner policy per client table (user_id = auth.uid(), USING + WITH CHECK, all verbs), anon/public grants revoked. Idempotent migration supabase/migrations/20261225000001_sync_schema_rls.sql applied to live project ocnkmgpdicnhcrbuakbc (eu-central-1) via Management API; supabase/README.md documents shape and key handling (no key in repo; app gets publishable/anon only, service-role never in app/repo). Live RLS test supabase/tests/rls_test.py: two synthetic users, 15/15 checks pass (done-check: A cannot read B rows; also cannot update/delete B sync_records, cannot insert into B account, cannot read B key_wraps/devices/profiles; anonymous sees nothing; invites client-invisible; B row unchanged). Cleanup verified: test users deleted, leftovers from two connection-interrupted attempts deleted, read back 0 auth users / 0 sync_records / 0 invites; policies + RLS flags read back. App code untouched (last full run 344/344). No release (R-071). Next: step 8.2 invite-only registration.
 
 - 2026-12-25 Nox: Phase-7 audit (R-069). Drove 16 vault screens/states at 390x844 with a synthetic seeded DB (list/filters/search, detail masked/revealed, editor, generator sheet, TOTP filter/detail/editor, trash, global search) plus 200% text, 320dp narrow and wide window; before/after screenshots outside repo (locket-phase7-audit). Fixed 11 defects: critical auto-lock bypass via system back with a pushed page open (lock/unlock now clear the route stack, PIN page refuses pop); detail/editor missing FLAG_SECURE when opened from Home/global search; selection-copy bypassing clipboard auto-clear; editor secret/generator candidate visible across backgrounding and detail revealed under editor; corrupt TOTP row crash (warning + copy disabled, period clamped); otpauth double-decode and empty-issuer shadowing; decorated common passwords rated medium/strong; stale TOTP copy after resume and frozen editor preview; search missing issuer/kind label; silent save/copy failures, reload races/closed-DB reload, keyboard learning vault fields. 12 new regression tests (test/phase7_audit_test.dart), 344/344 total, analyze clean, coverage 58.2%, secret scan clean. No release (R-071). Deferred: clipboard/reveal/FLAG_SECURE and TOTP-vs-authenticator on owner phone at final testing. Next: phase 8 step 8.1.
 

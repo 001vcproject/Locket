@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""Step 8.1 RLS acceptance test against the live Locket Supabase project.
+
+Creates two synthetic users (A and B) through the Auth admin API, signs in
+as each, and proves user A cannot read, update or delete user B rows in
+sync_records / key_wraps / devices / profiles, cannot write rows into B's
+account, anonymous clients see nothing, and invites are invisible to
+clients. Both users (and, by cascade, all their rows) are deleted at the
+end even on failure. No real data is used.
+
+Keys come from the environment only and are never printed:
+  SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
+"""
+import http.client
+import json
+import os
+import secrets
+import sys
+import urllib.error
+import urllib.request
+import uuid
+
+URL = os.environ["SUPABASE_URL"].rstrip("/")
+ANON = os.environ["SUPABASE_ANON_KEY"]
+SERVICE = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+
+failures = []
+
+
+def call(method, path, key, token=None, body=None, prefer=None):
+    headers = {"apikey": key, "Content-Type": "application/json"}
+    headers["Authorization"] = "Bearer " + (token or key)
+    if prefer:
+        headers["Prefer"] = prefer
+    data = json.dumps(body).encode() if body is not None else None
+    last_error = None
+    for attempt in range(4):  # transient disconnects must not fake a failure
+        req = urllib.request.Request(URL + path, data=data, method=method,
+                                     headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                raw = resp.read().decode()
+                return resp.status, json.loads(raw) if raw else None
+        except urllib.error.HTTPError as e:
+            return _http_error(e)
+        except (ConnectionError, TimeoutError, urllib.error.URLError,
+                http.client.HTTPException, OSError) as e:
+            last_error = e
+    raise last_error
+
+
+def _http_error(e):
+    raw = e.read().decode()
+    try:
+        return e.code, json.loads(raw) if raw else None
+    except json.JSONDecodeError:
+        return e.code, {"raw": raw[:200]}
+
+
+def check(name, condition, detail=""):
+    print(("PASS " if condition else "FAIL ") + name + ("" if condition else f"  {detail}"))
+    if not condition:
+        failures.append(name)
+
+
+def make_user(tag):
+    email = f"rls-test-{tag}-{secrets.token_hex(6)}@example.invalid"
+    password = secrets.token_urlsafe(24)
+    status, user = call("POST", "/auth/v1/admin/users", SERVICE, body={
+        "email": email, "password": password, "email_confirm": True})
+    assert status in (200, 201), f"create user {tag}: {status}"
+    status, session = call("POST", "/auth/v1/token?grant_type=password", ANON,
+                           body={"email": email, "password": password})
+    assert status == 200, f"sign in {tag}: {status}"
+    return user["id"], session["access_token"]
+
+
+def main():
+    a_id = b_id = None
+    try:
+        a_id, a_tok = make_user("a")
+        b_id, b_tok = make_user("b")
+        record_id = str(uuid.uuid4())
+        row = {
+            "user_id": b_id, "collection": "vault_items", "id": record_id,
+            "ciphertext": "c3ludGhldGljLWNpcGhlcnRleHQ=",  # synthetic payload
+            "client_updated_at": "2026-12-25T00:00:00Z", "version": 1,
+        }
+        status, _ = call("POST", "/rest/v1/sync_records", ANON, b_tok, row,
+                         prefer="return=representation")
+        check("B inserts own sync_record", status == 201, f"status={status}")
+
+        status, rows = call("GET", "/rest/v1/sync_records?select=*", ANON, b_tok)
+        check("B reads own row", status == 200 and len(rows) == 1, f"{status} {rows}")
+
+        status, rows = call(
+            "GET", f"/rest/v1/sync_records?id=eq.{record_id}&select=*", ANON, a_tok)
+        check("A cannot read B row (done-check)", status == 200 and rows == [],
+              f"{status} {rows}")
+
+        status, rows = call(
+            "PATCH", f"/rest/v1/sync_records?id=eq.{record_id}", ANON, a_tok,
+            {"ciphertext": "dGFtcGVyZWQ="}, prefer="return=representation")
+        check("A cannot update B row", status == 200 and rows == [], f"{status} {rows}")
+
+        status, rows = call(
+            "DELETE", f"/rest/v1/sync_records?id=eq.{record_id}", ANON, a_tok,
+            prefer="return=representation")
+        check("A cannot delete B row", status == 200 and rows == [], f"{status} {rows}")
+
+        forged = dict(row, user_id=b_id, id=str(uuid.uuid4()))
+        status, _ = call("POST", "/rest/v1/sync_records", ANON, a_tok, forged)
+        check("A cannot insert into B account", status in (401, 403),
+              f"status={status}")
+
+        status, rows = call("GET", "/rest/v1/sync_records?select=*", ANON)
+        check("anonymous sees no sync_records",
+              status in (401, 403) or rows == [], f"{status} {rows}")
+
+        for table, payload in [
+            ("key_wraps", {"user_id": b_id, "kind": "password", "salt": "c2FsdA==",
+                           "kdf_params": {}, "wrapped_key": "d3JhcHBlZA=="}),
+            ("devices", {"user_id": b_id, "id": str(uuid.uuid4()),
+                         "platform": "android"}),
+            ("profiles", {"id": b_id}),
+        ]:
+            status, _ = call("POST", f"/rest/v1/{table}", ANON, b_tok, payload)
+            check(f"B inserts own {table} row", status == 201, f"status={status}")
+            status, rows = call("GET", f"/rest/v1/{table}?select=*", ANON, a_tok)
+            check(f"A cannot read B {table} row",
+                  status == 200 and rows == [], f"{status} {rows}")
+
+        status, rows = call("GET", "/rest/v1/invites?select=*", ANON, a_tok)
+        check("invites invisible to signed-in client",
+              status in (401, 403) or rows == [], f"{status} {rows}")
+
+        status, rows = call("GET", "/rest/v1/sync_records?select=ciphertext",
+                            ANON, b_tok)
+        check("B row survived A attempts unchanged",
+              status == 200 and rows == [{"ciphertext": row["ciphertext"]}],
+              f"{status} {rows}")
+    finally:
+        for uid in (a_id, b_id):
+            if uid:
+                status, _ = call("DELETE", f"/auth/v1/admin/users/{uid}", SERVICE)
+                print(f"cleanup delete user: status={status}")
+
+    if failures:
+        print(f"RLS TEST FAILED: {failures}")
+        return 1
+    print("RLS TEST PASSED")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
