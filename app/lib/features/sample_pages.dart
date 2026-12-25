@@ -607,14 +607,15 @@ class _SearchPageState extends State<SearchPage> {
         ),
       ),
     // Vault rows show the title only (step 7.1): the secret and
-    // notes never appear in search, and only title + username
-    // are matched.
+    // notes never appear in search. Title, username, issuer and
+    // kind label are matched (phase-7 audit).
     for (final entry in _vault)
       (
         vaultKindIcon(entry.kind),
         entry.item.title,
         'گاوصندوق',
-        '${entry.item.title} ${entry.item.username ?? ''}',
+        '${entry.item.title} ${entry.item.username ?? ''} '
+            '${entry.item.totpIssuer ?? ''} ${entry.kind.label}',
         () => Navigator.of(context).push(
           MaterialPageRoute<void>(
             builder: (_) => VaultDetailPage(

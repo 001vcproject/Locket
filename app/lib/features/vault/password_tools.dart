@@ -176,6 +176,26 @@ PasswordStrength estimatePasswordStrength(String password) {
       break;
     }
   }
+  // Decoration does not rescue a common core (phase-7 audit):
+  // Password1!, Sunshine2024! and leetspeak P@ssw0rd! all rated
+  // متوسط/قوی before. Strip digits/symbols (after undoing the
+  // usual leet swaps); if the remaining letters are exactly a
+  // common password, the whole thing stays weak.
+  // Trim decoration from both ends first, so a year suffix
+  // (Sunshine2024!) does not leak letters into the core.
+  final trimmed = lower.replaceAll(RegExp(r'^[^a-z]+|[^a-z]+$'), '');
+  final leet = trimmed
+      .replaceAll('@', 'a')
+      .replaceAll('0', 'o')
+      .replaceAll('1', 'i')
+      .replaceAll('3', 'e')
+      .replaceAll(r'$', 's')
+      .replaceAll('5', 's')
+      .replaceAll('7', 't');
+  final core = leet.replaceAll(RegExp(r'[^a-z]'), '');
+  if (_commonPasswords.contains(core)) {
+    bits = min(bits, 26);
+  }
   // Sequences of 3+ (abc, 321, qwerty row) are predictable.
   bits -= _sequencePenalty(lower);
   // Repeated characters and one repeated block (ababab).

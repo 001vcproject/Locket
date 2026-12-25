@@ -265,10 +265,13 @@ class _PinLockPageState extends State<PinLockPage>
         }
       }());
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(
+      // Nothing may stay under the shell either (phase-7 audit):
+      // a stale route below would resurface on system back.
+      Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute<void>(
           builder: (_) => LocketShell(database: database, lockService: _lock),
         ),
+        (route) => false,
       );
     } on BiometricCancelledException {
       if (!mounted) return;
@@ -355,322 +358,334 @@ class _PinLockPageState extends State<PinLockPage>
     // Physical keyboard entry (Windows; design system section 12):
     // digits and Backspace work without touching the pad. The pad
     // alone left keyboard users with no way in (audit).
-    return Focus(
-      autofocus: true,
-      onKeyEvent: (node, event) {
-        if (event is! KeyDownEvent) return KeyEventResult.ignored;
-        final digit =
-            _numpadDigits[event.logicalKey] ??
-            pinDigitForKeyLabel(event.logicalKey.keyLabel);
-        if (digit != null) {
-          _press(digit);
-          return KeyEventResult.handled;
-        }
-        if (event.logicalKey == LogicalKeyboardKey.backspace ||
-            event.logicalKey == LogicalKeyboardKey.delete) {
-          _backspace();
-          return KeyEventResult.handled;
-        }
-        return KeyEventResult.ignored;
-      },
-      child: Scaffold(
-        body: SafeArea(
-          // Centered when it fits, scrollable when it does not: in
-          // landscape height the fixed column overflowed by 94dp
-          // (audit).
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              // Compact on short screens (320x568 at 200% text):
-              // the taller prototype header pushed the keypad
-              // below the fold (R-064).
-              final compact = constraints.maxHeight < 680;
-              final iconSize = compact ? 44.0 : 78.0;
-              final keyCell = compact ? 60.0 : 84.0;
-              final keySize = compact ? 52.0 : 72.0;
-              return SingleChildScrollView(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      // Solid accent lock squircle, neutral shadow (R-065).
-                      Container(
-                        width: iconSize,
-                        height: iconSize,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(iconSize * 0.34),
-                          color: LocketColors.accent,
-                          boxShadow: [
-                            BoxShadow(
-                              color: LocketColors.shadowInk.withValues(
-                                alpha: 0.18,
-                              ),
-                              offset: const Offset(0, 10),
-                              blurRadius: 22,
-                              spreadRadius: -6,
+    // System back never leaves the PIN page (phase-7 audit): if
+    // anything ever sits below it in the stack, back must not
+    // become a way around the lock.
+    return PopScope(
+      canPop: false,
+      child: Focus(
+        autofocus: true,
+        onKeyEvent: (node, event) {
+          if (event is! KeyDownEvent) return KeyEventResult.ignored;
+          final digit =
+              _numpadDigits[event.logicalKey] ??
+              pinDigitForKeyLabel(event.logicalKey.keyLabel);
+          if (digit != null) {
+            _press(digit);
+            return KeyEventResult.handled;
+          }
+          if (event.logicalKey == LogicalKeyboardKey.backspace ||
+              event.logicalKey == LogicalKeyboardKey.delete) {
+            _backspace();
+            return KeyEventResult.handled;
+          }
+          return KeyEventResult.ignored;
+        },
+        child: Scaffold(
+          body: SafeArea(
+            // Centered when it fits, scrollable when it does not: in
+            // landscape height the fixed column overflowed by 94dp
+            // (audit).
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // Compact on short screens (320x568 at 200% text):
+                // the taller prototype header pushed the keypad
+                // below the fold (R-064).
+                final compact = constraints.maxHeight < 680;
+                final iconSize = compact ? 44.0 : 78.0;
+                final keyCell = compact ? 60.0 : 84.0;
+                final keySize = compact ? 52.0 : 72.0;
+                return SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        // Solid accent lock squircle, neutral shadow (R-065).
+                        Container(
+                          width: iconSize,
+                          height: iconSize,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(
+                              iconSize * 0.34,
                             ),
-                          ],
+                            color: LocketColors.accent,
+                            boxShadow: [
+                              BoxShadow(
+                                color: LocketColors.shadowInk.withValues(
+                                  alpha: 0.18,
+                                ),
+                                offset: const Offset(0, 10),
+                                blurRadius: 22,
+                                spreadRadius: -6,
+                              ),
+                            ],
+                          ),
+                          child: Icon(
+                            Icons.lock_outline,
+                            size: iconSize * 0.46,
+                            color: LocketColors.onColor,
+                          ),
                         ),
-                        child: Icon(
-                          Icons.lock_outline,
-                          size: iconSize * 0.46,
-                          color: LocketColors.onColor,
+                        SizedBox(height: compact ? 12 : LocketSpace.x5),
+                        Text(
+                          _title,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 21,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                      SizedBox(height: compact ? 12 : LocketSpace.x5),
-                      Text(
-                        _title,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 21,
-                          fontWeight: FontWeight.w700,
+                        const SizedBox(height: LocketSpace.x2),
+                        Text(
+                          _subtitle,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: LocketColors.textSecondary,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: LocketSpace.x2),
-                      Text(
-                        _subtitle,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: LocketColors.textSecondary,
-                        ),
-                      ),
-                      if (_mode == _LockMode.setup) ...[
-                        const SizedBox(height: LocketSpace.x4),
-                        SegmentedButton<int>(
-                          showSelectedIcon: false,
-                          segments: const [
-                            ButtonSegment(value: 4, label: Text('۴ رقم')),
-                            ButtonSegment(value: 6, label: Text('۶ رقم')),
-                          ],
-                          selected: {_pinLength},
-                          onSelectionChanged: _busy
-                              ? null
-                              : (s) => setState(() {
-                                  _pinLength = s.first;
-                                  _pin = '';
-                                }),
-                        ),
-                      ],
-                      const SizedBox(height: LocketSpace.x5),
-                      // Dots fill left to right and the keypad keeps phone order
-                      // (1-2-3 top row, backspace bottom-right, fingerprint slot
-                      // bottom-left) even in RTL: design system section 7 and the
-                      // prototype. The audit found backspace bottom-left and
-                      // dots filling right to left.
-                      // PIN digits cap at 1.3x text scale (design system 12).
-                      MediaQuery.withClampedTextScaling(
-                        maxScaleFactor: 1.3,
-                        child: Directionality(
-                          textDirection: TextDirection.ltr,
-                          child: Column(
-                            children: [
-                              // Screen readers hear how many digits are
-                              // in, never which ones (design system 12).
-                              AnimatedBuilder(
-                                animation: _shake,
-                                builder: (context, child) =>
-                                    Transform.translate(
-                                      offset: Offset(
-                                        sin(_shake.value * 4 * 3.14159) *
-                                            8 *
-                                            (1 - _shake.value),
-                                        0,
+                        if (_mode == _LockMode.setup) ...[
+                          const SizedBox(height: LocketSpace.x4),
+                          SegmentedButton<int>(
+                            showSelectedIcon: false,
+                            segments: const [
+                              ButtonSegment(value: 4, label: Text('۴ رقم')),
+                              ButtonSegment(value: 6, label: Text('۶ رقم')),
+                            ],
+                            selected: {_pinLength},
+                            onSelectionChanged: _busy
+                                ? null
+                                : (s) => setState(() {
+                                    _pinLength = s.first;
+                                    _pin = '';
+                                  }),
+                          ),
+                        ],
+                        const SizedBox(height: LocketSpace.x5),
+                        // Dots fill left to right and the keypad keeps phone order
+                        // (1-2-3 top row, backspace bottom-right, fingerprint slot
+                        // bottom-left) even in RTL: design system section 7 and the
+                        // prototype. The audit found backspace bottom-left and
+                        // dots filling right to left.
+                        // PIN digits cap at 1.3x text scale (design system 12).
+                        MediaQuery.withClampedTextScaling(
+                          maxScaleFactor: 1.3,
+                          child: Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Column(
+                              children: [
+                                // Screen readers hear how many digits are
+                                // in, never which ones (design system 12).
+                                AnimatedBuilder(
+                                  animation: _shake,
+                                  builder: (context, child) =>
+                                      Transform.translate(
+                                        offset: Offset(
+                                          sin(_shake.value * 4 * 3.14159) *
+                                              8 *
+                                              (1 - _shake.value),
+                                          0,
+                                        ),
+                                        child: child,
                                       ),
-                                      child: child,
-                                    ),
-                                child: Semantics(
-                                  liveRegion: true,
-                                  label:
-                                      '${toPersianDigits('${_pin.length}')} رقم '
-                                      'از ${toPersianDigits('$_pinLength')} '
-                                      'رقم وارد شده',
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      for (var i = 0; i < _pinLength; i++)
-                                        AnimatedScale(
-                                          scale: i < _pin.length ? 1.25 : 1,
-                                          duration: const Duration(
-                                            milliseconds: 180,
-                                          ),
-                                          curve: Curves.easeOutBack,
-                                          child: Container(
-                                            width: 14,
-                                            height: 14,
-                                            margin: const EdgeInsets.symmetric(
-                                              horizontal: 8,
+                                  child: Semantics(
+                                    liveRegion: true,
+                                    label:
+                                        '${toPersianDigits('${_pin.length}')} رقم '
+                                        'از ${toPersianDigits('$_pinLength')} '
+                                        'رقم وارد شده',
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        for (var i = 0; i < _pinLength; i++)
+                                          AnimatedScale(
+                                            scale: i < _pin.length ? 1.25 : 1,
+                                            duration: const Duration(
+                                              milliseconds: 180,
                                             ),
-                                            decoration: BoxDecoration(
-                                              shape: BoxShape.circle,
-                                              color: _pinError
-                                                  ? LocketColors.danger
-                                                  : i < _pin.length
-                                                  ? LocketColors.accent
-                                                  : LocketColors.sunken,
-                                              border: Border.all(
-                                                color:
-                                                    LocketColors.textSecondary,
-                                                width: 1.2,
+                                            curve: Curves.easeOutBack,
+                                            child: Container(
+                                              width: 14,
+                                              height: 14,
+                                              margin:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                color: _pinError
+                                                    ? LocketColors.danger
+                                                    : i < _pin.length
+                                                    ? LocketColors.accent
+                                                    : LocketColors.sunken,
+                                                border: Border.all(
+                                                  color: LocketColors
+                                                      .textSecondary,
+                                                  width: 1.2,
+                                                ),
                                               ),
                                             ),
                                           ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(height: compact ? 12 : LocketSpace.x4),
+                                // Status line: error, lockout countdown or
+                                // verifying; fixed height so the pad never
+                                // jumps when a message appears.
+                                SizedBox(height: 24, child: _statusLine()),
+                                SizedBox(height: compact ? 4 : LocketSpace.x2),
+                                for (final row in [
+                                  ['1', '2', '3'],
+                                  ['4', '5', '6'],
+                                  ['7', '8', '9'],
+                                  ['', '0', 'back'],
+                                ])
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      for (final key in row)
+                                        SizedBox(
+                                          width: keyCell,
+                                          height: keyCell,
+                                          child: key.isEmpty
+                                              ? (_biometricReady &&
+                                                        _mode ==
+                                                            _LockMode.unlock
+                                                    ? Center(
+                                                        child: LocketFocusRing(
+                                                          radius:
+                                                              LocketRadius.full,
+                                                          child: IconButton(
+                                                            tooltip: 'ورود با اثر انگشت',
+                                                            onPressed: _busy
+                                                                ? null
+                                                                : _biometricUnlock,
+                                                            icon: const Icon(
+                                                              Icons.fingerprint,
+                                                              size: 34,
+                                                            ),
+                                                            style:
+                                                                IconButton.styleFrom(
+                                                                  fixedSize:
+                                                                      const Size(
+                                                                        72,
+                                                                        72,
+                                                                      ),
+                                                                  backgroundColor:
+                                                                      LocketColors
+                                                                          .accentSoft,
+                                                                  foregroundColor:
+                                                                      LocketColors
+                                                                          .accent,
+                                                                ).copyWith(
+                                                                  overlayColor:
+                                                                      _keyOverlay,
+                                                                ),
+                                                          ),
+                                                        ),
+                                                      )
+                                                    : const SizedBox.shrink())
+                                              : Center(
+                                                  child: LocketFocusRing(
+                                                    radius: LocketRadius.full,
+                                                    child: key == 'back'
+                                                        ? IconButton(
+                                                            tooltip: 'پاک کردن',
+                                                            // Disabled (dimmed) until a
+                                                            // digit exists (audit).
+                                                            onPressed:
+                                                                _pin.isEmpty ||
+                                                                    !_padEnabled
+                                                                ? null
+                                                                : _backspace,
+                                                            icon: const Icon(
+                                                              Icons
+                                                                  .backspace_outlined,
+                                                            ),
+                                                            style: IconButton.styleFrom(
+                                                              fixedSize:
+                                                                  const Size(
+                                                                    72,
+                                                                    72,
+                                                                  ),
+                                                              backgroundColor:
+                                                                  LocketColors
+                                                                      .onColor
+                                                                      .withValues(
+                                                                        alpha:
+                                                                            0.8,
+                                                                      ),
+                                                              foregroundColor:
+                                                                  LocketColors
+                                                                      .textPrimary,
+                                                              disabledBackgroundColor:
+                                                                  LocketColors
+                                                                      .surface,
+                                                              // textDisabled, not the
+                                                              // separator colour: the
+                                                              // disabled backspace was
+                                                              // almost invisible (audit).
+                                                              disabledForegroundColor:
+                                                                  LocketColors
+                                                                      .textDisabled,
+                                                            ).copyWith(overlayColor: _keyOverlay),
+                                                          )
+                                                        : TextButton(
+                                                            onPressed:
+                                                                _padEnabled
+                                                                ? () => _press(
+                                                                    key,
+                                                                  )
+                                                                : null,
+                                                            style: TextButton.styleFrom(
+                                                              fixedSize: Size(
+                                                                keySize,
+                                                                keySize,
+                                                              ),
+                                                              backgroundColor:
+                                                                  LocketColors
+                                                                      .onColor
+                                                                      .withValues(
+                                                                        alpha:
+                                                                            0.8,
+                                                                      ),
+                                                              foregroundColor:
+                                                                  LocketColors
+                                                                      .textPrimary,
+                                                              shape:
+                                                                  const CircleBorder(),
+                                                            ).copyWith(overlayColor: _keyOverlay),
+                                                            child: Text(
+                                                              toPersianDigits(
+                                                                key,
+                                                              ),
+                                                              style:
+                                                                  const TextStyle(
+                                                                    fontSize:
+                                                                        28,
+                                                                  ),
+                                                            ),
+                                                          ),
+                                                  ),
+                                                ),
                                         ),
                                     ],
                                   ),
-                                ),
-                              ),
-                              SizedBox(height: compact ? 12 : LocketSpace.x4),
-                              // Status line: error, lockout countdown or
-                              // verifying; fixed height so the pad never
-                              // jumps when a message appears.
-                              SizedBox(height: 24, child: _statusLine()),
-                              SizedBox(height: compact ? 4 : LocketSpace.x2),
-                              for (final row in [
-                                ['1', '2', '3'],
-                                ['4', '5', '6'],
-                                ['7', '8', '9'],
-                                ['', '0', 'back'],
-                              ])
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    for (final key in row)
-                                      SizedBox(
-                                        width: keyCell,
-                                        height: keyCell,
-                                        child: key.isEmpty
-                                            ? (_biometricReady &&
-                                                      _mode == _LockMode.unlock
-                                                  ? Center(
-                                                      child: LocketFocusRing(
-                                                        radius:
-                                                            LocketRadius.full,
-                                                        child: IconButton(
-                                                          tooltip: 'ورود با اثر انگشت',
-                                                          onPressed: _busy
-                                                              ? null
-                                                              : _biometricUnlock,
-                                                          icon: const Icon(
-                                                            Icons.fingerprint,
-                                                            size: 34,
-                                                          ),
-                                                          style:
-                                                              IconButton.styleFrom(
-                                                                fixedSize:
-                                                                    const Size(
-                                                                      72,
-                                                                      72,
-                                                                    ),
-                                                                backgroundColor:
-                                                                    LocketColors
-                                                                        .accentSoft,
-                                                                foregroundColor:
-                                                                    LocketColors
-                                                                        .accent,
-                                                              ).copyWith(
-                                                                overlayColor:
-                                                                    _keyOverlay,
-                                                              ),
-                                                        ),
-                                                      ),
-                                                    )
-                                                  : const SizedBox.shrink())
-                                            : Center(
-                                                child: LocketFocusRing(
-                                                  radius: LocketRadius.full,
-                                                  child: key == 'back'
-                                                      ? IconButton(
-                                                          tooltip: 'پاک کردن',
-                                                          // Disabled (dimmed) until a
-                                                          // digit exists (audit).
-                                                          onPressed:
-                                                              _pin.isEmpty ||
-                                                                  !_padEnabled
-                                                              ? null
-                                                              : _backspace,
-                                                          icon: const Icon(
-                                                            Icons
-                                                                .backspace_outlined,
-                                                          ),
-                                                          style: IconButton.styleFrom(
-                                                            fixedSize:
-                                                                const Size(
-                                                                  72,
-                                                                  72,
-                                                                ),
-                                                            backgroundColor:
-                                                                LocketColors
-                                                                    .onColor
-                                                                    .withValues(
-                                                                      alpha:
-                                                                          0.8,
-                                                                    ),
-                                                            foregroundColor:
-                                                                LocketColors
-                                                                    .textPrimary,
-                                                            disabledBackgroundColor:
-                                                                LocketColors
-                                                                    .surface,
-                                                            // textDisabled, not the
-                                                            // separator colour: the
-                                                            // disabled backspace was
-                                                            // almost invisible (audit).
-                                                            disabledForegroundColor:
-                                                                LocketColors
-                                                                    .textDisabled,
-                                                          ).copyWith(overlayColor: _keyOverlay),
-                                                        )
-                                                      : TextButton(
-                                                          onPressed: _padEnabled
-                                                              ? () =>
-                                                                    _press(key)
-                                                              : null,
-                                                          style:
-                                                              TextButton.styleFrom(
-                                                                fixedSize: Size(
-                                                                  keySize,
-                                                                  keySize,
-                                                                ),
-                                                                backgroundColor:
-                                                                    LocketColors
-                                                                        .onColor
-                                                                        .withValues(
-                                                                          alpha:
-                                                                              0.8,
-                                                                        ),
-                                                                foregroundColor:
-                                                                    LocketColors
-                                                                        .textPrimary,
-                                                                shape:
-                                                                    const CircleBorder(),
-                                                              ).copyWith(
-                                                                overlayColor:
-                                                                    _keyOverlay,
-                                                              ),
-                                                          child: Text(
-                                                            toPersianDigits(
-                                                              key,
-                                                            ),
-                                                            style:
-                                                                const TextStyle(
-                                                                  fontSize: 28,
-                                                                ),
-                                                          ),
-                                                        ),
-                                                ),
-                                              ),
-                                      ),
-                                  ],
-                                ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
       ),

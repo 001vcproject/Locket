@@ -55,10 +55,21 @@ class VaultEntry {
           algorithm:
               TotpAlgorithm.fromName(item.totpAlgorithm) ?? TotpAlgorithm.sha1,
           digits: item.totpDigits == 8 ? 8 : 6,
-          periodSeconds: item.totpPeriod,
+          // Clamp a crafted/corrupt period (phase-7 audit): the
+          // editor and otpauth links only ever write 10..300.
+          periodSeconds: item.totpPeriod >= 10 && item.totpPeriod <= 300
+              ? item.totpPeriod
+              : 30,
           issuer: item.totpIssuer,
           account: item.username,
         );
+
+  /// False for a TOTP row whose stored seed no longer decodes
+  /// (crafted backup, hand-edited row). The UI shows a warning
+  /// instead of crashing on the code (phase-7 audit).
+  bool get totpValid =>
+      kind != VaultKind.totp || isValidTotpSecret(item.secret);
+
   bool get trashed => item.deletedAt != null;
   String get maskedSecret => '••••••••';
 
@@ -141,8 +152,12 @@ class VaultService {
       };
       if (!inFilter) return false;
       if (q.isEmpty) return true;
+      // Issuer and kind label join the haystack (phase-7 audit):
+      // searching the service name or «توکن» used to miss items
+      // whose title said neither. Secret/notes stay out.
       final haystack = normalizeNoteSearch(
-        '${e.item.title} ${e.item.username ?? ''} ${e.item.url ?? ''}',
+        '${e.item.title} ${e.item.username ?? ''} ${e.item.url ?? ''} '
+        '${e.item.totpIssuer ?? ''} ${e.kind.label}',
       );
       return q.split(RegExp(r'\s+')).every(haystack.contains);
     }).toList();

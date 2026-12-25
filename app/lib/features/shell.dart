@@ -99,10 +99,16 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
     SettingsPersistence.detach();
     await widget.database?.close();
     if (!mounted) return;
-    Navigator.of(context).pushReplacement(
+    // Remove every route below the PIN page (phase-7 audit):
+    // pushReplacement only replaced the top route, so with a
+    // pushed page open (e.g. a revealed vault secret) the shell
+    // stayed under the PIN page and system back returned to it
+    // with its in-memory data, no PIN asked.
+    Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(
         builder: (_) => PinLockPage(lockService: widget.lockService),
       ),
+      (route) => false,
     );
   }
 

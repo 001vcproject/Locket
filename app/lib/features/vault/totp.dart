@@ -184,17 +184,24 @@ String hotp(
       ((digest[offset + 1] & 0xff) << 16) |
       ((digest[offset + 2] & 0xff) << 8) |
       (digest[offset + 3] & 0xff);
-  final modulus = digits == 8 ? 100000000 : 1000000;
-  return (binary % modulus).toString().padLeft(digits, '0');
+  // Only 6 or 8 digits exist; anything else (crafted backup,
+  // future caller) falls back to 6 so the padding always
+  // matches the modulus (phase-7 audit).
+  final effectiveDigits = digits == 8 ? 8 : 6;
+  final modulus = effectiveDigits == 8 ? 100000000 : 1000000;
+  return (binary % modulus).toString().padLeft(effectiveDigits, '0');
 }
 
 /// The live code for [config] at [at] (device clock), with the
 /// countdown state the UI ring animates from.
 TotpCode totpAt(TotpConfig config, DateTime at) {
-  final period = config.periodSeconds;
+  // A crafted backup row could carry a zero/negative period;
+  // never divide by it (phase-7 audit). A device clock set
+  // before 1970 clamps to counter 0 instead of throwing.
+  final period = config.periodSeconds > 0 ? config.periodSeconds : 30;
   final millis = at.millisecondsSinceEpoch;
-  final counter = (millis ~/ 1000) ~/ period;
-  final elapsedMillis = millis - counter * period * 1000;
+  final counter = millis < 0 ? 0 : (millis ~/ 1000) ~/ period;
+  final elapsedMillis = millis < 0 ? 0 : millis - counter * period * 1000;
   final remainingMillis = period * 1000 - elapsedMillis;
   return TotpCode(
     code: hotp(
@@ -263,14 +270,13 @@ TotpConfig parseOtpAuthUri(String input) {
     period = parsed;
   }
 
-  // Label is `Issuer:account` or just `account`, URL-decoded.
-  var label = uri.pathSegments.isEmpty ? '' : uri.pathSegments.join('/');
-  try {
-    label = Uri.decodeComponent(label);
-  } on FormatException {
-    // Keep the raw label; it is only a display name.
-  }
+  // Label is `Issuer:account` or just `account`. pathSegments
+  // are already URL-decoded once; decoding again corrupted an
+  // account that legitimately contains %XX text (phase-7 audit).
+  final label = uri.pathSegments.isEmpty ? '' : uri.pathSegments.join('/');
   String? issuer = params['issuer']?.trim();
+  // An empty issuer parameter must not shadow the label issuer.
+  if (issuer != null && issuer.isEmpty) issuer = null;
   String? account;
   final colon = label.indexOf(':');
   if (colon >= 0) {

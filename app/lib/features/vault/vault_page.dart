@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/db/database.dart';
 import '../../core/money.dart' show toPersianDigits;
+import '../../core/secure_window.dart';
 import '../../core/theme.dart';
 import '../../ui/components.dart';
 import 'password_tools.dart';
@@ -54,13 +55,24 @@ class _VaultPageState extends State<VaultPage> {
 
   /// Copy without ever putting the value in the feedback text.
   Future<void> _copy(String value, String label) async {
-    final delay = await _clipboard.copy(value);
-    if (!mounted) return;
-    _snack(
-      '$label کپی شد؛ کلیپ‌بورد پس از '
-      '${toPersianDigits('${delay.inSeconds}')} ثانیه پاک می‌شود',
-    );
+    try {
+      final delay = await _clipboard.copy(value);
+      if (!mounted) return;
+      _snack(
+        '$label کپی شد؛ کلیپ‌بورد پس از '
+        '${toPersianDigits('${delay.inSeconds}')} ثانیه پاک می‌شود',
+      );
+    } catch (_) {
+      // Clipboard failure must say so, never echo the value
+      // (phase-7 audit).
+      if (mounted) _snack('کپی انجام نشد');
+    }
   }
+
+  /// Fresh clock for copying a live code: the ticking [_now]
+  /// can be a period stale right after resuming the app, which
+  /// copied an expired code (phase-7 audit).
+  DateTime get _freshNow => widget.now?.call() ?? DateTime.now();
 
   @override
   void initState() {
@@ -91,14 +103,31 @@ class _VaultPageState extends State<VaultPage> {
     }
   }
 
+  int _reloadGeneration = 0;
+
   Future<void> _reload() async {
     final service = _service;
     if (service == null) {
       if (mounted) setState(() => _loading = false);
       return;
     }
-    final entries = await service.list(filter: _filter, query: _query);
-    if (!mounted) return;
+    // Rapid typing/filter taps race: only the newest reload may
+    // land, or a slow earlier query overwrites fresh results
+    // (phase-7 audit).
+    final generation = ++_reloadGeneration;
+    final List<VaultEntry> entries;
+    try {
+      entries = await service.list(filter: _filter, query: _query);
+    } catch (_) {
+      // The database can close under us when auto-lock fires
+      // with a pushed page open (phase-7 audit); the reload
+      // after that page pops must not throw unhandled.
+      if (mounted && generation == _reloadGeneration) {
+        setState(() => _loading = false);
+      }
+      return;
+    }
+    if (!mounted || generation != _reloadGeneration) return;
     setState(() {
       _entries = entries;
       _loading = false;
@@ -324,7 +353,14 @@ class _VaultPageState extends State<VaultPage> {
                   style: const TextStyle(color: LocketColors.textSecondary),
                 ),
                 const SizedBox(height: 2),
-                if (entry.kind == VaultKind.totp && !entry.trashed)
+                if (entry.kind == VaultKind.totp &&
+                    !entry.trashed &&
+                    !entry.totpValid)
+                  const Text(
+                    'کلید یک‌بارمصرف معتبر نیست',
+                    style: TextStyle(color: LocketColors.danger),
+                  )
+                else if (entry.kind == VaultKind.totp && !entry.trashed)
                   TotpCodeView(config: entry.totpConfig!, now: _now)
                 else
                   // Masked secret is announced as hidden, not as a
@@ -347,13 +383,16 @@ class _VaultPageState extends State<VaultPage> {
             IconButton(
               tooltip: 'کپی ${entry.kind.label}',
               icon: const Icon(Icons.copy_outlined),
-              // A TOTP row copies the live code, never the seed.
-              onPressed: () => entry.kind == VaultKind.totp
-                  ? _copy(
-                      totpAt(entry.totpConfig!, _now).code,
-                      entry.kind.label,
-                    )
-                  : _copy(item.secret, entry.kind.label),
+              // A TOTP row copies the live code, never the seed;
+              // an invalid seed has nothing safe to copy.
+              onPressed: entry.kind == VaultKind.totp && !entry.totpValid
+                  ? null
+                  : () => entry.kind == VaultKind.totp
+                        ? _copy(
+                            totpAt(entry.totpConfig!, _freshNow).code,
+                            entry.kind.label,
+                          )
+                        : _copy(item.secret, entry.kind.label),
             ),
           PopupMenuButton<String>(
             tooltip: 'گزینه‌های مورد',
@@ -445,6 +484,12 @@ class _VaultDetailPageState extends State<VaultDetailPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Screenshot/recents block on this page itself (phase-7
+    // audit): the shell only holds it while the vault tab is
+    // selected, but detail also opens from Home search where
+    // another tab is selected. Holders are counted, so the
+    // vault-tab hold and this one compose.
+    SecureWindow.acquire();
     _now = widget.now?.call() ?? DateTime.now();
     _reload();
   }
@@ -452,6 +497,7 @@ class _VaultDetailPageState extends State<VaultDetailPage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    SecureWindow.release();
     _hideTimer?.cancel();
     _ticker?.cancel();
     super.dispose();
@@ -461,7 +507,12 @@ class _VaultDetailPageState extends State<VaultDetailPage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // App switcher, lock screen, another app: hide immediately
     // so the secret is not sitting in the recents preview.
-    if (state != AppLifecycleState.resumed) _hide();
+    if (state != AppLifecycleState.resumed) {
+      _hide();
+    } else if (mounted) {
+      // The countdown clock may be a period stale after resume.
+      setState(() => _now = widget.now?.call() ?? DateTime.now());
+    }
   }
 
   void _hide() {
@@ -481,16 +532,28 @@ class _VaultDetailPageState extends State<VaultDetailPage>
   }
 
   Future<void> _copy(String value, String label) async {
-    final delay = await _clipboard.copy(value);
-    if (!mounted) return;
-    _snack(
-      '$label کپی شد؛ کلیپ‌بورد پس از '
-      '${toPersianDigits('${delay.inSeconds}')} ثانیه پاک می‌شود',
-    );
+    try {
+      final delay = await _clipboard.copy(value);
+      if (!mounted) return;
+      _snack(
+        '$label کپی شد؛ کلیپ‌بورد پس از '
+        '${toPersianDigits('${delay.inSeconds}')} ثانیه پاک می‌شود',
+      );
+    } catch (_) {
+      if (mounted) _snack('کپی انجام نشد');
+    }
   }
 
   Future<void> _reload() async {
-    final entry = await widget.service.get(widget.itemId);
+    final VaultEntry? entry;
+    try {
+      entry = await widget.service.get(widget.itemId);
+    } catch (_) {
+      // Database closed by auto-lock under this page; the lock
+      // navigation owns what happens next (phase-7 audit).
+      if (mounted) setState(() => _loading = false);
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _entry = entry;
@@ -601,6 +664,9 @@ class _VaultDetailPageState extends State<VaultDetailPage>
                 tooltip: 'ویرایش',
                 icon: const Icon(Icons.edit_outlined),
                 onPressed: () async {
+                  // Do not leave the secret revealed under the
+                  // editor (phase-7 audit).
+                  _hide();
                   await Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => VaultEditorPage(
@@ -751,8 +817,16 @@ class _VaultDetailPageState extends State<VaultDetailPage>
   /// Live TOTP code with countdown ring; copies the code, and
   /// the seed itself is never shown or copied here (step 7.3).
   Widget _totpRow(VaultEntry entry) {
+    if (!entry.totpValid) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: LocketSpace.x2),
+        child: Text(
+          'کلید یک‌بارمصرف معتبر نیست؛ مورد را ویرایش کن.',
+          style: TextStyle(color: LocketColors.danger),
+        ),
+      );
+    }
     final config = entry.totpConfig!;
-    final code = totpAt(config, _now);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: LocketSpace.x2),
       child: Column(
@@ -770,7 +844,12 @@ class _VaultDetailPageState extends State<VaultDetailPage>
               IconButton(
                 tooltip: 'کپی کد یک‌بارمصرف',
                 icon: const Icon(Icons.copy_outlined),
-                onPressed: () => _copy(code.code, 'کد یک‌بارمصرف'),
+                // Fresh clock at tap time, not the last tick's
+                // possibly expired code (phase-7 audit).
+                onPressed: () => _copy(
+                  totpAt(config, widget.now?.call() ?? DateTime.now()).code,
+                  'کد یک‌بارمصرف',
+                ),
               ),
             ],
           ),
@@ -810,7 +889,11 @@ class _VaultDetailPageState extends State<VaultDetailPage>
                 child: revealed
                     ? Directionality(
                         textDirection: TextDirection.ltr,
-                        child: SelectableText(
+                        // Plain Text, not SelectableText (phase-7
+                        // audit): selection copy bypassed the
+                        // clipboard auto-clear entirely. The copy
+                        // button beside it is the safe path.
+                        child: Text(
                           entry.item.secret,
                           style: const TextStyle(fontSize: 18),
                           textAlign: TextAlign.right,
@@ -889,7 +972,8 @@ class VaultEditorPage extends StatefulWidget {
   State<VaultEditorPage> createState() => _VaultEditorPageState();
 }
 
-class _VaultEditorPageState extends State<VaultEditorPage> {
+class _VaultEditorPageState extends State<VaultEditorPage>
+    with WidgetsBindingObserver {
   late VaultKind _kind;
   late bool _favorite;
   late final TextEditingController _title;
@@ -908,9 +992,22 @@ class _VaultEditorPageState extends State<VaultEditorPage> {
 
   bool get _isNew => widget.item == null;
 
+  Timer? _previewTicker;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // Screenshot/recents block here too (phase-7 audit): the
+    // editor opens from the Home quick action while another
+    // tab is selected, outside the shell's vault-tab hold.
+    SecureWindow.acquire();
+    // The live-code preview must tick (phase-7 audit): it used
+    // to freeze at whatever second the editor opened, so the
+    // owner could compare against a stale code.
+    _previewTicker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && _kind == VaultKind.totp) setState(() {});
+    });
     final item = widget.item;
     _kind = item == null ? widget.initialKind : VaultKind.fromName(item.kind);
     _favorite = item?.favorite ?? false;
@@ -930,7 +1027,19 @@ class _VaultEditorPageState extends State<VaultEditorPage> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // A revealed secret field hides on background, like the
+    // detail page (phase-7 audit).
+    if (state != AppLifecycleState.resumed && _secretVisible && mounted) {
+      setState(() => _secretVisible = false);
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    SecureWindow.release();
+    _previewTicker?.cancel();
     _title.dispose();
     _username.dispose();
     _secret.dispose();
@@ -1055,6 +1164,17 @@ class _VaultEditorPageState extends State<VaultEditorPage> {
         );
       }
       if (mounted) Navigator.of(context).pop();
+    } catch (_) {
+      // Never echo the secret in an error; just say it failed
+      // and keep the form (phase-7 audit). Before, a failed
+      // save was an unhandled exception with no feedback.
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(content: Text('ذخیره نشد؛ دوباره تلاش کن')),
+          );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -1135,6 +1255,10 @@ class _VaultEditorPageState extends State<VaultEditorPage> {
                       border: OutlineInputBorder(),
                     ),
                     textDirection: TextDirection.ltr,
+                    // Vault fields do not teach the keyboard
+                    // (phase-7 audit).
+                    enableSuggestions: false,
+                    autocorrect: false,
                   ),
                   const SizedBox(height: LocketSpace.x4),
                   TextField(
@@ -1196,6 +1320,8 @@ class _VaultEditorPageState extends State<VaultEditorPage> {
                         labelText: 'سرویس‌دهنده (اختیاری)',
                         border: OutlineInputBorder(),
                       ),
+                      enableSuggestions: false,
+                      autocorrect: false,
                     ),
                     const SizedBox(height: LocketSpace.x3),
                     Wrap(
@@ -1271,6 +1397,8 @@ class _VaultEditorPageState extends State<VaultEditorPage> {
                     ),
                     minLines: 2,
                     maxLines: 4,
+                    enableSuggestions: false,
+                    autocorrect: false,
                   ),
                   const SizedBox(height: LocketSpace.x2),
                   SwitchListTile(
@@ -1344,9 +1472,29 @@ class PasswordGeneratorSheet extends StatefulWidget {
   State<PasswordGeneratorSheet> createState() => _PasswordGeneratorSheetState();
 }
 
-class _PasswordGeneratorSheetState extends State<PasswordGeneratorSheet> {
+class _PasswordGeneratorSheetState extends State<PasswordGeneratorSheet>
+    with WidgetsBindingObserver {
   PasswordGeneratorOptions _options = const PasswordGeneratorOptions();
   late String _candidate = generatePassword(_options);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // The unsaved candidate does not sit on screen across a
+    // backgrounding (phase-7 audit); a fresh one is generated.
+    if (state != AppLifecycleState.resumed && mounted) _regenerate();
+  }
 
   void _regenerate([PasswordGeneratorOptions? options]) {
     setState(() {
@@ -1391,7 +1539,9 @@ class _PasswordGeneratorSheetState extends State<PasswordGeneratorSheet> {
                 children: [
                   Directionality(
                     textDirection: TextDirection.ltr,
-                    child: SelectableText(
+                    // Plain Text (phase-7 audit): selection copy
+                    // bypassed clipboard auto-clear.
+                    child: Text(
                       _candidate,
                       style: const TextStyle(fontSize: 18),
                       textAlign: TextAlign.right,
