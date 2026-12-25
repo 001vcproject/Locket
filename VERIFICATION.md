@@ -393,5 +393,5 @@ Issues to fix:
 - Analyze/format: PASS (flutter analyze no issues; dart format applied)
 - Screenshots: PASS (1280x800 lock/account/settings-windows-labels/SMS phone-only outside repo locket-step93; layout reviewed, no overflow; icon/Persian glyphs absent in harness font)
 - Security: PASS (secret scan clean — only deliberate sb_secret_/service_role rejection strings; no fake Hello gate; capture exclusion WDA_EXCLUDEFROMCAPTURE in runner; clipboard-history limit labelled)
-- Build: CI build-only run after push (windows C++ + plugins compile, release skipped); no GitHub Release (R-071)
+- Build: PASS (CI build-only run 51726341179 success: windows + android jobs incl. runner C++ capture-exclusion channel compile and 412/412 tests in CI, release job skipped, artifacts release-windows 10,659,147 bytes + release-android 11,586,717 bytes); no GitHub Release (R-071)
 - Target acceptance: DEFERRED per R-071 (real Windows launch, DPAPI/portable behaviour, capture exclusion, sync data match after owner registration)
