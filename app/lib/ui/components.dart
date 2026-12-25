@@ -235,11 +235,16 @@ class LocketTabBar extends StatelessWidget {
     required this.items,
     required this.selectedIndex,
     required this.onSelected,
+    this.badges = const [],
   });
 
   final List<LocketTabItem> items;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
+
+  /// Attention counts per item (step 10.2: phones had no tab
+  /// badges at all, desktop side nav did).
+  final List<int> badges;
 
   @override
   Widget build(BuildContext context) {
@@ -267,6 +272,10 @@ class LocketTabBar extends StatelessWidget {
                       child: Semantics(
                         button: true,
                         selected: i == selectedIndex,
+                        label: i < badges.length && badges[i] > 0
+                            ? '${items[i].label}، '
+                                  '${toPersianDigits('${badges[i]}')} مورد نیازمند توجه'
+                            : null,
                         child: InkWell(
                           borderRadius: BorderRadius.circular(
                             LocketRadius.full,
@@ -299,22 +308,58 @@ class LocketTabBar extends StatelessWidget {
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  AnimatedScale(
-                                    scale: i == selectedIndex ? 1.12 : 1,
-                                    duration:
-                                        MediaQuery.disableAnimationsOf(context)
-                                        ? Duration.zero
-                                        : const Duration(milliseconds: 240),
-                                    curve: Curves.easeOutBack,
-                                    child: Icon(
-                                      i == selectedIndex
-                                          ? items[i].selectedIcon
-                                          : items[i].icon,
-                                      size: 24,
-                                      color: i == selectedIndex
-                                          ? LocketColors.accent
-                                          : LocketColors.textSecondary,
-                                    ),
+                                  Stack(
+                                    clipBehavior: Clip.none,
+                                    children: [
+                                      AnimatedScale(
+                                        scale: i == selectedIndex ? 1.12 : 1,
+                                        duration:
+                                            MediaQuery.disableAnimationsOf(
+                                              context,
+                                            )
+                                            ? Duration.zero
+                                            : const Duration(milliseconds: 240),
+                                        curve: Curves.easeOutBack,
+                                        child: Icon(
+                                          i == selectedIndex
+                                              ? items[i].selectedIcon
+                                              : items[i].icon,
+                                          size: 24,
+                                          color: i == selectedIndex
+                                              ? LocketColors.accent
+                                              : LocketColors.textSecondary,
+                                        ),
+                                      ),
+                                      if (i < badges.length && badges[i] > 0)
+                                        PositionedDirectional(
+                                          end: -10,
+                                          top: -4,
+                                          child: ExcludeSemantics(
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 5,
+                                                    vertical: 1,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: LocketColors.danger,
+                                                borderRadius:
+                                                    BorderRadius.circular(
+                                                      LocketRadius.full,
+                                                    ),
+                                              ),
+                                              child: Text(
+                                                toPersianDigits('${badges[i]}'),
+                                                style: const TextStyle(
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: LocketColors.onColor,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
                                   ),
                                   // Tab labels cap at 1.3x text scale and use
                                   // the tabLabel line height (design system
@@ -424,6 +469,10 @@ class LocketSideNav extends StatelessWidget {
                   child: Semantics(
                     button: true,
                     selected: i == selectedIndex,
+                    label: i < badges.length && badges[i] > 0
+                        ? '${items[i].label}، '
+                              '${toPersianDigits('${badges[i]}')} مورد نیازمند توجه'
+                        : null,
                     child: InkWell(
                       borderRadius: BorderRadius.circular(LocketRadius.md),
                       focusColor: LocketColors.accent.withValues(alpha: 0.18),
@@ -479,23 +528,25 @@ class LocketSideNav extends StatelessWidget {
                                       ),
                                     ),
                                     if (i < badges.length && badges[i] > 0)
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 7,
-                                          vertical: 2,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: LocketColors.danger,
-                                          borderRadius: BorderRadius.circular(
-                                            LocketRadius.full,
+                                      ExcludeSemantics(
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 7,
+                                            vertical: 2,
                                           ),
-                                        ),
-                                        child: Text(
-                                          '${badges[i]}',
-                                          style: const TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w700,
-                                            color: LocketColors.onColor,
+                                          decoration: BoxDecoration(
+                                            color: LocketColors.danger,
+                                            borderRadius: BorderRadius.circular(
+                                              LocketRadius.full,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            toPersianDigits('${badges[i]}'),
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w700,
+                                              color: LocketColors.onColor,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -548,7 +599,7 @@ class LocketSideNav extends StatelessWidget {
                     'Ctrl+1…5 · Ctrl+F · Ctrl+N · Ctrl+L',
                     style: TextStyle(
                       fontSize: 11,
-                      color: LocketColors.textDisabled,
+                      color: LocketColors.textSecondary,
                     ),
                   ),
                 ),
@@ -570,6 +621,10 @@ class LocketCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Step 10.2: reduce-transparency / high contrast make
+    // content cards opaque too, not only GlassSurface chrome.
+    final opaque =
+        reduceTransparencySetting.value || MediaQuery.highContrastOf(context);
     final content = Padding(
       padding: padding ?? const EdgeInsets.all(LocketSpace.x4),
       child: child,
@@ -588,7 +643,7 @@ class LocketCard extends StatelessWidget {
           ],
         ),
         child: Material(
-          color: LocketColors.onColor.withValues(alpha: 0.78),
+          color: LocketColors.onColor.withValues(alpha: opaque ? 1 : 0.78),
           borderRadius: BorderRadius.circular(LocketRadius.lg),
           child: InkWell(
             borderRadius: BorderRadius.circular(LocketRadius.lg),
@@ -599,7 +654,9 @@ class LocketCard extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(LocketRadius.lg),
                 border: Border.all(
-                  color: LocketColors.onColor.withValues(alpha: 0.7),
+                  color: opaque
+                      ? LocketColors.separator
+                      : LocketColors.onColor.withValues(alpha: 0.7),
                 ),
               ),
               child: content,
@@ -693,14 +750,52 @@ class LocketButton extends StatelessWidget {
                 }),
               ),
           child: loading
-              ? SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+              ? Semantics(
+                  label: '$label، در حال انجام',
+                  child: SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+                  ),
                 )
               : Text(label, textAlign: TextAlign.center),
         ),
       ),
+    );
+  }
+}
+
+/// Sheet chrome close affordance (step 10.2): keyboard and
+/// screen-reader users get a labelled way out instead of
+/// having to know Esc/back/swipe.
+class _SheetCloseRow extends StatelessWidget {
+  const _SheetCloseRow({this.grabber = false});
+  final bool grabber;
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        const SizedBox(width: 48),
+        Expanded(
+          child: grabber
+              ? Center(
+                  child: Container(
+                    width: 36,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: LocketColors.sheetHandle,
+                      borderRadius: BorderRadius.circular(LocketRadius.full),
+                    ),
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
+        IconButton(
+          tooltip: 'بستن',
+          icon: const Icon(Icons.close, size: 22),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+      ],
     );
   }
 }
@@ -728,7 +823,13 @@ Future<T?> showLocketSheet<T>(BuildContext context, {required Widget child}) {
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
               child: Material(
                 type: MaterialType.transparency,
-                child: SingleChildScrollView(child: child),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [const _SheetCloseRow(), child],
+                  ),
+                ),
               ),
             ),
           ),
@@ -770,19 +871,8 @@ Future<T?> showLocketSheet<T>(BuildContext context, {required Widget child}) {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Center(
-                          child: Container(
-                            width: 36,
-                            height: 5,
-                            decoration: BoxDecoration(
-                              color: LocketColors.sheetHandle,
-                              borderRadius: BorderRadius.circular(
-                                LocketRadius.full,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: LocketSpace.x4),
+                        const _SheetCloseRow(grabber: true),
+                        const SizedBox(height: LocketSpace.x2),
                         child,
                       ],
                     ),
@@ -894,17 +984,23 @@ class _LocketSkeletonState extends State<LocketSkeleton>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) => Container(
-        height: widget.height,
-        decoration: BoxDecoration(
-          color: Color.lerp(
-            LocketColors.separator,
-            LocketColors.sunken,
-            Curves.easeInOut.transform(_controller.value),
+    return Semantics(
+      label: 'در حال بارگذاری',
+      liveRegion: true,
+      child: ExcludeSemantics(
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) => Container(
+            height: widget.height,
+            decoration: BoxDecoration(
+              color: Color.lerp(
+                LocketColors.separator,
+                LocketColors.sunken,
+                Curves.easeInOut.transform(_controller.value),
+              ),
+              borderRadius: BorderRadius.circular(LocketRadius.lg),
+            ),
           ),
-          borderRadius: BorderRadius.circular(LocketRadius.lg),
         ),
       ),
     );
@@ -948,7 +1044,7 @@ class TomanText extends StatelessWidget {
   Widget build(BuildContext context) {
     final base = style ?? const TextStyle(fontWeight: FontWeight.w700);
     final unitSize = (base.fontSize ?? 14) * 0.58;
-    return Text.rich(
+    final text = Text.rich(
       TextSpan(
         style: base,
         children: [
@@ -960,12 +1056,20 @@ class TomanText extends StatelessWidget {
             style: TextStyle(
               fontSize: unitSize,
               fontWeight: FontWeight.w600,
-              color: base.color?.withValues(alpha: 0.75),
+              // Step 10.2: 0.75 alpha measured <4.5:1 for the
+              // small unit text on white; keep it readable.
+              color: base.color?.withValues(alpha: 0.92),
             ),
           ),
         ],
       ),
       maxLines: 1,
+    );
+    if (!hidden) return text;
+    // Hidden amounts announce as words, not bullets (10.2).
+    return Semantics(
+      label: 'مبلغ پنهان است',
+      child: ExcludeSemantics(child: text),
     );
   }
 }

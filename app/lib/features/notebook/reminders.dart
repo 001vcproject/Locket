@@ -717,9 +717,25 @@ class RemindersService {
   /// the due-reminders badge. Best effort: scheduling must never
   /// break saving a reminder (permission may be denied; the
   /// in-app list still shows everything).
+  /// Last mirrored schedule fingerprint (step 10.2): the shell
+  /// resyncs every minute for badges, but re-mirroring cancels
+  /// and recreates every native alarm each time. Skip the
+  /// native mirror when the schedule is unchanged; a fresh app
+  /// start always mirrors once.
+  static String? _lastMirroredSchedule;
+
   Future<void> resync() async {
     try {
-      await _scheduler.sync(await schedule());
+      final items = await schedule();
+      final fingerprint = [
+        for (final item in items)
+          '${item.id}|${item.fireAtUtc.toIso8601String()}|'
+              '${item.title}|${item.body}',
+      ].join('\n');
+      if (fingerprint != _lastMirroredSchedule) {
+        await _scheduler.sync(items);
+        _lastMirroredSchedule = fingerprint;
+      }
     } catch (_) {
       // Retried on next unlock/change.
     }

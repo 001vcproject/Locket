@@ -209,7 +209,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Quick copy from the list; feedback never shows the secret.
-      await tester.tap(find.byTooltip('کپی رمز عبور'));
+      await tester.tap(find.byTooltip('کپی رمز عبور ایمیل کاری'));
       await tester.pump();
       expect(stored, _fakeSecret);
       expect(find.textContaining('کپی شد'), findsOneWidget);

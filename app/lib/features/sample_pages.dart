@@ -129,9 +129,12 @@ Widget sampleRowsCard(BuildContext context, List<SampleRow> rows) => LocketCard(
 
 Widget _sectionTitle(String text) => Padding(
   padding: const EdgeInsets.only(top: LocketSpace.x5, bottom: LocketSpace.x3),
-  child: Text(
-    text,
-    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+  child: Semantics(
+    header: true,
+    child: Text(
+      text,
+      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+    ),
   ),
 );
 

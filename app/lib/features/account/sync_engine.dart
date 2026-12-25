@@ -220,6 +220,34 @@ class SyncEngine {
     }
   }
 
+  /// Derived local-only columns excluded from sync payloads and
+  /// hashes (step 10.2): bank_transactions.chain_seq is ordering
+  /// each device recomputes by reconciliation; syncing it made
+  /// every reconcile re-push the account history.
+  static const _derivedColumns = <String, Set<String>>{
+    'bank_transactions': {'chain_seq'},
+  };
+
+  static Map<String, Object?> _stripDerived(
+    String collection,
+    Map<String, Object?> row,
+  ) {
+    final derived = _derivedColumns[collection];
+    if (derived == null) return row;
+    return {
+      for (final e in row.entries)
+        if (!derived.contains(e.key)) e.key: e.value,
+    };
+  }
+
+  /// Schema shape is fixed for the life of the process; caching
+  /// avoids 14 PRAGMA round-trips per scan/apply (step 10.2).
+  Map<String, List<String>>? _columnsCache;
+  Map<String, Map<String, String>>? _typesCache;
+  Map<String, Set<String>>? _notNullCache;
+  DateTime? _lastPushAt;
+  bool _repairQueued = false;
+
   Timer? _periodic;
   Timer? _retry;
   Timer? _debounce;
@@ -254,6 +282,15 @@ class SyncEngine {
   /// A remote change arrived (realtime) or connectivity may have
   /// returned: pull soon, debounced.
   void nudge() {
+    // Realtime echoes our own push back to us; a nudge inside
+    // the push window is that echo, not a peer change. A real
+    // peer change in the same window is caught by the periodic
+    // run a minute later (step 10.2).
+    final pushedAt = _lastPushAt;
+    if (pushedAt != null &&
+        _clock().difference(pushedAt) < const Duration(seconds: 2)) {
+      return;
+    }
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 600), () {
       unawaited(syncNow());
@@ -288,7 +325,7 @@ class SyncEngine {
   Future<SyncRunResult> _run({required bool manual}) async {
     // Queue first: offline edits must be recorded even when the
     // network, session or key is unavailable right now.
-    final changes = await _scanAndQueue();
+    var changes = await _scanAndQueue();
     _setStatus(pendingCount: changes.length);
 
     if (!_auth.isConfigured) {
@@ -315,7 +352,13 @@ class SyncEngine {
     if (await _accountSwitchBlocked(session.userId)) {
       return _finish(SyncPhase.accountSwitchBlocked, changes.length);
     }
-    await _bindAccount(session.userId);
+    if (await _bindAccount(session.userId)) {
+      // Binding wiped shadow+queue (first sign-in / account
+      // switch): the pre-bind scan's queue rows are gone, so
+      // re-queue before pushing or a failed push loses the
+      // offline queue record (step 10.2 scan reduction).
+      changes = await _scanAndQueue();
+    }
     final dataKey = await _keys.cachedKey(session.userId);
     // Step 8.5: register this device for the session and check
     // revocation before any sync data moves. Server RLS enforces
@@ -345,18 +388,26 @@ class SyncEngine {
     _setStatus(phase: SyncPhase.syncing, clearError: true);
     final generation = _generation;
     try {
+      _repairQueued = false;
       var applied = await _pull(session, dataKey);
       if (generation != _generation) {
         // App locked mid-run: stop before pushing anything else.
         return _finish(SyncPhase.idle, changes.length);
       }
-      final fresh = await _scanAndQueue();
+      // Step 10.2: one full scan per run is enough when the pull
+      // applied nothing (the first scan is still current); the
+      // old code scanned three times and hashed every row each
+      // time, every minute, even when idle.
+      final fresh = (applied > 0 || _repairQueued)
+          ? await _scanAndQueue()
+          : changes;
       final pushed = await _push(session, dataKey, fresh);
+      if (pushed > 0) _lastPushAt = _clock();
       if (pushed > 0 && generation == _generation) {
         // Catch anything another device pushed while we did.
         applied += await _pull(session, dataKey);
       }
-      final pending = (await _scanAndQueue()).length;
+      final pending = fresh.length - pushed;
       _failures = 0;
       _retry?.cancel();
       await _setMeta(
@@ -471,9 +522,9 @@ class SyncEngine {
   /// The shadow/queue describe one account's server state. A
   /// different account signing in on this device starts clean,
   /// so nothing is silently assumed already synced.
-  Future<void> _bindAccount(String userId) async {
+  Future<bool> _bindAccount(String userId) async {
     final owner = await _getMeta('sync.ownerUserId');
-    if (owner == userId) return;
+    if (owner == userId) return false;
     await _db.transaction(() async {
       await _db.delete(_db.syncShadow).go();
       await _db.delete(_db.syncOutbox).go();
@@ -491,6 +542,7 @@ class SyncEngine {
           .go();
     }
     await _setMeta('sync.ownerUserId', userId);
+    return true;
   }
 
   /// Content tables whose presence means this device holds a
@@ -562,12 +614,25 @@ class SyncEngine {
   // Change tracking
 
   Future<Map<String, List<String>>> _tableColumns() async {
+    final cached = _columnsCache;
+    if (cached != null) return cached;
     final columns = <String, List<String>>{};
+    final types = <String, Map<String, String>>{};
+    final notNull = <String, Set<String>>{};
     for (final table in syncCollections) {
       final info = await _db.customSelect('PRAGMA table_info("$table");').get();
       columns[table] = [for (final c in info) c.read<String>('name')];
+      types[table] = {
+        for (final c in info) c.read<String>('name'): c.read<String>('type'),
+      };
+      notNull[table] = {
+        for (final c in info)
+          if (c.read<int>('notnull') == 1) c.read<String>('name'),
+      };
     }
-    return columns;
+    _typesCache = types;
+    _notNullCache = notNull;
+    return _columnsCache = columns;
   }
 
   Future<Map<String, _Shadow>> _shadow() async {
@@ -595,9 +660,9 @@ class SyncEngine {
       final cols = columns[collection]!;
       final rows = await _db.customSelect('SELECT * FROM "$collection";').get();
       for (final row in rows) {
-        final map = <String, Object?>{
+        final map = _stripDerived(collection, <String, Object?>{
           for (final col in cols) col: _encodeCell(row.data[col]),
-        };
+        });
         final id = map['id'];
         if (id is! String) continue;
         final key = '$collection/$id';
@@ -657,6 +722,21 @@ class SyncEngine {
 
   Future<void> _persistQueue(List<_Change> changes) async {
     final existing = await _db.select(_db.syncOutbox).get();
+    // Step 10.2: unchanged queue = no delete/reinsert write
+    // transaction (an fsync every minute while idle before).
+    if (existing.length == changes.length) {
+      final byKey = {
+        for (final r in existing) '${r.entityType}/${r.entityId}': r.payload,
+      };
+      var same = true;
+      for (final change in changes) {
+        if (byKey['${change.collection}/${change.id}'] != change.hash) {
+          same = false;
+          break;
+        }
+      }
+      if (same) return;
+    }
     final attempts = {
       for (final r in existing) '${r.entityType}/${r.entityId}': r,
     };
@@ -960,10 +1040,27 @@ class SyncEngine {
     }
     if (serverId(session.userId, collection, localId) != id) return false;
     final remoteHash = rowMap is Map
-        ? _payloadHash(rowMap.cast<String, Object?>())
+        ? _payloadHash(
+            _stripDerived(collection, rowMap.cast<String, Object?>()),
+          )
         : _payloadHash(payload);
 
-    final shadow = (await _shadow())['$collection/$localId'];
+    // Point query by composite PK; loading the whole shadow
+    // table per pulled record made first sync O(n^2) (10.2).
+    final shadowRow =
+        await (_db.select(_db.syncShadow)..where(
+              (t) =>
+                  t.collection.equals(collection) & t.entityId.equals(localId),
+            ))
+            .getSingleOrNull();
+    final shadow = shadowRow == null
+        ? null
+        : _Shadow(
+            shadowRow.payloadHash,
+            shadowRow.version,
+            shadowRow.clientUpdatedAt.toUtc(),
+            shadowRow.deleted,
+          );
     if (shadow != null &&
         shadow.hash == remoteHash &&
         shadow.version >= version) {
@@ -996,6 +1093,7 @@ class SyncEngine {
       // -- e.g. two devices push concurrently and the older push
       // lands last (phase-8 audit).
       if (shadow != null && shadow.hash != remoteHash) {
+        _repairQueued = true;
         await _writeShadow(
           collection,
           localId,
@@ -1081,23 +1179,17 @@ class SyncEngine {
         )
         .get();
     if (rows.isEmpty) return null;
-    return {
+    return _stripDerived(collection, {
       for (final entry in rows.first.data.entries)
         entry.key: _encodeCell(entry.value),
-    };
+    });
   }
 
   Future<void> _upsertRow(String collection, Map<String, Object?> row) async {
-    final info = await _db
-        .customSelect('PRAGMA table_info("$collection");')
-        .get();
-    final types = {
-      for (final c in info) c.read<String>('name'): c.read<String>('type'),
-    };
-    final notNull = {
-      for (final c in info)
-        if (c.read<int>('notnull') == 1) c.read<String>('name'),
-    };
+    await _tableColumns();
+    final types = _typesCache![collection]!;
+    final notNull = _notNullCache![collection]!;
+    row = _stripDerived(collection, row);
     // Only columns this schema knows: a newer device may send
     // columns this build predates; they are ignored, not fatal.
     final columns = row.keys.where(types.containsKey).toList();

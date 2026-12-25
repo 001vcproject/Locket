@@ -400,11 +400,18 @@ class ObligationsService {
   }
 
   Future<ObligationEntry?> get(String id) async {
-    final entries = await _all();
-    for (final entry in entries) {
-      if (entry.obligation.id == id) return entry;
-    }
-    return null;
+    // Point query (step 10.2); was loading every obligation and
+    // payment to find one.
+    final row = await (db.select(
+      db.obligations,
+    )..where((t) => t.id.equals(id) & t.deletedAt.isNull())).getSingleOrNull();
+    if (row == null) return null;
+    final payments =
+        await (db.select(db.obligationPayments)
+              ..where((t) => t.obligationId.equals(id) & t.deletedAt.isNull())
+              ..orderBy([(t) => OrderingTerm.asc(t.paidAt)]))
+            .get();
+    return ObligationEntry(row, payments, _clock());
   }
 
   /// Remaining totals across open items. Returned checks are

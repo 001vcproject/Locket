@@ -23,8 +23,8 @@ abstract final class LocketColors {
   static const onColor = Color(0xFFFFFFFF);
   static const shadowInk = Color(0xFF0B1526);
   static const cardShade = Color(0xFF0B1030);
-  static const switchOffTrack = Color(0xFFD6DAE4);
-  static const switchOffOutline = Color(0xFFC3C9D6);
+  static const switchOffTrack = Color(0xFFB9C0CF);
+  static const switchOffOutline = Color(0xFF8A93A5);
   static const sheetHandle = Color(0xFF7A818E);
   static const meshBaseTop = Color(0xFFEEF0FB);
   static const meshBaseMid = Color(0xFFF6F5FA);
@@ -78,6 +78,18 @@ abstract final class LocketSpace {
 abstract final class LocketRadius {
   static const md = 16.0, lg = 22.0, full = 999.0;
 }
+
+/// Shared visible focus/hover/pressed overlay (step 10.2).
+final WidgetStateProperty<Color?> _focusOverlay =
+    WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.focused)
+          ? LocketColors.accent.withValues(alpha: 0.18)
+          : states.contains(WidgetState.pressed)
+          ? LocketColors.accent.withValues(alpha: 0.14)
+          : states.contains(WidgetState.hovered)
+          ? LocketColors.accent.withValues(alpha: 0.08)
+          : null,
+    );
 
 ThemeData locketTheme() {
   final scheme = ColorScheme.fromSeed(
@@ -197,7 +209,44 @@ ThemeData locketTheme() {
         side: WidgetStateProperty.all(
           const BorderSide(color: LocketColors.sunken),
         ),
+        overlayColor: _focusOverlay,
       ),
+    ),
+    // Step 10.2: visible keyboard focus for every plain
+    // Material control, not only IconButton -- dialog buttons,
+    // chips and segmented controls relied on the ~4% default
+    // overlay the audit measured as invisible. Chips also get
+    // taller padding so rows reach a 48dp target.
+    textButtonTheme: TextButtonThemeData(
+      style: ButtonStyle(overlayColor: _focusOverlay),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: ButtonStyle(overlayColor: _focusOverlay),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ButtonStyle(overlayColor: _focusOverlay),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: ButtonStyle(overlayColor: _focusOverlay),
+    ),
+    chipTheme: ChipThemeData(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+      labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+    ),
+    checkboxTheme: CheckboxThemeData(
+      overlayColor: _focusOverlay,
+      fillColor: WidgetStateProperty.resolveWith(
+        (states) =>
+            states.contains(WidgetState.selected) ? LocketColors.accent : null,
+      ),
+    ),
+    sliderTheme: SliderThemeData(
+      overlayColor: LocketColors.accent.withValues(alpha: 0.18),
+      activeTrackColor: LocketColors.accent,
+      thumbColor: LocketColors.accent,
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
     // Dialogs cap at 560 centred on wide windows (design system
     // section 10, step 9.2); phone dialogs keep Material insets.

@@ -281,7 +281,10 @@ class BankLogoMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final glass = onColor ?? false;
-    final dark = Color.lerp(bank.color, LocketColors.cardShade, 0.35)!;
+    // Step 10.2: darkened start too -- white monogram on the
+    // pure brand colour measured as low as 1.97:1 (Post Bank).
+    final start = Color.lerp(bank.color, LocketColors.cardShade, 0.45)!;
+    final dark = Color.lerp(bank.color, LocketColors.cardShade, 0.62)!;
     return Semantics(
       label: 'نشان ${bank.name}',
       child: Container(
@@ -293,7 +296,7 @@ class BankLogoMark extends StatelessWidget {
               : LinearGradient(
                   begin: Alignment.topRight,
                   end: Alignment.bottomLeft,
-                  colors: [bank.color, dark],
+                  colors: [start, dark],
                 ),
           color: glass ? LocketColors.onColor.withValues(alpha: 0.22) : null,
           borderRadius: BorderRadius.circular(size * 0.31),

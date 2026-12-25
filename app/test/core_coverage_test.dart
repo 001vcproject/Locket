@@ -366,7 +366,7 @@ void main() {
       raw.close();
 
       final db = LocketDatabase(NativeDatabase(file));
-      expect(await db.schemaVersionQuery(), 16);
+      expect(await db.schemaVersionQuery(), 17);
       final tables = await db
           .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
           .get();
@@ -396,7 +396,7 @@ void main() {
       await db.close();
     }
 
-    test('v1 upgrades through every step to v16', () async {
+    test('v1 upgrades through every step to v17', () async {
       await migrateFrom(1, ['app_meta', 'sync_outbox']);
     });
 

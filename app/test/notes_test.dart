@@ -177,7 +177,7 @@ void main() {
     expect(reopened.single.displayTitle, 'ماندگار');
     expect(reopened.single.note.pinned, isTrue);
     expect(reopened.single.items.length, 2);
-    expect(await fileDb.schemaVersionQuery(), 16);
+    expect(await fileDb.schemaVersionQuery(), 17);
   });
 
   test('schema v8 migrates to v9 keeping existing data', () async {
@@ -199,7 +199,7 @@ void main() {
 
     final migrated = LocketDatabase(NativeDatabase(file));
     addTearDown(migrated.close);
-    expect(await migrated.schemaVersionQuery(), 16);
+    expect(await migrated.schemaVersionQuery(), 17);
     final meta = await migrated.select(migrated.appMeta).get();
     expect(meta.single.value, 'synthetic');
     final entry = await NotesService(
@@ -256,12 +256,14 @@ void main() {
       find.widgetWithText(TextField, 'جست‌وجو در یادداشت‌ها'),
       'ناموجود',
     );
+    await tester.pump(const Duration(milliseconds: 300)); // search debounce
     await tester.pumpAndSettle();
     expect(find.text('یادداشت آزمایشی'), findsNothing);
     await tester.enterText(
       find.widgetWithText(TextField, 'جست‌وجو در یادداشت‌ها'),
       '',
     );
+    await tester.pump(const Duration(milliseconds: 300)); // search debounce
     await tester.pumpAndSettle();
     expect(find.text('یادداشت آزمایشی'), findsOneWidget);
 

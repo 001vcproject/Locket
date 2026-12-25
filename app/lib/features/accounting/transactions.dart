@@ -150,20 +150,32 @@ List<(String, String)> pairInternalTransfers(
     return at(debit).difference(at(credit)).abs() <= window;
   }
 
-  final candidatesOfDebit = <String, List<BankTransaction>>{
-    for (final d in debits)
-      d.id: [
-        for (final c in credits)
-          if (matches(d, c)) c,
-      ],
-  };
+  // Step 10.2: bucket credits by amount so pairing is linear
+  // in practice; the old debit x credit scan was ~50M match
+  // calls at 10k transactions, on the UI isolate, per list load.
+  final creditsByAmount = <int, List<BankTransaction>>{};
+  for (final c in credits) {
+    creditsByAmount.putIfAbsent(c.amountRial, () => []).add(c);
+  }
+  final candidatesOfDebit = <String, List<BankTransaction>>{};
   final candidatesOfCredit = <String, List<BankTransaction>>{
-    for (final c in credits)
-      c.id: [
-        for (final d in debits)
-          if (matches(d, c)) d,
-      ],
+    for (final c in credits) c.id: [],
   };
+  for (final d in debits) {
+    final fee = d.feeRial ?? 0;
+    final pool = <BankTransaction>[
+      ...?creditsByAmount[d.amountRial],
+      if (fee != 0) ...?creditsByAmount[d.amountRial - fee],
+    ];
+    final found = [
+      for (final c in pool)
+        if (matches(d, c)) c,
+    ];
+    candidatesOfDebit[d.id] = found;
+    for (final c in found) {
+      candidatesOfCredit[c.id]!.add(d);
+    }
+  }
 
   final pairs = <(String, String)>[];
   final used = <String>{};
@@ -194,30 +206,69 @@ class TransactionsService {
     int offset = 0,
     bool suggest = true,
   }) async {
+    // Step 10.2: without a search needle, paging is SQL
+    // ORDER BY + LIMIT/OFFSET; the old code loaded and sorted
+    // the whole table three times per list load. Search keeps
+    // the normalized in-Dart match (Persian folding), debounced
+    // by the page.
+    if (normalizeFa(filter.query).isEmpty &&
+        filterDigits(filter.query).isEmpty) {
+      final query = _baseQuery(filter)
+        ..orderBy([
+          (t) => OrderingTerm(
+            expression: const CustomExpression<int>(
+              'coalesce(in_text_at, occurred_at)',
+            ),
+            mode: OrderingMode.desc,
+          ),
+          (t) => OrderingTerm.desc(t.id),
+        ])
+        ..limit(limit, offset: offset);
+      return _decorate(await query.get(), suggest: suggest);
+    }
     final rows = await _filtered(filter);
     final slice = rows.skip(offset).take(limit).toList();
     return _decorate(slice, suggest: suggest);
   }
 
-  Future<int> count(TxFilter filter) async => (await _filtered(filter)).length;
+  Future<int> count(TxFilter filter) async {
+    if (normalizeFa(filter.query).isEmpty &&
+        filterDigits(filter.query).isEmpty) {
+      final count = _db.bankTransactions.id.count();
+      final query = _db.selectOnly(_db.bankTransactions)
+        ..addColumns([count])
+        ..where(_whereClause(filter));
+      final row = await query.getSingle();
+      return row.read(count) ?? 0;
+    }
+    return (await _filtered(filter)).length;
+  }
 
-  Future<List<BankTransaction>> _filtered(TxFilter filter) async {
-    final query = _db.select(_db.bankTransactions)
-      ..where((t) => t.deletedAt.isNull());
+  Expression<bool> _whereClause(TxFilter filter) {
+    final t = _db.bankTransactions;
+    var where = t.deletedAt.isNull();
     if (filter.accountId != null) {
-      query.where((t) => t.accountId.equals(filter.accountId!));
+      where = where & t.accountId.equals(filter.accountId!);
     }
     if (filter.direction != null) {
-      query.where((t) => t.direction.equals(filter.direction!));
+      where = where & t.direction.equals(filter.direction!);
     }
     if (filter.onlyInternalTransfers) {
-      query.where((t) => t.transferGroupId.isNotNull());
+      where = where & t.transferGroupId.isNotNull();
     } else if (filter.categoryId == 'none') {
-      query.where((t) => t.categoryId.isNull() & t.transferGroupId.isNull());
+      where = where & t.categoryId.isNull() & t.transferGroupId.isNull();
     } else if (filter.categoryId != null) {
-      query.where((t) => t.categoryId.equals(filter.categoryId!));
+      where = where & t.categoryId.equals(filter.categoryId!);
     }
-    final all = await query.get();
+    return where;
+  }
+
+  SimpleSelectStatement<$BankTransactionsTable, BankTransaction> _baseQuery(
+    TxFilter filter,
+  ) => _db.select(_db.bankTransactions)..where((t) => _whereClause(filter));
+
+  Future<List<BankTransaction>> _filtered(TxFilter filter) async {
+    final all = await _baseQuery(filter).get();
     all.sort((a, b) {
       final atA = a.inTextAt ?? a.occurredAt;
       final atB = b.inTextAt ?? b.occurredAt;

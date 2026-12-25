@@ -190,6 +190,11 @@ class _OpaqueSlideTransitions extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
+    // Step 10.2: reduce-motion / accessible navigation means
+    // no slide/fade on navigation either.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return AmbientBackground(child: child);
+    }
     final curved = CurvedAnimation(
       parent: animation,
       curve: Curves.easeOutCubic,

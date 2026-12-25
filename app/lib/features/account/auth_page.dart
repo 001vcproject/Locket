@@ -535,9 +535,14 @@ class _AuthPageState extends State<AuthPage> {
                 const SizedBox(height: LocketSpace.x4),
               ],
               if (_loading)
-                const Padding(
-                  padding: EdgeInsets.only(top: 48),
-                  child: Center(child: CircularProgressIndicator()),
+                Padding(
+                  padding: const EdgeInsets.only(top: 48),
+                  child: Center(
+                    child: Semantics(
+                      label: 'در حال بارگذاری',
+                      child: CircularProgressIndicator(),
+                    ),
+                  ),
                 )
               else if (_recoveryKeyOnce != null)
                 _recoveryKeyCard()
@@ -664,7 +669,13 @@ class _AuthPageState extends State<AuthPage> {
     setState(() => _busy = true);
     try {
       final engine = SyncEngine(db: database, auth: _service, keys: _keys);
-      await engine.syncNow(manual: true);
+      try {
+        await engine.syncNow(manual: true);
+      } finally {
+        // Manual engines must not accumulate in the live set
+        // (step 10.2).
+        engine.stop();
+      }
     } catch (_) {
       _setMessage('همگام‌سازی انجام نشد؛ دوباره تلاش کنید.', error: true);
     } finally {
@@ -919,7 +930,14 @@ class _AuthPageState extends State<AuthPage> {
   List<Widget> _encryptionSectionBody() {
     switch (_keyStatus) {
       case null:
-        return const [Center(child: CircularProgressIndicator())];
+        return [
+          Center(
+            child: Semantics(
+              label: 'در حال بارگذاری',
+              child: CircularProgressIndicator(),
+            ),
+          ),
+        ];
       case SyncKeyStatus.ready:
         return [
           const Text(
@@ -1088,6 +1106,7 @@ class _AuthPageState extends State<AuthPage> {
               autofocus: MediaQuery.sizeOf(context).width >= 600,
               textInputAction: TextInputAction.next,
               keyboardType: TextInputType.emailAddress,
+              autofillHints: const [AutofillHints.email],
               autocorrect: false,
               enableSuggestions: false,
               decoration: const InputDecoration(
@@ -1107,6 +1126,11 @@ class _AuthPageState extends State<AuthPage> {
                   if (!_busy && _service.isConfigured) _submit();
                 },
                 obscureText: !_showPassword,
+                autofillHints: [
+                  _mode == _Mode.register
+                      ? AutofillHints.newPassword
+                      : AutofillHints.password,
+                ],
                 autocorrect: false,
                 enableSuggestions: false,
                 decoration: InputDecoration(

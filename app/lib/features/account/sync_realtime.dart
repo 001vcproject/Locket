@@ -97,7 +97,9 @@ class SyncRealtime {
         return;
       }
       _socket = socket;
-      _failures = 0;
+      // Step 10.2: backoff resets only after the join is
+      // acknowledged, not on socket connect -- a server-side
+      // join rejection otherwise reconnected every 2s forever.
       _send({
         'topic': _topic,
         'event': 'phx_join',
@@ -164,6 +166,9 @@ class SyncRealtime {
     if (event == 'phx_error' || event == 'phx_close') {
       _scheduleReconnect();
       return;
+    }
+    if (event == 'phx_reply' || event == 'postgres_changes') {
+      _failures = 0;
     }
     if (event == 'postgres_changes' && decoded['topic'] == _topic) {
       // Throttle: a frame flood must not starve the debounced

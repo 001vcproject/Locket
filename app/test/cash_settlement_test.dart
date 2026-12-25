@@ -272,7 +272,7 @@ void main() {
 
     fileDb = LocketDatabase(NativeDatabase(file));
     addTearDown(fileDb.close);
-    expect(await fileDb.schemaVersionQuery(), 16);
+    expect(await fileDb.schemaVersionQuery(), 17);
     final service = RemindersService(fileDb, clock: () => now);
     final groups = await service.grouped();
     final entry = groups[ReminderGroup.upcoming]!.single;

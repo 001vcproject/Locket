@@ -324,9 +324,14 @@ class _DevicesSectionState extends State<DevicesSection> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Padding(
-        padding: EdgeInsets.only(top: 32),
-        child: Center(child: CircularProgressIndicator()),
+      return Padding(
+        padding: const EdgeInsets.only(top: 32),
+        child: Center(
+          child: Semantics(
+            label: 'در حال بارگذاری',
+            child: CircularProgressIndicator(),
+          ),
+        ),
       );
     }
     if (_session == null) {

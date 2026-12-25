@@ -149,7 +149,12 @@ class _BackupPageState extends State<BackupPage> {
                   ),
                   if (_busy) ...[
                     const SizedBox(height: 16),
-                    const Center(child: CircularProgressIndicator()),
+                    Center(
+                      child: Semantics(
+                        label: 'در حال بارگذاری',
+                        child: const CircularProgressIndicator(),
+                      ),
+                    ),
                   ],
                 ],
               ),
@@ -328,6 +333,7 @@ class _PassphraseSheetState extends State<_PassphraseSheet> {
             decoration: InputDecoration(
               labelText: 'گذرواژه پشتیبان',
               suffixIcon: IconButton(
+                tooltip: _obscure ? 'نمایش گذرواژه' : 'پنهان کردن گذرواژه',
                 icon: Icon(
                   _obscure
                       ? Icons.visibility_outlined

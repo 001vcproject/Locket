@@ -146,7 +146,12 @@ class _NotificationsPageState extends State<NotificationsPage> {
           ),
         ),
         body: !_loaded
-            ? const Center(child: CircularProgressIndicator())
+            ? Center(
+                child: Semantics(
+                  label: 'در حال بارگذاری',
+                  child: const CircularProgressIndicator(),
+                ),
+              )
             : ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
                 children: [

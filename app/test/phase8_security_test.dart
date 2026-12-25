@@ -276,10 +276,9 @@ void main() {
     final meta = await db.select(db.appMeta).get();
     // Only the unknown-owner sentinel may remain (phase-8 audit):
     // no cached key, watermark or owner binding from the backup.
-    expect(
-      meta.where((r) => r.key.startsWith('sync.')).map((r) => r.value),
-      ['unknown-restored'],
-    );
+    expect(meta.where((r) => r.key.startsWith('sync.')).map((r) => r.value), [
+      'unknown-restored',
+    ]);
     final sms = await db
         .customSelect('SELECT COUNT(*) AS c FROM sms_inbox_items;')
         .getSingle();

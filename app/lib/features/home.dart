@@ -29,7 +29,7 @@ import 'vault/vault_page.dart';
 /// summary. Total, monthly summary and recent transactions are
 /// real database values since step 5.6: exact Rial summed first,
 /// integer Toman at display (R-031/R-045).
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.onGoToTab, this.database});
 
   /// Switches the shell tab (1 accounts, 2 notebook, 3 vault, 4 more).
@@ -38,6 +38,21 @@ class HomePage extends StatelessWidget {
   /// Encrypted database; null only in isolated widget tests, where
   /// Home shows the honest empty state instead of sample money.
   final LocketDatabase? database;
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  // Step 10.2: stream created once, not in build (every rebuild
+  // resubscribed and re-ran the snapshot load).
+  Stream<AccountingSnapshot>? _stream;
+
+  @override
+  void didUpdateWidget(HomePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.database != widget.database) _stream = null;
+  }
 
   static AccountingSnapshot get _empty {
     final bounds = jalaliMonthBounds(DateTime.now().toUtc());
@@ -63,7 +78,9 @@ class HomePage extends StatelessWidget {
     return ValueListenableBuilder<bool>(
       valueListenable: hideAmountsSetting,
       builder: (context, hidden, _) => StreamBuilder<AccountingSnapshot>(
-        stream: database == null ? null : AccountsService(database!).watch(),
+        stream: widget.database == null
+            ? null
+            : _stream ??= AccountsService(widget.database!).watch(),
         initialData: _empty,
         builder: (context, snapshot) {
           final data = snapshot.data ?? _empty;
@@ -90,7 +107,8 @@ class HomePage extends StatelessWidget {
                             ),
                             onTap: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
-                                builder: (_) => AuthPage(database: database),
+                                builder: (_) =>
+                                    AuthPage(database: widget.database),
                               ),
                             ),
                             child: Row(
@@ -166,7 +184,7 @@ class HomePage extends StatelessWidget {
                       icon: const Icon(Icons.search),
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) => SearchPage(database: database),
+                          builder: (_) => SearchPage(database: widget.database),
                         ),
                       ),
                     ),
@@ -204,7 +222,7 @@ class HomePage extends StatelessWidget {
                         onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
                             builder: (_) =>
-                                NotificationsPage(database: database),
+                                NotificationsPage(database: widget.database),
                           ),
                         ),
                       ),
@@ -228,6 +246,7 @@ class HomePage extends StatelessWidget {
                             fit: BoxFit.scaleDown,
                             alignment: AlignmentDirectional.centerStart,
                             child: Container(
+                              constraints: const BoxConstraints(minHeight: 48),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,
                                 vertical: 6,
@@ -245,31 +264,39 @@ class HomePage extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(
-                                  LocketRadius.full,
-                                ),
-                                onTap: () => hideAmountsSetting.value = !hidden,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      hidden
-                                          ? Icons.visibility_off_outlined
-                                          : Icons.visibility_outlined,
-                                      size: 18,
-                                      color: LocketColors.textSecondary,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    const Text(
-                                      'موجودی کل',
-                                      style: TextStyle(
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w600,
+                              child: Semantics(
+                                button: true,
+                                toggled: hidden,
+                                label: hidden
+                                    ? 'موجودی کل، مبالغ پنهان است؛ نمایش مبالغ'
+                                    : 'موجودی کل؛ پنهان کردن مبالغ',
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(
+                                    LocketRadius.full,
+                                  ),
+                                  onTap: () =>
+                                      hideAmountsSetting.value = !hidden,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        hidden
+                                            ? Icons.visibility_off_outlined
+                                            : Icons.visibility_outlined,
+                                        size: 18,
                                         color: LocketColors.textSecondary,
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(width: 6),
+                                      const Text(
+                                        'موجودی کل',
+                                        style: TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: LocketColors.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -319,11 +346,11 @@ class HomePage extends StatelessWidget {
                       // Phase-9 audit: this opened a sample form
                       // that saved nothing; open the real editor.
                       onTap: () async {
-                        if (database == null) {
-                          onGoToTab(2);
+                        if (widget.database == null) {
+                          widget.onGoToTab(2);
                           return;
                         }
-                        final service = NotesService(database!);
+                        final service = NotesService(widget.database!);
                         final entry = await service.create();
                         if (!context.mounted) return;
                         await Navigator.of(context).push(
@@ -339,10 +366,10 @@ class HomePage extends StatelessWidget {
                       label: 'یادآوری',
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) => database == null
+                          builder: (_) => widget.database == null
                               ? const RemindersPage()
                               : ReminderEditorPage(
-                                  service: RemindersService(database!),
+                                  service: RemindersService(widget.database!),
                                 ),
                         ),
                       ),
@@ -354,10 +381,10 @@ class HomePage extends StatelessWidget {
                       // mode (no database) opens the vault tab.
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) => database == null
+                          builder: (_) => widget.database == null
                               ? const VaultPage()
                               : VaultEditorPage(
-                                  service: VaultService(database!),
+                                  service: VaultService(widget.database!),
                                 ),
                         ),
                       ),
@@ -367,7 +394,8 @@ class HomePage extends StatelessWidget {
                       label: 'گزارش ماهانه',
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) => MonthlyReportPage(database: database),
+                          builder: (_) =>
+                              MonthlyReportPage(database: widget.database),
                         ),
                       ),
                     ),
@@ -414,7 +442,7 @@ class HomePage extends StatelessWidget {
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
                               builder: (_) =>
-                                  SmsSendersPage(database: database),
+                                  SmsSendersPage(database: widget.database),
                             ),
                           ),
                           child: const Row(
@@ -454,7 +482,7 @@ class HomePage extends StatelessWidget {
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
                               builder: (_) =>
-                                  DiscrepancyPage(database: database),
+                                  DiscrepancyPage(database: widget.database),
                             ),
                           ),
                           child: Row(
@@ -493,7 +521,8 @@ class HomePage extends StatelessWidget {
                         LocketCard(
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
-                              builder: (_) => RemindersPage(database: database),
+                              builder: (_) =>
+                                  RemindersPage(database: widget.database),
                             ),
                           ),
                           child: Row(
@@ -534,7 +563,7 @@ class HomePage extends StatelessWidget {
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
                               builder: (_) =>
-                                  NotificationsPage(database: database),
+                                  NotificationsPage(database: widget.database),
                             ),
                           ),
                           child: Row(
@@ -576,7 +605,7 @@ class HomePage extends StatelessWidget {
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
                               builder: (_) =>
-                                  ObligationsPage(database: database),
+                                  ObligationsPage(database: widget.database),
                             ),
                           ),
                           child: Row(
@@ -658,7 +687,7 @@ class HomePage extends StatelessWidget {
                 RecentTransactionsCard(
                   items: data.recent.take(3).toList(),
                   hidden: hidden,
-                  onTap: () => onGoToTab(1),
+                  onTap: () => widget.onGoToTab(1),
                 ),
             ],
           );

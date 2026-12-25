@@ -45,8 +45,12 @@ class _VaultPageState extends State<VaultPage> {
   String _query = '';
   List<VaultEntry> _entries = const [];
   bool _loading = true;
-  late DateTime _now;
+  // Step 10.2: ticking clock is a notifier scoped to the code
+  // rows; the old setState rebuilt the whole vault page at 5fps
+  // (including while the tab was hidden).
+  late final ValueNotifier<DateTime> _now;
   Timer? _ticker;
+  Timer? _searchDebounce;
 
   VaultService? get _service =>
       widget.database == null ? null : VaultService(widget.database!);
@@ -77,13 +81,15 @@ class _VaultPageState extends State<VaultPage> {
   @override
   void initState() {
     super.initState();
-    _now = widget.now?.call() ?? DateTime.now();
+    _now = ValueNotifier(widget.now?.call() ?? DateTime.now());
     _reload();
   }
 
   @override
   void dispose() {
     _ticker?.cancel();
+    _searchDebounce?.cancel();
+    _now.dispose();
     super.dispose();
   }
 
@@ -95,7 +101,11 @@ class _VaultPageState extends State<VaultPage> {
         _entries.any((e) => e.kind == VaultKind.totp && !e.trashed);
     if (needsTick && _ticker == null) {
       _ticker = Timer.periodic(const Duration(milliseconds: 200), (_) {
-        if (mounted) setState(() => _now = DateTime.now());
+        if (!mounted) return;
+        // Hidden tab / covered route: do not tick (10.2).
+        if (!TickerMode.valuesOf(context).enabled) return;
+        if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+        _now.value = DateTime.now();
       });
     } else if (!needsTick) {
       _ticker?.cancel();
@@ -249,7 +259,10 @@ class _VaultPageState extends State<VaultPage> {
           ),
           onChanged: (v) {
             _query = v.trim();
-            _reload();
+            // Debounced (10.2): full list load per keystroke
+            // before; generation guard already drops stale.
+            _searchDebounce?.cancel();
+            _searchDebounce = Timer(const Duration(milliseconds: 250), _reload);
           },
         ),
         const SizedBox(height: LocketSpace.x3),
@@ -343,10 +356,13 @@ class _VaultPageState extends State<VaultPage> {
                       ),
                     ),
                     if (item.favorite && !entry.trashed)
-                      const Icon(
-                        Icons.star,
-                        size: 16,
-                        color: LocketColors.accent,
+                      Semantics(
+                        label: 'علاقه‌مندی',
+                        child: Icon(
+                          Icons.star,
+                          size: 16,
+                          color: LocketColors.accent,
+                        ),
                       ),
                   ],
                 ),
@@ -366,7 +382,11 @@ class _VaultPageState extends State<VaultPage> {
                     style: TextStyle(color: LocketColors.danger),
                   )
                 else if (entry.kind == VaultKind.totp && !entry.trashed)
-                  TotpCodeView(config: entry.totpConfig!, now: _now)
+                  ValueListenableBuilder<DateTime>(
+                    valueListenable: _now,
+                    builder: (_, now, _) =>
+                        TotpCodeView(config: entry.totpConfig!, now: now),
+                  )
                 else
                   // Masked secret is announced as hidden, not as a
                   // string of bullets (design system 12, audit).
@@ -386,7 +406,7 @@ class _VaultPageState extends State<VaultPage> {
           ),
           if (!entry.trashed)
             IconButton(
-              tooltip: 'کپی ${entry.kind.label}',
+              tooltip: 'کپی ${entry.kind.label} ${item.title}',
               icon: const Icon(Icons.copy_outlined),
               // A TOTP row copies the live code, never the seed;
               // an invalid seed has nothing safe to copy.
@@ -400,7 +420,7 @@ class _VaultPageState extends State<VaultPage> {
                         : _copy(item.secret, entry.kind.label),
             ),
           PopupMenuButton<String>(
-            tooltip: 'گزینه‌های مورد',
+            tooltip: 'گزینه‌های ${item.title}',
             onSelected: (action) async {
               switch (action) {
                 case 'favorite':
@@ -903,10 +923,15 @@ class _VaultDetailPageState extends State<VaultDetailPage>
                         // audit): selection copy bypassed the
                         // clipboard auto-clear entirely. The copy
                         // button beside it is the safe path.
-                        child: Text(
-                          entry.item.secret,
-                          style: const TextStyle(fontSize: 18),
-                          textAlign: TextAlign.right,
+                        // Live region (10.2): reveal announces
+                        // instead of silently appearing.
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            entry.item.secret,
+                            style: const TextStyle(fontSize: 18),
+                            textAlign: TextAlign.right,
+                          ),
                         ),
                       )
                     : Semantics(
@@ -1557,10 +1582,16 @@ class _PasswordGeneratorSheetState extends State<PasswordGeneratorSheet>
                     textDirection: TextDirection.ltr,
                     // Plain Text (phase-7 audit): selection copy
                     // bypassed clipboard auto-clear.
-                    child: Text(
-                      _candidate,
-                      style: const TextStyle(fontSize: 18),
-                      textAlign: TextAlign.right,
+                    child: Semantics(
+                      liveRegion: true,
+                      label: 'رمز پیشنهادی: $_candidate',
+                      child: ExcludeSemantics(
+                        child: Text(
+                          _candidate,
+                          style: const TextStyle(fontSize: 18),
+                          textAlign: TextAlign.right,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(height: LocketSpace.x3),
@@ -1577,14 +1608,17 @@ class _PasswordGeneratorSheetState extends State<PasswordGeneratorSheet>
                 const SizedBox(width: LocketSpace.x2),
                 Text(toPersianDigits('${_options.length}')),
                 Expanded(
-                  child: Slider(
-                    value: _options.length.toDouble(),
-                    min: 8,
-                    max: 32,
-                    divisions: 24,
-                    label: toPersianDigits('${_options.length}'),
-                    onChanged: (v) =>
-                        _regenerate(_options.copyWith(length: v.round())),
+                  child: Semantics(
+                    label: 'طول رمز',
+                    child: Slider(
+                      value: _options.length.toDouble(),
+                      min: 8,
+                      max: 32,
+                      divisions: 24,
+                      label: toPersianDigits('${_options.length}'),
+                      onChanged: (v) =>
+                          _regenerate(_options.copyWith(length: v.round())),
+                    ),
                   ),
                 ),
               ],
@@ -1684,9 +1718,12 @@ class TotpCodeView extends StatelessWidget {
     final urgent = code.secondsRemaining <= 5;
     final color = urgent ? LocketColors.danger : LocketColors.accent;
     return Semantics(
+      // Step 10.2: spaced Persian digits so TTS reads the code
+      // digit by digit, not as one quantity.
       label:
-          'کد یک‌بارمصرف ${code.code}، '
-          '${code.secondsRemaining} ثانیه مانده',
+          'کد یک‌بارمصرف '
+          '${toPersianDigits(code.code.split('').join(' '))}، '
+          '${toPersianDigits('${code.secondsRemaining}')} ثانیه مانده',
       child: ExcludeSemantics(
         child: FittedBox(
           fit: BoxFit.scaleDown,

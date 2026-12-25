@@ -39,6 +39,16 @@ class _AccountsPageState extends State<AccountsPage> {
   AccountsService? get _service =>
       widget.database == null ? null : AccountsService(widget.database!);
 
+  // Step 10.2: stream created once, not in build -- every
+  // rebuild resubscribed and re-ran the snapshot load.
+  Stream<AccountingSnapshot>? _stream;
+
+  @override
+  void didUpdateWidget(AccountsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.database != widget.database) _stream = null;
+  }
+
   bool get _hidden => hideAmountsSetting.value;
 
   Future<void> _refresh() async {
@@ -80,7 +90,7 @@ class _AccountsPageState extends State<AccountsPage> {
           );
         }
         return StreamBuilder<AccountingSnapshot>(
-          stream: service.watch(),
+          stream: _stream ??= service.watch(),
           builder: (context, snapshot) {
             if (snapshot.hasError) {
               return ListView(
@@ -92,7 +102,9 @@ class _AccountsPageState extends State<AccountsPage> {
                 ),
                 children: [
                   _header(),
-                  LocketErrorState(onRetry: () => setState(() {})),
+                  LocketErrorState(
+                    onRetry: () => setState(() => _stream = null),
+                  ),
                 ],
               );
             }
@@ -348,7 +360,9 @@ class _AccountsPageState extends State<AccountsPage> {
                 color: LocketColors.onColor.withValues(alpha: 0.8),
               ),
             ),
-            tooltip: 'اعلان‌ها',
+            tooltip: accountingAlertCount > 0
+                ? 'اعلان‌ها، ${toPersianDigits('$accountingAlertCount')} مورد'
+                : 'اعلان‌ها',
             icon: Badge(
               isLabelVisible: accountingAlertCount > 0,
               label: Text(toPersianDigits('$accountingAlertCount')),
@@ -367,36 +381,44 @@ class _AccountsPageState extends State<AccountsPage> {
 
   Widget _segment(String label, bool selected, VoidCallback onTap) {
     return Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(LocketRadius.full),
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: BoxDecoration(
-            color: selected ? LocketColors.onColor : Colors.transparent,
-            borderRadius: BorderRadius.circular(LocketRadius.full),
-            boxShadow: selected
-                ? [
-                    BoxShadow(
-                      color: LocketColors.shadowInk.withValues(alpha: 0.08),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                  ]
-                : null,
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: selected
-                    ? LocketColors.textPrimary
-                    : LocketColors.textSecondary,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(LocketRadius.full),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            constraints: const BoxConstraints(minHeight: 48),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(vertical: 9),
+            decoration: BoxDecoration(
+              color: selected ? LocketColors.onColor : Colors.transparent,
+              borderRadius: BorderRadius.circular(LocketRadius.full),
+              boxShadow: selected
+                  ? [
+                      BoxShadow(
+                        color: LocketColors.shadowInk.withValues(alpha: 0.08),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: selected
+                      ? LocketColors.textPrimary
+                      : LocketColors.textSecondary,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                ),
               ),
             ),
           ),
@@ -410,293 +432,294 @@ class _AccountsPageState extends State<AccountsPage> {
   /// digits, balance with a smaller تومان, last-update time and
   /// glass action circles (eye, refresh, settings).
   Widget _expandedCard(BuildContext context, AccountView view) {
-    final dark = Color.lerp(view.bank.color, LocketColors.cardShade, 0.45)!;
+    // Step 10.2: gradient start darkened too -- white text on
+    // the pure brand colour measured 1.97:1 (Post Bank) to
+    // 4.44:1 (Shahr), below the 4.5:1 floor for small text.
+    final start = Color.lerp(view.bank.color, LocketColors.cardShade, 0.45)!;
+    final dark = Color.lerp(view.bank.color, LocketColors.cardShade, 0.62)!;
     final updated = view.account.lastBalanceAt;
-    return MergeSemantics(
-      child: Semantics(
-        button: true,
-        expanded: true,
-        child: LocketFocusRing(
-          radius: LocketRadius.lg,
-          child: Material(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(LocketRadius.lg),
-            child: InkWell(
+    // No MergeSemantics (10.2): it swallowed the eye/refresh/
+    // settings buttons and discrepancy pill into one node, so
+    // screen-reader users could not reach them. Expanded state
+    // is announced on the header row below.
+    return LocketFocusRing(
+      radius: LocketRadius.lg,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(LocketRadius.lg),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(LocketRadius.lg),
+          onTap: () => setState(() => _openId = view.account.id),
+          child: Container(
+            decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(LocketRadius.lg),
-              onTap: () => setState(() => _openId = view.account.id),
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(LocketRadius.lg),
-                  gradient: LinearGradient(
-                    begin: Alignment.topRight,
-                    end: Alignment.bottomLeft,
-                    colors: [view.bank.color, dark],
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: view.bank.color.withValues(alpha: 0.38),
-                      offset: const Offset(0, 14),
-                      blurRadius: 28,
-                    ),
-                  ],
+              gradient: LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: [start, dark],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: view.bank.color.withValues(alpha: 0.38),
+                  offset: const Offset(0, 14),
+                  blurRadius: 28,
                 ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(LocketRadius.lg),
-                  child: Stack(
-                    children: [
-                      Positioned(
-                        left: -70,
-                        top: -90,
-                        child: Container(
-                          width: 220,
-                          height: 220,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: LocketColors.onColor.withValues(alpha: 0.10),
-                          ),
-                        ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(LocketRadius.lg),
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: -70,
+                    top: -90,
+                    child: Container(
+                      width: 220,
+                      height: 220,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: LocketColors.onColor.withValues(alpha: 0.10),
                       ),
-                      Positioned(
-                        left: 30,
-                        bottom: -120,
-                        child: Container(
-                          width: 200,
-                          height: 200,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: LocketColors.onColor.withValues(alpha: 0.07),
-                          ),
-                        ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 30,
+                    bottom: -120,
+                    child: Container(
+                      width: 200,
+                      height: 200,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: LocketColors.onColor.withValues(alpha: 0.07),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                BankLogoMark(view.bank, onColor: true),
-                                const SizedBox(width: LocketSpace.x3),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        view.title,
-                                        style: const TextStyle(
-                                          color: LocketColors.onColor,
-                                          fontSize: 17,
-                                          fontWeight: FontWeight.w800,
-                                        ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Semantics(
+                          expanded: true,
+                          child: Row(
+                            children: [
+                              BankLogoMark(view.bank, onColor: true),
+                              const SizedBox(width: LocketSpace.x3),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      view.title,
+                                      style: const TextStyle(
+                                        color: LocketColors.onColor,
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w800,
                                       ),
-                                      Text(
-                                        view.account.displayName == null
-                                            ? 'حساب بانکی'
-                                            : view.bank.name,
-                                        style: TextStyle(
-                                          color: LocketColors.onColor
-                                              .withValues(alpha: 0.75),
-                                          fontSize: 12.5,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const Icon(
-                                  Icons.expand_less,
-                                  color: LocketColors.onColor,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: LocketSpace.x5),
-                            SizedBox(
-                              width: double.infinity,
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: AlignmentDirectional.centerStart,
-                                child: Directionality(
-                                  textDirection: TextDirection.ltr,
-                                  child: Text(
-                                    _hidden
-                                        ? '•••• •••• •••• ••••'
-                                        : view.cardNumberLine,
-                                    maxLines: 1,
-                                    style: const TextStyle(
-                                      color: LocketColors.onColor,
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.w600,
-                                      letterSpacing: 1.5,
                                     ),
-                                  ),
+                                    Text(
+                                      view.account.displayName == null
+                                          ? 'حساب بانکی'
+                                          : view.bank.name,
+                                      style: TextStyle(
+                                        color: LocketColors.onColor.withValues(
+                                          alpha: 0.75,
+                                        ),
+                                        fontSize: 12.5,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: LocketSpace.x4),
-                            Text(
-                              'موجودی',
-                              style: TextStyle(
-                                color: LocketColors.onColor.withValues(
-                                  alpha: 0.75,
-                                ),
-                                fontSize: 12.5,
+                              const Icon(
+                                Icons.expand_less,
+                                color: LocketColors.onColor,
                               ),
-                            ),
-                            if (view.hasBalance)
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: AlignmentDirectional.centerStart,
-                                child: TomanText(
-                                  view.balanceRial,
-                                  hidden: _hidden,
-                                  style: const TextStyle(
-                                    color: LocketColors.onColor,
-                                    fontSize: 27,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              )
-                            else
-                              const Text(
-                                'هنوز مانده‌ای از بانک نرسیده است',
-                                style: TextStyle(
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: LocketSpace.x5),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Directionality(
+                              textDirection: TextDirection.ltr,
+                              child: Text(
+                                _hidden
+                                    ? '•••• •••• •••• ••••'
+                                    : view.cardNumberLine,
+                                maxLines: 1,
+                                style: const TextStyle(
                                   color: LocketColors.onColor,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 1.5,
                                 ),
-                              ),
-                            const SizedBox(height: 4),
-                            Text(
-                              updated == null
-                                  ? 'آخرین به‌روزرسانی: نامشخص'
-                                  : 'آخرین به‌روزرسانی: ${jalaliDateTimeLabel(updated)}',
-                              style: TextStyle(
-                                color: LocketColors.onColor.withValues(
-                                  alpha: 0.75,
-                                ),
-                                fontSize: 12,
                               ),
                             ),
-                            if (view.openDiscrepancies > 0) ...[
-                              const SizedBox(height: LocketSpace.x3),
-                              InkWell(
+                          ),
+                        ),
+                        const SizedBox(height: LocketSpace.x4),
+                        Text(
+                          'موجودی',
+                          style: TextStyle(
+                            color: LocketColors.onColor.withValues(alpha: 0.92),
+                            fontSize: 12.5,
+                          ),
+                        ),
+                        if (view.hasBalance)
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TomanText(
+                              view.balanceRial,
+                              hidden: _hidden,
+                              style: const TextStyle(
+                                color: LocketColors.onColor,
+                                fontSize: 27,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          )
+                        else
+                          const Text(
+                            'هنوز مانده‌ای از بانک نرسیده است',
+                            style: TextStyle(
+                              color: LocketColors.onColor,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        const SizedBox(height: 4),
+                        Text(
+                          updated == null
+                              ? 'آخرین به‌روزرسانی: نامشخص'
+                              : 'آخرین به‌روزرسانی: ${jalaliDateTimeLabel(updated)}',
+                          style: TextStyle(
+                            color: LocketColors.onColor.withValues(alpha: 0.92),
+                            fontSize: 12,
+                          ),
+                        ),
+                        if (view.openDiscrepancies > 0) ...[
+                          const SizedBox(height: LocketSpace.x3),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(
+                              LocketRadius.full,
+                            ),
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    DiscrepancyPage(database: widget.database),
+                              ),
+                            ),
+                            child: Container(
+                              constraints: const BoxConstraints(minHeight: 48),
+                              alignment: Alignment.center,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: LocketColors.onColor.withValues(
+                                  alpha: 0.22,
+                                ),
                                 borderRadius: BorderRadius.circular(
                                   LocketRadius.full,
                                 ),
-                                onTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => DiscrepancyPage(
-                                      database: widget.database,
-                                    ),
-                                  ),
-                                ),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: LocketColors.onColor.withValues(
-                                      alpha: 0.22,
-                                    ),
-                                    borderRadius: BorderRadius.circular(
-                                      LocketRadius.full,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    '${toPersianDigits('${view.openDiscrepancies}')} مغایرت نیازمند بررسی',
-                                    style: const TextStyle(
-                                      color: LocketColors.onColor,
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
+                              ),
+                              child: Text(
+                                '${toPersianDigits('${view.openDiscrepancies}')} مغایرت نیازمند بررسی',
+                                style: const TextStyle(
+                                  color: LocketColors.onColor,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
-                            ],
-                            const SizedBox(height: LocketSpace.x4),
-                            Row(
-                              children: [
-                                _cardButton(
-                                  _hidden
-                                      ? Icons.visibility_off_outlined
-                                      : Icons.visibility_outlined,
-                                  _hidden
-                                      ? 'نمایش موجودی'
-                                      : 'پنهان کردن موجودی',
-                                  () => hideAmountsSetting.value = !_hidden,
-                                ),
-                                const SizedBox(width: LocketSpace.x2),
-                                _cardButton(
-                                  Icons.refresh,
-                                  'به‌روزرسانی',
-                                  _refresh,
-                                  spinning: _refreshing,
-                                ),
-                                const SizedBox(width: LocketSpace.x2),
-                                _cardButton(
-                                  Icons.settings_outlined,
-                                  'تنظیمات کارت',
-                                  () => _cardSettings(view),
-                                ),
-                              ],
                             ),
-                            if (view.recent.isNotEmpty) ...[
-                              const SizedBox(height: LocketSpace.x4),
-                              for (final tx in view.recent.take(3))
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        tx.direction == 'credit'
-                                            ? Icons.arrow_downward
-                                            : Icons.arrow_upward,
-                                        size: 16,
-                                        color: LocketColors.onColor.withValues(
-                                          alpha: 0.85,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text(
-                                          transactionTitle(tx),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            color: LocketColors.onColor
-                                                .withValues(alpha: 0.9),
-                                            fontSize: 13.5,
-                                          ),
-                                        ),
-                                      ),
-                                      Flexible(
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: TomanText(
-                                            tx.direction == 'credit'
-                                                ? tx.amountRial
-                                                : -tx.amountRial,
-                                            hidden: _hidden,
-                                            showPlus: tx.direction == 'credit',
-                                            style: const TextStyle(
-                                              color: LocketColors.onColor,
-                                              fontSize: 13.5,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                            ],
+                          ),
+                        ],
+                        const SizedBox(height: LocketSpace.x4),
+                        Row(
+                          children: [
+                            _cardButton(
+                              _hidden
+                                  ? Icons.visibility_off_outlined
+                                  : Icons.visibility_outlined,
+                              _hidden ? 'نمایش موجودی' : 'پنهان کردن موجودی',
+                              () => hideAmountsSetting.value = !_hidden,
+                            ),
+                            const SizedBox(width: LocketSpace.x2),
+                            _cardButton(
+                              Icons.refresh,
+                              'به‌روزرسانی',
+                              _refresh,
+                              spinning: _refreshing,
+                            ),
+                            const SizedBox(width: LocketSpace.x2),
+                            _cardButton(
+                              Icons.settings_outlined,
+                              'تنظیمات کارت',
+                              () => _cardSettings(view),
+                            ),
                           ],
                         ),
-                      ),
-                    ],
+                        if (view.recent.isNotEmpty) ...[
+                          const SizedBox(height: LocketSpace.x4),
+                          for (final tx in view.recent.take(3))
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    tx.direction == 'credit'
+                                        ? Icons.arrow_downward
+                                        : Icons.arrow_upward,
+                                    size: 16,
+                                    color: LocketColors.onColor.withValues(
+                                      alpha: 0.85,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      transactionTitle(tx),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: LocketColors.onColor.withValues(
+                                          alpha: 0.9,
+                                        ),
+                                        fontSize: 13.5,
+                                      ),
+                                    ),
+                                  ),
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: TomanText(
+                                        tx.direction == 'credit'
+                                            ? tx.amountRial
+                                            : -tx.amountRial,
+                                        hidden: _hidden,
+                                        showPlus: tx.direction == 'credit',
+                                        style: const TextStyle(
+                                          color: LocketColors.onColor,
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ],
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
           ),

@@ -261,7 +261,7 @@ void main() {
     fileDb = LocketDatabase(encryptedExecutor(file, passphrase));
     final reopened = await VaultService(fileDb).get(created.item.id);
     expect(reopened!.item.secret, _fakeSecret);
-    expect(await fileDb.schemaVersionQuery(), 16);
+    expect(await fileDb.schemaVersionQuery(), 17);
     await fileDb.close();
   });
 
@@ -282,7 +282,7 @@ void main() {
 
     final migrated = LocketDatabase(NativeDatabase(file));
     addTearDown(migrated.close);
-    expect(await migrated.schemaVersionQuery(), 16);
+    expect(await migrated.schemaVersionQuery(), 17);
     final notes = await migrated.select(migrated.notes).get();
     expect(notes.single.title, 'keep');
     final entry = await VaultService(migrated, clock: clock).create(
@@ -321,12 +321,15 @@ void main() {
 
     // Search by username; searching the secret finds nothing.
     await tester.enterText(find.byType(TextField).first, _fakeSecret);
+    await tester.pump(const Duration(milliseconds: 300)); // search debounce
     await tester.pumpAndSettle();
     expect(find.text('ایمیل کاری'), findsNothing);
     await tester.enterText(find.byType(TextField).first, 'meelad@');
+    await tester.pump(const Duration(milliseconds: 300)); // search debounce
     await tester.pumpAndSettle();
     expect(find.text('ایمیل کاری'), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, '');
+    await tester.pump(const Duration(milliseconds: 300)); // search debounce
     await tester.pumpAndSettle();
 
     // Detail starts masked; reveal/copy exist since step 7.2

@@ -137,7 +137,12 @@ class _DiscrepancyPageState extends State<DiscrepancyPage> {
                 ),
               )
             : reviews == null
-            ? const Center(child: CircularProgressIndicator())
+            ? Center(
+                child: Semantics(
+                  label: 'در حال بارگذاری',
+                  child: const CircularProgressIndicator(),
+                ),
+              )
             : reviews.isEmpty
             ? const Center(
                 child: LocketEmptyState(

@@ -100,9 +100,14 @@ class _MonthlyReportPageState extends State<MonthlyReportPage> {
                   message: 'برای دیدن گزارش، اول قفل برنامه را باز کنید.',
                 )
               else if (report == null)
-                const Padding(
-                  padding: EdgeInsets.only(top: 64),
-                  child: Center(child: CircularProgressIndicator()),
+                Padding(
+                  padding: const EdgeInsets.only(top: 64),
+                  child: Center(
+                    child: Semantics(
+                      label: 'در حال بارگذاری',
+                      child: CircularProgressIndicator(),
+                    ),
+                  ),
                 )
               else if (report.isEmpty)
                 LocketEmptyState(
@@ -300,13 +305,15 @@ class _MonthlyReportPageState extends State<MonthlyReportPage> {
         ],
       ),
       const SizedBox(height: 6),
-      ClipRRect(
-        borderRadius: BorderRadius.circular(LocketRadius.full),
-        child: LinearProgressIndicator(
-          value: fraction,
-          minHeight: 10,
-          color: color,
-          backgroundColor: LocketColors.sunken,
+      ExcludeSemantics(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(LocketRadius.full),
+          child: LinearProgressIndicator(
+            value: fraction,
+            minHeight: 10,
+            color: color,
+            backgroundColor: LocketColors.sunken,
+          ),
         ),
       ),
     ],
@@ -335,6 +342,7 @@ class _MonthlyReportPageState extends State<MonthlyReportPage> {
             ),
             const SizedBox(width: 2),
             Text(
+              '${up ? 'افزایش' : 'کاهش'} '
               '${toPersianDigits('$rounded')}٪ نسبت به ماه قبل',
               style: TextStyle(
                 fontSize: 11,
@@ -361,7 +369,10 @@ class _MonthlyReportPageState extends State<MonthlyReportPage> {
         ),
         const SizedBox(height: LocketSpace.x3),
         Semantics(
-          label: 'نمودار درآمد و هزینه روزانه ماه ${report.month.label}',
+          label:
+              'نمودار درآمد و هزینه روزانه ماه ${report.month.label}. '
+              '${hidden ? 'مبالغ پنهان است' : 'مجموع درآمد ${formatToman(report.incomeRial)} تومان، '
+                        'مجموع هزینه ${formatToman(report.expenseRial)} تومان'}',
           child: SizedBox(
             height: 120,
             child: CustomPaint(
@@ -440,13 +451,15 @@ class _MonthlyReportPageState extends State<MonthlyReportPage> {
                 ],
               ),
               const SizedBox(height: 6),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(LocketRadius.full),
-                child: LinearProgressIndicator(
-                  value: slices[i].share.clamp(0.02, 1),
-                  minHeight: 8,
-                  color: color,
-                  backgroundColor: LocketColors.sunken,
+              ExcludeSemantics(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(LocketRadius.full),
+                  child: LinearProgressIndicator(
+                    value: slices[i].share.clamp(0.02, 1),
+                    minHeight: 8,
+                    color: color,
+                    backgroundColor: LocketColors.sunken,
+                  ),
                 ),
               ),
             ],
@@ -502,12 +515,18 @@ class _MonthlyReportPageState extends State<MonthlyReportPage> {
                           showPlus: true,
                           style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
-                        Text(
-                          'درآمد ${hidden ? '••••••' : formatToman(report.accounts[i].incomeRial)}، '
-                          'هزینه ${hidden ? '••••••' : formatToman(report.accounts[i].expenseRial)}',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: LocketColors.textSecondary,
+                        Semantics(
+                          label: hidden ? 'درآمد و هزینه پنهان است' : null,
+                          child: ExcludeSemantics(
+                            excluding: hidden,
+                            child: Text(
+                              'درآمد ${hidden ? '••••••' : formatToman(report.accounts[i].incomeRial)}، '
+                              'هزینه ${hidden ? '••••••' : formatToman(report.accounts[i].expenseRial)}',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: LocketColors.textSecondary,
+                              ),
+                            ),
                           ),
                         ),
                       ],

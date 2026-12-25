@@ -303,13 +303,19 @@ class ReconciliationService {
         .skip(fullHistory ? 0 : result.windowStart)
         .map((tx) => tx.id)
         .toSet();
+    final currentSeq = {for (final row in rows) row.id: row.chainSeq};
     await _db.transaction(() async {
+      // Step 10.2: chainSeq is derived ordering. Only write rows
+      // whose position changed and never bump updatedAt for it --
+      // bumping every row made one new SMS mark the account's
+      // whole history dirty for sync (full re-encrypt + re-push)
+      // and broke last-writer-wins stamps. chain_seq is also
+      // excluded from sync payloads; each device recomputes it.
       for (var i = 0; i < result.ordered.length; i++) {
-        await (_db.update(
-          _db.bankTransactions,
-        )..where((t) => t.id.equals(result.ordered[i].id))).write(
-          BankTransactionsCompanion(chainSeq: Value(i), updatedAt: Value(now)),
-        );
+        if (currentSeq[result.ordered[i].id] == i) continue;
+        await (_db.update(_db.bankTransactions)
+              ..where((t) => t.id.equals(result.ordered[i].id)))
+            .write(BankTransactionsCompanion(chainSeq: Value(i)));
       }
       final found = <String>{};
       for (final gap in result.discrepancies) {

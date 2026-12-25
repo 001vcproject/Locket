@@ -181,42 +181,62 @@ class AccountsService {
   }
 
   Future<AccountingSnapshot> load({DateTime? now}) async {
+    // Step 10.2: bounded SQL instead of loading every
+    // transaction. Home + Accounts both watch this snapshot and
+    // tableUpdates fires per written row during sync/import, so
+    // the old full-table load ran back-to-back at unlock and on
+    // every SMS. Recent-5 per account, month sums aggregated in
+    // SQL, counts grouped in SQL.
     final accounts = await (_db.select(
       _db.bankAccounts,
     )..where((t) => t.deletedAt.isNull() & t.archived.equals(false))).get();
-    final transactions = await (_db.select(
-      _db.bankTransactions,
-    )..where((t) => t.deletedAt.isNull())).get();
-    final openDiscrepancies = await (_db.select(
-      _db.balanceDiscrepancies,
-    )..where((t) => t.status.equals('open') & t.deletedAt.isNull())).get();
-    final pending = await (_db.select(
-      _db.smsSenders,
-    )..where((t) => t.status.equals('pending'))).get();
 
-    int effectiveAt(BankTransaction tx) =>
-        (tx.inTextAt ?? tx.occurredAt).millisecondsSinceEpoch;
+    final recentByAccount = <String, List<BankTransaction>>{};
+    for (final account in accounts) {
+      recentByAccount[account.id] =
+          await (_db.select(_db.bankTransactions)
+                ..where(
+                  (t) => t.accountId.equals(account.id) & t.deletedAt.isNull(),
+                )
+                ..orderBy([
+                  (t) => OrderingTerm(
+                    expression: t.chainSeq.isNotNull(),
+                    mode: OrderingMode.desc,
+                  ),
+                  (t) => OrderingTerm.desc(t.chainSeq),
+                  (t) => OrderingTerm(
+                    expression: const CustomExpression<int>(
+                      'coalesce(in_text_at, occurred_at)',
+                    ),
+                    mode: OrderingMode.desc,
+                  ),
+                ])
+                ..limit(5))
+              .get();
+    }
 
-    final byAccount = <String, List<BankTransaction>>{};
-    for (final tx in transactions) {
-      byAccount.putIfAbsent(tx.accountId, () => []).add(tx);
-    }
-    for (final list in byAccount.values) {
-      list.sort((a, b) {
-        final seqA = a.chainSeq, seqB = b.chainSeq;
-        if (seqA != null && seqB != null) return seqB.compareTo(seqA);
-        return effectiveAt(b).compareTo(effectiveAt(a));
-      });
-    }
-    final openByAccount = <String, int>{};
-    for (final d in openDiscrepancies) {
-      openByAccount[d.accountId] = (openByAccount[d.accountId] ?? 0) + 1;
-    }
+    final openRows = await _db
+        .customSelect(
+          'SELECT account_id AS aid, COUNT(*) AS c '
+          'FROM balance_discrepancies '
+          "WHERE status = 'open' AND deleted_at IS NULL "
+          'GROUP BY account_id;',
+        )
+        .get();
+    final openByAccount = {
+      for (final r in openRows) r.read<String>('aid'): r.read<int>('c'),
+    };
+    final pendingRow = await _db
+        .customSelect(
+          "SELECT COUNT(*) AS c FROM sms_senders WHERE status = 'pending';",
+        )
+        .getSingle();
+    final pendingCount = pendingRow.read<int>('c');
 
     AccountView view(BankAccount account) => AccountView(
       account: account,
       bank: bankInfoOf(account.bank),
-      recent: (byAccount[account.id] ?? const []).take(5).toList(),
+      recent: recentByAccount[account.id] ?? const [],
       openDiscrepancies: openByAccount[account.id] ?? 0,
     );
 
@@ -247,42 +267,53 @@ class AccountsService {
 
     final bounds = jalaliMonthBounds(now ?? DateTime.now().toUtc());
     var income = 0, expense = 0;
-    final visibleIds = {for (final v in visible) v.account.id};
-    for (final tx in transactions) {
-      if (tx.source == 'adjustment') continue;
-      if (!visibleIds.contains(tx.accountId)) continue;
-      final at = tx.inTextAt ?? tx.occurredAt;
-      if (at.isBefore(bounds.startUtc) || !at.isBefore(bounds.endUtc)) {
-        continue;
-      }
-      if (tx.transferGroupId != null) {
-        // Internal transfer: neither leg is income/expense
-        // (R-025); only a separate fee still counts.
-        if (tx.direction != TxDirection.credit.name) {
-          expense += tx.feeRial ?? 0;
+    final visibleIds = [for (final v in visible) v.account.id];
+    if (visibleIds.isNotEmpty) {
+      final placeholders = List.filled(visibleIds.length, '?').join(',');
+      final rows = await _db
+          .customSelect(
+            'SELECT direction AS dir, '
+            '(transfer_group_id IS NOT NULL) AS internal, '
+            'COALESCE(SUM(amount_rial), 0) AS amount, '
+            'COALESCE(SUM(fee_rial), 0) AS fee '
+            'FROM bank_transactions '
+            'WHERE deleted_at IS NULL AND source <> ? '
+            'AND account_id IN ($placeholders) '
+            'AND coalesce(in_text_at, occurred_at) >= ? '
+            'AND coalesce(in_text_at, occurred_at) < ? '
+            'GROUP BY direction, internal;',
+            variables: [
+              const Variable<String>('adjustment'),
+              for (final id in visibleIds) Variable<String>(id),
+              Variable<int>(bounds.startUtc.millisecondsSinceEpoch ~/ 1000),
+              Variable<int>(bounds.endUtc.millisecondsSinceEpoch ~/ 1000),
+            ],
+          )
+          .get();
+      for (final row in rows) {
+        final credit = row.read<String>('dir') == TxDirection.credit.name;
+        final internal = row.read<int>('internal') != 0;
+        if (internal) {
+          // Internal transfer: neither leg is income/expense
+          // (R-025); only a separate fee still counts.
+          if (!credit) expense += row.read<int>('fee');
+        } else if (credit) {
+          income += row.read<int>('amount');
+        } else {
+          expense += row.read<int>('amount') + row.read<int>('fee');
         }
-        continue;
-      }
-      if (tx.direction == TxDirection.credit.name) {
-        income += tx.amountRial;
-      } else {
-        expense += tx.amountRial + (tx.feeRial ?? 0);
       }
     }
 
-    final viewById = {
-      for (final v in [...visible, ...hidden]) v.account.id: v,
-    };
     final recentAll =
         [
-          for (final tx in transactions)
-            if (viewById.containsKey(tx.accountId) &&
-                !viewById[tx.accountId]!.account.hidden)
-              RecentTransaction(tx, viewById[tx.accountId]!),
-        ]..sort(
-          (a, b) =>
-              effectiveAt(b.transaction).compareTo(effectiveAt(a.transaction)),
-        );
+          for (final v in visible)
+            for (final tx in v.recent) RecentTransaction(tx, v),
+        ]..sort((a, b) {
+          final atA = a.transaction.inTextAt ?? a.transaction.occurredAt;
+          final atB = b.transaction.inTextAt ?? b.transaction.occurredAt;
+          return atB.compareTo(atA);
+        });
 
     return AccountingSnapshot(
       visible: visible,
@@ -295,7 +326,7 @@ class AccountsService {
         expenseRial: expense,
       ),
       recent: recentAll.take(5).toList(),
-      pendingSenders: pending.length,
+      pendingSenders: pendingCount,
     );
   }
 

@@ -90,9 +90,17 @@ class SettingsPersistence {
     _ensureListening();
     _applying = true;
     try {
-      for (final entry in _settings.entries) {
-        if (!entry.value.mirrored) continue;
-        entry.value.apply(await mirror.read('$_mirrorPrefix${entry.key}'));
+      // Step 10.2: mirrored reads in parallel -- first frame
+      // waited on four sequential secure-storage reads.
+      final mirrored = [
+        for (final entry in _settings.entries)
+          if (entry.value.mirrored) entry,
+      ];
+      final values = await Future.wait([
+        for (final entry in mirrored) mirror.read('$_mirrorPrefix${entry.key}'),
+      ]);
+      for (var i = 0; i < mirrored.length; i++) {
+        mirrored[i].value.apply(values[i]);
       }
     } finally {
       _applying = false;

@@ -166,7 +166,9 @@ Future<AuthHttpResponse> _ioTransport(
   Map<String, String> headers,
   String? body,
 ) async {
-  final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+  // Step 10.2: one shared client so per-minute sync requests
+  // reuse the TLS connection instead of handshaking each time.
+  final client = _sharedClient;
   try {
     final request = await client.openUrl(method, uri);
     headers.forEach(request.headers.set);
@@ -184,10 +186,20 @@ Future<AuthHttpResponse> _ioTransport(
       }
     }
     return AuthHttpResponse(response.statusCode, utf8.decode(chunks));
-  } finally {
-    client.close(force: true);
+  } catch (_) {
+    // A poisoned pooled connection must not fail every later
+    // request: drop the client so the next call reconnects.
+    _sharedClient.close(force: true);
+    _sharedClient = _newClient();
+    rethrow;
   }
 }
+
+HttpClient _newClient() => HttpClient()
+  ..connectionTimeout = const Duration(seconds: 15)
+  ..idleTimeout = const Duration(minutes: 2);
+
+HttpClient _sharedClient = _newClient();
 
 class AuthService {
   AuthService({

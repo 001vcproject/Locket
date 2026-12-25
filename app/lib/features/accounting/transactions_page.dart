@@ -11,7 +11,10 @@
 /// Toman; the eye hides them here too.
 library;
 
+import 'dart:async';
+
 import 'package:drift/drift.dart' show BooleanExpressionOperators;
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/db/database.dart';
@@ -72,6 +75,9 @@ class _TransactionsViewState extends State<TransactionsView> {
   bool _loading = true;
   bool _loadingMore = false;
   final _search = TextEditingController();
+  Timer? _searchDebounce;
+  int _loadGeneration = 0;
+  bool _detectedTransfers = false;
 
   TransactionsService get _service => TransactionsService(widget.database);
 
@@ -83,12 +89,14 @@ class _TransactionsViewState extends State<TransactionsView> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _search.dispose();
     super.dispose();
   }
 
   Future<void> _load({required bool reset}) async {
     if (!reset && (_loadingMore || _rows.length >= _total)) return;
+    final generation = ++_loadGeneration;
     setState(() {
       if (reset) {
         _loading = true;
@@ -98,19 +106,28 @@ class _TransactionsViewState extends State<TransactionsView> {
     });
     final service = _service;
     // A pair may have completed since the list last opened.
-    await service.detectInternalTransfers(enabled: transferDetectSetting.value);
-    final accounts = await (widget.database.select(
-      widget.database.bankAccounts,
-    )..where((t) => t.deletedAt.isNull() & t.archived.equals(false))).get();
-    final categories = await service.categories.all();
-    final total = await service.count(_filter);
-    final page = await service.page(
-      _filter,
-      limit: _pageSize,
-      offset: reset ? 0 : _rows.length,
-      suggest: categorySuggestSetting.value,
-    );
-    if (!mounted) return;
+    // Step 10.2: once per view, not on every keystroke/page
+    // (detection scans the transaction table).
+    if (!_detectedTransfers) {
+      _detectedTransfers = true;
+      await service.detectInternalTransfers(
+        enabled: transferDetectSetting.value,
+      );
+    }
+    final (accounts, categories, total, page) = await (
+      (widget.database.select(
+        widget.database.bankAccounts,
+      )..where((t) => t.deletedAt.isNull() & t.archived.equals(false))).get(),
+      service.categories.all(),
+      service.count(_filter),
+      service.page(
+        _filter,
+        limit: _pageSize,
+        offset: reset ? 0 : _rows.length,
+        suggest: categorySuggestSetting.value,
+      ),
+    ).wait;
+    if (!mounted || generation != _loadGeneration) return;
     setState(() {
       _accounts = accounts;
       _categories = categories;
@@ -169,8 +186,13 @@ class _TransactionsViewState extends State<TransactionsView> {
                   ),
                 ),
               ),
-              onChanged: (value) =>
-                  _apply(_filter.copyWith(query: value.trim())),
+              onChanged: (value) {
+                _searchDebounce?.cancel();
+                _searchDebounce = Timer(
+                  const Duration(milliseconds: 250),
+                  () => _apply(_filter.copyWith(query: value.trim())),
+                );
+              },
             ),
             const SizedBox(height: LocketSpace.x3),
             _filterChips(),
@@ -199,12 +221,15 @@ class _TransactionsViewState extends State<TransactionsView> {
                     top: LocketSpace.x4,
                     bottom: LocketSpace.x2,
                   ),
-                  child: Text(
-                    group.label,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: LocketColors.textSecondary,
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      group.label,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: LocketColors.textSecondary,
+                      ),
                     ),
                   ),
                 ),
@@ -640,6 +665,7 @@ class _TransactionDetailState extends State<_TransactionDetail> {
         ],
       ),
     );
+    controller.dispose();
     if (name == null || name.isEmpty) return;
     final id = await _service.categories.add(
       name,
@@ -679,8 +705,10 @@ class _TransactionDetailState extends State<_TransactionDetail> {
         ],
       ),
     );
+    final newName = controller.text;
+    controller.dispose();
     if (action == 'rename') {
-      await _service.categories.rename(category.id, controller.text);
+      await _service.categories.rename(category.id, newName);
       _snack('نام دسته عوض شد');
     } else if (action == 'hide') {
       await _service.categories.setHidden(category.id, true);
@@ -832,14 +860,27 @@ class _TransactionDetailState extends State<_TransactionDetail> {
                   onSelected: _busy ? null : (_) => _pickCategory(null),
                 ),
                 for (final category in picker)
-                  GestureDetector(
-                    onLongPress: () => _editCategory(category),
-                    // Phase-9 audit: right-click path on desktop.
-                    onSecondaryTap: () => _editCategory(category),
-                    child: ChoiceChip(
-                      label: Text(category.name),
-                      selected: _tx.categoryId == category.id,
-                      onSelected: _busy ? null : (_) => _pickCategory(category),
+                  Semantics(
+                    // Step 10.2: rename/hide were long-press /
+                    // right-click only; screen-reader and keyboard
+                    // users get named custom actions.
+                    customSemanticsActions: {
+                      const CustomSemanticsAction(
+                        label: 'تغییر نام یا پنهان کردن دسته',
+                      ): () =>
+                          _editCategory(category),
+                    },
+                    child: GestureDetector(
+                      onLongPress: () => _editCategory(category),
+                      // Phase-9 audit: right-click path on desktop.
+                      onSecondaryTap: () => _editCategory(category),
+                      child: ChoiceChip(
+                        label: Text(category.name),
+                        selected: _tx.categoryId == category.id,
+                        onSelected: _busy
+                            ? null
+                            : (_) => _pickCategory(category),
+                      ),
                     ),
                   ),
                 ActionChip(

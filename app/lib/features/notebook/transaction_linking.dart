@@ -200,6 +200,21 @@ class TransactionLinkingService {
     bool wasRejected(String txId, LinkTargetKind kind, String targetId) =>
         rejected.contains('$txId|${kind.name}|$targetId');
 
+    // Step 10.2: badge refresh runs this every minute; with no
+    // open obligation and no amount reminder there is nothing
+    // to suggest, so do not load the transaction table at all.
+    if (obligationId == null && transactionId == null) {
+      final targetCount = await db
+          .customSelect(
+            'SELECT (SELECT COUNT(*) FROM obligations '
+            'WHERE deleted_at IS NULL) + '
+            '(SELECT COUNT(*) FROM reminders '
+            'WHERE deleted_at IS NULL AND amount_toman IS NOT NULL '
+            'AND amount_toman > 0) AS c;',
+          )
+          .getSingle();
+      if (targetCount.read<int>('c') == 0) return const [];
+    }
     final txs =
         await (db.select(db.bankTransactions)
               ..where((t) => t.deletedAt.isNull())

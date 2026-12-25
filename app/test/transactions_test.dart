@@ -356,6 +356,8 @@ void main() {
     await _tx(fileDb, 't1', 'a1', 'debit', 4200000);
     // Roll back to the v6 shape.
     for (final statement in [
+      'DROP INDEX IF EXISTS idx_tx_transfer;',
+      'DROP INDEX IF EXISTS idx_tx_category;',
       'ALTER TABLE sms_inbox_items DROP COLUMN channel;',
       'ALTER TABLE bank_transactions DROP COLUMN channel;',
       'ALTER TABLE bank_transactions DROP COLUMN category_source;',
@@ -372,7 +374,7 @@ void main() {
     await fileDb.close();
 
     fileDb = LocketDatabase(encryptedExecutor(file, passphrase));
-    expect(await fileDb.schemaVersionQuery(), 16);
+    expect(await fileDb.schemaVersionQuery(), 17);
     final row = await fileDb.select(fileDb.bankTransactions).getSingle();
     expect(row.amountRial, 4200000);
     expect(row.transferGroupId, isNull);
@@ -439,6 +441,7 @@ void main() {
       expect(find.text('شرکت نمونه'), findsNothing);
       expect(find.text('اسنپ'), findsOneWidget);
       await tester.enterText(find.byType(TextField).first, 'ناموجود');
+      await tester.pump(const Duration(milliseconds: 300)); // debounce
       await tester.pumpAndSettle();
       expect(find.text('تراکنشی با این فیلتر پیدا نشد'), findsOneWidget);
     });

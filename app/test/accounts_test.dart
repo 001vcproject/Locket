@@ -233,6 +233,8 @@ void main() {
         );
       }
       for (final statement in [
+        'DROP INDEX IF EXISTS idx_tx_transfer;',
+        'DROP INDEX IF EXISTS idx_tx_category;',
         'ALTER TABLE sms_inbox_items DROP COLUMN channel;',
         'ALTER TABLE bank_transactions DROP COLUMN channel;',
         'ALTER TABLE bank_transactions DROP COLUMN category_source;',
@@ -249,7 +251,7 @@ void main() {
       await fileDb.close();
 
       fileDb = LocketDatabase(encryptedExecutor(file, passphrase));
-      expect(await fileDb.schemaVersionQuery(), 16);
+      expect(await fileDb.schemaVersionQuery(), 17);
       final row = await fileDb.select(fileDb.bankAccounts).getSingle();
       expect(row.balanceRial, 123000000);
       expect(row.hidden, isFalse);

@@ -221,7 +221,7 @@ void main() {
     expect(tester.takeException(), isNull);
     final copy = tester.widget<IconButton>(
       find.ancestor(
-        of: find.byTooltip('کپی کد یک‌بارمصرف'),
+        of: find.byTooltip('کپی کد یک‌بارمصرف کد خراب'),
         matching: find.byType(IconButton),
       ),
     );
@@ -344,7 +344,7 @@ void main() {
     await tester.pumpAndSettle();
     // Time rolls into the next period without a rebuild.
     current = current.add(const Duration(seconds: 30));
-    await tester.tap(find.byTooltip('کپی کد یک‌بارمصرف'));
+    await tester.tap(find.byTooltip('کپی کد یک‌بارمصرف حساب آزمایشی'));
     await tester.pumpAndSettle();
     expect(copied, totpAt(entry.totpConfig!, current).code);
     clipboard.cancelPendingClear();

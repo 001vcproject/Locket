@@ -501,12 +501,22 @@ class _PinLockPageState extends State<PinLockPage>
                                   animation: _shake,
                                   builder: (context, child) =>
                                       Transform.translate(
-                                        offset: Offset(
-                                          sin(_shake.value * 4 * 3.14159) *
-                                              8 *
-                                              (1 - _shake.value),
-                                          0,
-                                        ),
+                                        // Reduce motion (10.2): no shake.
+                                        offset:
+                                            MediaQuery.disableAnimationsOf(
+                                              context,
+                                            )
+                                            ? Offset.zero
+                                            : Offset(
+                                                sin(
+                                                      _shake.value *
+                                                          4 *
+                                                          3.14159,
+                                                    ) *
+                                                    8 *
+                                                    (1 - _shake.value),
+                                                0,
+                                              ),
                                         child: child,
                                       ),
                                   child: Semantics(
@@ -522,9 +532,14 @@ class _PinLockPageState extends State<PinLockPage>
                                         for (var i = 0; i < _pinLength; i++)
                                           AnimatedScale(
                                             scale: i < _pin.length ? 1.25 : 1,
-                                            duration: const Duration(
-                                              milliseconds: 180,
-                                            ),
+                                            duration:
+                                                MediaQuery.disableAnimationsOf(
+                                                  context,
+                                                )
+                                                ? Duration.zero
+                                                : const Duration(
+                                                    milliseconds: 180,
+                                                  ),
                                             curve: Curves.easeOutBack,
                                             child: Container(
                                               width: 14,
@@ -556,7 +571,15 @@ class _PinLockPageState extends State<PinLockPage>
                                 // Status line: error, lockout countdown or
                                 // verifying; fixed height so the pad never
                                 // jumps when a message appears.
-                                SizedBox(height: 24, child: _statusLine()),
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minHeight: 24,
+                                  ),
+                                  child: Semantics(
+                                    liveRegion: true,
+                                    child: _statusLine(),
+                                  ),
+                                ),
                                 SizedBox(height: compact ? 4 : LocketSpace.x2),
                                 for (final row in [
                                   ['1', '2', '3'],
@@ -591,9 +614,9 @@ class _PinLockPageState extends State<PinLockPage>
                                                             style:
                                                                 IconButton.styleFrom(
                                                                   fixedSize:
-                                                                      const Size(
-                                                                        72,
-                                                                        72,
+                                                                      Size(
+                                                                        keySize,
+                                                                        keySize,
                                                                       ),
                                                                   backgroundColor:
                                                                       LocketColors
@@ -627,11 +650,10 @@ class _PinLockPageState extends State<PinLockPage>
                                                                   .backspace_outlined,
                                                             ),
                                                             style: IconButton.styleFrom(
-                                                              fixedSize:
-                                                                  const Size(
-                                                                    72,
-                                                                    72,
-                                                                  ),
+                                                              fixedSize: Size(
+                                                                keySize,
+                                                                keySize,
+                                                              ),
                                                               backgroundColor:
                                                                   LocketColors
                                                                       .onColor

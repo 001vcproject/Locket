@@ -511,11 +511,14 @@ class LocketDatabase extends _$LocketDatabase {
   LocketDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (m) => m.createAll(),
+    onCreate: (m) async {
+      await m.createAll();
+      await _createIndexes();
+    },
     onUpgrade: (m, from, to) async {
       // Step-by-step migrations; never drop user data.
       if (from < 1) {
@@ -652,6 +655,10 @@ class LocketDatabase extends _$LocketDatabase {
           // Step 8.4: last-synced shadow for change tracking.
           await m.createTable(syncShadow);
         }
+        if (from < 17) {
+          // Step 10.2: secondary indexes for hot predicates.
+          await _createIndexes();
+        }
         if (from < 13) {
           // Step 6.5: cash settlement stamp on reminders (R-046).
           // A pre-v10 upgrade created reminders above with the
@@ -676,6 +683,49 @@ class LocketDatabase extends _$LocketDatabase {
       await customStatement('PRAGMA foreign_keys = ON;');
     },
   );
+
+  /// Step 10.2: indexes for the predicates/orderings the lists,
+  /// badge refresh and sync actually run. IF NOT EXISTS keeps
+  /// fresh-create and upgrade paths identical.
+  Future<void> _createIndexes() async {
+    const statements = [
+      'CREATE INDEX IF NOT EXISTS idx_tx_account_time '
+          'ON bank_transactions (account_id, deleted_at, occurred_at)',
+      'CREATE INDEX IF NOT EXISTS idx_tx_time '
+          'ON bank_transactions (deleted_at, occurred_at)',
+      'CREATE INDEX IF NOT EXISTS idx_tx_category '
+          'ON bank_transactions (category_id)',
+      'CREATE INDEX IF NOT EXISTS idx_tx_transfer '
+          'ON bank_transactions (transfer_group_id)',
+      'CREATE INDEX IF NOT EXISTS idx_sms_sender_status '
+          'ON sms_inbox_items (sender, status, received_at)',
+      'CREATE INDEX IF NOT EXISTS idx_checklist_note '
+          'ON note_checklist_items (note_id)',
+      'CREATE INDEX IF NOT EXISTS idx_payments_obligation '
+          'ON obligation_payments (obligation_id)',
+      'CREATE INDEX IF NOT EXISTS idx_payments_tx '
+          'ON obligation_payments (linked_transaction_id)',
+      'CREATE INDEX IF NOT EXISTS idx_notes_pinned '
+          'ON notes (pinned, updated_at)',
+      'CREATE INDEX IF NOT EXISTS idx_vault_fav '
+          'ON vault_items (favorite, updated_at)',
+      'CREATE INDEX IF NOT EXISTS idx_outbox_entity '
+          'ON sync_outbox (entity_type, entity_id)',
+      'CREATE INDEX IF NOT EXISTS idx_discrepancy_account '
+          'ON balance_discrepancies (account_id, status)',
+    ];
+    for (final sql in statements) {
+      // Guard by table/columns: a partially-migrated or stub
+      // schema must not fail the whole upgrade over an index.
+      final match = RegExp(r'ON (\w+) \(([^)]+)\)').firstMatch(sql)!;
+      final table = match.group(1)!;
+      final needed = match.group(2)!.split(',').map((c) => c.trim()).toSet();
+      final info = await customSelect('PRAGMA table_info("$table");').get();
+      final have = {for (final c in info) c.read<String>('name')};
+      if (!have.containsAll(needed)) continue;
+      await customStatement(sql);
+    }
+  }
 
   Future<int> schemaVersionQuery() async {
     final row = await customSelect('PRAGMA user_version;').getSingle();

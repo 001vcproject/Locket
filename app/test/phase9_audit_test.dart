@@ -85,7 +85,7 @@ void main() {
     await unlock(tester, const Size(1280, 800));
     dueReminders.value = 3;
     await tester.pumpAndSettle();
-    expect(find.text('3'), findsWidgets);
+    expect(find.text('۳'), findsWidgets);
   });
 
   testWidgets('resize across 600 keeps notebook search text', (tester) async {

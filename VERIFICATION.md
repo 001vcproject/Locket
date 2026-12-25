@@ -90,6 +90,14 @@ Issues to fix:
 ```
 
 
+## Latest run (2026-12-25, step 10.2 accessibility + performance)
+
+- Tests: PASS (445/445, incl. 11 new accessibility_performance tests: bank-card contrast >=4.5:1 all banks, tab badge/hidden-amount/skeleton semantics, sheet close, 200% no-overflow, schema v17 indexes, reconcile updatedAt untouched, SQL paging/count, transfer pairing incl. fee, category seed no-write)
+- Measured (harness only, in-memory SQLite, no device claim): count + 2 pages over 300 rows 32-33ms; worst bank-card small-text contrast 4.74:1 (Post)
+- Screenshots: 390x844 lock/home/accounts/notebook/vault/more + home/accounts 200% outside repo (locket-step102), layout reviewed, no overflow; harness font glyphs absent as before
+- Analyze/format: PASS (no issues); secret scan: PASS (changed files only, synthetic values)
+- Build/release: NOT RUN (R-071, no release); real-device a11y/perf deferred to 10.3; real-data gate still pending owner go/no-go
+
 ## Latest run (2026-12-25, step 10.1 core-logic coverage)
 
 - Tests: PASS (434/434, incl. 14 new core_coverage tests: realtime join/nudge/throttle/reconnect/heartbeat/token-refresh, biometric probe/slot/wiring, DB migrations v1/v4/v10/v14/v15 -> v16, empty-passphrase refusal)

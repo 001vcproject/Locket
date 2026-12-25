@@ -260,7 +260,7 @@ void main() {
 
       final migrated = LocketDatabase(NativeDatabase(file));
       addTearDown(migrated.close);
-      expect(await migrated.schemaVersionQuery(), 16);
+      expect(await migrated.schemaVersionQuery(), 17);
       final row = await VaultService(migrated).get(kept.item.id);
       expect(row!.item.title, 'رمز قدیمی');
       expect(row.item.totpAlgorithm, 'sha1');
@@ -306,7 +306,7 @@ void main() {
       // RFC vector at t=59s, 6 digits: 287082.
       expect(find.text('287 082'), findsOneWidget);
       expect(find.textContaining(_rfcSecretBase32), findsNothing);
-      await tester.tap(find.byTooltip('کپی کد یک‌بارمصرف'));
+      await tester.tap(find.byTooltip('کپی کد یک‌بارمصرف سرویس آزمایشی'));
       await tester.pump();
       expect(copied, '287082');
       clipboard.cancelPendingClear();

@@ -252,8 +252,20 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
     if (secure && !_vaultSecure) SecureWindow.acquire();
     if (!secure && _vaultSecure) SecureWindow.release();
     _vaultSecure = secure;
-    // Phase-9 audit: never leave keyboard focus in a hidden tab.
-    FocusManager.instance.primaryFocus?.unfocus();
+    // Phase-9 audit: never leave keyboard focus in a hidden
+    // tab. Step 10.2: but keep focus when the nav item itself
+    // was activated by keyboard/screen reader, or the next Tab
+    // restarts from the top of the page.
+    final focusContext = FocusManager.instance.primaryFocus?.context;
+    var focusInNav = false;
+    focusContext?.visitAncestorElements((element) {
+      if (element.widget is LocketTabBar || element.widget is LocketSideNav) {
+        focusInNav = true;
+        return false;
+      }
+      return true;
+    });
+    if (!focusInNav) FocusManager.instance.primaryFocus?.unfocus();
     setState(() => _tab = i);
     _flushDeferredSync();
   }
@@ -274,7 +286,7 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
   List<Widget> get _pages => [
     HomePage(onGoToTab: _selectTab, database: widget.database),
     AccountsPage(database: widget.database),
-    NotebookPage(database: widget.database),
+    NotebookPage(database: widget.database, active: _tab == 2),
     VaultPage(database: widget.database),
     MorePage(
       lockService: widget.lockService,
@@ -309,6 +321,13 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
     }
     // Other shortcuts must not steal keys from a text field.
     if (_editableFocused()) return false;
+    // Step 10.2: nor bypass a modal dialog/sheet -- Ctrl+1 used
+    // to popUntil through a delete-confirm or passphrase sheet.
+    final focusContext = FocusManager.instance.primaryFocus?.context;
+    final focusRoute = focusContext == null
+        ? null
+        : ModalRoute.of(focusContext);
+    if (focusRoute is PopupRoute) return false;
     const digits = [
       PhysicalKeyboardKey.digit1,
       PhysicalKeyboardKey.digit2,
@@ -418,12 +437,24 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
                             // traversal and pointer input (phase-9
                             // audit: typing used to land in an
                             // invisible search field).
-                            child: ExcludeFocus(
-                              excluding: i != _tab,
-                              child: IgnorePointer(
-                                ignoring: i != _tab,
-                                child: PrimaryScrollController.none(
-                                  child: _pages[i],
+                            // Step 10.2: hidden tabs must also be
+                            // excluded from semantics, or a screen
+                            // reader traverses all five tabs --
+                            // including live TOTP codes in the
+                            // hidden Vault -- and can activate
+                            // hidden controls.
+                            child: TickerMode(
+                              enabled: i == _tab,
+                              child: ExcludeSemantics(
+                                excluding: i != _tab,
+                                child: ExcludeFocus(
+                                  excluding: i != _tab,
+                                  child: IgnorePointer(
+                                    ignoring: i != _tab,
+                                    child: PrimaryScrollController.none(
+                                      child: _pages[i],
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -468,10 +499,23 @@ class _LocketShellState extends State<LocketShell> with WidgetsBindingObserver {
               ),
               bottomNavigationBar: wide
                   ? null
-                  : LocketTabBar(
-                      selectedIndex: _tab,
-                      onSelected: _selectTab,
-                      items: _items,
+                  : ValueListenableBuilder<int>(
+                      valueListenable: pendingSmsSenders,
+                      builder: (_, _, _) => ValueListenableBuilder<int>(
+                        valueListenable: dueReminders,
+                        builder: (_, _, _) => LocketTabBar(
+                          selectedIndex: _tab,
+                          onSelected: _selectTab,
+                          items: _items,
+                          badges: [
+                            0,
+                            pendingSmsSenders.value + openDiscrepancies.value,
+                            dueReminders.value + dueObligations.value,
+                            0,
+                            accountingAlertCount,
+                          ],
+                        ),
+                      ),
                     ),
             );
           },

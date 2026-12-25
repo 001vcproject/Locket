@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/db/database.dart';
+import '../../core/money.dart';
 import '../../core/theme.dart';
 import '../../ui/components.dart';
 import '../sample_pages.dart';
@@ -16,9 +17,12 @@ import 'reminders_page.dart';
 /// restore; no labels or colors. Reminders (6.2) and
 /// debts/installments/checks (6.3) are real too.
 class NotebookPage extends StatefulWidget {
-  const NotebookPage({super.key, this.database});
+  const NotebookPage({super.key, this.database, this.active = true});
 
   final LocketDatabase? database;
+
+  /// True while this is the visible tab (step 10.2 reload guard).
+  final bool active;
 
   @override
   State<NotebookPage> createState() => _NotebookPageState();
@@ -29,6 +33,8 @@ class _NotebookPageState extends State<NotebookPage> {
   String _query = '';
   List<NoteEntry> _entries = const [];
   bool _loading = true;
+  Timer? _searchDebounce;
+  int _reloadGeneration = 0;
 
   NotesService? get _service =>
       widget.database == null ? null : NotesService(widget.database!);
@@ -44,7 +50,18 @@ class _NotebookPageState extends State<NotebookPage> {
     super.didUpdateWidget(oldWidget);
     // Phase-9 audit: notes created from Home/Ctrl+N must appear
     // when the tab is shown again; state (query/filter) is kept.
-    _reload();
+    // Step 10.2: only on becoming visible / database change, not
+    // on every shell rebuild.
+    if (oldWidget.database != widget.database ||
+        (!oldWidget.active && widget.active)) {
+      _reload();
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    super.dispose();
   }
 
   Future<void> _reload() async {
@@ -53,8 +70,9 @@ class _NotebookPageState extends State<NotebookPage> {
       if (mounted) setState(() => _loading = false);
       return;
     }
+    final generation = ++_reloadGeneration;
     final entries = await service.list(filter: _filter, query: _query);
-    if (!mounted) return;
+    if (!mounted || generation != _reloadGeneration) return;
     setState(() {
       _entries = entries;
       _loading = false;
@@ -159,7 +177,8 @@ class _NotebookPageState extends State<NotebookPage> {
           ),
           onChanged: (v) {
             _query = v.trim();
-            _reload();
+            _searchDebounce?.cancel();
+            _searchDebounce = Timer(const Duration(milliseconds: 250), _reload);
           },
         ),
         const SizedBox(height: LocketSpace.x3),
@@ -275,10 +294,13 @@ class _NotebookPageState extends State<NotebookPage> {
                       ),
                     ),
                     if (note.pinned && !entry.trashed)
-                      const Icon(
-                        Icons.push_pin,
-                        size: 16,
-                        color: LocketColors.accent,
+                      Semantics(
+                        label: 'سنجاق‌شده',
+                        child: const Icon(
+                          Icons.push_pin,
+                          size: 16,
+                          color: LocketColors.accent,
+                        ),
                       ),
                   ],
                 ),
@@ -293,10 +315,17 @@ class _NotebookPageState extends State<NotebookPage> {
                 ],
                 if (entry.isChecklist && entry.items.isNotEmpty) ...[
                   const SizedBox(height: LocketSpace.x2),
-                  LinearProgressIndicator(
-                    value: entry.doneCount / entry.items.length,
-                    minHeight: 4,
-                    borderRadius: BorderRadius.circular(LocketRadius.full),
+                  Semantics(
+                    label:
+                        '${toPersianDigits('${entry.doneCount}')} از '
+                        '${toPersianDigits('${entry.items.length}')} انجام شده',
+                    child: ExcludeSemantics(
+                      child: LinearProgressIndicator(
+                        value: entry.doneCount / entry.items.length,
+                        minHeight: 4,
+                        borderRadius: BorderRadius.circular(LocketRadius.full),
+                      ),
+                    ),
                   ),
                 ],
                 const SizedBox(height: LocketSpace.x2),
@@ -311,7 +340,7 @@ class _NotebookPageState extends State<NotebookPage> {
             ),
           ),
           PopupMenuButton<String>(
-            tooltip: 'گزینه‌های یادداشت',
+            tooltip: 'گزینه‌های ${entry.displayTitle}',
             onSelected: (action) async {
               switch (action) {
                 case 'pin':
@@ -650,21 +679,26 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
                     return Row(
                       key: ValueKey(item.id),
                       children: [
-                        Checkbox(
-                          value: item.done,
-                          onChanged: _trashed
-                              ? null
-                              : (v) async {
-                                  setState(() {
-                                    _items[index] = item.copyWith(
-                                      done: v ?? false,
+                        Semantics(
+                          label: item.itemText.isEmpty
+                              ? 'مورد چک‌لیست'
+                              : item.itemText,
+                          child: Checkbox(
+                            value: item.done,
+                            onChanged: _trashed
+                                ? null
+                                : (v) async {
+                                    setState(() {
+                                      _items[index] = item.copyWith(
+                                        done: v ?? false,
+                                      );
+                                    });
+                                    await widget.service.setItemDone(
+                                      item.id,
+                                      v ?? false,
                                     );
-                                  });
-                                  await widget.service.setItemDone(
-                                    item.id,
-                                    v ?? false,
-                                  );
-                                },
+                                  },
+                          ),
                         ),
                         Expanded(
                           child: TextField(
@@ -701,11 +735,17 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
                               await widget.service.deleteItem(item.id);
                             },
                           ),
-                          ReorderableDragStartListener(
-                            index: index,
-                            child: const Padding(
-                              padding: EdgeInsets.all(8),
-                              child: Icon(Icons.drag_handle, size: 20),
+                          Semantics(
+                            label:
+                                'جابه‌جایی ${item.itemText.isEmpty ? 'مورد' : item.itemText}؛ '
+                                'نگه دار و بکش',
+                            child: ReorderableDragStartListener(
+                              index: index,
+                              child: const SizedBox(
+                                width: 48,
+                                height: 48,
+                                child: Icon(Icons.drag_handle, size: 20),
+                              ),
                             ),
                           ),
                         ],

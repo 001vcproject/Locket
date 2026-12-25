@@ -298,10 +298,19 @@ class CategoryService {
     // the same deterministic ids, and its untouched defaults must
     // never outrank the owner's renamed/hidden categories in
     // sync conflict resolution.
+    // Step 10.2: seed only what is missing. all() is called
+    // several times per transaction-list load; the old code ran
+    // a 29-row write batch (fsync) on every read.
+    final existing = await _db
+        .customSelect('SELECT id FROM tx_categories;')
+        .get();
+    final have = {for (final r in existing) r.read<String>('id')};
+    if (categorySeeds.every((seed) => have.contains(seed.id))) return;
     final now = DateTime.utc(2020);
     await _db.batch((batch) {
       for (var i = 0; i < categorySeeds.length; i++) {
         final seed = categorySeeds[i];
+        if (have.contains(seed.id)) continue;
         batch.insert(
           _db.txCategories,
           TxCategoriesCompanion.insert(
