@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/db/database.dart';
 import 'package:locket/core/sample_state.dart';
@@ -295,6 +296,87 @@ void main() {
       expect(result.scanned, SmsImportService.pageSize);
       expect(inbox.pages, 2);
     });
+  });
+
+  test('unknown-bank Blu account merges on re-scan (R-084)', () async {
+    // Pre-fix state, all synthetic: sender/account/item/tx are
+    // unknown-bank; re-scanning the same SMS with the smarter
+    // parser relabels to Blu with no duplicate transaction.
+    const body =
+        'بلو\nواریز پول\nکاربر نمونه عزیز، 3,000,000 ریال '
+        'به حساب شما نشست.\nموجودی: 13,000,000 ریال\n10:15\n1405/10/03';
+    final sms = _sms('50001234', body, DateTime(2026, 12, 23, 10, 15));
+    final fingerprint = await smsFingerprint(sms);
+    final now = DateTime.utc(2026, 12, 23);
+    await db
+        .into(db.smsSenders)
+        .insert(
+          SmsSendersCompanion.insert(
+            id: 'sender:50001234',
+            createdAt: now,
+            updatedAt: now,
+            senderId: '50001234',
+            bank: 'unknown',
+            status: 'approved',
+            firstSeenAt: now,
+            lastSeenAt: now,
+          ),
+        );
+    await db
+        .into(db.bankAccounts)
+        .insert(
+          BankAccountsCompanion.insert(
+            id: 'account:unknown:sender:50001234',
+            createdAt: now,
+            updatedAt: now,
+            bank: 'unknown',
+            senderId: const Value('50001234'),
+            balanceRial: const Value(1000000),
+          ),
+        );
+    await db
+        .into(db.smsInboxItems)
+        .insert(
+          SmsInboxItemsCompanion.insert(
+            id: 'sms:$fingerprint',
+            createdAt: now,
+            updatedAt: now,
+            sender: '50001234',
+            bank: 'unknown',
+            kind: 'transaction',
+            fingerprint: fingerprint,
+            receivedAt: sms.receivedAt.toUtc(),
+            status: 'converted',
+            direction: const Value('credit'),
+            amountRial: const Value(3000000),
+            balanceRial: const Value(13000000),
+          ),
+        );
+    await db
+        .into(db.bankTransactions)
+        .insert(
+          BankTransactionsCompanion.insert(
+            id: 'tx:$fingerprint',
+            createdAt: now,
+            updatedAt: now,
+            accountId: 'account:unknown:sender:50001234',
+            senderId: '50001234',
+            fingerprint: fingerprint,
+            direction: 'credit',
+            amountRial: 3000000,
+            balanceRial: const Value(13000000),
+            occurredAt: sms.receivedAt.toUtc(),
+          ),
+        );
+    final drained = await processor.process([sms]);
+    expect(drained.duplicates, 1);
+    final accounts = await db.select(db.bankAccounts).get();
+    expect(accounts, hasLength(1));
+    expect(accounts.single.bank, 'blu');
+    expect(accounts.single.balanceRial, 13000000);
+    expect(await db.select(db.bankTransactions).get(), hasLength(1));
+    final sender = await db.select(db.smsSenders).getSingle();
+    expect(sender.bank, 'blu');
   });
 
   group('import page', () {

@@ -907,6 +907,44 @@ class _AccountsPageState extends State<AccountsPage> {
                 Navigator.of(context).pop();
               },
             ),
+            ListTile(
+              leading: const LocketIconChip(
+                icon: Icons.account_balance_outlined,
+              ),
+              title: const Text('بانک این حساب'),
+              subtitle: Text(view.bank.name),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () async {
+                final picked = await showLocketSheet<String>(
+                  context,
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      const Text(
+                        'این حساب مال کدام بانک است؟',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: LocketSpace.x3),
+                      for (final bank in bankRegistry.values)
+                        ListTile(
+                          title: Text(bank.name),
+                          trailing: bank.id == view.account.bank
+                              ? const Icon(Icons.check)
+                              : null,
+                          onTap: () => Navigator.of(context).pop(bank.id),
+                        ),
+                    ],
+                  ),
+                );
+                if (picked != null && picked != view.account.bank) {
+                  await service.assignBank(view.account.id, picked);
+                  if (context.mounted) Navigator.of(context).pop();
+                }
+              },
+            ),
             SwitchListTile(
               secondary: const LocketIconChip(
                 icon: Icons.notifications_outlined,

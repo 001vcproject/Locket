@@ -342,6 +342,48 @@ class AccountsService {
     return service.openCount();
   }
 
+  /// Owner assigns an account to a bank (R-084, e.g. an
+  /// unknown-bank card he recognizes). If that bank already has
+  /// an account for the same tail/sender, transactions merge
+  /// into it and the emptied card is removed; otherwise the card
+  /// is simply relabelled. Sender registry follows.
+  Future<void> assignBank(String accountId, String bankId) async {
+    final account = await (_db.select(
+      _db.bankAccounts,
+    )..where((t) => t.id.equals(accountId))).getSingleOrNull();
+    if (account == null || account.bank == bankId) return;
+    final now = DateTime.now().toUtc();
+    final targetId = account.accountTail != null
+        ? 'account:$bankId:${account.accountTail}'
+        : 'account:$bankId:sender:${account.senderId ?? accountId}';
+    final target = await (_db.select(
+      _db.bankAccounts,
+    )..where((t) => t.id.equals(targetId))).getSingleOrNull();
+    if (target == null || target.id == accountId) {
+      await _write(accountId, BankAccountsCompanion(bank: Value(bankId)));
+    } else {
+      await (_db.update(
+        _db.bankTransactions,
+      )..where((t) => t.accountId.equals(accountId))).write(
+        BankTransactionsCompanion(
+          accountId: Value(target.id),
+          updatedAt: Value(now),
+        ),
+      );
+      await (_db.delete(
+        _db.bankAccounts,
+      )..where((t) => t.id.equals(accountId))).go();
+    }
+    if (account.senderId != null) {
+      await (_db.update(
+        _db.smsSenders,
+      )..where((t) => t.senderId.equals(account.senderId!))).write(
+        SmsSendersCompanion(bank: Value(bankId), updatedAt: Value(now)),
+      );
+    }
+    await ReconciliationService(_db).reconcileAll(fullHistory: true);
+  }
+
   Future<void> rename(String accountId, String? name) => _write(
     accountId,
     BankAccountsCompanion(

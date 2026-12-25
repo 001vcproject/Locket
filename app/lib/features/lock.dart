@@ -20,6 +20,7 @@ import '../core/secure_window.dart';
 import '../core/theme.dart';
 import '../ui/components.dart' show LocketFocusRing;
 import '../ui/motion.dart';
+import 'accounting/reconciliation.dart';
 import 'accounting/sms_import.dart';
 import 'account/auth_service.dart';
 import 'account/sync_key_service.dart';
@@ -282,6 +283,34 @@ class _PinLockPageState extends State<PinLockPage>
           // from the inbox; fingerprint dedupe keeps it once-only.
           if (smsTrackingSetting.value && await platform.hasPermission()) {
             await catchUpSms(database, PlatformSmsInboxProvider(platform));
+            // R-084 one-time repair on update: re-scan the window
+            // with the smarter parser so previously unknown-bank
+            // (Blu) messages merge/relabel with no duplicates,
+            // then recompute every balance from the latest
+            // bank-reported figure. Fingerprint dedupe makes the
+            // scan itself a no-op for already-known messages.
+            const repairKey = 'repair_v113_unknown_bank';
+            final repaired = await (database.select(
+              database.appMeta,
+            )..where((t) => t.key.equals(repairKey))).getSingleOrNull();
+            if (repaired == null) {
+              await SmsImportService(
+                database,
+                PlatformSmsInboxProvider(platform),
+              ).run();
+              await ReconciliationService(database)
+                  .reconcileAll(fullHistory: true);
+              final now = DateTime.now().toUtc();
+              await database
+                  .into(database.appMeta)
+                  .insertOnConflictUpdate(
+                    AppMetaCompanion.insert(
+                      key: repairKey,
+                      value: 'done',
+                      updatedAt: now,
+                    ),
+                  );
+            }
             await syncReceiverPrefs(database, platform: platform);
           }
         } catch (_) {

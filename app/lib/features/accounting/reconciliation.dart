@@ -146,11 +146,36 @@ class ReconciliationEngine {
       // the gap stays recorded, never papered over.
       running = tx.balanceRial;
     }
-    // Current balance: the running chain end. When the newest
-    // SMS carries no balance (generic templates), its amount
-    // still moves the last bank-reported balance instead of the
-    // account silently showing the older figure (phase-5 audit).
-    final certainBalance = running;
+    // Current balance (R-084): the latest bank-reported balance
+    // by SMS arrival -- the same figure the sender-identification
+    // step shows -- plus any later balanceless movements. The
+    // chain-order end must not decide this: with gaps, chain
+    // ordering can end on an older segment and the account then
+    // showed a stale balance while identification was correct.
+    int? certainBalance;
+    ChainTx? latestBalanceTx;
+    for (final tx in transactions) {
+      if (tx.balanceRial == null) continue;
+      if (latestBalanceTx == null ||
+          tx.arrivalAt.isAfter(latestBalanceTx.arrivalAt) ||
+          (tx.arrivalAt.isAtSameMomentAs(latestBalanceTx.arrivalAt) &&
+              (tx.inTextAt ?? tx.arrivalAt).isAfter(
+                latestBalanceTx.inTextAt ?? latestBalanceTx.arrivalAt,
+              ))) {
+        latestBalanceTx = tx;
+      }
+    }
+    if (latestBalanceTx != null) {
+      certainBalance = latestBalanceTx.balanceRial;
+      for (final tx in transactions) {
+        if (tx.balanceRial == null &&
+            tx.arrivalAt.isAfter(latestBalanceTx.arrivalAt)) {
+          certainBalance = certainBalance! + tx.signedRial - tx.fee;
+        }
+      }
+    } else {
+      certainBalance = running;
+    }
     return ReconciliationResult(
       ordered: ordered,
       discrepancies: discrepancies,
@@ -348,13 +373,15 @@ class ReconciliationService {
         }
       }
       if (result.certainBalanceRial != null) {
-        final last = result.ordered.lastWhere((tx) => tx.balanceRial != null);
+        final last = result.ordered
+            .where((tx) => tx.balanceRial != null)
+            .reduce((a, b) => b.arrivalAt.isAfter(a.arrivalAt) ? b : a);
         await (_db.update(
           _db.bankAccounts,
         )..where((t) => t.id.equals(accountId))).write(
           BankAccountsCompanion(
             balanceRial: Value(result.certainBalanceRial),
-            lastBalanceAt: Value(last.inTextAt ?? last.arrivalAt),
+            lastBalanceAt: Value(last.arrivalAt),
             updatedAt: Value(now),
           ),
         );

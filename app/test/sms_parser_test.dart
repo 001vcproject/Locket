@@ -442,5 +442,39 @@ void main() {
       expect(r.amountRial, 10000000);
       expect(r.balanceRial, 20000000);
     });
+
+    test('Blu standalone brand deposit/withdrawal (R-084, synthetic)', () {
+      final credit = parseBankSms(
+        'بلو\nواریز پول\nکاربر نمونه عزیز، 3,000,000 ریال به حساب شما نشست.\n'
+        'موجودی: 13,000,000 ریال\n10:15\n1405/10/03',
+        sender: '50001234',
+      );
+      expect(credit.bank, BankId.blu);
+      expect(credit.kind, SmsKind.transaction);
+      expect(credit.direction, TxDirection.credit);
+      expect(credit.amountRial, 3000000);
+      expect(credit.balanceRial, 13000000);
+      final debit = parseBankSms(
+        'بلو\nبرداشت پول\nکاربر نمونه عزیز، 1,000,000 ریال از حساب شما پرید.\n'
+        'موجودی: 12,000,000 ریال\n11:20\n1405/10/03',
+        sender: 'blu',
+      );
+      expect(debit.bank, BankId.blu);
+      expect(debit.direction, TxDirection.debit);
+      expect(debit.balanceRial, 12000000);
+    });
+    test('Blu card-delivery service SMS is not a transaction (R-084)', () {
+      final r = parseBankSms(
+        'بلو\nکارت شما ارسال شد و به‌زودی تحویل کارت انجام می‌شود. '
+        'کد پیگیری 987654',
+        sender: 'blu',
+      );
+      expect(r.bank, BankId.blu);
+      expect(r.kind, SmsKind.nonTransaction);
+    });
+    test('standalone brand word does not match unrelated words', () {
+      final r = parseBankSms('درباره بلوغ و رشد نوجوانان بخوانید');
+      expect(r.bank, BankId.unknown);
+    });
   });
 }

@@ -155,6 +155,18 @@ void main() {
     });
   });
 
+  test('current balance is latest reported, not chain end (R-084)', () {
+    // Gap between segments; chain ordering must not leave the
+    // account showing the older segment balance.
+    final result = engine.reconcile([
+      _tx('old1', 5000000, 5000000, minute: 1),
+      _tx('old2', -1000000, 4000000, minute: 2),
+      _tx('new1', 9000000, 20000000, minute: 30),
+      _tx('new2', -2000000, 18000000, minute: 31),
+    ]);
+    expect(result.certainBalanceRial, 18000000);
+  });
+
   group('reconciliation service (R-041)', () {
     late LocketDatabase db;
     late ReconciliationService service;

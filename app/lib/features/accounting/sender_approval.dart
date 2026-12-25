@@ -264,13 +264,24 @@ class SenderApprovalService {
     return true;
   }
 
+  Future<String> _accountFor(SmsInboxItem item, DateTime now) => accountIdFor(
+    bank: item.bank,
+    tail: item.accountTail,
+    sender: item.sender,
+    now: now,
+  );
+
   /// Deterministic account identity: bank + masked tail, or bank +
   /// sender when messages carry no tail (Blu, PRD Appendix A.1).
-  Future<String> _accountFor(SmsInboxItem item, DateTime now) async {
-    final tail = item.accountTail;
+  Future<String> accountIdFor({
+    required String bank,
+    required String? tail,
+    required String sender,
+    required DateTime now,
+  }) async {
     final id = tail != null
-        ? 'account:${item.bank}:$tail'
-        : 'account:${item.bank}:sender:${item.sender}';
+        ? 'account:$bank:$tail'
+        : 'account:$bank:sender:$sender';
     await _db
         .into(_db.bankAccounts)
         .insert(
@@ -278,9 +289,9 @@ class SenderApprovalService {
             id: id,
             createdAt: now,
             updatedAt: now,
-            bank: item.bank,
+            bank: bank,
             accountTail: Value(tail),
-            senderId: Value(item.sender),
+            senderId: Value(sender),
           ),
           mode: InsertMode.insertOrIgnore,
         );
@@ -288,8 +299,76 @@ class SenderApprovalService {
     // v6 (step 5.6); never overwrite an existing link.
     await (_db.update(_db.bankAccounts)
           ..where((t) => t.id.equals(id) & t.senderId.isNull()))
-        .write(BankAccountsCompanion(senderId: Value(item.sender)));
+        .write(BankAccountsCompanion(senderId: Value(sender)));
     return id;
+  }
+
+  /// R-084 repair: a message first parsed as unknown-bank (Blu's
+  /// standalone brand word was not recognized) is now identified.
+  /// Relabel its inbox item and sender, move its transaction to
+  /// the correct bank account (creating it, preserving the old
+  /// account's owner settings), and remove the emptied unknown
+  /// account. No duplicates: the transaction row itself moves.
+  Future<void> relabelIdentified(
+    SmsInboxItem item, {
+    required BankId bank,
+    required String? tail,
+  }) async {
+    if (bank == BankId.unknown || item.bank != BankId.unknown.name) return;
+    final now = DateTime.now().toUtc();
+    await (_db.update(
+      _db.smsInboxItems,
+    )..where((t) => t.id.equals(item.id))).write(
+      SmsInboxItemsCompanion(
+        bank: Value(bank.name),
+        accountTail: Value(tail ?? item.accountTail),
+        updatedAt: Value(now),
+      ),
+    );
+    await (_db.update(_db.smsSenders)..where(
+          (t) =>
+              t.senderId.equals(item.sender) &
+              t.bank.equals(BankId.unknown.name),
+        ))
+        .write(
+          SmsSendersCompanion(bank: Value(bank.name), updatedAt: Value(now)),
+        );
+    final tx = await (_db.select(
+      _db.bankTransactions,
+    )..where((t) => t.fingerprint.equals(item.fingerprint))).getSingleOrNull();
+    if (tx == null) return;
+    final oldAccount = await (_db.select(
+      _db.bankAccounts,
+    )..where((t) => t.id.equals(tx.accountId))).getSingleOrNull();
+    if (oldAccount == null || oldAccount.bank != BankId.unknown.name) return;
+    final newId = await accountIdFor(
+      bank: bank.name,
+      tail: tail ?? item.accountTail ?? oldAccount.accountTail,
+      sender: item.sender,
+      now: now,
+    );
+    if (newId == oldAccount.id) return;
+    // Preserve owner card settings on the merged account.
+    await (_db.update(
+      _db.bankAccounts,
+    )..where((t) => t.id.equals(newId))).write(
+      BankAccountsCompanion(
+        displayName: Value(oldAccount.displayName),
+        hidden: Value(oldAccount.hidden),
+        countedInTotal: Value(oldAccount.countedInTotal),
+        notifyTransactions: Value(oldAccount.notifyTransactions),
+        updatedAt: Value(now),
+      ),
+    );
+    await (_db.update(
+      _db.bankTransactions,
+    )..where((t) => t.accountId.equals(oldAccount.id))).write(
+      BankTransactionsCompanion(accountId: Value(newId), updatedAt: Value(now)),
+    );
+    await (_db.delete(
+      _db.bankAccounts,
+    )..where((t) => t.id.equals(oldAccount.id))).go();
+    await ReconciliationService(_db).reconcileAccount(newId, fullHistory: true);
   }
 
   /// Senders grouped for the review screen, newest activity first,

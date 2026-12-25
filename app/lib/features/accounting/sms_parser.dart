@@ -377,8 +377,16 @@ BankId identifyBank({String? sender, String? body}) {
         return _cardBins[digits.substring(0, 6)]!;
       }
     }
-    // Longest keyword first. Bare 'بلو' is deliberately not a
-    // keyword: it substring-matches unrelated words (بلوغ).
+    // Blu bodies start with the standalone brand word on its own
+    // line (R-084). Bare substring matching would also hit
+    // unrelated words (بلوغ), so require a whole-token match.
+    if (RegExp(
+      r'(^|[\s/])بلو(?=$|[\s/:：])',
+      multiLine: true,
+    ).hasMatch(normalizedBody)) {
+      return BankId.blu;
+    }
+    // Longest keyword first.
     final entries = _brandKeywords.entries.toList()
       ..sort((a, b) => b.value.first.length.compareTo(a.value.first.length));
     for (final entry in entries) {
@@ -503,6 +511,7 @@ const _creditWords = [
   'سود واریزی',
   'برگشت وجه',
   'استرداد',
+  'به حساب شما نشست',
 ];
 const _debitWords = [
   'برداشت',
@@ -517,6 +526,7 @@ const _debitWords = [
   'قبض',
   'قسط',
   'اقساط',
+  'از حساب شما پرید',
 ];
 
 TxTypeHint _typeHint(String text) {
@@ -565,6 +575,13 @@ bool _isNonTransaction(String text) {
     'تخفیف',
     'http',
     'www.',
+    // Card-delivery service messages (R-084, Blu): never a
+    // transaction even when they carry numbers.
+    'تحویل کارت',
+    'کارت شما ارسال',
+    'ارسال کارت',
+    'کارت بانکی شما در راه',
+    'پست پیشتاز',
   ];
   return markers.any(text.contains);
 }

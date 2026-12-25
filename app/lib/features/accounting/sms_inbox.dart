@@ -297,6 +297,19 @@ class SmsInboxProcessor {
       )..where((t) => t.fingerprint.equals(fingerprint))).getSingleOrNull();
       if (existing != null) {
         duplicates++;
+        // R-084: re-scanning with a smarter parser identifies
+        // previously unknown-bank messages; merge/relabel them
+        // instead of leaving a duplicate unknown account.
+        if (existing.bank == BankId.unknown.name) {
+          final reparsed = parseBankSms(sms.body, sender: sms.sender);
+          if (reparsed.bank != BankId.unknown) {
+            await senders.relabelIdentified(
+              existing,
+              bank: reparsed.bank,
+              tail: reparsed.accountTail,
+            );
+          }
+        }
         continue;
       }
       final parsed = parseBankSms(sms.body, sender: sms.sender);
