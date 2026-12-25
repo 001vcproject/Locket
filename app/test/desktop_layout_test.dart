@@ -1,5 +1,7 @@
 import 'lock_test_support.dart';
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/ui/components.dart'
@@ -36,6 +38,9 @@ void main() {
   }
 
   testWidgets('wide window shows sidebar, no bottom tab bar', (tester) async {
+    // R-083: scrollbar is desktop-platform only, never Android.
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     await unlock(tester, const Size(1280, 800));
     expect(find.byType(LocketSideNav), findsOneWidget);
     expect(find.byType(LocketTabBar), findsNothing);

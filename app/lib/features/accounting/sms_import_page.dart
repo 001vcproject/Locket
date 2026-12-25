@@ -140,7 +140,7 @@ class _SmsImportPageState extends State<SmsImportPage> {
                 style: TextStyle(color: LocketColors.danger),
               )
             else if (_running) ...[
-              const LinearProgressIndicator(),
+              LinearProgressIndicator(value: counts?.fraction),
               const SizedBox(height: LocketSpace.x4),
               OutlinedButton(
                 onPressed: () => _cancel?.cancel(),
@@ -172,7 +172,12 @@ class _SmsImportPageState extends State<SmsImportPage> {
               LocketCard(
                 child: Column(
                   children: [
-                    _countRow('پیامک بررسی‌شده', counts.scanned),
+                    _countRow(
+                      counts.total == null
+                          ? 'پیامک بررسی‌شده'
+                          : 'پیامک بررسی‌شده از ${counts.total}',
+                      counts.scanned,
+                    ),
                     _countRow('تراکنش ثبت‌شده', counts.imported),
                     _countRow('تکراری ردشده', counts.duplicates),
                     _countRow(

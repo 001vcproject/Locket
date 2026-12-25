@@ -501,6 +501,21 @@ class SmsPlatform {
     }
   }
 
+  /// Count of inbox messages at/after [since] for honest
+  /// scanned/total progress (R-083). Null when unsupported.
+  Future<int?> countInbox({required DateTime since}) async {
+    if (!_supported) return null;
+    try {
+      return await _channel.invokeMethod<int>('countInbox', {
+        'sinceMs': since.millisecondsSinceEpoch,
+      });
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
   /// One page of the Android SMS inbox for the 3-month import
   /// (step 5.4, R-026), oldest first. Raw bodies cross into Dart
   /// memory only and are discarded after parsing (R-047). Empty

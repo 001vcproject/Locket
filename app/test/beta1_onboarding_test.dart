@@ -55,6 +55,8 @@ class _FakePermissions implements PermissionsPlatform {
 
 class _FakeInbox implements SmsInboxProvider {
   @override
+  Future<int?> count({required DateTime since}) async => null;
+  @override
   Future<List<RawSms>> fetchPage({
     required DateTime since,
     required int offset,

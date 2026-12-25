@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
@@ -59,7 +61,13 @@ class _LocketScrollBehavior extends MaterialScrollBehavior {
         details.direction != AxisDirection.up) {
       return child;
     }
-    if (MediaQuery.sizeOf(context).width < 600) return child;
+    // R-083: never on Android (the owner's phone showed a stray
+    // bar), whatever the logical width; desktop windows only.
+    final desktop =
+        defaultTargetPlatform == TargetPlatform.windows ||
+        defaultTargetPlatform == TargetPlatform.linux ||
+        defaultTargetPlatform == TargetPlatform.macOS;
+    if (!desktop || MediaQuery.sizeOf(context).width < 600) return child;
     return Scrollbar(
       controller: details.controller,
       thumbVisibility: true,
@@ -74,8 +82,12 @@ class _LocketScrollBehavior extends MaterialScrollBehavior {
     Widget child,
     ScrollableDetails details,
   ) {
-    // No stray edge bar/glow on phone widths (R-080 owner shot).
-    if (MediaQuery.sizeOf(context).width < 600) return child;
+    // No stray edge bar/glow on Android or phone widths
+    // (R-080/R-083 owner shots).
+    if (defaultTargetPlatform == TargetPlatform.android ||
+        MediaQuery.sizeOf(context).width < 600) {
+      return child;
+    }
     return super.buildOverscrollIndicator(context, child, details);
   }
 }

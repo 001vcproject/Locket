@@ -38,6 +38,10 @@ abstract interface class SmsInboxProvider {
     required int offset,
     required int limit,
   });
+
+  /// Total messages in the window, for honest progress
+  /// (scanned/total). Null when the platform cannot count.
+  Future<int?> count({required DateTime since});
 }
 
 /// Real provider: Android SMS content provider via the platform
@@ -55,6 +59,10 @@ class PlatformSmsInboxProvider implements SmsInboxProvider {
     required int offset,
     required int limit,
   }) => _platform.fetchInboxPage(since: since, offset: offset, limit: limit);
+
+  @override
+  Future<int?> count({required DateTime since}) =>
+      _platform.countInbox(since: since);
 }
 
 /// Cooperative cancellation for a running import. Already-imported
@@ -77,6 +85,7 @@ class SmsImportResult {
     this.rejectedSkipped = 0,
     this.ignored = 0,
     this.cancelled = false,
+    this.total,
   });
 
   /// Messages inside the 3-month window that were examined.
@@ -105,6 +114,15 @@ class SmsImportResult {
 
   final bool cancelled;
 
+  /// Messages in the 3-month window per the platform count, when
+  /// known. Progress is scanned/total; scanned never exceeds it
+  /// by recounting the same message (R-083).
+  final int? total;
+
+  /// 0..1 progress when [total] is known and positive.
+  double? get fraction =>
+      (total == null || total == 0) ? null : (scanned / total!).clamp(0.0, 1.0);
+
   SmsImportResult copyWith({bool? cancelled}) => SmsImportResult(
     scanned: scanned,
     imported: imported,
@@ -115,6 +133,7 @@ class SmsImportResult {
     rejectedSkipped: rejectedSkipped,
     ignored: ignored,
     cancelled: cancelled ?? this.cancelled,
+    total: total,
   );
 }
 
@@ -126,7 +145,7 @@ class SmsImportService {
 
   /// Messages per provider page / processing chunk. Small enough
   /// that the UI keeps breathing between chunks.
-  static const pageSize = 50;
+  static const pageSize = 100;
 
   /// Start of the import window: the same calendar day 3 months
   /// before [now] (clamped to the month's last day).
@@ -150,6 +169,7 @@ class SmsImportService {
     void Function(SmsImportResult progress)? onProgress,
   }) async {
     final since = windowStart(now ?? DateTime.now());
+    final total = await _provider.count(since: since);
     final processor = SmsInboxProcessor(_db);
     var scanned = 0;
     var imported = 0;
@@ -170,9 +190,18 @@ class SmsImportService {
       rejectedSkipped: rejectedSkipped,
       ignored: ignored,
       cancelled: cancelled,
+      total: total,
     );
 
     var offset = 0;
+    // R-083: the Android SMS provider on the owner's Xiaomi
+    // ignored the Bundle QUERY_ARG_LIMIT/OFFSET paging args and
+    // returned the whole window on every page, so the same
+    // messages were recounted until the count reached 99,528.
+    // Native paging now uses the classic sort-order LIMIT clause,
+    // and this loop additionally counts each message once and
+    // stops if a provider ever repeats a page or ignores limit.
+    final seen = <String>{};
     while (true) {
       if (cancel?.cancelled ?? false) {
         await _reconcileImported(imported);
@@ -189,8 +218,14 @@ class SmsImportService {
       // 3-month window, whatever the platform returns.
       final inWindow = [
         for (final sms in page)
-          if (!sms.receivedAt.isBefore(since)) sms,
+          if (!sms.receivedAt.isBefore(since) &&
+              seen.add(
+                '${sms.sender}|${sms.receivedAt.millisecondsSinceEpoch}'
+                '|${sms.body}',
+              ))
+            sms,
       ];
+      if (inWindow.isEmpty) break; // Provider repeated a page.
       scanned += inWindow.length;
       // The inbox holds every SMS, not just bank ones. A message
       // is an import candidate only when it looks bank-shaped
@@ -204,6 +239,10 @@ class SmsImportService {
       for (final sms in inWindow) {
         if (registered.contains(sms.sender)) {
           candidates.add(sms);
+          continue;
+        }
+        if (!sms.body.contains(RegExp(r'[0-9۰-۹٠-٩]'))) {
+          ignored++;
           continue;
         }
         final parsed = parseBankSms(sms.body, sender: sms.sender);
@@ -228,7 +267,10 @@ class SmsImportService {
         ignored += drained.ignored;
       }
       onProgress?.call(snapshot());
-      if (page.length < pageSize) break;
+      // A page larger than requested means the provider ignored
+      // limit and returned the whole window: that was the last
+      // (only) page. A short page is likewise the end.
+      if (page.length != pageSize) break;
       // Yield so progress paints and cancel taps land.
       await Future<void>.delayed(Duration.zero);
     }
@@ -278,7 +320,9 @@ Future<SmsDrainResult> catchUpSms(
   var pending = 0, ignored = 0, duplicates = 0, recorded = 0;
   var rejected = 0, unparsed = 0, newSenders = 0;
   var offset = 0;
-  while (offset < 500) {
+  var examined = 0;
+  final seen = <String>{};
+  while (examined < 500) {
     final page = await provider.fetchPage(
       since: since,
       offset: offset,
@@ -286,10 +330,19 @@ Future<SmsDrainResult> catchUpSms(
     );
     if (page.isEmpty) break;
     offset += page.length;
+    // Same R-083 repeat guard as the import: count each message
+    // once and stop on a repeated/oversized page.
     final inWindow = [
       for (final sms in page)
-        if (!sms.receivedAt.isBefore(since)) sms,
-    ];
+        if (!sms.receivedAt.isBefore(since) &&
+            seen.add(
+              '${sms.sender}|${sms.receivedAt.millisecondsSinceEpoch}'
+              '|${sms.body}',
+            ))
+          sms,
+    ].take(500 - examined).toList();
+    if (inWindow.isEmpty) break;
+    examined += inWindow.length;
     if (inWindow.isNotEmpty) {
       final drained = await processor.process(inWindow);
       pending += drained.pendingReview;
@@ -300,7 +353,7 @@ Future<SmsDrainResult> catchUpSms(
       unparsed += drained.unparsed;
       newSenders += drained.newPendingSenders;
     }
-    if (page.length < SmsImportService.pageSize) break;
+    if (page.length != SmsImportService.pageSize) break;
   }
   return SmsDrainResult(
     pendingReview: pending,

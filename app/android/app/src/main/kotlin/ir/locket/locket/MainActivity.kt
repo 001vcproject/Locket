@@ -103,6 +103,11 @@ class MainActivity : FlutterFragmentActivity() {
                         SmsInboxStore.queryInbox(this, sinceMs, offset, limit),
                     )
                 }
+                "countInbox" -> {
+                    val args = call.arguments as? Map<*, *>
+                    val sinceMs = (args?.get("sinceMs") as? Number)?.toLong() ?: 0L
+                    result.success(SmsInboxStore.countInbox(this, sinceMs))
+                }
                 else -> result.notImplemented()
             }
         }

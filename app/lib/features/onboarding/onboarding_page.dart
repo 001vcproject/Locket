@@ -536,13 +536,19 @@ class _OnboardingPageState extends State<OnboardingPage>
           Text(
             result == null
                 ? 'در حال خواندن پیامک‌ها…'
-                : 'تا اینجا ${toPersianDigits('${result.scanned}')} '
-                      'پیامک بررسی شد…',
+                : result.total == null
+                ? 'تا اینجا ${toPersianDigits('${result.scanned}')} '
+                      'پیامک بررسی شد…'
+                : '${toPersianDigits('${result.scanned}')} از '
+                      '${toPersianDigits('${result.total}')} پیامک '
+                      'بررسی شد'
+                      '${result.fraction == null ? '…' : ' '
+                                '(${toPersianDigits('${(result.fraction! * 100).round()}')}٪)…'}',
             textAlign: TextAlign.center,
             style: const TextStyle(color: LocketColors.textSecondary),
           ),
           const SizedBox(height: LocketSpace.x3),
-          const LinearProgressIndicator(),
+          LinearProgressIndicator(value: result?.fraction),
           TextButton(
             onPressed: _finish,
             child: const Text('فعلاً رد کردن و ورود به لاکت'),

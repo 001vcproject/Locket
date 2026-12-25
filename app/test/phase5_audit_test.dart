@@ -268,6 +268,8 @@ void main() {
 }
 
 class _FakeInbox implements SmsInboxProvider {
+  @override
+  Future<int?> count({required DateTime since}) async => null;
   _FakeInbox(this.messages);
   final List<RawSms> messages;
 

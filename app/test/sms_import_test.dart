@@ -39,6 +39,8 @@ RawSms _sms(String sender, String body, DateTime at) =>
     RawSms(sender: sender, body: body, receivedAt: at);
 
 class _FakeInbox implements SmsInboxProvider {
+  @override
+  Future<int?> count({required DateTime since}) async => null;
   _FakeInbox(this.messages);
   final List<RawSms> messages;
   int pages = 0;
@@ -152,7 +154,11 @@ void main() {
 
     test('unknown sender discovered pending, no transaction', () async {
       final inbox = _FakeInbox([
-        _sms('BluBank', _bluBody, DateTime.now().subtract(const Duration(days: 1))),
+        _sms(
+          'BluBank',
+          _bluBody,
+          DateTime.now().subtract(const Duration(days: 1)),
+        ),
         _sms(
           'BluBank',
           _bluBody.replaceAll('۲٬۵۰۰٬۰۰۰', '۳٬۵۰۰٬۰۰۰'),
@@ -261,6 +267,36 @@ void main() {
     });
   });
 
+  group('R-083 provider ignores paging (owner 99,528 count)', () {
+    List<RawSms> window() => [
+      for (var i = 0; i < 7; i++)
+        _sms(
+          'BankMelli',
+          _melliVariant('${1000 + i},000', '7,000,000', '0925-10:0$i'),
+          DateTime(2026, 12, 20, 10, i),
+        ),
+      _sms('Friend', 'سلام، فردا می‌بینمت', DateTime(2026, 12, 21)),
+    ];
+
+    test('whole window returned every page: counted once, stops', () async {
+      await approveMelli();
+      final inbox = _WholeWindowInbox(window());
+      final result = await SmsImportService(db, inbox).run(now: _now);
+      expect(result.scanned, 8);
+      expect(result.total, 8);
+      expect(result.fraction, 1.0);
+      expect(inbox.pages, 1);
+    });
+
+    test('first page repeated forever: counted once, stops', () async {
+      await approveMelli();
+      final inbox = _RepeatingPageInbox(window());
+      final result = await SmsImportService(db, inbox).run(now: _now);
+      expect(result.scanned, SmsImportService.pageSize);
+      expect(inbox.pages, 2);
+    });
+  });
+
   group('import page', () {
     testWidgets('run shows progress counts and result', (tester) async {
       await approveMelli();
@@ -270,7 +306,11 @@ void main() {
           _melliVariant('1,000,000', '7,000,000', '0925-10:00'),
           DateTime.now().subtract(const Duration(days: 2)),
         ),
-        _sms('BluBank', _bluBody, DateTime.now().subtract(const Duration(days: 1))),
+        _sms(
+          'BluBank',
+          _bluBody,
+          DateTime.now().subtract(const Duration(days: 1)),
+        ),
       ]);
       await tester.pumpWidget(
         MaterialApp(
@@ -296,4 +336,55 @@ void main() {
       expect(find.textContaining('فرستنده‌های پیامک'), findsOneWidget);
     });
   });
+}
+
+/// Simulates the MIUI SMS provider ignoring LIMIT/OFFSET: the
+/// whole window comes back on every fetch (R-083).
+class _WholeWindowInbox implements SmsInboxProvider {
+  _WholeWindowInbox(this.messages);
+  final List<RawSms> messages;
+  int pages = 0;
+
+  @override
+  Future<int?> count({required DateTime since}) async =>
+      messages.where((m) => !m.receivedAt.isBefore(since)).length;
+
+  @override
+  Future<List<RawSms>> fetchPage({
+    required DateTime since,
+    required int offset,
+    required int limit,
+  }) async {
+    pages++;
+    return messages.where((m) => !m.receivedAt.isBefore(since)).toList();
+  }
+}
+
+/// Simulates a provider honoring LIMIT but ignoring OFFSET.
+class _RepeatingPageInbox implements SmsInboxProvider {
+  _RepeatingPageInbox(this.messages);
+  final List<RawSms> messages;
+  int pages = 0;
+
+  @override
+  Future<int?> count({required DateTime since}) async => null;
+
+  @override
+  Future<List<RawSms>> fetchPage({
+    required DateTime since,
+    required int offset,
+    required int limit,
+  }) async {
+    pages++;
+    // Pad to a full page of distinct messages, then repeat it.
+    final base = messages.first;
+    return [
+      for (var i = 0; i < limit; i++)
+        RawSms(
+          sender: base.sender,
+          body: '${base.body} #$i',
+          receivedAt: base.receivedAt.add(Duration(minutes: i)),
+        ),
+    ];
+  }
 }

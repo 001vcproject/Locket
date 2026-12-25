@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Build
-import android.os.Bundle
 import android.provider.Telephony
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -145,36 +144,20 @@ object SmsInboxStore {
         )
         val selection = "${Telephony.Sms.DATE} >= ?"
         val selectionArgs = arrayOf(sinceMs.toString())
+        // R-083: the SMS provider (seen on MIUI) ignores the
+        // Bundle QUERY_ARG_LIMIT/OFFSET paging arguments and
+        // returns the whole window for every page, which made
+        // the import recount the same messages (99,528 shown).
+        // The classic sort-order LIMIT clause is honored by the
+        // telephony provider, so page with that on every version.
+        val safeLimit = limit.coerceIn(1, 500)
+        val safeOffset = offset.coerceAtLeast(0)
         val cursor = try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val queryArgs = Bundle().apply {
-                    putString(
-                        android.content.ContentResolver.QUERY_ARG_SQL_SELECTION,
-                        selection,
-                    )
-                    putStringArray(
-                        android.content.ContentResolver
-                            .QUERY_ARG_SQL_SELECTION_ARGS,
-                        selectionArgs,
-                    )
-                    putString(
-                        android.content.ContentResolver.QUERY_ARG_SQL_SORT_ORDER,
-                        "${Telephony.Sms.DATE} ASC",
-                    )
-                    putInt(
-                        android.content.ContentResolver.QUERY_ARG_LIMIT, limit,
-                    )
-                    putInt(
-                        android.content.ContentResolver.QUERY_ARG_OFFSET, offset,
-                    )
-                }
-                context.contentResolver.query(uri, projection, queryArgs, null)
-            } else {
-                context.contentResolver.query(
-                    uri, projection, selection, selectionArgs,
-                    "${Telephony.Sms.DATE} ASC LIMIT $limit OFFSET $offset",
-                )
-            }
+            context.contentResolver.query(
+                uri, projection, selection, selectionArgs,
+                "${Telephony.Sms.DATE} ASC, ${Telephony.Sms._ID} ASC " +
+                    "LIMIT $safeLimit OFFSET $safeOffset",
+            )
         } catch (_: SecurityException) {
             return emptyList()
         } ?: return emptyList()
@@ -197,6 +180,22 @@ object SmsInboxStore {
             }
         }
         return result
+    }
+
+    /** Count of inbox messages at/after [sinceMs] (R-083 progress). */
+    fun countInbox(context: Context, sinceMs: Long): Int? {
+        val cursor = try {
+            context.contentResolver.query(
+                Telephony.Sms.Inbox.CONTENT_URI,
+                arrayOf(Telephony.Sms._ID),
+                "${Telephony.Sms.DATE} >= ?",
+                arrayOf(sinceMs.toString()),
+                null,
+            )
+        } catch (_: SecurityException) {
+            return null
+        } ?: return null
+        return cursor.use { it.count }
     }
 }
 
