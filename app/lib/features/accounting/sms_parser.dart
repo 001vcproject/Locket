@@ -17,7 +17,42 @@ library;
 
 /// Banks with observed templates (Appendix A). Extensible: add a
 /// value here plus a [BankSenderPattern] and brand keywords.
-enum BankId { blu, melli, tejarat, sepah, refah, mellat, unknown }
+// ignore_for_file: constant_identifier_names
+// (BankId names match bank registry ids, e.g. eghtesad_novin.)
+enum BankId {
+  blu,
+  melli,
+  tejarat,
+  sepah,
+  refah,
+  mellat,
+  dima,
+  saderat,
+  parsian,
+  pasargad,
+  saman,
+  eghtesad_novin,
+  karafarin,
+  sina,
+  shahr,
+  ayandeh,
+  dey,
+  gardeshgari,
+  iranzamin,
+  sarmayeh,
+  maskan,
+  keshavarzi,
+  sanat_madan,
+  tosee_saderat,
+  post,
+  mehr_iran,
+  resalat,
+  tosee_taavon,
+  khavarmianeh,
+  bankino,
+  wepod,
+  unknown,
+}
 
 enum SmsKind {
   /// A money movement with direction and amount.
@@ -93,6 +128,7 @@ class ParsedSms {
     this.merchant,
     this.description,
     this.issues = const [],
+    this.bankLikeScore = 0,
   });
 
   final SmsKind kind;
@@ -129,6 +165,12 @@ class ParsedSms {
   /// or the reasons an [SmsKind.unparsed] result was rejected.
   final List<String> issues;
 
+  /// Heuristic 0..100: how bank-shaped the message is (R-081),
+  /// independent of whether the bank itself was identified.
+  final int bankLikeScore;
+
+  bool get isBankLike => bankLikeScore >= 45;
+
   bool get isTransaction => kind == SmsKind.transaction;
 
   /// Signed amount in Rial: credit positive, debit negative.
@@ -159,22 +201,122 @@ class BankSenderPattern {
 }
 
 const bankSenderRegistry = <BankSenderPattern>[
-  BankSenderPattern(BankId.blu, ['blu']),
-  BankSenderPattern(BankId.melli, ['melli', 'bmi']),
-  BankSenderPattern(BankId.tejarat, ['tejarat']),
-  BankSenderPattern(BankId.sepah, ['sepah']),
-  BankSenderPattern(BankId.refah, ['refah']),
-  BankSenderPattern(BankId.mellat, ['mellat', 'dima']),
+  BankSenderPattern(BankId.blu, ['blu', 'بلوبانک', 'بلو بانک']),
+  BankSenderPattern(BankId.melli, ['melli', 'bmi', 'بانک ملی', 'ملی']),
+  BankSenderPattern(BankId.tejarat, ['tejarat', 'تجارت']),
+  BankSenderPattern(BankId.sepah, ['sepah', 'سپه']),
+  BankSenderPattern(BankId.refah, ['refah', 'رفاه']),
+  BankSenderPattern(BankId.mellat, ['mellat', 'ملت']),
+  BankSenderPattern(BankId.dima, ['dima', 'دیما']),
+  BankSenderPattern(BankId.saderat, ['saderat', 'صادرات']),
+  BankSenderPattern(BankId.parsian, ['parsian', 'پارسیان']),
+  BankSenderPattern(BankId.pasargad, ['pasargad', 'پاسارگاد']),
+  BankSenderPattern(BankId.saman, ['saman', 'سامان']),
+  BankSenderPattern(BankId.eghtesad_novin, [
+    'eghtesad',
+    'اقتصاد نوین',
+    'اقتصادنوین',
+  ]),
+  BankSenderPattern(BankId.karafarin, ['karafarin', 'کارآفرین', 'کارافرین']),
+  BankSenderPattern(BankId.sina, ['sina', 'سینا']),
+  BankSenderPattern(BankId.shahr, ['shahr', 'بانک شهر']),
+  BankSenderPattern(BankId.ayandeh, ['ayandeh', 'آینده', 'اینده']),
+  BankSenderPattern(BankId.dey, ['bankdey', 'بانک دی']),
+  BankSenderPattern(BankId.gardeshgari, ['gardeshgari', 'گردشگری']),
+  BankSenderPattern(BankId.iranzamin, [
+    'iranzamin',
+    'ایران زمین',
+    'ایران زمین',
+  ]),
+  BankSenderPattern(BankId.sarmayeh, ['sarmayeh', 'سرمایه']),
+  BankSenderPattern(BankId.maskan, ['maskan', 'مسکن']),
+  BankSenderPattern(BankId.keshavarzi, ['keshavarzi', 'کشاورزی']),
+  BankSenderPattern(BankId.sanat_madan, ['sanat', 'صنعت و معدن']),
+  BankSenderPattern(BankId.tosee_saderat, ['توسعه صادرات']),
+  BankSenderPattern(BankId.post, ['postbank', 'پست بانک', 'پست بانک']),
+  BankSenderPattern(BankId.mehr_iran, ['mehr', 'مهر ایران']),
+  BankSenderPattern(BankId.resalat, ['resalat', 'رسالت']),
+  BankSenderPattern(BankId.tosee_taavon, ['توسعه تعاون']),
+  BankSenderPattern(BankId.khavarmianeh, ['khavarmianeh', 'خاورمیانه']),
+  BankSenderPattern(BankId.bankino, ['bankino', 'بانکینو']),
+  BankSenderPattern(BankId.wepod, ['wepod', 'ویپاد']),
 ];
 
 /// Brand keywords in the message body (normalized Persian).
 const _brandKeywords = <BankId, List<String>>{
-  BankId.blu: ['بلوبانک', 'بلو بانک'],
-  BankId.melli: ['بانک ملی'],
+  BankId.blu: ['بلوبانک', 'بلو بانک', 'blubank'],
+  BankId.melli: ['بانک ملی', 'ملی ایران'],
   BankId.tejarat: ['بانک تجارت'],
   BankId.sepah: ['بانک سپه'],
   BankId.refah: ['بانک رفاه'],
-  BankId.mellat: ['بانک ملت', 'دیما'],
+  BankId.mellat: ['بانک ملت'],
+  BankId.dima: ['دیما', 'بانک دیجیتال ملت'],
+  BankId.saderat: ['بانک صادرات'],
+  BankId.parsian: ['بانک پارسیان'],
+  BankId.pasargad: ['بانک پاسارگاد'],
+  BankId.saman: ['بانک سامان'],
+  BankId.eghtesad_novin: ['اقتصاد نوین', 'اقتصادنوین'],
+  BankId.karafarin: ['بانک کارآفرین', 'کارافرین'],
+  BankId.sina: ['بانک سینا'],
+  BankId.shahr: ['بانک شهر'],
+  BankId.ayandeh: ['بانک آینده', 'بانک اینده'],
+  BankId.dey: ['بانک دی'],
+  BankId.gardeshgari: ['بانک گردشگری'],
+  BankId.iranzamin: ['ایران زمین', 'ایران زمین'],
+  BankId.sarmayeh: ['بانک سرمایه'],
+  BankId.maskan: ['بانک مسکن'],
+  BankId.keshavarzi: ['بانک کشاورزی'],
+  BankId.sanat_madan: ['صنعت و معدن'],
+  BankId.tosee_saderat: ['توسعه صادرات'],
+  BankId.post: ['پست بانک', 'پست بانک'],
+  BankId.mehr_iran: ['مهر ایران'],
+  BankId.resalat: ['بانک رسالت', 'قرض الحسنه رسالت'],
+  BankId.tosee_taavon: ['توسعه تعاون'],
+  BankId.khavarmianeh: ['بانک خاورمیانه'],
+  BankId.bankino: ['بانکینو'],
+  BankId.wepod: ['ویپاد'],
+};
+
+/// Card BIN (first 6 digits) -> bank, public Iranian card ranges.
+/// Only used when a full card number appears in the body; the
+/// number itself is reduced to its tail immediately (R-047).
+const _cardBins = <String, BankId>{
+  '603799': BankId.melli,
+  '610433': BankId.mellat,
+  '991975': BankId.mellat,
+  '627353': BankId.tejarat,
+  '585983': BankId.tejarat,
+  '589210': BankId.sepah,
+  '627381': BankId.sepah,
+  '639599': BankId.sepah,
+  '589463': BankId.refah,
+  '603769': BankId.saderat,
+  '622106': BankId.parsian,
+  '639194': BankId.parsian,
+  '627884': BankId.parsian,
+  '502229': BankId.pasargad,
+  '639347': BankId.pasargad,
+  '621986': BankId.saman,
+  '627412': BankId.eghtesad_novin,
+  '502806': BankId.shahr,
+  '504706': BankId.shahr,
+  '636214': BankId.ayandeh,
+  '502938': BankId.dey,
+  '505416': BankId.gardeshgari,
+  '505785': BankId.iranzamin,
+  '639607': BankId.sarmayeh,
+  '628023': BankId.maskan,
+  '603770': BankId.keshavarzi,
+  '639217': BankId.keshavarzi,
+  '627961': BankId.sanat_madan,
+  '627648': BankId.tosee_saderat,
+  '627760': BankId.post,
+  '606373': BankId.mehr_iran,
+  '504172': BankId.resalat,
+  '502908': BankId.tosee_taavon,
+  '585947': BankId.khavarmianeh,
+  '627488': BankId.karafarin,
+  '639346': BankId.sina,
 };
 
 /// Normalizes digits (Persian/Arabic-Indic to Latin), Arabic letter
@@ -199,7 +341,10 @@ String normalizeSmsText(String input) {
       case 0x2212: // minus sign -> hyphen
         buffer.write('-');
       case 0x00A0: // nbsp
-        buffer.write(' ');
+      case 0x0649: // ى -> ی
+        buffer.writeCharCode(0x06CC);
+      case 0x0624:
+        buffer.writeCharCode(0x0648);
       default:
         buffer.writeCharCode(rune);
     }
@@ -221,7 +366,17 @@ BankId identifyBank({String? sender, String? body}) {
     }
   }
   if (body != null) {
-    final normalizedBody = normalizeSmsText(body);
+    final normalizedBody = normalizeSmsText(body).replaceAll('\u200c', ' ');
+    // Card BIN identifies the bank even with sender removed.
+    for (final m in RegExp(
+      r'[0-9][0-9 \-]{14,}[0-9]',
+    ).allMatches(normalizedBody)) {
+      final digits = m.group(0)!.replaceAll(RegExp(r'[^0-9]'), '');
+      if (digits.length == 16 &&
+          _cardBins.containsKey(digits.substring(0, 6))) {
+        return _cardBins[digits.substring(0, 6)]!;
+      }
+    }
     // Longest keyword first. Bare 'بلو' is deliberately not a
     // keyword: it substring-matches unrelated words (بلوغ).
     final entries = _brandKeywords.entries.toList()
@@ -233,18 +388,20 @@ BankId identifyBank({String? sender, String? body}) {
   return BankId.unknown;
 }
 
-final _numberPattern = RegExp(r'[+-]?[0-9][0-9,]*');
+final _numberPattern = RegExp(r'[+-]?[0-9][0-9,\.]*');
 final _balancePattern = RegExp(
-  r'(?:موجودی|مانده)\s*[:：]?\s*([+-]?[0-9][0-9,]*)\s*(ریال|تومان)?',
+  r'(?:موجودی(?:\s*(?:فعلی|نهایی|حساب(?:\s*شما)?|قابل\s*برداشت|پس\s*از\s*تراکنش))?|مانده(?:\s*(?:حساب|نهایی|قابل\s*برداشت))?|باقی\s*مانده)\s*[:：]?\s*([+-]?[0-9][0-9,\.]*)\s*(ریال|تومان)?',
 );
 final _accountPattern = RegExp(
-  r'(?:حساب|کارت)\s*[:：]?\s*([0-9*][0-9*\s-]{3,}[0-9*])',
+  r'(?:حساب|کارت|شماره\s*حساب|شماره\s*کارت)\s*(?:به\s*شماره)?\s*[:：]?\s*([0-9*][0-9*\s\-]{2,}[0-9*])',
 );
-final _feePattern = RegExp(r'کارمزد\s*[:：]?\s*([0-9][0-9,]*)\s*(ریال|تومان)?');
+final _feePattern = RegExp(
+  r'کارمزد\s*[:：]?\s*([0-9][0-9,\.]*)\s*(ریال|تومان)?',
+);
 final _channelPattern = RegExp(r'(?:از طریق|درگاه|کانال)\s*[:：]?\s*(.+)');
 
 int? _toRial(String digits, String? unit) {
-  final value = int.tryParse(digits.replaceAll(',', ''));
+  final value = int.tryParse(digits.replaceAll(',', '').replaceAll('.', ''));
   if (value == null) return null;
   return unit == 'تومان' ? value * 10 : value;
 }
@@ -337,8 +494,30 @@ SmsDateTime? _parseDateTime(String text) {
   return null;
 }
 
-const _creditWords = ['واریز', 'بستانکار', 'افزایش موجودی'];
-const _debitWords = ['برداشت', 'خرید', 'پرداخت', 'بدهکار', 'کسر'];
+const _creditWords = [
+  'واریز',
+  'بستانکار',
+  'افزایش موجودی',
+  'دریافت',
+  'شارژ حساب',
+  'سود واریزی',
+  'برگشت وجه',
+  'استرداد',
+];
+const _debitWords = [
+  'برداشت',
+  'خرید',
+  'پرداخت',
+  'بدهکار',
+  'کسر',
+  'انتقال',
+  'کارت به کارت',
+  'پایانه فروش',
+  'خودپرداز',
+  'قبض',
+  'قسط',
+  'اقساط',
+];
 
 TxTypeHint _typeHint(String text) {
   if (text.contains('خرید اینترنتی') || text.contains('اینترنتی')) {
@@ -366,7 +545,11 @@ TxTypeHint _typeHint(String text) {
 bool _isOtp(String text) =>
     text.contains('رمز پویا') ||
     text.contains('رمز یکبار مصرف') ||
-    text.contains('رمز یک‌بار مصرف') ||
+    text.contains('رمز یک بار مصرف') ||
+    text.contains('رمز یک\u200cبار مصرف') ||
+    text.contains('رمز دوم') ||
+    text.contains('کد تایید خرید') ||
+    text.contains('کد تأیید خرید') ||
     (text.contains('کد') && text.contains('خرید از'));
 
 bool _isNonTransaction(String text) {
@@ -384,6 +567,30 @@ bool _isNonTransaction(String text) {
     'www.',
   ];
   return markers.any(text.contains);
+}
+
+/// Bank-shaped score (R-081): structural signals that a message is
+/// a bank SMS even when the bank/format is unknown.
+int _bankLikeScore(
+  String text, {
+  required bool hasAmount,
+  required bool hasBalance,
+  required bool hasTail,
+  required bool hasDate,
+  required BankId bank,
+}) {
+  var score = 0;
+  if (bank != BankId.unknown) score += 35;
+  if (hasBalance) score += 25;
+  if (hasAmount) score += 20;
+  if (hasTail) score += 10;
+  if (hasDate) score += 5;
+  if (text.contains('حساب') || text.contains('کارت')) score += 5;
+  if (_creditWords.any(text.contains) || _debitWords.any(text.contains)) {
+    score += 10;
+  }
+  if (text.contains('ریال') || text.contains('تومان')) score += 5;
+  return score > 100 ? 100 : score;
 }
 
 /// Parses one bank SMS. [sender] is the SMS sender ID when known;
@@ -486,7 +693,14 @@ ParsedSms _parse(String body, {String? sender}) {
     }
     final hasCredit = _creditWords.any(line.contains);
     final hasDebit = _debitWords.any(line.contains);
-    final number = _numberPattern.firstMatch(line);
+    final number = _numberPattern
+        .allMatches(line)
+        .where(
+          (m) =>
+              m.group(0)!.replaceAll(RegExp(r'[^0-9]'), '').length < 10 ||
+              m.group(0)!.contains(','),
+        )
+        .firstOrNull;
     if (number == null) {
       // Free-text line that is not brand/date/channel: description
       // seed (Refah salary/pension lines, Appendix A.5).
@@ -505,7 +719,9 @@ ParsedSms _parse(String body, {String? sender}) {
     }
     // Signed type lines (Melli dividend/transfer) carry direction
     // in the sign alone, with no credit/debit keyword.
-    final signed = RegExp(r'[:：]\s*[+-][0-9]').hasMatch(line);
+    final signed =
+        RegExp(r'(?:^|[\s:：])[+-][0-9]').hasMatch(line) ||
+        RegExp(r'\([0-9][0-9,]*\)').hasMatch(line);
     if (!hasCredit && !hasDebit && !line.contains('مبلغ') && !signed) {
       continue;
     }
@@ -543,6 +759,14 @@ ParsedSms _parse(String body, {String? sender}) {
   }
 
   final hasMovement = amountRial != null && direction != null;
+  final score = _bankLikeScore(
+    text,
+    hasAmount: amountRial != null,
+    hasBalance: balanceRial != null,
+    hasTail: accountTail != null,
+    hasDate: occurredAt != null,
+    bank: bank,
+  );
 
   if (!hasMovement) {
     if (_isNonTransaction(text)) {
@@ -552,6 +776,7 @@ ParsedSms _parse(String body, {String? sender}) {
         confidence: bank == BankId.unknown
             ? ParseConfidence.low
             : ParseConfidence.high,
+        bankLikeScore: score,
         balanceRial: balanceRial,
         accountTail: accountTail,
         occurredAt: occurredAt,
@@ -562,6 +787,7 @@ ParsedSms _parse(String body, {String? sender}) {
       kind: SmsKind.unparsed,
       bank: bank,
       confidence: ParseConfidence.low,
+      bankLikeScore: score,
       balanceRial: balanceRial,
       accountTail: accountTail,
       occurredAt: occurredAt,
@@ -585,23 +811,17 @@ ParsedSms _parse(String body, {String? sender}) {
     );
   }
 
-  // Mellat/Dima bodies have no brand (A.6): infer from the compact
-  // account/withdrawal/balance structure when sender is unknown.
-  if (bank == BankId.unknown &&
-      accountTail != null &&
-      balanceRial != null &&
-      occurredAt?.year != null) {
-    bank = BankId.mellat;
-    issues.add('bank inferred from compact structure');
+  if (bank == BankId.unknown && score >= 45) {
+    issues.add('bank-like message, bank not identified');
   }
   if (balanceRial == null) issues.add('no balance in message');
   if (occurredAt == null) issues.add('no in-text date/time');
 
-  final confidence = bank == BankId.unknown
-      ? ParseConfidence.low
-      : (balanceRial != null && occurredAt != null
+  final confidence = bank != BankId.unknown
+      ? (balanceRial != null && occurredAt != null
             ? ParseConfidence.high
-            : ParseConfidence.medium);
+            : ParseConfidence.medium)
+      : (score >= 65 ? ParseConfidence.medium : ParseConfidence.low);
 
   return ParsedSms(
     kind: SmsKind.transaction,
@@ -616,6 +836,7 @@ ParsedSms _parse(String body, {String? sender}) {
     typeHint: _typeHint('$text ${description ?? ''}'),
     channel: channel,
     description: description,
+    bankLikeScore: score,
     issues: issues,
   );
 }

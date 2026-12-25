@@ -11,6 +11,8 @@ import 'package:locket/core/db/database.dart';
 import 'package:locket/core/theme.dart';
 import 'package:locket/features/account/auth_service.dart';
 import 'package:locket/features/onboarding/onboarding_page.dart';
+import 'package:locket/features/accounting/sms_import.dart';
+import 'package:locket/features/accounting/sms_inbox.dart' show RawSms;
 import 'package:locket/features/onboarding/permissions.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -49,6 +51,25 @@ class _FakePermissions implements PermissionsPlatform {
   @override
   Future<void> setPersistentNotification(bool show) async =>
       persistentShown = show;
+}
+
+class _FakeInbox implements SmsInboxProvider {
+  @override
+  Future<List<RawSms>> fetchPage({
+    required DateTime since,
+    required int offset,
+    required int limit,
+  }) async => offset > 0
+      ? const []
+      : [
+          RawSms(
+            sender: '5000',
+            body:
+                'بانک پاسارگاد\nحساب 1234567890\nخرید 500,000 ریال\n'
+                'مانده 9,500,000 ریال\n1405/10/03 10:00',
+            receivedAt: DateTime.now().subtract(const Duration(days: 1)),
+          ),
+        ];
 }
 
 Widget _wrap(Widget child) => MaterialApp(
@@ -97,15 +118,10 @@ void main() {
     await tester.tap(find.text('دادن دسترسی').first);
     await tester.pumpAndSettle();
     // Returning from system settings re-checks statuses.
-    tester.binding.handleAppLifecycleStateChanged(
-      AppLifecycleState.resumed,
-    );
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     // Battery + autostart are strongly prompted but skippable.
-    await tester.scrollUntilVisible(
-      find.text('بعداً انجام می‌دهم').first,
-      200,
-    );
+    await tester.scrollUntilVisible(find.text('بعداً انجام می‌دهم').first, 200);
     await tester.tap(find.text('بعداً انجام می‌دهم').first);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('روشنش کردم'), 200);
@@ -223,5 +239,39 @@ void main() {
       '0123ABCD-4567EF89-89ABCDEF-01234567',
     );
     expect(await service.fetchRole(session), 'admin');
+  });
+
+  testWidgets('resuming at step 3 runs import, never blank (R-080/R-082)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final db = LocketDatabase.memory();
+    addTearDown(db.close);
+    final permissions = _FakePermissions()
+      ..sms = true
+      ..notifications = true
+      ..exactAlarm = true
+      ..battery = true;
+    await tester.pumpWidget(
+      _wrap(
+        OnboardingPage(
+          database: db,
+          permissions: permissions,
+          importProvider: _FakeInbox(),
+          startStep: 2,
+          onDone: () {},
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.textContaining('شناسایی پیامک'), findsWidgets);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('پیامک بررسی شد'), findsWidgets);
+    expect(find.textContaining('آخرین موجودی'), findsWidgets);
+    expect(find.textContaining('۹۵۰٬۰۰۰'), findsWidgets);
+    await tester.scrollUntilVisible(find.text('ورود به لاکت'), 200);
+    expect(find.text('ورود به لاکت'), findsOneWidget);
   });
 }

@@ -171,10 +171,6 @@ class _NotebookPageState extends State<NotebookPage> {
             prefixIcon: const Icon(Icons.search),
             filled: true,
             fillColor: LocketColors.onColor.withValues(alpha: 0.72),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(LocketRadius.full),
-              borderSide: BorderSide.none,
-            ),
           ),
           onChanged: (v) {
             _query = v.trim();

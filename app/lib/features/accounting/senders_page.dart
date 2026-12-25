@@ -7,6 +7,7 @@ import '../../core/money.dart';
 import '../../core/settings.dart';
 import '../../core/theme.dart';
 import '../../ui/components.dart';
+import 'accounts_page.dart' show jalaliDateTimeLabel;
 import 'sender_approval.dart';
 import 'sms_inbox.dart';
 
@@ -175,20 +176,7 @@ class _SmsSendersPageState extends State<SmsSendersPage> {
     ),
   );
 
-  String _subtitle(SenderReview item) {
-    final bank = bankDisplayName(item.sender.bank);
-    final held = item.heldCount == 0
-        ? 'پیامک بانکی تازه دیده شد'
-        : '${toPersianDigits('${item.heldCount}')} پیامک در انتظار';
-    final preview = item.previewAmountRial;
-    if (preview == null) return '$bank، $held';
-    final tail = item.previewTail == null
-        ? ''
-        : '، حساب ••••${toPersianDigits(item.previewTail!)}';
-    if (hideAmountsSetting.value) return '$bank، $held$tail';
-    return '$bank، $held\n'
-        'آخرین تراکنش: ${formatToman(preview, showPlus: true)} تومان$tail';
-  }
+  String _subtitle(SenderReview item) => senderReviewDetails(item);
 
   Widget _senderTitle(SenderReview item) => Directionality(
     textDirection: TextDirection.ltr,
@@ -251,7 +239,7 @@ class _SmsSendersPageState extends State<SmsSendersPage> {
       color: LocketColors.positive,
     ),
     title: _senderTitle(item),
-    subtitle: Text('${bankDisplayName(item.sender.bank)}، ردیابی فعال است'),
+    subtitle: Text('ردیابی فعال است\n${senderReviewDetails(item)}'),
     trailing: TextButton(
       onPressed: _busy
           ? null
@@ -273,7 +261,7 @@ class _SmsSendersPageState extends State<SmsSendersPage> {
     subtitle: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('${bankDisplayName(item.sender.bank)}، پیامک‌هایش ثبت نمی‌شوند'),
+        Text('پیامک‌هایش ثبت نمی‌شوند\n${senderReviewDetails(item)}'),
         const SizedBox(height: 8),
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
@@ -309,4 +297,37 @@ class _SmsSendersPageState extends State<SmsSendersPage> {
       ],
     ),
   );
+}
+
+/// Rich detected-bank details (R-082): last balance + its date,
+/// latest transaction, count and masked tail, so the owner can
+/// tell which bank a sender is. Hide-amounts masks money + tail.
+String senderReviewDetails(SenderReview item) {
+  final bank = bankDisplayName(item.sender.bank);
+  final hidden = hideAmountsSetting.value;
+  final lines = <String>[bank];
+  if (item.lastBalanceRial != null) {
+    final when = item.lastBalanceAt == null
+        ? ''
+        : ' (${jalaliDateTimeLabel(item.lastBalanceAt!)})';
+    lines.add(
+      hidden
+          ? 'آخرین موجودی: •••• تومان$when'
+          : 'آخرین موجودی: ${formatToman(item.lastBalanceRial!)} تومان$when',
+    );
+  }
+  if (item.previewAmountRial != null && !hidden) {
+    final dir = item.previewAmountRial! >= 0 ? 'واریز' : 'برداشت';
+    lines.add(
+      'آخرین تراکنش: $dir ${formatToman(item.previewAmountRial!.abs())} تومان',
+    );
+  }
+  final meta = <String>[
+    '${toPersianDigits('${item.transactionCount}')} تراکنش',
+    if (item.latestAt != null)
+      'آخرین پیامک: ${jalaliDateTimeLabel(item.latestAt!)}',
+    if (item.previewTail != null && !hidden) 'حساب ••••${toPersianDigits(item.previewTail!)}',
+  ];
+  lines.add(meta.join('، '));
+  return lines.join('\n');
 }

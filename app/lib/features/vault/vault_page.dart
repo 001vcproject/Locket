@@ -253,10 +253,6 @@ class _VaultPageState extends State<VaultPage> {
             prefixIcon: const Icon(Icons.search),
             filled: true,
             fillColor: LocketColors.onColor.withValues(alpha: 0.72),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(LocketRadius.full),
-              borderSide: BorderSide.none,
-            ),
           ),
           onChanged: (v) {
             _query = v.trim();
@@ -1256,7 +1252,6 @@ class _VaultEditorPageState extends State<VaultEditorPage>
                         labelText: 'پیوند otpauth (متن QR) را بچسبان',
                         helperText: 'یا کلید مخفی را پایین دستی وارد کن.',
                         errorText: _linkError,
-                        border: const OutlineInputBorder(),
                       ),
                       textDirection: TextDirection.ltr,
                       enableSuggestions: false,
@@ -1276,19 +1271,13 @@ class _VaultEditorPageState extends State<VaultEditorPage>
                   TextField(
                     controller: _title,
                     autofocus: _isNew,
-                    decoration: const InputDecoration(
-                      labelText: 'نام سرویس',
-                      border: OutlineInputBorder(),
-                    ),
+                    decoration: const InputDecoration(labelText: 'نام سرویس'),
                     onChanged: (_) => setState(() {}),
                   ),
                   const SizedBox(height: LocketSpace.x4),
                   TextField(
                     controller: _username,
-                    decoration: const InputDecoration(
-                      labelText: 'نام کاربری',
-                      border: OutlineInputBorder(),
-                    ),
+                    decoration: const InputDecoration(labelText: 'نام کاربری'),
                     textDirection: TextDirection.ltr,
                     // Vault fields do not teach the keyboard
                     // (phase-7 audit).
@@ -1314,7 +1303,6 @@ class _VaultEditorPageState extends State<VaultEditorPage>
                               !_totpSecretValid
                           ? 'کلید مخفی معتبر نیست؛ آن را بررسی کن.'
                           : null,
-                      border: const OutlineInputBorder(),
                       suffixIcon: IconButton(
                         tooltip: _secretVisible ? 'پنهان کردن' : 'نمایش',
                         icon: Icon(
@@ -1353,7 +1341,6 @@ class _VaultEditorPageState extends State<VaultEditorPage>
                       controller: _issuer,
                       decoration: const InputDecoration(
                         labelText: 'سرویس‌دهنده (اختیاری)',
-                        border: OutlineInputBorder(),
                       ),
                       enableSuggestions: false,
                       autocorrect: false,
@@ -1418,7 +1405,6 @@ class _VaultEditorPageState extends State<VaultEditorPage>
                     controller: _url,
                     decoration: const InputDecoration(
                       labelText: 'نشانی (اختیاری)',
-                      border: OutlineInputBorder(),
                     ),
                     textDirection: TextDirection.ltr,
                     keyboardType: TextInputType.url,
@@ -1428,7 +1414,6 @@ class _VaultEditorPageState extends State<VaultEditorPage>
                     controller: _notes,
                     decoration: const InputDecoration(
                       labelText: 'یادداشت (اختیاری)',
-                      border: OutlineInputBorder(),
                     ),
                     minLines: 2,
                     maxLines: 4,

@@ -245,6 +245,41 @@ ThemeData locketTheme() {
       activeTrackColor: LocketColors.accent,
       thumbColor: LocketColors.accent,
     ),
+    // Unified chic glass inputs app-wide (R-080): soft translucent
+    // fill, generous radius, hairline border, accent focus ring.
+    inputDecorationTheme: InputDecorationThemeData(
+      filled: true,
+      fillColor: LocketColors.surface.withValues(alpha: 0.72),
+      hintStyle: const TextStyle(color: LocketColors.textSecondary),
+      labelStyle: const TextStyle(color: LocketColors.textSecondary),
+      floatingLabelStyle: const TextStyle(
+        color: LocketColors.accent,
+        fontWeight: FontWeight.w700,
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+        borderSide: BorderSide(
+          color: LocketColors.surface.withValues(alpha: 0.9),
+        ),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+        borderSide: const BorderSide(color: LocketColors.separator),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+        borderSide: const BorderSide(color: LocketColors.accent, width: 1.6),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+        borderSide: const BorderSide(color: LocketColors.danger),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+        borderSide: const BorderSide(color: LocketColors.danger, width: 1.6),
+      ),
+    ),
     popupMenuTheme: PopupMenuThemeData(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),

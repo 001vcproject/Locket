@@ -46,12 +46,25 @@ class SenderReview {
     required this.heldCount,
     this.previewAmountRial,
     this.previewTail,
+    this.lastBalanceRial,
+    this.lastBalanceAt,
+    this.latestAt,
+    this.transactionCount = 0,
   });
 
   final SmsSender sender;
   final int heldCount;
+
+  /// Signed latest transaction amount, exact Rial.
   final int? previewAmountRial;
   final String? previewTail;
+
+  /// Latest known balance (R-082) so the owner can tell which
+  /// bank/account a detected sender is before approving it.
+  final int? lastBalanceRial;
+  final DateTime? lastBalanceAt;
+  final DateTime? latestAt;
+  final int transactionCount;
 }
 
 class SenderApprovalService {
@@ -290,17 +303,17 @@ class SenderApprovalService {
       for (final status in SenderStatus.values) status: [],
     };
     for (final sender in senders) {
-      final held =
+      final all =
           await (_db.select(_db.smsInboxItems)
-                ..where(
-                  (t) =>
-                      t.sender.equals(sender.senderId) &
-                      t.status.isIn(['pendingReview', 'rejected']),
-                )
+                ..where((t) => t.sender.equals(sender.senderId))
                 ..orderBy([(t) => OrderingTerm.desc(t.receivedAt)]))
               .get();
+      final held = [
+        for (final item in all)
+          if (item.status == 'pendingReview' || item.status == 'rejected') item,
+      ];
       SmsInboxItem? preview;
-      for (final item in held) {
+      for (final item in all) {
         if (item.kind == SmsKind.transaction.name &&
             item.amountRial != null &&
             item.direction != null) {
@@ -317,7 +330,21 @@ class SenderApprovalService {
               : (preview.direction == TxDirection.credit.name
                     ? preview.amountRial
                     : -preview.amountRial!),
-          previewTail: preview?.accountTail,
+          previewTail:
+              preview?.accountTail ??
+              all.where((i) => i.accountTail != null).firstOrNull?.accountTail,
+          lastBalanceRial: all
+              .where((i) => i.balanceRial != null)
+              .firstOrNull
+              ?.balanceRial,
+          lastBalanceAt: all
+              .where((i) => i.balanceRial != null)
+              .firstOrNull
+              ?.receivedAt,
+          latestAt: all.firstOrNull?.receivedAt ?? sender.lastSeenAt,
+          transactionCount: all
+              .where((i) => i.kind == SmsKind.transaction.name)
+              .length,
         ),
       );
     }

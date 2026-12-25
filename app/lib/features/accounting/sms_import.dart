@@ -208,7 +208,8 @@ class SmsImportService {
         }
         final parsed = parseBankSms(sms.body, sender: sms.sender);
         if (parsed.bank != BankId.unknown ||
-            parsed.kind == SmsKind.transaction) {
+            parsed.kind == SmsKind.transaction ||
+            parsed.isBankLike) {
           candidates.add(sms);
         } else {
           ignored++;

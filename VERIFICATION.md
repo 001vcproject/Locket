@@ -462,3 +462,10 @@ Issues to fix:
   blur, background pause of sync/realtime/badge timers; timer audit:
   no wakelocks, no polling loops, realtime only while app open).
   Device lag/battery feel pending owner retest — not claimed.
+
+## Beta-2 fix round (2026-12-25, v1.1.2, R-080..R-082)
+
+- Root cause step-3 blank: onboarding resumed at step 3 never called the import; regression widget test starts at step 3 with a fake inbox and asserts progress/result, last balance shown, enter button reachable.
+- Parser: synthetic any-bank tests (brand identification with sender removed, compact glued keyword format, card BIN with tail-only, unknown bank-like to review, balance-only, promo rejection, OTP code absence, dot separators/Toman). Owner sample images stayed in private storage outside the repo; no real values in code/tests/docs.
+- Sender review details tested incl. hide-amounts masking balance and tail.
+- Screenshots: 18 screens before/after at 390x844 outside repo (locket-beta2-audit, widget rendering, test font).

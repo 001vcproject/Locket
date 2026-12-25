@@ -1001,10 +1001,7 @@ class _AuthPageState extends State<AuthPage> {
           keyboardType: TextInputType.emailAddress,
           autocorrect: false,
           enableSuggestions: false,
-          decoration: const InputDecoration(
-            labelText: 'ایمیل دعوت‌شونده',
-            border: OutlineInputBorder(),
-          ),
+          decoration: const InputDecoration(labelText: 'ایمیل دعوت‌شونده'),
         ),
       ),
       const SizedBox(height: LocketSpace.x3),
@@ -1185,10 +1182,7 @@ class _AuthPageState extends State<AuthPage> {
               controller: _recoveryText,
               autocorrect: false,
               enableSuggestions: false,
-              decoration: const InputDecoration(
-                labelText: 'کلید بازیابی',
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(labelText: 'کلید بازیابی'),
             ),
           ),
           const SizedBox(height: LocketSpace.x2),
@@ -1225,10 +1219,7 @@ class _AuthPageState extends State<AuthPage> {
         obscureText: true,
         autocorrect: false,
         enableSuggestions: false,
-        decoration: InputDecoration(
-          labelText: label,
-          border: const OutlineInputBorder(),
-        ),
+        decoration: InputDecoration(labelText: label),
       ),
     );
   }
@@ -1274,10 +1265,7 @@ class _AuthPageState extends State<AuthPage> {
               autofillHints: const [AutofillHints.email],
               autocorrect: false,
               enableSuggestions: false,
-              decoration: const InputDecoration(
-                labelText: 'ایمیل',
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(labelText: 'ایمیل'),
             ),
           ),
           if (_mode != _Mode.reset) ...[
@@ -1300,7 +1288,6 @@ class _AuthPageState extends State<AuthPage> {
                 enableSuggestions: false,
                 decoration: InputDecoration(
                   labelText: 'رمز عبور',
-                  border: const OutlineInputBorder(),
                   suffixIcon: IconButton(
                     tooltip: _showPassword
                         ? 'پنهان کردن رمز عبور'
@@ -1331,7 +1318,6 @@ class _AuthPageState extends State<AuthPage> {
                 enableSuggestions: false,
                 decoration: const InputDecoration(
                   labelText: 'کد دعوت (اگر دارید)',
-                  border: OutlineInputBorder(),
                 ),
               ),
             ),

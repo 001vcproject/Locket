@@ -895,7 +895,6 @@ class _AccountsPageState extends State<AccountsPage> {
               decoration: InputDecoration(
                 labelText: 'نام کارت',
                 hintText: view.bank.name,
-                border: const OutlineInputBorder(),
               ),
               onSubmitted: (value) => service.rename(view.account.id, value),
             ),

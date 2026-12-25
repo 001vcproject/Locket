@@ -312,6 +312,7 @@ class SmsInboxProcessor {
       // gateway sender for approval.
       if (registered == null &&
           parsed.bank == BankId.unknown &&
+          !parsed.isBankLike &&
           parsed.kind != SmsKind.transaction &&
           parsed.kind != SmsKind.otp) {
         ignored++;

@@ -239,25 +239,32 @@ void main() {
       expect(result.occurredAt?.year, 1405);
     });
 
-    test('A.6 Mellat structure inferred when sender unknown', () {
-      final result = parseBankSms(
-        'حساب 1111222233\n'
-        'برداشت 2,500,000\n'
-        'مانده 7,500,000\n'
-        '05/10/03-14:32',
-      );
-      expect(result.bank, BankId.mellat);
-      expect(result.issues, contains('bank inferred from compact structure'));
-    });
+    test(
+      'A.6 compact structure, sender unknown: bank-like, not mislabeled',
+      () {
+        final result = parseBankSms(
+          'حساب 1111222233\n'
+          'برداشت 2,500,000\n'
+          'مانده 7,500,000\n'
+          '05/10/03-14:32',
+        );
+        expect(result.bank, BankId.unknown);
+        expect(result.isBankLike, isTrue);
+        expect(
+          result.issues,
+          contains('bank-like message, bank not identified'),
+        );
+      },
+    );
 
-    test('A.6 Dima sender maps to Mellat', () {
-      expect(identifyBank(sender: 'Dima'), BankId.mellat);
+    test('A.6 Dima sender maps to Dima', () {
+      expect(identifyBank(sender: 'Dima'), BankId.dima);
       final welcome = parseBankSms(
         'به دیما خوش آمدید\n1405/10/03',
         sender: 'Dima',
       );
       expect(welcome.kind, SmsKind.nonTransaction);
-      expect(welcome.bank, BankId.mellat);
+      expect(welcome.bank, BankId.dima);
     });
   });
 
@@ -319,7 +326,7 @@ void main() {
       });
     });
 
-    test('generic fallback: unknown bank, labeled movement parses low', () {
+    test('generic fallback: unknown bank, labeled movement parses medium', () {
       final result = parseBankSms(
         'واریز: 1,000,000 ریال\n'
         'مانده: 2,000,000 ریال\n'
@@ -327,7 +334,8 @@ void main() {
       );
       expect(result.kind, SmsKind.transaction);
       expect(result.bank, BankId.unknown);
-      expect(result.confidence, ParseConfidence.low);
+      expect(result.confidence, ParseConfidence.medium);
+      expect(result.isBankLike, isTrue);
       expect(result.direction, TxDirection.credit);
     });
 
@@ -350,6 +358,89 @@ void main() {
       );
       expect(result.kind, SmsKind.transaction);
       expect(result.occurredAt, isNull);
+    });
+  });
+
+  group('generic any-bank heuristics (R-081, synthetic)', () {
+    test('other banks identified from body brand, sender removed', () {
+      for (final (body, bank) in [
+        (
+          'بانک پاسارگاد\nخرید 500,000 ریال\nمانده 9,500,000\n1405/10/03 10:00',
+          BankId.pasargad,
+        ),
+        (
+          'بانک صادرات ایران\nواریز 1,000,000\nموجودی فعلی: 3,000,000 ریال',
+          BankId.saderat,
+        ),
+        (
+          'بانک سامان\nبرداشت از حساب: 200,000 تومان\nمانده حساب 800,000 تومان',
+          BankId.saman,
+        ),
+        ('پست بانک\nخرید پایانه فروش: 100,000\nمانده: 900,000', BankId.post),
+        (
+          'بانک قرض الحسنه رسالت\nواریز +2,000,000\nمانده 5,000,000',
+          BankId.resalat,
+        ),
+      ]) {
+        final r = parseBankSms(body);
+        expect(r.bank, bank, reason: body);
+        expect(r.kind, SmsKind.transaction, reason: body);
+        expect(r.balanceRial, isNotNull, reason: body);
+      }
+    });
+    test('compact no-colon format (amount glued to keyword)', () {
+      final r = parseBankSms(
+        'بانک رفاه\nحساب1234567890\nخرید-240,000\nمانده3,680,217\n08/25-12:19',
+      );
+      expect(r.bank, BankId.refah);
+      expect(r.direction, TxDirection.debit);
+      expect(r.amountRial, 240000);
+      expect(r.balanceRial, 3680217);
+      expect(r.accountTail, '7890');
+    });
+    test('card BIN identifies bank, tail only kept', () {
+      final r = parseBankSms(
+        'خرید با کارت 6037991234567890\nمبلغ 300,000 ریال\nمانده 700,000 ریال',
+      );
+      expect(r.bank, BankId.melli);
+      expect(r.accountTail, '7890');
+      expect(r.toString(), isNot(contains('603799123456')));
+    });
+    test('unknown bank-like goes to review with fields, not dropped', () {
+      final r = parseBankSms(
+        'حساب 99887766\nانتقال 1,500,000 ریال\nمانده نهایی 4,500,000 ریال\n1405/10/03 09:30',
+      );
+      expect(r.kind, SmsKind.transaction);
+      expect(r.bank, BankId.unknown);
+      expect(r.isBankLike, isTrue);
+      expect(r.balanceRial, 4500000);
+    });
+    test('balance-only notice keeps bank + balance for approval display', () {
+      final r = parseBankSms(
+        'بانک شهر\nموجودی حساب شما: 12,000,000 ریال\n1405/10/03',
+      );
+      expect(r.bank, BankId.shahr);
+      expect(r.balanceRial, 12000000);
+      expect(r.isBankLike, isTrue);
+    });
+    test('promo with link and no balance is not a transaction', () {
+      final r = parseBankSms('جشنواره خرید! 50% تخفیف https://example.ir');
+      expect(r.kind, isNot(SmsKind.transaction));
+      expect(r.isBankLike, isFalse);
+    });
+    test('OTP variants never expose code', () {
+      final r = parseBankSms(
+        'رمز دوم شما 123456 خرید از فروشگاه نمونه مبلغ 250,000 ریال',
+      );
+      expect(r.kind, SmsKind.otp);
+      expect(r.toString(), isNot(contains('123456')));
+    });
+    test('dot separators and Toman', () {
+      final r = parseBankSms(
+        'بانک آینده\nواریز 1.000.000 تومان\nمانده 2.000.000 تومان',
+      );
+      expect(r.amountRial, 10000000);
+      expect(r.balanceRial, 20000000);
     });
   });
 }

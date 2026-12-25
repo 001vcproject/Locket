@@ -10,7 +10,8 @@ import '../../ui/components.dart';
 import '../account/auth_page.dart';
 import '../account/auth_service.dart';
 import '../accounting/sender_approval.dart';
-import '../accounting/senders_page.dart';
+import '../accounting/senders_page.dart'
+    show SmsSendersPage, senderReviewDetails;
 import '../accounting/sms_import.dart';
 import '../accounting/sms_inbox.dart';
 import 'permissions.dart';
@@ -64,7 +65,7 @@ class _OnboardingPageState extends State<OnboardingPage>
   // SMS discovery state.
   bool _importing = false;
   SmsImportResult? _importResult;
-  List<SmsSender> _pendingSenders = const [];
+  List<SenderReview> _pendingSenders = const [];
 
   static const _stepTitles = [
     'دسترسی‌های لازم',
@@ -78,6 +79,12 @@ class _OnboardingPageState extends State<OnboardingPage>
     WidgetsBinding.instance.addObserver(this);
     _refreshStatus();
     _loadAutostartConfirmed();
+    // R-080 root cause: resuming at step 3 (account ready,
+    // onboarding unfinished, e.g. after auto-lock/restart) never
+    // started the import, leaving a blank step with no controls.
+    if (_step == 2) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _runImport());
+    }
   }
 
   @override
@@ -471,28 +478,30 @@ class _OnboardingPageState extends State<OnboardingPage>
 
   Future<void> _runImport() async {
     if (_importing) return;
-    final status = _status ?? await _permissions.status();
-    if (!status.supported) {
-      // Windows: transactions arrive by sync from the phone.
-      await _finish();
-      return;
-    }
     setState(() {
       _importing = true;
       _message = null;
     });
+    final status = _status ?? await _permissions.status();
+    if (!status.supported) {
+      // Windows: transactions arrive by sync from the phone.
+      if (mounted) setState(() => _importing = false);
+      await _finish();
+      return;
+    }
     try {
       final provider =
           widget.importProvider ??
           PlatformSmsInboxProvider(widget.smsPlatform ?? SmsPlatform());
-      final result = await SmsImportService(widget.database, provider).run(
-        onProgress: (progress) {
-          if (mounted) setState(() => _importResult = progress);
-        },
-      );
-      final pending = await (widget.database.select(
-        widget.database.smsSenders,
-      )..where((t) => t.status.equals(SenderStatus.pending.name))).get();
+      final result = await SmsImportService(widget.database, provider)
+          .run(
+            onProgress: (progress) {
+              if (mounted) setState(() => _importResult = progress);
+            },
+          )
+          .timeout(const Duration(minutes: 3));
+      final review = await SenderApprovalService(widget.database).review();
+      final pending = review[SenderStatus.pending] ?? const <SenderReview>[];
       if (!mounted) return;
       setState(() {
         _importResult = result;
@@ -531,6 +540,12 @@ class _OnboardingPageState extends State<OnboardingPage>
                       'پیامک بررسی شد…',
             textAlign: TextAlign.center,
             style: const TextStyle(color: LocketColors.textSecondary),
+          ),
+          const SizedBox(height: LocketSpace.x3),
+          const LinearProgressIndicator(),
+          TextButton(
+            onPressed: _finish,
+            child: const Text('فعلاً رد کردن و ورود به لاکت'),
           ),
         ] else if (result != null) ...[
           LocketCard(
@@ -574,22 +589,23 @@ class _OnboardingPageState extends State<OnboardingPage>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          bankDisplayName(sender.bank),
+                          bankDisplayName(sender.sender.bank),
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         Directionality(
                           textDirection: TextDirection.ltr,
                           child: Text(
-                            sender.senderId,
+                            sender.sender.senderId,
                             style: const TextStyle(
                               color: LocketColors.textSecondary,
                             ),
                           ),
                         ),
                         Text(
-                          '${toPersianDigits('${sender.messageCount}')} پیامک',
+                          senderReviewDetails(sender),
                           style: const TextStyle(
                             color: LocketColors.textSecondary,
+                            height: 1.7,
                           ),
                         ),
                       ],
@@ -598,12 +614,12 @@ class _OnboardingPageState extends State<OnboardingPage>
                   FilledButton(
                     onPressed: () async {
                       await SenderApprovalService(widget.database)
-                          .approve(sender.senderId);
+                          .approve(sender.sender.senderId);
                       if (!mounted) return;
                       setState(
                         () => _pendingSenders = [
                           for (final s in _pendingSenders)
-                            if (s.senderId != sender.senderId) s,
+                            if (s.sender.senderId != sender.sender.senderId) s,
                         ],
                       );
                     },
@@ -624,6 +640,24 @@ class _OnboardingPageState extends State<OnboardingPage>
           ),
           const SizedBox(height: LocketSpace.x3),
           FilledButton(onPressed: _finish, child: const Text('ورود به لاکت')),
+        ],
+        if (!_importing && result == null && _message == null) ...[
+          const LocketCard(
+            child: Text(
+              'برای شناسایی حساب‌ها، پیامک‌های بانکی سه ماه اخیر '
+              'خوانده می‌شوند.',
+              style: TextStyle(color: LocketColors.textSecondary),
+            ),
+          ),
+          const SizedBox(height: LocketSpace.x4),
+          FilledButton(
+            onPressed: _runImport,
+            child: const Text('شروع شناسایی پیامک‌ها'),
+          ),
+          TextButton(
+            onPressed: _finish,
+            child: const Text('فعلاً رد کردن و ورود به لاکت'),
+          ),
         ],
         if (_message != null) ...[
           const SizedBox(height: LocketSpace.x3),

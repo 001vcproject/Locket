@@ -454,7 +454,6 @@ class _ObligationDetailPageState extends State<ObligationDetailPage> {
                   autofocus: true,
                   decoration: const InputDecoration(
                     labelText: 'مبلغ پرداختی به تومان',
-                    border: OutlineInputBorder(),
                   ),
                 ),
                 const SizedBox(height: LocketSpace.x3),
@@ -478,7 +477,6 @@ class _ObligationDetailPageState extends State<ObligationDetailPage> {
                   controller: noteController,
                   decoration: const InputDecoration(
                     labelText: 'توضیح (اختیاری)',
-                    border: OutlineInputBorder(),
                   ),
                 ),
                 const SizedBox(height: LocketSpace.x4),
@@ -1220,16 +1218,12 @@ class _ObligationEditorPageState extends State<ObligationEditorPage> {
               decoration: const InputDecoration(
                 labelText: 'عنوان',
                 hintText: 'مثلاً وام خودرو یا بدهی به علی',
-                border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: LocketSpace.x3),
             TextField(
               controller: _person,
-              decoration: const InputDecoration(
-                labelText: 'نام شخص (اختیاری)',
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(labelText: 'نام شخص (اختیاری)'),
             ),
             const SizedBox(height: LocketSpace.x3),
             TextField(
@@ -1239,7 +1233,6 @@ class _ObligationEditorPageState extends State<ObligationEditorPage> {
                 labelText: isInstallment
                     ? 'مبلغ کل اقساط به تومان'
                     : 'مبلغ به تومان',
-                border: const OutlineInputBorder(),
               ),
             ),
             if (isInstallment) ...[
@@ -1247,10 +1240,7 @@ class _ObligationEditorPageState extends State<ObligationEditorPage> {
               TextField(
                 controller: _count,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'تعداد اقساط',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: 'تعداد اقساط'),
               ),
               const SizedBox(height: LocketSpace.x3),
               const Text(
@@ -1285,7 +1275,6 @@ class _ObligationEditorPageState extends State<ObligationEditorPage> {
                   labelText: isCheck
                       ? 'بانک چک (اختیاری)'
                       : 'بانک یا وام‌دهنده (اختیاری)',
-                  border: const OutlineInputBorder(),
                 ),
               ),
             ],
@@ -1296,7 +1285,6 @@ class _ObligationEditorPageState extends State<ObligationEditorPage> {
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(
                   labelText: 'چند رقم آخر شماره چک (اختیاری)',
-                  border: OutlineInputBorder(),
                 ),
               ),
             ],
@@ -1335,10 +1323,7 @@ class _ObligationEditorPageState extends State<ObligationEditorPage> {
             TextField(
               controller: _note,
               maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'توضیح (اختیاری)',
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(labelText: 'توضیح (اختیاری)'),
             ),
             const SizedBox(height: LocketSpace.x3),
             const Text(

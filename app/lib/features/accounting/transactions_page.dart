@@ -173,18 +173,6 @@ class _TransactionsViewState extends State<TransactionsView> {
                 prefixIcon: const Icon(Icons.search),
                 filled: true,
                 fillColor: LocketColors.onColor.withValues(alpha: 0.72),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(LocketRadius.full),
-                  borderSide: BorderSide(
-                    color: LocketColors.onColor.withValues(alpha: 0.8),
-                  ),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(LocketRadius.full),
-                  borderSide: BorderSide(
-                    color: LocketColors.onColor.withValues(alpha: 0.8),
-                  ),
-                ),
               ),
               onChanged: (value) {
                 _searchDebounce?.cancel();
@@ -921,7 +909,6 @@ class _TransactionDetailState extends State<_TransactionDetail> {
               controller: _reason,
               decoration: const InputDecoration(
                 hintText: 'دلیل خودتان را بنویسید',
-                border: OutlineInputBorder(),
               ),
               onChanged: (_) => setState(() {}),
             ),

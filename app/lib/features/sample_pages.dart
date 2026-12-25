@@ -333,18 +333,6 @@ class _TransactionsViewState extends State<TransactionsView> {
           prefixIcon: const Icon(Icons.search),
           filled: true,
           fillColor: LocketColors.onColor.withValues(alpha: 0.72),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(LocketRadius.full),
-            borderSide: BorderSide(
-              color: LocketColors.onColor.withValues(alpha: 0.8),
-            ),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(LocketRadius.full),
-            borderSide: BorderSide(
-              color: LocketColors.onColor.withValues(alpha: 0.8),
-            ),
-          ),
         ),
         onChanged: (v) => setState(() => _query = v.trim()),
       ),
@@ -667,9 +655,6 @@ class _SearchPageState extends State<SearchPage> {
             prefixIcon: const Icon(Icons.search),
             filled: true,
             fillColor: LocketColors.onColor.withValues(alpha: 0.72),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(LocketRadius.full),
-            ),
           ),
           onChanged: (v) => setState(() => _query = v.trim()),
         ),
@@ -727,10 +712,7 @@ class _CreationPageState extends State<CreationPage> {
             TextField(
               controller: _first,
               autofocus: true,
-              decoration: InputDecoration(
-                labelText: widget.hint,
-                border: const OutlineInputBorder(),
-              ),
+              decoration: InputDecoration(labelText: widget.hint),
               onChanged: (_) => setState(() {}),
             ),
             if (widget.secondHint != null) ...[
@@ -740,7 +722,6 @@ class _CreationPageState extends State<CreationPage> {
                 obscureText: widget.title.contains('رمز') && !_showSecret,
                 decoration: InputDecoration(
                   labelText: widget.secondHint,
-                  border: const OutlineInputBorder(),
                   suffixIcon: widget.title.contains('رمز')
                       ? IconButton(
                           tooltip: _showSecret ? 'پنهان کردن' : 'نمایش رمز',

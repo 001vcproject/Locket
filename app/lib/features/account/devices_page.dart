@@ -194,10 +194,7 @@ class _DevicesSectionState extends State<DevicesSection> {
           maxLength: 60,
           textInputAction: TextInputAction.done,
           onSubmitted: (v) => Navigator.of(context).pop(v.trim()),
-          decoration: const InputDecoration(
-            labelText: 'نام تازه',
-            border: OutlineInputBorder(),
-          ),
+          decoration: const InputDecoration(labelText: 'نام تازه'),
         ),
         actions: [
           TextButton(

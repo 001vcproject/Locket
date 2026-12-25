@@ -67,6 +67,17 @@ class _LocketScrollBehavior extends MaterialScrollBehavior {
       child: child,
     );
   }
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    // No stray edge bar/glow on phone widths (R-080 owner shot).
+    if (MediaQuery.sizeOf(context).width < 600) return child;
+    return super.buildOverscrollIndicator(context, child, details);
+  }
 }
 
 class LocketApp extends StatefulWidget {

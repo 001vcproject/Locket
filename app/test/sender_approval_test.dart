@@ -257,7 +257,8 @@ void main() {
       await processor.process([_sms()]);
       await pumpPage(tester);
       expect(find.textContaining('۲۰۰٬۰۰۰'), findsNothing);
-      expect(find.textContaining('••••۴۳۲۱'), findsOneWidget);
+      expect(find.textContaining('••••۴۳۲۱'), findsNothing);
+      expect(find.textContaining('آخرین موجودی: ••••'), findsOneWidget);
     });
   });
 }

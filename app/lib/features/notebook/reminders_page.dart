@@ -676,10 +676,7 @@ class _ReminderEditorPageState extends State<ReminderEditorPage> {
             const SizedBox(height: LocketSpace.x4),
             TextField(
               controller: _title,
-              decoration: const InputDecoration(
-                labelText: 'عنوان یادآوری',
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(labelText: 'عنوان یادآوری'),
             ),
             if (_kind.wantsPerson) ...[
               const SizedBox(height: LocketSpace.x3),
@@ -687,7 +684,6 @@ class _ReminderEditorPageState extends State<ReminderEditorPage> {
                 controller: _person,
                 decoration: const InputDecoration(
                   labelText: 'نام شخص (اختیاری)',
-                  border: OutlineInputBorder(),
                 ),
               ),
             ],
@@ -699,7 +695,6 @@ class _ReminderEditorPageState extends State<ReminderEditorPage> {
                 decoration: const InputDecoration(
                   labelText: 'سال تولد شمسی (برای نمایش سن)',
                   hintText: 'مثلاً ۱۳۷۵',
-                  border: OutlineInputBorder(),
                 ),
               ),
             ],
@@ -710,7 +705,6 @@ class _ReminderEditorPageState extends State<ReminderEditorPage> {
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(
                   labelText: 'مبلغ به تومان (اختیاری)',
-                  border: OutlineInputBorder(),
                 ),
               ),
             ],
@@ -804,10 +798,7 @@ class _ReminderEditorPageState extends State<ReminderEditorPage> {
             TextField(
               controller: _note,
               maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'توضیح (اختیاری)',
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(labelText: 'توضیح (اختیاری)'),
             ),
             const SizedBox(height: LocketSpace.x3),
             const Text(
