@@ -3,6 +3,9 @@
 // Vazirmatn + MaterialIcons fonts and writes PNGs there. Widget
 // rendering, not a real phone; say so in reports.
 import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/services.dart' show FontLoader;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:locket/core/db/database.dart';
@@ -59,11 +62,34 @@ void main() {
   final dir = Platform.environment['LOCKET_CAPTURE_DIR'];
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    // Manual FontLoader hangs in this harness; captures use the
-    // test font (layout audit), owner screenshots show real font.
+    // Fonts are loaded inside the test via tester.runAsync below;
+    // loading them in setUpAll hangs under fake async.
   });
   testWidgets('beta1 screenshot audit capture', (tester) async {
     if (dir == null || dir.isEmpty) return;
+    await tester.runAsync(() async {
+      Future<void> load(String family, List<String> paths) async {
+        final loader = FontLoader(family);
+        for (final path in paths) {
+          final bytes = await File(path).readAsBytes();
+          loader.addFont(Future.value(ByteData.view(bytes.buffer)));
+        }
+        await loader.load();
+      }
+
+      await load('Vazirmatn', [
+        'assets/fonts/Vazirmatn-Regular.ttf',
+        'assets/fonts/Vazirmatn-Medium.ttf',
+        'assets/fonts/Vazirmatn-SemiBold.ttf',
+        'assets/fonts/Vazirmatn-Bold.ttf',
+      ]);
+      final flutterRoot = Platform.environment['FLUTTER_ROOT'] ??
+          File(Platform.resolvedExecutable).parent.parent.parent.path;
+      await load('MaterialIcons', [
+        '$flutterRoot/bin/cache/artifacts/material_fonts/'
+            'MaterialIcons-Regular.otf',
+      ]);
+    });
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

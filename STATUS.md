@@ -13,6 +13,8 @@ Updated by: Nox (R-085 Paradise-flutter parser study for v1.1.4 — MIT-licensed
 
 ## Current phase
 
+R-089 (v1.1.8): screenshot harness now loads real Vazirmatn+MaterialIcons fonts (runAsync FontLoader); before/after set regenerated and inspected, no tofu. Chip label styles gained fontFamily Vazirmatn (filter chips were default-font). Owner retest pending.
+
 R-088 (v1.1.7): owner redesign prototype implemented as design fidelity: pearl daylight gradient, accent #2251E4, ink #111827, pure-white elevated content cards (glass only chrome), radiant bank gradients (contrast-adaptive darkening, white text >=4.5:1), colored collapsed cards, EMV chip, labelled action pills, Home tinted quick-action squircles + cashflow split pill, black-active filter chips, white tab pill, lock emblem aura rings, owner logo (L.svg) as official Android adaptive/legacy + Windows icon on #F5F6FA (source in app/assets/branding). Deviations: no contextual FAB (existing add buttons, would duplicate), no balance sparkline/attention deck (would need new data plumbing; existing attention cards kept), masked amounts stay dots not blur (privacy). Before/after screenshots 390x844 outside repo (locket-redesign-fidelity). Owner retest pending.
 
 

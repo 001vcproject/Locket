@@ -246,11 +246,13 @@ ThemeData locketTheme() {
         borderRadius: BorderRadius.circular(LocketRadius.full),
       ),
       labelStyle: const TextStyle(
+        fontFamily: 'Vazirmatn',
         fontSize: 12.5,
         fontWeight: FontWeight.w600,
         color: LocketColors.textSecondary,
       ),
       secondaryLabelStyle: const TextStyle(
+        fontFamily: 'Vazirmatn',
         fontSize: 12.5,
         fontWeight: FontWeight.w700,
         color: LocketColors.onColor,
