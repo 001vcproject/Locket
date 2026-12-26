@@ -238,6 +238,8 @@ void main() {
 
     await tester.tap(find.text('یادداشت جدید'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('یادداشت جدید').last);
+    await tester.pumpAndSettle();
     await tester.enterText(
       find.widgetWithText(TextField, 'عنوان'),
       'یادداشت آزمایشی',
@@ -302,6 +304,8 @@ void main() {
     await tester.pumpWidget(_app(NotebookPage(database: db)));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('یادداشت جدید'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('چک‌لیست جدید'));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -328,6 +332,8 @@ void main() {
     await tester.pumpWidget(_app(NotebookPage(database: db)));
     await tester.pumpAndSettle();
     await tester.tap(find.text('یادداشت جدید'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('یادداشت جدید').last);
     await tester.pumpAndSettle();
     await tester.pageBack();
     await tester.pumpAndSettle();

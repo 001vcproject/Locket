@@ -101,6 +101,7 @@ class AccountingSnapshot {
     required this.month,
     required this.recent,
     required this.pendingSenders,
+    this.balanceTrendRial = const [],
   });
 
   /// Cards in the accordion (not hidden, not archived).
@@ -116,6 +117,10 @@ class AccountingSnapshot {
   final MonthSummary month;
   final List<RecentTransaction> recent;
   final int pendingSenders;
+
+  /// Daily total-balance points (exact Rial), oldest first,
+  /// ending at [totalRial]; empty with no accounts (R-090).
+  final List<int> balanceTrendRial;
 
   bool get hasAccounts => visible.isNotEmpty || hidden.isNotEmpty;
 }
@@ -315,7 +320,36 @@ class AccountsService {
           return atB.compareTo(atA);
         });
 
+    // R-090 balance trend: daily net change over the last 30
+    // days from real transactions, walked back from today's
+    // total so the last point is the authoritative balance.
+    var trend = const <int>[];
+    if (visibleIds.isNotEmpty) {
+      final nowUtc = now ?? DateTime.now().toUtc();
+      final startSec = nowUtc.millisecondsSinceEpoch ~/ 1000 - 30 * 86400;
+      final rows = await _db
+          .customSelect(
+            'SELECT CAST(coalesce(in_text_at, occurred_at) / 86400 AS INTEGER) AS day, '
+            "SUM(CASE WHEN direction = 'credit' THEN amount_rial "
+            'ELSE -(amount_rial + coalesce(fee_rial, 0)) END) AS net '
+            'FROM bank_transactions WHERE deleted_at IS NULL '
+            'AND account_id IN (${List.filled(visibleIds.length, '?').join(',')}) '
+            'AND coalesce(in_text_at, occurred_at) >= ? '
+            'GROUP BY day ORDER BY day;',
+            variables: [
+              for (final id in visibleIds) Variable<String>(id),
+              Variable<int>(startSec),
+            ],
+          )
+          .get();
+      final nets = [for (final r in rows) r.read<int>('net')];
+      var running = totalRial - nets.fold<int>(0, (a, b) => a + b);
+      trend = [running, for (final n in nets) running += n];
+      if (trend.length < 2) trend = [totalRial, totalRial];
+    }
+
     return AccountingSnapshot(
+      balanceTrendRial: trend,
       visible: visible,
       hidden: hidden,
       totalRial: totalRial,

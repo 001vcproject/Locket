@@ -308,12 +308,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     final first = totpAt(entry.totpConfig!, current).grouped;
-    expect(find.text(first), findsOneWidget);
+    expect(find.text(first), findsWidgets);
     current = current.add(const Duration(seconds: 30));
     await tester.pump(const Duration(seconds: 1));
     final next = totpAt(entry.totpConfig!, current).grouped;
     expect(next, isNot(first));
-    expect(find.text(next), findsOneWidget);
+    expect(find.text(next), findsWidgets);
   });
 
   testWidgets('list copy uses the fresh clock, not the last tick', (
@@ -344,6 +344,8 @@ void main() {
     await tester.pumpAndSettle();
     // Time rolls into the next period without a rebuild.
     current = current.add(const Duration(seconds: 30));
+    await tester.ensureVisible(find.byTooltip('کپی کد یک‌بارمصرف حساب آزمایشی'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('کپی کد یک‌بارمصرف حساب آزمایشی'));
     await tester.pumpAndSettle();
     expect(copied, totpAt(entry.totpConfig!, current).code);

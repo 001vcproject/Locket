@@ -350,6 +350,13 @@ class _HomePageState extends State<HomePage> {
                           color: LocketColors.textSecondary,
                         ),
                       ),
+                      if (data.balanceTrendRial.length >= 2) ...[
+                        const SizedBox(height: LocketSpace.x2),
+                        _BalanceSparkline(
+                          points: data.balanceTrendRial,
+                          hidden: hidden,
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -448,225 +455,92 @@ class _HomePageState extends State<HomePage> {
                   linkSuggestions,
                 ]),
                 builder: (context, _) {
-                  final pending = pendingSmsSenders.value;
-                  final discrepancies = openDiscrepancies.value;
-                  final due = dueReminders.value;
-                  final dueObligationCount = dueObligations.value;
-                  final linkCount = linkSuggestions.value;
-                  if (pending == 0 &&
-                      discrepancies == 0 &&
-                      due == 0 &&
-                      dueObligationCount == 0 &&
-                      linkCount == 0) {
-                    return const SizedBox.shrink();
-                  }
+                  // R-090 Smart Attention Deck: one calm peekable
+                  // priority card instead of stacked warnings.
+                  final items = <_AttentionItem>[
+                    if (pendingSmsSenders.value > 0)
+                      _AttentionItem(
+                        icon: Icons.mark_email_unread_outlined,
+                        color: LocketColors.warning,
+                        title: 'فرستنده پیامک جدید',
+                        subtitle: 'برای شروع ردیابی، تأیید شما لازم است',
+                        count: pendingSmsSenders.value,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                SmsSendersPage(database: widget.database),
+                          ),
+                        ),
+                      ),
+                    if (openDiscrepancies.value > 0)
+                      _AttentionItem(
+                        icon: Icons.info_outline,
+                        color: LocketColors.danger,
+                        title: 'مغایرت موجودی',
+                        subtitle:
+                            '${toPersianDigits('${openDiscrepancies.value}')} مورد نیازمند بررسی شماست',
+                        count: openDiscrepancies.value,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                DiscrepancyPage(database: widget.database),
+                          ),
+                        ),
+                      ),
+                    if (dueReminders.value > 0)
+                      _AttentionItem(
+                        icon: Icons.alarm_outlined,
+                        color: LocketColors.warning,
+                        title: 'یادآوری سررسیدشده',
+                        subtitle:
+                            '${toPersianDigits('${dueReminders.value}')} یادآوری امروز یا عقب‌افتاده داری',
+                        count: dueReminders.value,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                RemindersPage(database: widget.database),
+                          ),
+                        ),
+                      ),
+                    if (linkSuggestions.value > 0)
+                      _AttentionItem(
+                        icon: Icons.link_outlined,
+                        color: LocketColors.accent,
+                        title: 'پیشنهاد پیوند تراکنش',
+                        subtitle:
+                            '${toPersianDigits('${linkSuggestions.value}')} تراکنش شبیه قسط یا بدهی است؛ تأیید شما لازم است',
+                        count: linkSuggestions.value,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                NotificationsPage(database: widget.database),
+                          ),
+                        ),
+                      ),
+                    if (dueObligations.value > 0)
+                      _AttentionItem(
+                        icon: Icons.receipt_long_outlined,
+                        color: LocketColors.plum,
+                        title: 'سررسید بدهی و چک',
+                        subtitle:
+                            '${toPersianDigits('${dueObligations.value}')} مورد عقب‌افتاده یا نزدیک سررسید داری',
+                        count: dueObligations.value,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                ObligationsPage(database: widget.database),
+                          ),
+                        ),
+                      ),
+                  ];
+                  if (items.isEmpty) return const SizedBox.shrink();
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const _Title('نیازمند توجه'),
-                      if (pending > 0) ...[
-                        LocketCard(
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  SmsSendersPage(database: widget.database),
-                            ),
-                          ),
-                          child: const Row(
-                            children: [
-                              LocketIconChip(
-                                icon: Icons.mark_email_unread_outlined,
-                                color: LocketColors.warning,
-                              ),
-                              SizedBox(width: LocketSpace.x3),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'فرستنده پیامک جدید',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    Text(
-                                      'برای شروع ردیابی، تأیید شما لازم است',
-                                      style: TextStyle(
-                                        color: LocketColors.textSecondary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Icon(Icons.chevron_right),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: LocketSpace.x3),
-                      ],
-                      if (discrepancies > 0)
-                        LocketCard(
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  DiscrepancyPage(database: widget.database),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              const LocketIconChip(
-                                icon: Icons.info_outline,
-                                color: LocketColors.warning,
-                              ),
-                              const SizedBox(width: LocketSpace.x3),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'مغایرت موجودی',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    Text(
-                                      '${toPersianDigits('$discrepancies')} '
-                                      'مورد نیازمند بررسی شماست',
-                                      style: const TextStyle(
-                                        color: LocketColors.textSecondary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const Icon(Icons.chevron_right),
-                            ],
-                          ),
-                        ),
-                      if (due > 0) ...[
-                        const SizedBox(height: LocketSpace.x3),
-                        LocketCard(
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  RemindersPage(database: widget.database),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              const LocketIconChip(
-                                icon: Icons.alarm_outlined,
-                                color: LocketColors.warning,
-                              ),
-                              const SizedBox(width: LocketSpace.x3),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'یادآوری سررسیدشده',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    Text(
-                                      '${toPersianDigits('$due')} '
-                                      'یادآوری امروز یا عقب‌افتاده داری',
-                                      style: const TextStyle(
-                                        color: LocketColors.textSecondary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const Icon(Icons.chevron_right),
-                            ],
-                          ),
-                        ),
-                      ],
-                      if (linkCount > 0) ...[
-                        const SizedBox(height: LocketSpace.x3),
-                        LocketCard(
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  NotificationsPage(database: widget.database),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              const LocketIconChip(
-                                icon: Icons.link_outlined,
-                                color: LocketColors.warning,
-                              ),
-                              const SizedBox(width: LocketSpace.x3),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'پیشنهاد پیوند تراکنش',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    Text(
-                                      '${toPersianDigits('$linkCount')} '
-                                      'تراکنش شبیه قسط یا بدهی است؛ '
-                                      'تأیید شما لازم است',
-                                      style: const TextStyle(
-                                        color: LocketColors.textSecondary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const Icon(Icons.chevron_right),
-                            ],
-                          ),
-                        ),
-                      ],
-                      if (dueObligationCount > 0) ...[
-                        const SizedBox(height: LocketSpace.x3),
-                        LocketCard(
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  ObligationsPage(database: widget.database),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              const LocketIconChip(
-                                icon: Icons.receipt_long_outlined,
-                                color: LocketColors.warning,
-                              ),
-                              const SizedBox(width: LocketSpace.x3),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'سررسید بدهی و چک',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    Text(
-                                      '${toPersianDigits('$dueObligationCount')} '
-                                      'مورد عقب‌افتاده یا نزدیک سررسید داری',
-                                      style: const TextStyle(
-                                        color: LocketColors.textSecondary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const Icon(Icons.chevron_right),
-                            ],
-                          ),
-                        ),
-                      ],
+                      _Title(
+                        'نیازمند توجه · ${toPersianDigits('${items.length}')}',
+                      ),
+                      _AttentionDeck(items: items),
                     ],
                   );
                 },
@@ -947,4 +821,205 @@ class _SummaryRow extends StatelessWidget {
       ],
     );
   }
+}
+
+class _AttentionItem {
+  const _AttentionItem({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+    required this.count,
+    required this.onTap,
+  });
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String subtitle;
+  final int count;
+  final VoidCallback onTap;
+}
+
+/// Peekable swipeable deck (R-090): next card peeks behind,
+/// dots + «مورد بعدی» affordance, tap navigates.
+class _AttentionDeck extends StatefulWidget {
+  const _AttentionDeck({required this.items});
+  final List<_AttentionItem> items;
+  @override
+  State<_AttentionDeck> createState() => _AttentionDeckState();
+}
+
+class _AttentionDeckState extends State<_AttentionDeck> {
+  final _controller = PageController(viewportFraction: 0.94);
+  int _page = 0;
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = widget.items;
+    return Column(
+      children: [
+        SizedBox(
+          height: 120,
+          child: PageView.builder(
+            controller: _controller,
+            itemCount: items.length,
+            onPageChanged: (i) => setState(() => _page = i),
+            itemBuilder: (context, i) {
+              final item = items[i];
+              return Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: LocketCard(
+                  onTap: item.onTap,
+                  child: Row(
+                    children: [
+                      LocketIconChip(icon: item.icon, color: item.color),
+                      const SizedBox(width: LocketSpace.x3),
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.title,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              item.subtitle,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: LocketColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        if (items.length > 1)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 0; i < items.length; i++)
+                AnimatedContainer(
+                  duration: motionDuration(
+                    context,
+                    const Duration(milliseconds: 240),
+                  ),
+                  width: i == _page ? 18 : 6,
+                  height: 6,
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  decoration: BoxDecoration(
+                    color: i == _page
+                        ? LocketColors.accent
+                        : LocketColors.separator,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              const SizedBox(width: 8),
+              TextButton(
+                onPressed: () => _controller.animateToPage(
+                  (_page + 1) % items.length,
+                  duration: motionDuration(
+                    context,
+                    const Duration(milliseconds: 360),
+                  ),
+                  curve: LocketMotion.spring,
+                ),
+                child: const Text('مورد بعدی'),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// Mini balance trend (R-090) from real daily totals; hidden
+/// amounts draw a flat dotted line with no values.
+class _BalanceSparkline extends StatelessWidget {
+  const _BalanceSparkline({required this.points, required this.hidden});
+  final List<int> points;
+  final bool hidden;
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      label: hidden
+          ? 'روند موجودی، مبالغ پنهان است'
+          : 'روند موجودی ۳۰ روز گذشته',
+      child: SizedBox(
+        height: 44,
+        width: 220,
+        child: CustomPaint(
+          painter: _SparklinePainter(points: points, hidden: hidden),
+        ),
+      ),
+    );
+  }
+}
+
+class _SparklinePainter extends CustomPainter {
+  _SparklinePainter({required this.points, required this.hidden});
+  final List<int> points;
+  final bool hidden;
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (points.length < 2) return;
+    final min = points.reduce((a, b) => a < b ? a : b);
+    final max = points.reduce((a, b) => a > b ? a : b);
+    final range = (max - min).abs() < 1 ? 1 : max - min;
+    Offset at(int i) {
+      // Time flows to the newest point at the right edge.
+      final x = size.width * i / (points.length - 1);
+      final y = hidden
+          ? size.height / 2
+          : size.height - 4 - (points[i] - min) / range * (size.height - 8);
+      return Offset(x, y);
+    }
+
+    final path = Path()..moveTo(at(0).dx, at(0).dy);
+    for (var i = 1; i < points.length; i++) {
+      path.lineTo(at(i).dx, at(i).dy);
+    }
+    final fill = Path.from(path)
+      ..lineTo(at(points.length - 1).dx, size.height)
+      ..lineTo(at(0).dx, size.height)
+      ..close();
+    canvas.drawPath(
+      fill,
+      Paint()..color = LocketColors.accent.withValues(alpha: 0.10),
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = LocketColors.accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+    canvas.drawCircle(
+      at(points.length - 1),
+      3.4,
+      Paint()..color = LocketColors.accent,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SparklinePainter old) =>
+      old.points != points || old.hidden != hidden;
 }

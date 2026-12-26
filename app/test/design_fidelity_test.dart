@@ -62,16 +62,24 @@ void main() {
     expect(find.textContaining(' • '), findsNothing);
     // Home money is real since step 5.6; no sample label remains.
     expect(find.textContaining('داده نمونه'), findsNothing);
-    // Unslop icons pass: notebook/vault chips share the one accent.
-    // The vault is real and empty here (step 7.1), so it may have
-    // no chips yet; any chip present must still be the accent.
+    // R-090 prototype bento: chips use the calm prototype palette
+    // (accent/teal/plum/amber), never random colors.
     for (final tab in ['دفترچه', 'گاوصندوق']) {
       await t.tap(find.text(tab).last);
       await t.pumpAndSettle();
       final chips = t.widgetList<LocketIconChip>(find.byType(LocketIconChip));
       if (tab == 'دفترچه') expect(chips, isNotEmpty);
       for (final chip in chips) {
-        expect(chip.color, LocketColors.accent);
+        expect(
+          chip.color,
+          isIn([
+            LocketColors.accent,
+            LocketColors.teal,
+            LocketColors.plum,
+            LocketColors.warning,
+            LocketColors.danger,
+          ]),
+        );
       }
       // No trailing period on short row subtitles.
       expect(find.textContaining('می‌آیند.'), findsNothing);

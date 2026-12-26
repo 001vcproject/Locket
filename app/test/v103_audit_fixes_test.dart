@@ -47,6 +47,8 @@ void main() {
     expect(find.text('یادداشت نمونه'), findsNothing);
     await tester.tap(find.text('یادداشت جدید'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('یادداشت جدید').last);
+    await tester.pumpAndSettle();
     await tester.enterText(
       find.widgetWithText(TextField, 'عنوان'),
       'یادداشت واقعی',

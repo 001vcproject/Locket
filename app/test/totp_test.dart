@@ -304,8 +304,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       // RFC vector at t=59s, 6 digits: 287082.
-      expect(find.text('287 082'), findsOneWidget);
+      expect(find.text('287 082'), findsWidgets);
       expect(find.textContaining(_rfcSecretBase32), findsNothing);
+      await tester.ensureVisible(find.byTooltip('کپی کد یک‌بارمصرف سرویس آزمایشی'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('کپی کد یک‌بارمصرف سرویس آزمایشی'));
       await tester.pump();
       expect(copied, '287082');

@@ -7,7 +7,6 @@ import '../../core/money.dart';
 import '../../core/theme.dart';
 import '../../ui/components.dart';
 import '../../ui/motion.dart';
-import '../sample_pages.dart';
 import 'notes.dart';
 import 'obligations_page.dart';
 import 'reminders_page.dart';
@@ -154,109 +153,343 @@ class _NotebookPageState extends State<NotebookPage> {
     NoteFilter.trash => 'سطل خالی است.',
   };
 
+  Future<void> _addSheet() async {
+    final kind = await showLocketSheet<NoteKind>(
+      context,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'افزودن',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: LocketSpace.x3),
+          LocketButton(
+            label: 'یادداشت جدید',
+            onPressed: () => Navigator.of(context).pop(NoteKind.text),
+          ),
+          const SizedBox(height: LocketSpace.x3),
+          LocketButton(
+            label: 'چک‌لیست جدید',
+            kind: LocketButtonKind.secondary,
+            onPressed: () => Navigator.of(context).pop(NoteKind.checklist),
+          ),
+        ],
+      ),
+    );
+    if (kind != null) await _open(null, kind: kind);
+  }
+
   @override
   Widget build(BuildContext context) {
     // No large repeated section title on main tabs (R-051).
-    return ListView(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        16,
-        16,
-        MediaQuery.sizeOf(context).width >= 600 ? 32 : 110,
-      ),
+    // R-090 bento + contextual FAB (prototype).
+    return Stack(
       children: [
-        TextField(
-          decoration: InputDecoration(
-            hintText: 'جست‌وجو در یادداشت‌ها',
-            prefixIcon: const Icon(Icons.search),
-            filled: true,
-            fillColor: LocketColors.onColor.withValues(alpha: 0.72),
+        ListView(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            16,
+            16,
+            MediaQuery.sizeOf(context).width >= 600 ? 32 : 110,
           ),
-          onChanged: (v) {
-            _query = v.trim();
-            _searchDebounce?.cancel();
-            _searchDebounce = Timer(const Duration(milliseconds: 250), _reload);
-          },
-        ),
-        const SizedBox(height: LocketSpace.x3),
-        Wrap(
-          spacing: LocketSpace.x2,
-          runSpacing: LocketSpace.x2,
           children: [
-            for (final (filter, label) in _filters)
-              ChoiceChip(
-                label: Text(label),
-                selected: _filter == filter,
-                onSelected: (_) {
-                  setState(() => _filter = filter);
-                  _reload();
+            TextField(
+              decoration: InputDecoration(
+                hintText: 'جست‌وجو در یادداشت‌ها',
+                prefixIcon: const Icon(Icons.search),
+                filled: true,
+                fillColor: LocketColors.onColor.withValues(alpha: 0.72),
+              ),
+              onChanged: (v) {
+                _query = v.trim();
+                _searchDebounce?.cancel();
+                _searchDebounce = Timer(
+                  const Duration(milliseconds: 250),
+                  _reload,
+                );
+              },
+            ),
+            const SizedBox(height: LocketSpace.x3),
+            Wrap(
+              spacing: LocketSpace.x2,
+              runSpacing: LocketSpace.x2,
+              children: [
+                for (final (filter, label) in _filters)
+                  ChoiceChip(
+                    label: Text(label),
+                    selected: _filter == filter,
+                    onSelected: (_) {
+                      setState(() => _filter = filter);
+                      _reload();
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: LocketSpace.x4),
+            if (_filter == NoteFilter.all && _query.isEmpty && !_loading) ...[
+              _bentoTiles(context),
+              const SizedBox(height: LocketSpace.x4),
+            ],
+            if (_loading)
+              const LocketSkeleton(height: 96)
+            else if (_entries.isEmpty)
+              LocketEmptyState(
+                icon: _filter == NoteFilter.trash
+                    ? Icons.delete_outline
+                    : Icons.note_alt_outlined,
+                message: _emptyMessage,
+              )
+            else ...[
+              // Pinned hero (wide) + 2-column bento grid (R-090).
+              if (_entries.first.note.pinned && !_entries.first.trashed) ...[
+                LocketEntrance(index: 0, child: _noteCard(_entries.first)),
+                const SizedBox(height: LocketSpace.x3),
+              ],
+              LayoutBuilder(
+                builder: (context, c) {
+                  final rest =
+                      (_entries.first.note.pinned && !_entries.first.trashed)
+                      ? _entries.skip(1).toList()
+                      : _entries;
+                  final cols = c.maxWidth >= 560 ? 3 : 2;
+                  final w = (c.maxWidth - (cols - 1) * 12) / cols;
+                  return Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      for (final (i, e) in rest.indexed)
+                        SizedBox(
+                          width: w,
+                          child: LocketEntrance(index: i, child: _noteTile(e)),
+                        ),
+                    ],
+                  );
                 },
               ),
+            ],
           ],
         ),
-        const SizedBox(height: LocketSpace.x4),
-        if (_loading)
-          const LocketSkeleton(height: 96)
-        else if (_entries.isEmpty)
-          LocketEmptyState(
-            icon: _filter == NoteFilter.trash
-                ? Icons.delete_outline
-                : Icons.note_alt_outlined,
-            message: _emptyMessage,
-          )
-        else
-          for (final (index, entry) in _entries.indexed) ...[
-            LocketEntrance(index: index, child: _noteCard(entry)),
-            const SizedBox(height: LocketSpace.x3),
+        PositionedDirectional(
+          end: 16,
+          bottom: MediaQuery.sizeOf(context).width >= 600 ? 24 : 104,
+          child: FloatingActionButton.extended(
+            onPressed: _service == null ? null : _addSheet,
+            icon: const Icon(Icons.add),
+            label: const Text('یادداشت جدید'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _bentoTiles(BuildContext context) {
+    final pinned = _entries.where((e) => e.note.pinned).length;
+    final checks = _entries.where((e) => e.isChecklist).length;
+    Widget tile(
+      IconData icon,
+      Color color,
+      String value,
+      String label,
+      VoidCallback? onTap,
+    ) => Expanded(
+      child: LocketCard(
+        onTap: onTap,
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            LocketIconChip(icon: icon, color: color),
+            const SizedBox(height: 8),
+            Text(
+              value,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12,
+                color: LocketColors.textSecondary,
+              ),
+            ),
           ],
-        const SizedBox(height: LocketSpace.x2),
+        ),
+      ),
+    );
+    return Column(
+      children: [
         Row(
           children: [
-            Expanded(
-              child: LocketButton(
-                label: 'یادداشت جدید',
-                onPressed: _service == null ? null : () => _open(null),
-              ),
+            tile(
+              Icons.note_alt_outlined,
+              LocketColors.teal,
+              toPersianDigits('${_entries.length}'),
+              'یادداشت',
+              null,
             ),
-            const SizedBox(width: LocketSpace.x3),
-            Expanded(
-              child: LocketButton(
-                label: 'چک‌لیست جدید',
-                kind: LocketButtonKind.secondary,
-                onPressed: _service == null
-                    ? null
-                    : () => _open(null, kind: NoteKind.checklist),
-              ),
+            const SizedBox(width: 12),
+            tile(
+              Icons.push_pin_outlined,
+              LocketColors.accent,
+              toPersianDigits('$pinned'),
+              'سنجاق‌شده',
+              () {
+                setState(() => _filter = NoteFilter.pinned);
+                _reload();
+              },
+            ),
+            const SizedBox(width: 12),
+            tile(
+              Icons.checklist_outlined,
+              LocketColors.plum,
+              toPersianDigits('$checks'),
+              'چک‌لیست',
+              () {
+                setState(() => _filter = NoteFilter.checklists);
+                _reload();
+              },
             ),
           ],
         ),
-        if (_filter == NoteFilter.all && _query.isEmpty) ...[
-          const SizedBox(height: LocketSpace.x5),
-          // Reminders (6.2) and financial items (6.3) are real.
-          sampleRowsCard(context, [
-            SampleRow(
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            tile(
               Icons.alarm_outlined,
+              LocketColors.warning,
               'یادآوری‌ها',
-              'تولد، قرار، سررسید و بقیه یادآوری‌ها',
-              onTap: () => Navigator.of(context).push(
+              'تولد، قرار، سررسید',
+              () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => RemindersPage(database: widget.database),
                 ),
               ),
             ),
-            SampleRow(
+            const SizedBox(width: 12),
+            tile(
               Icons.receipt_long_outlined,
-              'بدهی‌ها و چک‌ها',
-              'وضعیت و مانده هر مورد',
-              onTap: () => Navigator.of(context).push(
+              LocketColors.danger,
+              'بدهی و چک',
+              'وضعیت و مانده',
+              () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => ObligationsPage(database: widget.database),
                 ),
               ),
             ),
-          ]),
-        ],
+          ],
+        ),
       ],
+    );
+  }
+
+  Widget _noteTile(NoteEntry entry) {
+    final note = entry.note;
+    return LocketCard(
+      onTap: () => _open(entry),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                entry.isChecklist
+                    ? Icons.checklist_outlined
+                    : Icons.note_alt_outlined,
+                size: 18,
+                color: LocketColors.accent,
+              ),
+              const Spacer(),
+              if (note.pinned && !entry.trashed)
+                const Icon(
+                  Icons.push_pin,
+                  size: 15,
+                  color: LocketColors.accent,
+                ),
+              _noteMenu(entry),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            entry.displayTitle,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          if (entry.preview.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              entry.preview,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12.5,
+                color: LocketColors.textSecondary,
+              ),
+            ),
+          ],
+          if (entry.isChecklist && entry.items.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            LinearProgressIndicator(
+              value: entry.doneCount / entry.items.length,
+              minHeight: 4,
+              borderRadius: BorderRadius.circular(99),
+            ),
+          ],
+          const SizedBox(height: 8),
+          Text(
+            noteUpdatedLabel(note.updatedAt),
+            style: const TextStyle(
+              fontSize: 11,
+              color: LocketColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _noteMenu(NoteEntry entry) {
+    final note = entry.note;
+    return PopupMenuButton<String>(
+      tooltip: 'گزینه‌های ${entry.displayTitle}',
+      onSelected: (action) async {
+        switch (action) {
+          case 'pin':
+            await _act((s) => s.setPinned(note.id, !note.pinned));
+          case 'archive':
+            await _act((s) => s.setArchived(note.id, !note.archived));
+            if (mounted) {
+              _snack(note.archived ? 'از بایگانی برگشت' : 'بایگانی شد');
+            }
+          case 'trash':
+            await _act((s) => s.trash(note.id));
+            if (mounted) _snack('به سطل رفت');
+          case 'restore':
+            await _act((s) => s.restore(note.id));
+            if (mounted) _snack('یادداشت برگشت');
+          case 'delete':
+            await _confirmDeleteForever(entry);
+        }
+      },
+      itemBuilder: (context) => entry.trashed
+          ? const [
+              PopupMenuItem(value: 'restore', child: Text('بازگردانی')),
+              PopupMenuItem(value: 'delete', child: Text('حذف همیشگی')),
+            ]
+          : [
+              PopupMenuItem(
+                value: 'pin',
+                child: Text(note.pinned ? 'برداشتن سنجاق' : 'سنجاق کردن'),
+              ),
+              PopupMenuItem(
+                value: 'archive',
+                child: Text(note.archived ? 'برگرداندن از بایگانی' : 'بایگانی'),
+              ),
+              const PopupMenuItem(value: 'trash', child: Text('انتقال به سطل')),
+            ],
     );
   }
 
@@ -376,51 +609,7 @@ class _NotebookPageState extends State<NotebookPage> {
                 ],
               ),
             ),
-            PopupMenuButton<String>(
-              tooltip: 'گزینه‌های ${entry.displayTitle}',
-              onSelected: (action) async {
-                switch (action) {
-                  case 'pin':
-                    await _act((s) => s.setPinned(note.id, !note.pinned));
-                  case 'archive':
-                    await _act((s) => s.setArchived(note.id, !note.archived));
-                    if (mounted) {
-                      _snack(note.archived ? 'از بایگانی برگشت' : 'بایگانی شد');
-                    }
-                  case 'trash':
-                    await _act((s) => s.trash(note.id));
-                    if (mounted) _snack('به سطل رفت');
-                  case 'restore':
-                    await _act((s) => s.restore(note.id));
-                    if (mounted) _snack('یادداشت برگشت');
-                  case 'delete':
-                    await _confirmDeleteForever(entry);
-                }
-              },
-              itemBuilder: (context) => entry.trashed
-                  ? const [
-                      PopupMenuItem(value: 'restore', child: Text('بازگردانی')),
-                      PopupMenuItem(value: 'delete', child: Text('حذف همیشگی')),
-                    ]
-                  : [
-                      PopupMenuItem(
-                        value: 'pin',
-                        child: Text(
-                          note.pinned ? 'برداشتن سنجاق' : 'سنجاق کردن',
-                        ),
-                      ),
-                      PopupMenuItem(
-                        value: 'archive',
-                        child: Text(
-                          note.archived ? 'برگرداندن از بایگانی' : 'بایگانی',
-                        ),
-                      ),
-                      const PopupMenuItem(
-                        value: 'trash',
-                        child: Text('انتقال به سطل'),
-                      ),
-                    ],
-            ),
+            _noteMenu(entry),
           ],
         ),
       ),

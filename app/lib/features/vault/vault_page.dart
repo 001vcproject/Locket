@@ -236,93 +236,303 @@ class _VaultPageState extends State<VaultPage> {
     VaultFilter.trash => 'سطل خالی است.',
   };
 
+  Future<void> _addSheet() async {
+    final kind = await showLocketSheet<VaultKind>(
+      context,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'افزودن',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: LocketSpace.x3),
+          LocketButton(
+            label: 'رمز جدید',
+            onPressed: () => Navigator.of(context).pop(VaultKind.password),
+          ),
+          const SizedBox(height: LocketSpace.x3),
+          LocketButton(
+            label: 'توکن جدید',
+            kind: LocketButtonKind.secondary,
+            onPressed: () => Navigator.of(context).pop(VaultKind.token),
+          ),
+          const SizedBox(height: LocketSpace.x3),
+          LocketButton(
+            label: 'کد یک‌بارمصرف جدید',
+            kind: LocketButtonKind.secondary,
+            onPressed: () => Navigator.of(context).pop(VaultKind.totp),
+          ),
+        ],
+      ),
+    );
+    if (kind != null) await _openEditor(kind: kind);
+  }
+
   @override
   Widget build(BuildContext context) {
     // No large repeated section title on main tabs (R-051).
-    return ListView(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        16,
-        16,
-        MediaQuery.sizeOf(context).width >= 600 ? 32 : 110,
-      ),
+    // R-090 bento + TOTP spotlight + contextual FAB.
+    return Stack(
       children: [
-        TextField(
-          decoration: InputDecoration(
-            hintText: 'جست‌وجو در گاوصندوق',
-            prefixIcon: const Icon(Icons.search),
-            filled: true,
-            fillColor: LocketColors.onColor.withValues(alpha: 0.72),
+        ListView(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            16,
+            16,
+            MediaQuery.sizeOf(context).width >= 600 ? 32 : 110,
           ),
-          onChanged: (v) {
-            _query = v.trim();
-            // Debounced (10.2): full list load per keystroke
-            // before; generation guard already drops stale.
-            _searchDebounce?.cancel();
-            _searchDebounce = Timer(const Duration(milliseconds: 250), _reload);
-          },
-        ),
-        const SizedBox(height: LocketSpace.x3),
-        Wrap(
-          spacing: LocketSpace.x2,
-          runSpacing: LocketSpace.x2,
           children: [
-            for (final (filter, label) in _filters)
-              ChoiceChip(
-                label: Text(label),
-                selected: _filter == filter,
-                onSelected: (_) {
-                  setState(() => _filter = filter);
-                  _reload();
-                },
+            TextField(
+              decoration: InputDecoration(
+                hintText: 'جست‌وجو در گاوصندوق',
+                prefixIcon: const Icon(Icons.search),
+                filled: true,
+                fillColor: LocketColors.onColor.withValues(alpha: 0.72),
               ),
-          ],
-        ),
-        const SizedBox(height: LocketSpace.x4),
-        if (_loading)
-          const LocketSkeleton(height: 96)
-        else if (_entries.isEmpty)
-          LocketEmptyState(
-            icon: _filter == VaultFilter.trash
-                ? Icons.delete_outline
-                : Icons.lock_outline,
-            message: _emptyMessage,
-          )
-        else
-          for (final (index, entry) in _entries.indexed) ...[
-            LocketEntrance(index: index, child: _vaultCard(entry)),
+              onChanged: (v) {
+                _query = v.trim();
+                // Debounced (10.2): full list load per keystroke
+                // before; generation guard already drops stale.
+                _searchDebounce?.cancel();
+                _searchDebounce = Timer(
+                  const Duration(milliseconds: 250),
+                  _reload,
+                );
+              },
+            ),
             const SizedBox(height: LocketSpace.x3),
+            Wrap(
+              spacing: LocketSpace.x2,
+              runSpacing: LocketSpace.x2,
+              children: [
+                for (final (filter, label) in _filters)
+                  ChoiceChip(
+                    label: Text(label),
+                    selected: _filter == filter,
+                    onSelected: (_) {
+                      setState(() => _filter = filter);
+                      _reload();
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: LocketSpace.x4),
+            if (_filter == VaultFilter.all &&
+                _query.isEmpty &&
+                !_loading &&
+                _entries.isNotEmpty) ...[
+              _bentoTiles(),
+              const SizedBox(height: LocketSpace.x4),
+              if (_entries.any(
+                (e) => e.kind == VaultKind.totp && !e.trashed && e.totpValid,
+              )) ...[
+                const Text(
+                  'کدهای یک‌بارمصرف',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: LocketSpace.x3),
+                _totpSpotlight(),
+                const SizedBox(height: LocketSpace.x4),
+              ],
+            ],
+            if (_loading)
+              const LocketSkeleton(height: 96)
+            else if (_entries.isEmpty)
+              LocketEmptyState(
+                icon: _filter == VaultFilter.trash
+                    ? Icons.delete_outline
+                    : Icons.lock_outline,
+                message: _emptyMessage,
+              )
+            else
+              for (final (index, entry) in _entries.indexed) ...[
+                LocketEntrance(index: index, child: _vaultCard(entry)),
+                const SizedBox(height: LocketSpace.x3),
+              ],
           ],
-        const SizedBox(height: LocketSpace.x2),
-        LocketButton(
-          label: 'رمز جدید',
-          onPressed: _service == null ? null : () => _openEditor(),
         ),
-        const SizedBox(height: LocketSpace.x3),
-        Row(
+        PositionedDirectional(
+          end: 16,
+          bottom: MediaQuery.sizeOf(context).width >= 600 ? 24 : 104,
+          child: FloatingActionButton.extended(
+            onPressed: _service == null ? null : _addSheet,
+            icon: const Icon(Icons.add),
+            label: const Text('رمز جدید'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _bentoTiles() {
+    int n(VaultKind k) =>
+        _entries.where((e) => e.kind == k && !e.trashed).length;
+    final favs = _entries.where((e) => e.item.favorite && !e.trashed).length;
+    Widget tile(
+      IconData icon,
+      Color color,
+      int count,
+      String label,
+      VaultFilter f,
+    ) => Expanded(
+      child: LocketCard(
+        onTap: () {
+          setState(() => _filter = f);
+          _reload();
+        },
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: LocketButton(
-                label: 'توکن جدید',
-                kind: LocketButtonKind.secondary,
-                onPressed: _service == null
-                    ? null
-                    : () => _openEditor(kind: VaultKind.token),
+            LocketIconChip(icon: icon, color: color),
+            const SizedBox(height: 8),
+            Text(
+              toPersianDigits('$count'),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12,
+                color: LocketColors.textSecondary,
               ),
             ),
-            const SizedBox(width: LocketSpace.x3),
-            Expanded(
-              child: LocketButton(
-                label: 'کد یک‌بارمصرف جدید',
-                kind: LocketButtonKind.secondary,
-                onPressed: _service == null
-                    ? null
-                    : () => _openEditor(kind: VaultKind.totp),
-              ),
+          ],
+        ),
+      ),
+    );
+    return Column(
+      children: [
+        Row(
+          children: [
+            tile(
+              Icons.key_outlined,
+              LocketColors.plum,
+              n(VaultKind.password),
+              'رمز',
+              VaultFilter.passwords,
+            ),
+            const SizedBox(width: 12),
+            tile(
+              Icons.timer_outlined,
+              LocketColors.teal,
+              n(VaultKind.totp),
+              'کد یک‌بارمصرف',
+              VaultFilter.totp,
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            tile(
+              Icons.token_outlined,
+              LocketColors.accent,
+              n(VaultKind.token),
+              'توکن',
+              VaultFilter.tokens,
+            ),
+            const SizedBox(width: 12),
+            tile(
+              Icons.star_outline,
+              LocketColors.warning,
+              favs,
+              'علاقه‌مندی',
+              VaultFilter.favorites,
             ),
           ],
         ),
       ],
+    );
+  }
+
+  /// Live TOTP spotlight strip (R-090): favorite codes first,
+  /// tap copies the code (never the seed); screenshot guard is
+  /// already active on the vault tab.
+  Widget _totpSpotlight() {
+    final codes =
+        _entries
+            .where((e) => e.kind == VaultKind.totp && !e.trashed && e.totpValid)
+            .toList()
+          ..sort(
+            (a, b) =>
+                (b.item.favorite ? 1 : 0).compareTo(a.item.favorite ? 1 : 0),
+          );
+    return SizedBox(
+      height: 118,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: codes.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 12),
+        itemBuilder: (context, i) {
+          final e = codes[i];
+          return SizedBox(
+            width: 210,
+            child: LocketCard(
+              onTap: () =>
+                  _copy(totpAt(e.totpConfig!, _freshNow).code, 'کد یک‌بارمصرف'),
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      _monogram(e.item.title),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          e.item.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      const Icon(
+                        Icons.copy_outlined,
+                        size: 16,
+                        color: LocketColors.textSecondary,
+                      ),
+                    ],
+                  ),
+                  const Spacer(),
+                  ValueListenableBuilder<DateTime>(
+                    valueListenable: _now,
+                    builder: (_, now, _) => TotpCodeView(
+                      config: e.totpConfig!,
+                      now: now,
+                      big: true,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _monogram(String title) {
+    final letter = title.trim().isEmpty
+        ? '؟'
+        : title.trim().characters.first.toUpperCase();
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: LocketColors.plumSoft,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        letter,
+        style: const TextStyle(
+          fontWeight: FontWeight.w800,
+          color: LocketColors.plum,
+        ),
+      ),
     );
   }
 
@@ -333,7 +543,7 @@ class _VaultPageState extends State<VaultPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          LocketIconChip(icon: vaultKindIcon(entry.kind)),
+          _monogram(item.title),
           const SizedBox(width: LocketSpace.x3),
           Expanded(
             child: Column(

@@ -367,6 +367,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('رمز جدید'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('رمز جدید').last);
+    await tester.pumpAndSettle();
     await tester.enterText(
       find.widgetWithText(TextField, 'نام سرویس'),
       'ایمیل کاری',

@@ -21,7 +21,10 @@ import 'package:locket/features/accounting/transactions_page.dart';
 import 'package:locket/features/backup.dart';
 import 'package:locket/features/home.dart';
 import 'package:locket/features/more.dart';
+import 'package:locket/core/sample_state.dart';
 import 'package:locket/features/notebook/notebook_page.dart';
+import 'package:locket/features/notebook/notes.dart';
+import 'package:locket/features/vault/vault.dart';
 import 'package:locket/features/notebook/obligations_page.dart';
 import 'package:locket/features/notebook/reminders_page.dart';
 import 'package:locket/features/onboarding/onboarding_page.dart';
@@ -134,6 +137,18 @@ void main() {
     final empty = LocketDatabase.memory();
     final seeded = LocketDatabase.memory();
     await seedSyntheticAccounts(seeded);
+    // R-090: seed bento/spotlight/deck surfaces for capture.
+    final notes = NotesService(seeded);
+    final pinned = await notes.create(title: 'ایده‌های سفر', body: 'رزرو هتل و بلیت');
+    await notes.setPinned(pinned.note.id, true);
+    await notes.create(kind: NoteKind.checklist, title: 'خرید هفتگی', checklistItems: ['شیر', 'نان', 'میوه']);
+    await notes.create(title: 'یادداشت جلسه', body: 'پیگیری قرارداد');
+    final vault = VaultService(seeded);
+    await vault.create(kind: VaultKind.password, title: 'ایمیل کاری', username: 'me@example.com', secret: 'synthetic-fake-123', favorite: true);
+    await vault.create(kind: VaultKind.totp, title: 'GitHub', secret: 'JBSWY3DPEHPK3PXP', favorite: true);
+    await vault.create(kind: VaultKind.token, title: 'توکن سرور', secret: 'synthetic-token-123');
+    pendingSmsSenders.value = 2;
+    openDiscrepancies.value = 1;
 
     await capture(
       'onboarding-permissions',
