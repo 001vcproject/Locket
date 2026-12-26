@@ -1,5 +1,7 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/services.dart' show HapticFeedback;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/money.dart';
@@ -314,7 +316,12 @@ class LocketTabBar extends StatelessWidget {
                                   hoverColor: LocketColors.accent.withValues(
                                     alpha: 0.08,
                                   ),
-                                  onTap: () => onSelected(i),
+                                  onTap: () {
+                                    if (i != selectedIndex) {
+                                      HapticFeedback.selectionClick();
+                                    }
+                                    onSelected(i);
+                                  },
                                   child: LocketFocusRing(
                                     radius: LocketRadius.full,
                                     // Pill glides/fades between tabs instead of
@@ -873,7 +880,10 @@ Future<T?> showLocketSheet<T>(BuildContext context, {required Widget child}) {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [const _SheetCloseRow(), child],
+                    children: [
+                      const _SheetCloseRow(),
+                      LocketEntrance(child: child),
+                    ],
                   ),
                 ),
               ),
@@ -929,7 +939,7 @@ Future<T?> showLocketSheet<T>(BuildContext context, {required Widget child}) {
                       children: [
                         const _SheetCloseRow(grabber: true),
                         const SizedBox(height: LocketSpace.x2),
-                        child,
+                        LocketEntrance(child: child),
                       ],
                     ),
                   ),

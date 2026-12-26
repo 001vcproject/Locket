@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 
 /// iOS-character motion system (step 10.2b, R-070).
@@ -146,4 +147,205 @@ Widget locketDialogTransition(
       child: child,
     ),
   );
+}
+
+/// Animated checklist tick (R-087, pattern learned from Open UI's
+/// Twodos swipe-check reference; original implementation): the
+/// box fills with the accent and the check stroke draws itself
+/// with the pop curve. Transform/paint only, 48dp target,
+/// instant under reduce-motion.
+class LocketAnimatedCheck extends StatelessWidget {
+  const LocketAnimatedCheck({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.semanticLabel,
+  });
+
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    return Semantics(
+      label: semanticLabel,
+      checked: value,
+      button: true,
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onChanged == null ? null : () => onChanged!(!value),
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Center(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: value ? 1 : 0),
+              duration: reduce
+                  ? Duration.zero
+                  : const Duration(milliseconds: 300),
+              curve: LocketMotion.pop,
+              builder: (context, t, _) => Transform.scale(
+                scale: 1 + 0.12 * (t > 0 && t < 1 ? 1 - (2 * t - 1).abs() : 0),
+                child: CustomPaint(
+                  size: const Size(26, 26),
+                  painter: _CheckPainter(t.clamp(0, 1)),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CheckPainter extends CustomPainter {
+  const _CheckPainter(this.t);
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(8),
+    );
+    // Unchecked: hairline outline. Checked: accent fill fades in.
+    canvas.drawRRect(
+      rect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.8
+        ..color = const Color(0xFF9AA3B8),
+    );
+    if (t > 0) {
+      canvas.drawRRect(
+        rect,
+        Paint()..color = const Color(0xFF2B3FD6).withValues(alpha: t),
+      );
+      // Check stroke draws left-to-right with progress t.
+      final path = Path()
+        ..moveTo(size.width * 0.28, size.height * 0.54)
+        ..lineTo(size.width * 0.44, size.height * 0.70)
+        ..lineTo(size.width * 0.74, size.height * 0.34);
+      final metric = path.computeMetrics().first;
+      canvas.drawPath(
+        metric.extractPath(0, metric.length * t),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.6
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..color = const Color(0xFFFFFFFF),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CheckPainter old) => old.t != t;
+}
+
+/// Swipe-to-act row (R-087, pattern learned from Open UI's CRED
+/// recurring-payments card swipe; original implementation): the
+/// card slides with the finger revealing a labelled action, a
+/// light haptic ticks when the action arms, and releasing past
+/// the threshold runs the (reversible) action and springs the
+/// card back instead of dismissing it. Buttons/menus remain the
+/// primary path; this is a shortcut, never the only way.
+class LocketSwipeAction extends StatefulWidget {
+  const LocketSwipeAction({
+    super.key,
+    required this.dismissKey,
+    required this.child,
+    this.startAction,
+    this.endAction,
+  });
+
+  final Key dismissKey;
+  final Widget child;
+
+  /// Action revealed by swiping from the start edge.
+  final ({IconData icon, String label, Color color, VoidCallback run})?
+  startAction;
+
+  /// Action revealed by swiping from the end edge.
+  final ({IconData icon, String label, Color color, VoidCallback run})?
+  endAction;
+
+  @override
+  State<LocketSwipeAction> createState() => _LocketSwipeActionState();
+}
+
+class _LocketSwipeActionState extends State<LocketSwipeAction> {
+  bool _armed = false;
+
+  Widget _background(
+    ({IconData icon, String label, Color color, VoidCallback run}) action, {
+    required bool fromStart,
+  }) => Container(
+    margin: const EdgeInsets.symmetric(vertical: 2),
+    padding: const EdgeInsets.symmetric(horizontal: 20),
+    decoration: BoxDecoration(
+      color: action.color.withValues(alpha: 0.14),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    alignment: fromStart
+        ? AlignmentDirectional.centerStart
+        : AlignmentDirectional.centerEnd,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(action.icon, color: action.color, size: 22),
+        const SizedBox(width: 6),
+        Text(
+          action.label,
+          style: TextStyle(color: action.color, fontWeight: FontWeight.w700),
+        ),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.startAction == null && widget.endAction == null) {
+      return widget.child;
+    }
+    return Dismissible(
+      key: widget.dismissKey,
+      direction: widget.startAction != null && widget.endAction != null
+          ? DismissDirection.horizontal
+          : widget.startAction != null
+          ? DismissDirection.startToEnd
+          : DismissDirection.endToStart,
+      dismissThresholds: const {
+        DismissDirection.startToEnd: 0.32,
+        DismissDirection.endToStart: 0.32,
+      },
+      movementDuration: motionDuration(
+        context,
+        const Duration(milliseconds: 320),
+      ),
+      resizeDuration: null,
+      onUpdate: (details) {
+        final armed = details.progress >= 0.32;
+        if (armed && !_armed) HapticFeedback.selectionClick();
+        _armed = armed;
+      },
+      confirmDismiss: (direction) async {
+        final action = direction == DismissDirection.startToEnd
+            ? widget.startAction
+            : widget.endAction;
+        action?.run();
+        return false; // spring back; action already ran
+      },
+      background: widget.startAction == null
+          ? const SizedBox.shrink()
+          : _background(widget.startAction!, fromStart: true),
+      secondaryBackground: widget.endAction == null
+          ? const SizedBox.shrink()
+          : _background(widget.endAction!, fromStart: false),
+      child: widget.child,
+    );
+  }
 }

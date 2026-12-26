@@ -6,6 +6,7 @@ import 'package:locket/core/db/database.dart';
 import 'package:locket/core/theme.dart';
 import 'package:locket/features/notebook/notebook_page.dart';
 import 'package:locket/features/notebook/notes.dart';
+import 'package:locket/ui/motion.dart';
 import 'package:path/path.dart' as p;
 import 'package:material_ui/material_ui.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
@@ -314,7 +315,7 @@ void main() {
       'شیر',
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(Checkbox));
+    await tester.tap(find.byType(LocketAnimatedCheck));
     await tester.pumpAndSettle();
     await tester.pageBack();
     await tester.pumpAndSettle();

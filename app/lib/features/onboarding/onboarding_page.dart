@@ -7,6 +7,7 @@ import '../../core/money.dart' show toPersianDigits;
 import '../../core/settings.dart';
 import '../../core/theme.dart';
 import '../../ui/components.dart';
+import '../../ui/motion.dart';
 import '../account/auth_page.dart';
 import '../account/auth_service.dart';
 import '../accounting/sender_approval.dart';
@@ -548,7 +549,21 @@ class _OnboardingPageState extends State<OnboardingPage>
             style: const TextStyle(color: LocketColors.textSecondary),
           ),
           const SizedBox(height: LocketSpace.x3),
-          LinearProgressIndicator(value: result?.fraction),
+          // R-087 Finma-style import progress: bar glides to each
+          // new fraction instead of jumping (instant if reduced).
+          if (result?.fraction == null)
+            const LinearProgressIndicator()
+          else
+            TweenAnimationBuilder<double>(
+              tween: Tween(end: result!.fraction),
+              duration: motionDuration(
+                context,
+                const Duration(milliseconds: 420),
+              ),
+              curve: LocketMotion.spring,
+              builder: (context, value, _) =>
+                  LinearProgressIndicator(value: value),
+            ),
           TextButton(
             onPressed: _finish,
             child: const Text('فعلاً رد کردن و ورود به لاکت'),

@@ -262,124 +262,167 @@ class _NotebookPageState extends State<NotebookPage> {
 
   Widget _noteCard(NoteEntry entry) {
     final note = entry.note;
-    return LocketCard(
-      onTap: () => _open(entry),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          LocketIconChip(
-            icon: entry.isChecklist
-                ? Icons.checklist_outlined
-                : Icons.note_alt_outlined,
-          ),
-          const SizedBox(width: LocketSpace.x3),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        entry.displayTitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    if (note.pinned && !entry.trashed)
-                      Semantics(
-                        label: 'سنجاق‌شده',
-                        child: const Icon(
-                          Icons.push_pin,
-                          size: 16,
-                          color: LocketColors.accent,
-                        ),
-                      ),
-                  ],
-                ),
-                if (entry.preview.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    entry.preview,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: LocketColors.textSecondary),
-                  ),
-                ],
-                if (entry.isChecklist && entry.items.isNotEmpty) ...[
-                  const SizedBox(height: LocketSpace.x2),
-                  Semantics(
-                    label:
-                        '${toPersianDigits('${entry.doneCount}')} از '
-                        '${toPersianDigits('${entry.items.length}')} انجام شده',
-                    child: ExcludeSemantics(
-                      child: LinearProgressIndicator(
-                        value: entry.doneCount / entry.items.length,
-                        minHeight: 4,
-                        borderRadius: BorderRadius.circular(LocketRadius.full),
-                      ),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: LocketSpace.x2),
-                Text(
-                  noteUpdatedLabel(note.updatedAt),
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: LocketColors.textSecondary,
-                  ),
-                ),
-              ],
+    // R-087 swipe shortcut (menu stays primary): one side pins,
+    // the other archives; both reversible, card springs back.
+    return LocketSwipeAction(
+      dismissKey: ValueKey('note-swipe-${note.id}'),
+      startAction: entry.trashed
+          ? null
+          : (
+              icon: note.pinned ? Icons.push_pin_outlined : Icons.push_pin,
+              label: note.pinned ? 'برداشتن سنجاق' : 'سنجاق',
+              color: LocketColors.accent,
+              run: () => _act((s) => s.setPinned(note.id, !note.pinned)),
             ),
-          ),
-          PopupMenuButton<String>(
-            tooltip: 'گزینه‌های ${entry.displayTitle}',
-            onSelected: (action) async {
-              switch (action) {
-                case 'pin':
-                  await _act((s) => s.setPinned(note.id, !note.pinned));
-                case 'archive':
-                  await _act((s) => s.setArchived(note.id, !note.archived));
-                  if (mounted) {
-                    _snack(note.archived ? 'از بایگانی برگشت' : 'بایگانی شد');
-                  }
-                case 'trash':
-                  await _act((s) => s.trash(note.id));
-                  if (mounted) _snack('به سطل رفت');
-                case 'restore':
-                  await _act((s) => s.restore(note.id));
-                  if (mounted) _snack('یادداشت برگشت');
-                case 'delete':
-                  await _confirmDeleteForever(entry);
-              }
-            },
-            itemBuilder: (context) => entry.trashed
-                ? const [
-                    PopupMenuItem(value: 'restore', child: Text('بازگردانی')),
-                    PopupMenuItem(value: 'delete', child: Text('حذف همیشگی')),
-                  ]
-                : [
-                    PopupMenuItem(
-                      value: 'pin',
-                      child: Text(note.pinned ? 'برداشتن سنجاق' : 'سنجاق کردن'),
-                    ),
-                    PopupMenuItem(
-                      value: 'archive',
-                      child: Text(
-                        note.archived ? 'برگرداندن از بایگانی' : 'بایگانی',
+      endAction: entry.trashed
+          ? null
+          : (
+              icon: note.archived
+                  ? Icons.unarchive_outlined
+                  : Icons.archive_outlined,
+              label: note.archived ? 'برگرداندن' : 'بایگانی',
+              color: LocketColors.warning,
+              run: () async {
+                await _act((s) => s.setArchived(note.id, !note.archived));
+                if (mounted) {
+                  _snack(note.archived ? 'از بایگانی برگشت' : 'بایگانی شد');
+                }
+              },
+            ),
+      child: LocketCard(
+        onTap: () => _open(entry),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            LocketIconChip(
+              icon: entry.isChecklist
+                  ? Icons.checklist_outlined
+                  : Icons.note_alt_outlined,
+            ),
+            const SizedBox(width: LocketSpace.x3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          entry.displayTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
-                    ),
-                    const PopupMenuItem(
-                      value: 'trash',
-                      child: Text('انتقال به سطل'),
+                      if (note.pinned && !entry.trashed)
+                        Semantics(
+                          label: 'سنجاق‌شده',
+                          child: const Icon(
+                            Icons.push_pin,
+                            size: 16,
+                            color: LocketColors.accent,
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (entry.preview.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      entry.preview,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: LocketColors.textSecondary),
                     ),
                   ],
-          ),
-        ],
+                  if (entry.isChecklist && entry.items.isNotEmpty) ...[
+                    const SizedBox(height: LocketSpace.x2),
+                    Semantics(
+                      label:
+                          '${toPersianDigits('${entry.doneCount}')} از '
+                          '${toPersianDigits('${entry.items.length}')} انجام شده',
+                      child: ExcludeSemantics(
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween(
+                            end: entry.doneCount / entry.items.length,
+                          ),
+                          duration: motionDuration(
+                            context,
+                            const Duration(milliseconds: 420),
+                          ),
+                          curve: LocketMotion.spring,
+                          builder: (context, value, _) =>
+                              LinearProgressIndicator(
+                                value: value,
+                                minHeight: 4,
+                                borderRadius: BorderRadius.circular(
+                                  LocketRadius.full,
+                                ),
+                              ),
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: LocketSpace.x2),
+                  Text(
+                    noteUpdatedLabel(note.updatedAt),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: LocketColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            PopupMenuButton<String>(
+              tooltip: 'گزینه‌های ${entry.displayTitle}',
+              onSelected: (action) async {
+                switch (action) {
+                  case 'pin':
+                    await _act((s) => s.setPinned(note.id, !note.pinned));
+                  case 'archive':
+                    await _act((s) => s.setArchived(note.id, !note.archived));
+                    if (mounted) {
+                      _snack(note.archived ? 'از بایگانی برگشت' : 'بایگانی شد');
+                    }
+                  case 'trash':
+                    await _act((s) => s.trash(note.id));
+                    if (mounted) _snack('به سطل رفت');
+                  case 'restore':
+                    await _act((s) => s.restore(note.id));
+                    if (mounted) _snack('یادداشت برگشت');
+                  case 'delete':
+                    await _confirmDeleteForever(entry);
+                }
+              },
+              itemBuilder: (context) => entry.trashed
+                  ? const [
+                      PopupMenuItem(value: 'restore', child: Text('بازگردانی')),
+                      PopupMenuItem(value: 'delete', child: Text('حذف همیشگی')),
+                    ]
+                  : [
+                      PopupMenuItem(
+                        value: 'pin',
+                        child: Text(
+                          note.pinned ? 'برداشتن سنجاق' : 'سنجاق کردن',
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'archive',
+                        child: Text(
+                          note.archived ? 'برگرداندن از بایگانی' : 'بایگانی',
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'trash',
+                        child: Text('انتقال به سطل'),
+                      ),
+                    ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -680,19 +723,17 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
                           label: item.itemText.isEmpty
                               ? 'مورد چک‌لیست'
                               : item.itemText,
-                          child: Checkbox(
+                          child: LocketAnimatedCheck(
                             value: item.done,
                             onChanged: _trashed
                                 ? null
                                 : (v) async {
                                     setState(() {
-                                      _items[index] = item.copyWith(
-                                        done: v ?? false,
-                                      );
+                                      _items[index] = item.copyWith(done: v);
                                     });
                                     await widget.service.setItemDone(
                                       item.id,
-                                      v ?? false,
+                                      v,
                                     );
                                   },
                           ),

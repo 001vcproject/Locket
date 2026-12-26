@@ -146,4 +146,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('برگه'), findsOneWidget);
   });
+
+  testWidgets('animated check toggles and draws (R-087)', (tester) async {
+    var value = false;
+    await tester.pumpWidget(
+      _host(
+        StatefulBuilder(
+          builder: (context, setState) => LocketAnimatedCheck(
+            value: value,
+            semanticLabel: 'مورد',
+            onChanged: (v) => setState(() => value = v),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(LocketAnimatedCheck));
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(value, isTrue);
+    await tester.pumpAndSettle();
+    expect(find.byType(CustomPaint), findsWidgets);
+  });
+
+  testWidgets('swipe action runs and springs back (R-087)', (tester) async {
+    var runs = 0;
+    await tester.pumpWidget(
+      _host(
+        SizedBox(
+          width: 360,
+          child: LocketSwipeAction(
+            dismissKey: const ValueKey('row'),
+            startAction: (
+              icon: Icons.push_pin,
+              label: 'سنجاق',
+              color: const Color(0xFF2B3FD6),
+              run: () => runs++,
+            ),
+            child: const Card(child: ListTile(title: Text('یادداشت'))),
+          ),
+        ),
+      ),
+    );
+    await tester.drag(find.text('یادداشت'), const Offset(220, 0));
+    await tester.pumpAndSettle();
+    expect(runs, 1);
+    expect(find.text('یادداشت'), findsOneWidget); // not dismissed
+  });
 }

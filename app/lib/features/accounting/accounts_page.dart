@@ -218,14 +218,22 @@ class _AccountsPageState extends State<AccountsPage> {
                         ),
                         switchInCurve: LocketMotion.spring,
                         switchOutCurve: Curves.easeInCubic,
+                        // R-087 card morph: fade + rise + settle
+                        // from 98% scale, transform/opacity only.
                         transitionBuilder: (child, animation) => FadeTransition(
                           opacity: animation,
-                          child: SlideTransition(
-                            position: Tween<Offset>(
-                              begin: const Offset(0, 0.03),
-                              end: Offset.zero,
+                          child: ScaleTransition(
+                            scale: Tween<double>(
+                              begin: 0.98,
+                              end: 1,
                             ).animate(animation),
-                            child: child,
+                            child: SlideTransition(
+                              position: Tween<Offset>(
+                                begin: const Offset(0, 0.03),
+                                end: Offset.zero,
+                              ).animate(animation),
+                              child: child,
+                            ),
                           ),
                         ),
                         child: openId == view.account.id
