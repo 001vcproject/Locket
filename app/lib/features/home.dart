@@ -116,11 +116,28 @@ class _HomePageState extends State<HomePage> {
                               children: [
                                 // Solid accent avatar (R-065: no gradient tile).
                                 Container(
-                                  width: 52,
-                                  height: 52,
-                                  decoration: const BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: LocketColors.accent,
+                                  width: 46,
+                                  height: 46,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(16),
+                                    gradient: const LinearGradient(
+                                      begin: Alignment.topRight,
+                                      end: Alignment.bottomLeft,
+                                      colors: [
+                                        Color(0xFF2E5FF2),
+                                        Color(0xFF163BA8),
+                                      ],
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: LocketColors.accent.withValues(
+                                          alpha: 0.45,
+                                        ),
+                                        offset: const Offset(0, 8),
+                                        blurRadius: 18,
+                                        spreadRadius: -6,
+                                      ),
+                                    ],
                                   ),
                                   alignment: Alignment.center,
                                   child: Text(
@@ -348,7 +365,8 @@ class _HomePageState extends State<HomePage> {
                     // the notebook list promised an editor (audit).
                     _QuickAction(
                       icon: Icons.note_add_outlined,
-                      label: 'یادداشت جدید',
+                      color: LocketColors.teal,
+                      label: 'یادداشت',
                       // Phase-9 audit: this opened a sample form
                       // that saved nothing; open the real editor.
                       onTap: () async {
@@ -369,6 +387,7 @@ class _HomePageState extends State<HomePage> {
                     ),
                     _QuickAction(
                       icon: Icons.alarm_add_outlined,
+                      color: LocketColors.warning,
                       label: 'یادآوری',
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
@@ -382,6 +401,7 @@ class _HomePageState extends State<HomePage> {
                     ),
                     _QuickAction(
                       icon: Icons.key_outlined,
+                      color: LocketColors.plum,
                       label: 'رمز جدید',
                       // Real vault editor since step 7.1; sample
                       // mode (no database) opens the vault tab.
@@ -397,7 +417,8 @@ class _HomePageState extends State<HomePage> {
                     ),
                     _QuickAction(
                       icon: Icons.bar_chart_outlined,
-                      label: 'گزارش ماهانه',
+                      color: LocketColors.accent,
+                      label: 'گزارش ماه',
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) =>
@@ -651,26 +672,47 @@ class _HomePageState extends State<HomePage> {
                 },
               ),
               const _Title('خلاصه این ماه'),
+              // R-088 prototype cashflow split pill: income and
+              // expense side by side with a hairline divider.
               LocketCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
                 child: Column(
                   children: [
-                    _SummaryRow(
-                      hidden: hidden,
-                      label: 'واریز ${data.month.monthName}',
-                      rial: data.month.incomeRial,
-                      color: LocketColors.positive,
-                      showPlus: true,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _CashflowHalf(
+                            icon: Icons.arrow_downward,
+                            label: 'واریز ${data.month.monthName}',
+                            rial: data.month.incomeRial,
+                            color: LocketColors.positive,
+                            soft: LocketColors.positiveSoft,
+                            hidden: hidden,
+                            showPlus: true,
+                          ),
+                        ),
+                        Container(
+                          width: 1,
+                          height: 36,
+                          margin: const EdgeInsets.symmetric(horizontal: 14),
+                          color: LocketColors.separator,
+                        ),
+                        Expanded(
+                          child: _CashflowHalf(
+                            icon: Icons.arrow_upward,
+                            label: 'برداشت ${data.month.monthName}',
+                            rial: -data.month.expenseRial,
+                            color: LocketColors.textPrimary,
+                            soft: LocketColors.sunken,
+                            hidden: hidden,
+                          ),
+                        ),
+                      ],
                     ),
-                    const Divider(height: LocketSpace.x5),
-                    // Expenses are textPrimary with a minus, never danger
-                    // red (design system section 2).
-                    _SummaryRow(
-                      hidden: hidden,
-                      label: 'برداشت ${data.month.monthName}',
-                      rial: -data.month.expenseRial,
-                      color: LocketColors.textPrimary,
-                    ),
-                    const Divider(height: LocketSpace.x5),
+                    const Divider(height: 24),
                     _SummaryRow(
                       hidden: hidden,
                       label: 'مانده ماه',
@@ -713,32 +755,56 @@ class _QuickAction extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
+    this.color = LocketColors.accent,
   });
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
+    // R-088 prototype: bare tinted squircle, no white card.
     return Expanded(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: LocketCard(
+      child: Semantics(
+        button: true,
+        label: label,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
           onTap: onTap,
-          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 4),
-          child: Column(
-            children: [
-              LocketIconChip(icon: icon, size: 46),
-              const SizedBox(height: LocketSpace.x2),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+            child: Column(
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: [
+                      BoxShadow(
+                        color: LocketColors.shadowInk.withValues(alpha: 0.08),
+                        offset: const Offset(0, 4),
+                        blurRadius: 12,
+                        spreadRadius: -4,
+                      ),
+                    ],
+                  ),
+                  child: Icon(icon, color: color, size: 24),
                 ),
-              ),
-            ],
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: LocketColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -759,20 +825,82 @@ class _Title extends StatelessWidget {
   );
 }
 
+class _CashflowHalf extends StatelessWidget {
+  const _CashflowHalf({
+    required this.icon,
+    required this.label,
+    required this.rial,
+    required this.color,
+    required this.soft,
+    required this.hidden,
+    this.showPlus = false,
+  });
+  final IconData icon;
+  final String label;
+  final int rial;
+  final Color color;
+  final Color soft;
+  final bool hidden;
+  final bool showPlus;
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Container(
+        width: 32,
+        height: 32,
+        decoration: BoxDecoration(
+          color: soft,
+          borderRadius: BorderRadius.circular(11),
+        ),
+        child: Icon(icon, size: 17, color: color),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11.5,
+                color: LocketColors.textSecondary,
+              ),
+            ),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: TomanText(
+                rial,
+                hidden: hidden,
+                showPlus: showPlus,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
 class _SummaryRow extends StatelessWidget {
   const _SummaryRow({
     required this.label,
     required this.rial,
     required this.color,
     this.hidden = false,
-    this.showPlus = false,
     this.bold = false,
   });
   final bool hidden;
   final String label;
   final int rial;
   final Color color;
-  final bool showPlus;
   final bool bold;
 
   @override
@@ -800,7 +928,6 @@ class _SummaryRow extends StatelessWidget {
     final amountText = TomanText(
       rial,
       hidden: hidden,
-      showPlus: showPlus,
       style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.w700),
     );
     // At large text scales the amount moves below the label (design

@@ -264,6 +264,27 @@ const unknownBank = BankInfo(
   motif: BankMotif.rings,
 );
 
+/// Radiant bank-card gradient (R-088): brand colour stays vivid
+/// like the prototype instead of the old uniform dark wash; the
+/// shade deepens only as much as white small text needs for
+/// 4.5:1 contrast (bright banks like Post darken more).
+List<Color> bankCardGradient(Color brand) {
+  double contrastWithWhite(Color c) {
+    final l = c.computeLuminance();
+    return 1.05 / (l + 0.05);
+  }
+
+  var t = 0.0;
+  while (t < 0.65 &&
+      contrastWithWhite(Color.lerp(brand, LocketColors.cardShade, t)!) < 5.3) {
+    t += 0.05;
+  }
+  final start = Color.lerp(brand, LocketColors.cardShade, t)!;
+  final mid = Color.lerp(brand, LocketColors.cardShade, t + 0.14)!;
+  final dark = Color.lerp(brand, LocketColors.cardShade, t + 0.28)!;
+  return [start, mid, dark];
+}
+
 BankInfo bankInfoOf(String bankId) => bankRegistry[bankId] ?? unknownBank;
 
 /// Bundled bank logo mark: brand-colour rounded square, geometric
@@ -283,8 +304,7 @@ class BankLogoMark extends StatelessWidget {
     final glass = onColor ?? false;
     // Step 10.2: darkened start too -- white monogram on the
     // pure brand colour measured as low as 1.97:1 (Post Bank).
-    final start = Color.lerp(bank.color, LocketColors.cardShade, 0.45)!;
-    final dark = Color.lerp(bank.color, LocketColors.cardShade, 0.62)!;
+    final grad = bankCardGradient(bank.color);
     return Semantics(
       label: 'نشان ${bank.name}',
       child: Container(
@@ -296,7 +316,7 @@ class BankLogoMark extends StatelessWidget {
               : LinearGradient(
                   begin: Alignment.topRight,
                   end: Alignment.bottomLeft,
-                  colors: [start, dark],
+                  colors: grad,
                 ),
           color: glass ? LocketColors.onColor.withValues(alpha: 0.22) : null,
           borderRadius: BorderRadius.circular(size * 0.31),

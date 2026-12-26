@@ -61,14 +61,14 @@ void main() {
     await tester.pumpAndSettle();
     await ctrl(tester, LogicalKeyboardKey.digit1);
     // Still on notebook: its search field is still there/focused.
-    expect(find.text('یادداشت جدید'), findsWidgets);
+    expect(find.text('یادداشت'), findsWidgets);
     await ctrl(tester, LogicalKeyboardKey.keyL);
     expect(find.text('رمز ورود را وارد کنید'), findsOneWidget);
   });
 
   testWidgets('home new-note opens the real editor and saves', (tester) async {
     await unlock(tester, const Size(1280, 800));
-    await tester.tap(find.text('یادداشت جدید').first);
+    await tester.tap(find.text('یادداشت').first);
     await tester.pumpAndSettle();
     expect(find.text('ذخیره شد (نمونه)'), findsNothing);
     expect(find.byType(TextField), findsWidgets);

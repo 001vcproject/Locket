@@ -3,21 +3,21 @@ import 'package:material_ui/material_ui.dart';
 /// Design tokens adapted from docs/design/tokens.dart and the approved
 /// prototype palette (indigo accent, light canvas). Light theme only (R-004).
 abstract final class LocketColors {
-  static const canvas = Color(0xFFF4F5F9);
+  static const canvas = Color(0xFFF5F6FA);
   static const surface = Color(0xFFFFFFFF);
-  static const sunken = Color(0xFFECEEF4);
-  static const textPrimary = Color(0xFF14161A);
-  static const textSecondary = Color(0xFF474D57);
-  static const textDisabled = Color(0xFF9AA0AB);
-  static const accent = Color(0xFF2B3FD6);
-  static const accentSoft = Color(0xFFE7EAFC);
-  static const positive = Color(0xFF0C6B41);
-  static const positiveSoft = Color(0xFFE3F4EC);
-  static const danger = Color(0xFFB3261E);
-  static const dangerSoft = Color(0xFFFCEBEA);
-  static const warning = Color(0xFF855000);
-  static const warningSoft = Color(0xFFFFF2D9);
-  static const separator = Color(0xFFE3E5EA);
+  static const sunken = Color(0xFFF0F2F7);
+  static const textPrimary = Color(0xFF111827);
+  static const textSecondary = Color(0xFF4B5565);
+  static const textDisabled = Color(0xFF9CA3AF);
+  static const accent = Color(0xFF2251E4);
+  static const accentSoft = Color(0xFFECF2FF);
+  static const positive = Color(0xFF0C754D);
+  static const positiveSoft = Color(0xFFE6F6EF);
+  static const danger = Color(0xFFBE2A20);
+  static const dangerSoft = Color(0xFFFDEEEC);
+  static const warning = Color(0xFFA85E08);
+  static const warningSoft = Color(0xFFFFF5E1);
+  static const separator = Color(0xFFE7EAF0);
   // Design-skills pass (R-065): literal colours that used to sit in
   // feature/component code now live here as tokens (Hallmark floor).
   static const onColor = Color(0xFFFFFFFF);
@@ -26,17 +26,22 @@ abstract final class LocketColors {
   static const switchOffTrack = Color(0xFFB9C0CF);
   static const switchOffOutline = Color(0xFF8A93A5);
   static const sheetHandle = Color(0xFF7A818E);
-  static const meshBaseTop = Color(0xFFEEF0FB);
-  static const meshBaseMid = Color(0xFFF6F5FA);
-  static const meshBaseBottom = Color(0xFFF2F3F8);
-  static const meshPeach = Color(0xFFF6C9B8);
-  static const meshPeriwinkle = Color(0xFFB9C4F7);
-  static const meshLavender = Color(0xFFD9CFF5);
-  static const meshMint = Color(0xFFC9E4DC);
+  static const meshBaseTop = Color(0xFFF1F4FC);
+  static const meshBaseMid = Color(0xFFF6F7FB);
+  static const meshBaseBottom = Color(0xFFF4F5F9);
+  static const meshPeach = Color(0xFFFFBD98);
+  static const meshPeriwinkle = Color(0xFF5C80FF);
+  static const meshLavender = Color(0xFF9DB4FF);
+  static const meshMint = Color(0xFF6EE0C3);
   // Bank brand colours (step 5.6, R-052): real material on the
   // bank cards, kept as tokens so no feature file invents its own
   // hex. The registry in features/accounting/banks.dart pairs each
   // colour with a code-drawn logo mark; no scraped logo assets.
+  static const teal = Color(0xFF0B7285);
+  static const tealSoft = Color(0xFFE6F5F8);
+  static const plum = Color(0xFF593BCE);
+  static const plumSoft = Color(0xFFF1EDFD);
+  static const accentDeep = Color(0xFF173BB0);
   static const bankBlu = Color(0xFF2456E6);
   static const bankMellat = Color(0xFFC1272D);
   static const bankMelli = Color(0xFF0E7C86);
@@ -154,7 +159,7 @@ ThemeData locketTheme() {
     cardTheme: CardThemeData(
       // Translucent white over the ambient mesh = the prototype
       // glass card; opaque white read as flat Material (R-064).
-      color: LocketColors.surface.withValues(alpha: 0.78),
+      color: LocketColors.surface,
       elevation: 0,
       // No default 4dp margin: account/notebook/vault cards sat 4dp
       // inside the screen padding and misaligned with their titles
@@ -162,7 +167,7 @@ ThemeData locketTheme() {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(LocketRadius.lg),
-        side: BorderSide(color: LocketColors.surface.withValues(alpha: 0.65)),
+        side: const BorderSide(color: LocketColors.separator),
       ),
     ),
     // Switches use the accent token, not the seed-derived slate the
@@ -232,6 +237,24 @@ ThemeData locketTheme() {
     chipTheme: ChipThemeData(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
       labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+      // R-088 prototype filter chips: white idle, ink-black active.
+      backgroundColor: LocketColors.surface.withValues(alpha: 0.85),
+      selectedColor: LocketColors.textPrimary,
+      checkmarkColor: LocketColors.onColor,
+      side: const BorderSide(color: LocketColors.separator),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(LocketRadius.full),
+      ),
+      labelStyle: const TextStyle(
+        fontSize: 12.5,
+        fontWeight: FontWeight.w600,
+        color: LocketColors.textSecondary,
+      ),
+      secondaryLabelStyle: const TextStyle(
+        fontSize: 12.5,
+        fontWeight: FontWeight.w700,
+        color: LocketColors.onColor,
+      ),
     ),
     checkboxTheme: CheckboxThemeData(
       overlayColor: _focusOverlay,
@@ -302,6 +325,12 @@ ThemeData locketTheme() {
             : LocketColors.textDisabled.withValues(alpha: 0.7),
       ),
       trackVisibility: WidgetStateProperty.all(false),
+    ),
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      backgroundColor: LocketColors.accent,
+      foregroundColor: LocketColors.onColor,
+      elevation: 6,
+      shape: StadiumBorder(),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: LocketColors.surface,

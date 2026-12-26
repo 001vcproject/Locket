@@ -32,10 +32,10 @@ void main() {
     expect(find.byTooltip('اعلان‌ها، ۰ مورد نیازمند توجه'), findsOneWidget);
     expect(find.textContaining('۵۰٬۱۱۵٬۰۰۰'), findsOneWidget);
     for (final label in [
-      'یادداشت جدید',
+      'یادداشت',
       'یادآوری',
       'رمز جدید',
-      'گزارش ماهانه',
+      'گزارش ماه',
       'خلاصه این ماه',
     ]) {
       expect(find.text(label), findsOneWidget, reason: label);

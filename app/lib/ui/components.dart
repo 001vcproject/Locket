@@ -65,25 +65,25 @@ class _AmbientPainter extends CustomPainter {
       Offset(size.width * 0.02, -size.height * 0.04),
       size.width * 0.95,
       LocketColors.meshPeach,
-      0.55,
+      0.20,
     );
     glow(
       Offset(size.width * 1.02, -size.height * 0.06),
       size.width * 1.05,
       LocketColors.meshPeriwinkle,
-      0.65,
+      0.17,
     );
     glow(
       Offset(size.width * 0.85, size.height * 0.42),
       size.width * 0.8,
       LocketColors.meshLavender,
-      0.35,
+      0.10,
     );
     glow(
       Offset(size.width * 0.05, size.height * 0.78),
       size.width * 0.75,
       LocketColors.meshMint,
-      0.28,
+      0.10,
     );
   }
 
@@ -264,7 +264,7 @@ class LocketTabBar extends StatelessWidget {
         child: GlassSurface(
           radius: LocketRadius.full,
           child: SizedBox(
-            height: 64,
+            height: 66,
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final slot = constraints.maxWidth / items.length;
@@ -285,10 +285,27 @@ class LocketTabBar extends StatelessWidget {
                       bottom: 6,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: LocketColors.accentSoft,
+                          gradient: const LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [LocketColors.onColor, Color(0xFFEEF3FF)],
+                          ),
+                          border: Border.all(
+                            color: LocketColors.accent.withValues(alpha: 0.12),
+                          ),
                           borderRadius: BorderRadius.circular(
                             LocketRadius.full,
                           ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: LocketColors.accent.withValues(
+                                alpha: 0.20,
+                              ),
+                              offset: const Offset(0, 4),
+                              blurRadius: 12,
+                              spreadRadius: -4,
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -659,10 +676,8 @@ class LocketCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Step 10.2: reduce-transparency / high contrast make
-    // content cards opaque too, not only GlassSurface chrome.
-    final opaque =
-        reduceTransparencySetting.value || MediaQuery.highContrastOf(context);
+    // R-088 prototype: content cards are pure white elevated;
+    // glass is only for navigation/floating chrome.
     final content = Padding(
       padding: padding ?? const EdgeInsets.all(LocketSpace.x4),
       child: child,
@@ -674,14 +689,20 @@ class LocketCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(LocketRadius.lg),
           boxShadow: [
             BoxShadow(
-              color: LocketColors.accent.withValues(alpha: 0.07),
-              offset: const Offset(0, 6),
-              blurRadius: 20,
+              color: LocketColors.shadowInk.withValues(alpha: 0.03),
+              offset: const Offset(0, 1),
+              blurRadius: 2,
+            ),
+            BoxShadow(
+              color: LocketColors.shadowInk.withValues(alpha: 0.09),
+              offset: const Offset(0, 8),
+              blurRadius: 24,
+              spreadRadius: -10,
             ),
           ],
         ),
         child: Material(
-          color: LocketColors.onColor.withValues(alpha: opaque ? 1 : 0.78),
+          color: LocketColors.surface,
           borderRadius: BorderRadius.circular(LocketRadius.lg),
           child: InkWell(
             borderRadius: BorderRadius.circular(LocketRadius.lg),
@@ -691,11 +712,7 @@ class LocketCard extends StatelessWidget {
             child: Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(LocketRadius.lg),
-                border: Border.all(
-                  color: opaque
-                      ? LocketColors.separator
-                      : LocketColors.onColor.withValues(alpha: 0.7),
-                ),
+                border: Border.all(color: LocketColors.separator),
               ),
               child: content,
             ),

@@ -476,8 +476,7 @@ class _AccountsPageState extends State<AccountsPage> {
     // Step 10.2: gradient start darkened too -- white text on
     // the pure brand colour measured 1.97:1 (Post Bank) to
     // 4.44:1 (Shahr), below the 4.5:1 floor for small text.
-    final start = Color.lerp(view.bank.color, LocketColors.cardShade, 0.45)!;
-    final dark = Color.lerp(view.bank.color, LocketColors.cardShade, 0.62)!;
+    final grad = bankCardGradient(view.bank.color);
     final updated = view.account.lastBalanceAt;
     // No MergeSemantics (10.2): it swallowed the eye/refresh/
     // settings buttons and discrepancy pill into one node, so
@@ -497,7 +496,7 @@ class _AccountsPageState extends State<AccountsPage> {
               gradient: LinearGradient(
                 begin: Alignment.topRight,
                 end: Alignment.bottomLeft,
-                colors: [start, dark],
+                colors: grad,
               ),
               boxShadow: [
                 BoxShadow(
@@ -572,10 +571,7 @@ class _AccountsPageState extends State<AccountsPage> {
                                   ],
                                 ),
                               ),
-                              const Icon(
-                                Icons.expand_less,
-                                color: LocketColors.onColor,
-                              ),
+                              const _EmvChip(),
                             ],
                           ),
                         ),
@@ -682,7 +678,9 @@ class _AccountsPageState extends State<AccountsPage> {
                           ),
                         ],
                         const SizedBox(height: LocketSpace.x4),
-                        Row(
+                        Wrap(
+                          spacing: LocketSpace.x2,
+                          runSpacing: LocketSpace.x2,
                           children: [
                             _cardButton(
                               _hidden
@@ -691,14 +689,12 @@ class _AccountsPageState extends State<AccountsPage> {
                               _hidden ? 'نمایش موجودی' : 'پنهان کردن موجودی',
                               () => hideAmountsSetting.value = !_hidden,
                             ),
-                            const SizedBox(width: LocketSpace.x2),
                             _cardButton(
                               Icons.refresh,
                               'به‌روزرسانی',
                               _refresh,
                               spinning: _refreshing,
                             ),
-                            const SizedBox(width: LocketSpace.x2),
                             _cardButton(
                               Icons.settings_outlined,
                               'تنظیمات کارت',
@@ -774,27 +770,58 @@ class _AccountsPageState extends State<AccountsPage> {
     String tip,
     VoidCallback onPressed, {
     bool spinning = false,
-  }) => Container(
-    width: 48,
-    height: 48,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      color: LocketColors.onColor.withValues(alpha: 0.18),
-      border: Border.all(color: LocketColors.onColor.withValues(alpha: 0.35)),
-    ),
-    child: IconButton(
-      tooltip: tip,
-      onPressed: onPressed,
-      icon: spinning
-          ? const SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: LocketColors.onColor,
+  }) => Tooltip(
+    message: tip,
+    child: Semantics(
+      button: true,
+      label: tip,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(LocketRadius.full),
+        onTap: onPressed,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(LocketRadius.full),
+            color: LocketColors.onColor.withValues(alpha: 0.18),
+            border: Border.all(
+              color: LocketColors.onColor.withValues(alpha: 0.26),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              spinning
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: LocketColors.onColor,
+                      ),
+                    )
+                  : Icon(icon, color: LocketColors.onColor, size: 18),
+              const SizedBox(width: 6),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    tip
+                        .replaceAll('پنهان کردن موجودی', 'پنهان')
+                        .replaceAll('نمایش موجودی', 'نمایش')
+                        .replaceAll('تنظیمات کارت', 'تنظیمات'),
+                    style: const TextStyle(
+                      color: LocketColors.onColor,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
               ),
-            )
-          : Icon(icon, color: LocketColors.onColor, size: 21),
+            ],
+          ),
+        ),
+      ),
     ),
   );
 
@@ -803,73 +830,101 @@ class _AccountsPageState extends State<AccountsPage> {
     AccountView view,
     bool largeText,
   ) {
+    final grad = bankCardGradient(view.bank.color);
     return MergeSemantics(
       child: Semantics(
         button: true,
         expanded: false,
-        child: LocketCard(
-          onTap: () => setState(() => _openId = view.account.id),
-          child: Row(
-            children: [
-              BankLogoMark(view.bank),
-              const SizedBox(width: LocketSpace.x3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      view.title,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      _hidden ? 'حساب ••••' : view.tailLine,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        color: LocketColors.textSecondary,
-                      ),
-                    ),
-                    if (largeText && view.hasBalance)
-                      TomanText(
-                        view.balanceRial,
-                        hidden: _hidden,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                  ],
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(LocketRadius.lg),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(LocketRadius.lg),
+            onTap: () => setState(() => _openId = view.account.id),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(LocketRadius.lg),
+                gradient: LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: grad,
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: view.bank.color.withValues(alpha: 0.32),
+                    offset: const Offset(0, 12),
+                    blurRadius: 24,
+                    spreadRadius: -8,
+                  ),
+                ],
               ),
-              if (!largeText)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      !view.hasBalance
-                          ? 'نامشخص'
-                          : _hidden
-                          ? '••••••'
-                          : formatToman(view.balanceRial),
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                      ),
+              child: Row(
+                children: [
+                  BankLogoMark(view.bank, onColor: true),
+                  const SizedBox(width: LocketSpace.x3),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          view.title,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: LocketColors.onColor,
+                          ),
+                        ),
+                        Text(
+                          _hidden ? 'حساب ••••' : view.tailLine,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: LocketColors.onColor.withValues(alpha: 0.88),
+                          ),
+                        ),
+                        if (largeText && view.hasBalance)
+                          TomanText(
+                            view.balanceRial,
+                            hidden: _hidden,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: LocketColors.onColor,
+                            ),
+                          ),
+                      ],
                     ),
-                    const Text(
-                      'تومان',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: LocketColors.textSecondary,
-                      ),
+                  ),
+                  if (!largeText)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          !view.hasBalance
+                              ? 'نامشخص'
+                              : _hidden
+                              ? '••••••'
+                              : formatToman(view.balanceRial),
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: LocketColors.onColor,
+                          ),
+                        ),
+                        Text(
+                          'تومان',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: LocketColors.onColor.withValues(alpha: 0.88),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              const SizedBox(width: LocketSpace.x2),
-              const Icon(Icons.expand_more, color: LocketColors.textSecondary),
-            ],
+                  const SizedBox(width: LocketSpace.x2),
+                  const Icon(Icons.expand_more, color: LocketColors.onColor),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -1111,4 +1166,44 @@ String jalaliDateTimeLabel(DateTime utc) {
   final mm = wall.minute.toString().padLeft(2, '0');
   return '${toPersianDigits('${jalali.day}')} ${jalali.monthName}، '
       '${toPersianDigits('$hh:$mm')}';
+}
+
+/// Metallic EMV chip drawn in code (R-088 prototype bank card).
+class _EmvChip extends StatelessWidget {
+  const _EmvChip();
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      width: 38,
+      height: 28,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(6),
+        color: const Color(0xFFFFF4D6).withValues(alpha: 0.28),
+        border: Border.all(
+          color: LocketColors.onColor.withValues(alpha: 0.45),
+          width: 1.2,
+        ),
+      ),
+      child: CustomPaint(painter: _EmvPainter()),
+    ),
+  );
+}
+
+class _EmvPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = LocketColors.onColor.withValues(alpha: 0.38)
+      ..strokeWidth = 1;
+    final w = size.width, h = size.height;
+    canvas.drawLine(Offset(w / 3, 0), Offset(w / 3, h), paint);
+    canvas.drawLine(Offset(2 * w / 3, 0), Offset(2 * w / 3, h), paint);
+    canvas.drawLine(Offset(0, h * 0.38), Offset(w / 3, h * 0.38), paint);
+    canvas.drawLine(Offset(2 * w / 3, h * 0.38), Offset(w, h * 0.38), paint);
+    canvas.drawLine(Offset(0, h * 0.62), Offset(w / 3, h * 0.62), paint);
+    canvas.drawLine(Offset(2 * w / 3, h * 0.62), Offset(w, h * 0.62), paint);
+  }
+
+  @override
+  bool shouldRepaint(_EmvPainter old) => false;
 }

@@ -83,7 +83,7 @@ void main() {
     test('every bank card gradient start passes 4.5:1 for white '
         'and 0.92-alpha small text', () {
       for (final bank in bankRegistry.values) {
-        final start = Color.lerp(bank.color, LocketColors.cardShade, 0.45)!;
+        final start = bankCardGradient(bank.color).first;
         expect(
           _contrast(LocketColors.onColor, start),
           greaterThanOrEqualTo(4.5),

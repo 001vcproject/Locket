@@ -534,30 +534,74 @@ class _PinLockPageState extends State<PinLockPage>
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        // Solid accent lock squircle, neutral shadow (R-065).
-                        Container(
-                          width: iconSize,
-                          height: iconSize,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(
-                              iconSize * 0.34,
-                            ),
-                            color: LocketColors.accent,
-                            boxShadow: [
-                              BoxShadow(
-                                color: LocketColors.shadowInk.withValues(
-                                  alpha: 0.18,
+                        // R-088 prototype emblem: gradient squircle
+                        // inside two soft aura rings (static, so
+                        // reduce-motion and battery stay respected).
+                        SizedBox(
+                          width: iconSize + (compact ? 0 : 52),
+                          height: iconSize + (compact ? 0 : 52),
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Container(
+                                width: iconSize + (compact ? 0 : 52),
+                                height: iconSize + (compact ? 0 : 52),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: LocketColors.accent.withValues(
+                                      alpha: 0.08,
+                                    ),
+                                  ),
                                 ),
-                                offset: const Offset(0, 10),
-                                blurRadius: 22,
-                                spreadRadius: -6,
+                              ),
+                              Container(
+                                width: iconSize + (compact ? 0 : 26),
+                                height: iconSize + (compact ? 0 : 26),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: LocketColors.accent.withValues(
+                                      alpha: 0.16,
+                                    ),
+                                    width: 1.5,
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                width: iconSize,
+                                height: iconSize,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(
+                                    iconSize * 0.34,
+                                  ),
+                                  gradient: const LinearGradient(
+                                    begin: Alignment.topRight,
+                                    end: Alignment.bottomLeft,
+                                    colors: [
+                                      Color(0xFF3B6DF5),
+                                      Color(0xFF1F47D1),
+                                      Color(0xFF1534A4),
+                                    ],
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: LocketColors.accent.withValues(
+                                        alpha: 0.46,
+                                      ),
+                                      offset: const Offset(0, 18),
+                                      blurRadius: 34,
+                                      spreadRadius: -10,
+                                    ),
+                                  ],
+                                ),
+                                child: Icon(
+                                  Icons.lock_outline,
+                                  size: iconSize * 0.46,
+                                  color: LocketColors.onColor,
+                                ),
                               ),
                             ],
-                          ),
-                          child: Icon(
-                            Icons.lock_outline,
-                            size: iconSize * 0.46,
-                            color: LocketColors.onColor,
                           ),
                         ),
                         SizedBox(height: compact ? 12 : LocketSpace.x5),
